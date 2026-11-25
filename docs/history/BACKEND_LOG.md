@@ -5,6 +5,20 @@
 
 ---
 
+## [2026-11-25] — Definición de `.env.example` y límites de servicios/RLS en `01-ARCHITECTURE.md`
+- **Chat / Contexto origen:** Arquitectura / Release Management (rama `docs/hito-0-architecture-foundation`)
+- **Qué se cambió:**
+  - Creado `.env.example` separando claves públicas `EXPO_PUBLIC_*` (Supabase URL/Anon Key y Google Calendar OAuth Client IDs) y activando `EXPO_PUBLIC_USE_MOCK_DATA=true` por defecto para portfolio/simulador.
+  - Documentado en `docs/core/01-ARCHITECTURE.md` el contrato de adaptadores (`HealthDataSource`, `CalendarDataSource`, `PersistenceRepository`), el patrón *optimistic update* + cola idempotente en MMKV y RLS obligatorio en 100 % de tablas.
+- **Por qué se decidió así:**
+  - Garantizar seguridad desde el diseño (cero `SERVICE_ROLE_KEY` en cliente) y desacoplar el almacenamiento real del `MockDataProvider`.
+- **Archivos afectados:**
+  - `.env.example`
+  - `docs/core/01-ARCHITECTURE.md`
+  - `docs/history/BACKEND_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - En Hito 1, redactar `docs/backend/03-DATABASE_SCHEMA_RLS.md` y `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` junto a las migraciones SQL iniciales en `supabase/migrations/`.
+
 ## [2026-11-25] — Línea base arquitectónica de Back-End y datos
 - **Chat / Contexto origen:** Arquitectura / Release Management (arranque del proyecto)
 - **Qué se cambió:**

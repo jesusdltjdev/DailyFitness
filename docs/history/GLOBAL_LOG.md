@@ -18,6 +18,25 @@
 
 ---
 
+## [2026-11-25] — Hito 0 (Arquitectura): `01-ARCHITECTURE.md`, `ADR-001` y `.env.example`
+- **Chat / Contexto origen:** Arquitectura / Release Management (rama `docs/hito-0-architecture-foundation`)
+- **Qué se cambió:**
+  - Creado `docs/core/01-ARCHITECTURE.md` definiendo la arquitectura en capas limpias (`app/`, `src/features/`, `src/components/`, `src/domain/` puro sin dependencias de framework, `src/services/`), estrategia *Local-First* con `react-native-mmkv` (`<300ms`), cola offline para Modo Gimnasio en Vivo, modo `MockDataProvider` para demos sin hardware y presupuestos de rendimiento/seguridad.
+  - Creado `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` documentando el salto desde la PWA conceptual v0.1 al stack nativo React Native (Expo Development Builds) + MMKV + Supabase PostgreSQL/JSONB/RLS.
+  - Creado `.env.example` con variables cliente seguras (`EXPO_PUBLIC_*`) y `EXPO_PUBLIC_USE_MOCK_DATA=true` por defecto.
+  - Actualizado `docs/MASTER_INDEX.md` promoviendo los 3 entregables de *Previstos* a *Activos*.
+- **Por qué se decidió así:**
+  - Cerrar los contratos técnicos y límites de módulos antes de escribir la primera línea de código Expo (Hito 1) o montar los boards de Penpot (`00_Assets`).
+- **Archivos afectados:**
+  - `docs/core/01-ARCHITECTURE.md` (creado)
+  - `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` (creado)
+  - `.env.example` (creado)
+  - `docs/MASTER_INDEX.md` (actualizado)
+  - `docs/history/GLOBAL_LOG.md`, `docs/history/BACKEND_LOG.md` (actualizados)
+- **Ideas / Pendientes para futuros chats:**
+  - Mergear `docs/hito-0-architecture-foundation` en `main` tras validación.
+  - Completar la pata de Diseño del Hito 0 (`design/hito-0-penpot-assets`: `00_Assets` en Penpot vía MCP) o arrancar Hito 1 (scaffolding Expo + `02-DOMAIN_MATH_ENGINE.md` + `03-DATABASE_SCHEMA_RLS.md`).
+
 ## [2026-11-25] — Reubicación canónica de docs, saneamiento de incoherencias y Commit #1
 - **Chat / Contexto origen:** Arquitectura / Release Management (arranque validado)
 - **Qué se cambió:**
