@@ -1,0 +1,67 @@
+# GLOBAL LOG — DailyFitness
+
+> **Área:** Transversal / Arquitectura / Release Management  
+> **Regla de mantenimiento:** Registrar toda decisión que impacte a más de un área, hitos completados, cambios de estructura del repositorio, ADRs y lanzamientos. Mantener orden cronológico inverso (lo más reciente arriba).
+
+---
+
+## Plantilla de Entrada
+
+```markdown
+## [YYYY-MM-DD] — Título breve del cambio o decisión
+- **Chat / Contexto origen:** (ej. Arquitectura / PM, Chat efímero: Setup CI)
+- **Qué se cambió:** Resumen conciso y verificable.
+- **Por qué se decidió así:** Razonamiento técnico o de producto.
+- **Archivos afectados:** Lista de rutas relativas.
+- **Ideas / Pendientes para futuros chats:** Próximos pasos concretos.
+```
+
+---
+
+## [2026-11-25] — Reubicación canónica de docs, saneamiento de incoherencias y Commit #1
+- **Chat / Contexto origen:** Arquitectura / Release Management (arranque validado)
+- **Qué se cambió:**
+  - Reubicados los 3 documentos iniciales de raíz a sus rutas canónicas sin espacios ni acentos: `docs/frontend/04-UI_UX_GUIDELINES.md`, `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` y `docs/core/00-CONCEPT_VISION_LEGACY.md`.
+  - Corregidas incoherencias detectadas antes del Commit #1:
+    1. `04-UI_UX_GUIDELINES.md` (Fase 1): reemplazada referencia obsoleta a *Figma* por *Penpot (vía Penpot MCP)*.
+    2. `PENPOT_MCP_ANTIGRAVITY_SETUP.md`: actualizadas rutas obsoletas `AntiGravityOpenspec/04-UI_UX_GUIDELINES.md` → `docs/frontend/04-UI_UX_GUIDELINES.md`.
+    3. `00-CONCEPT_VISION_LEGACY.md`: añadido aviso explícito de documento histórico v0.1 indicando que el stack *Web-First PWA* fue reemplazado por React Native (Expo) + Supabase y que Nutrición v2.4 sincroniza comidas desde apps externas.
+  - Materializados `.agents/rules/penpot-ai-feedback.md` y `.agents/workflows/review-penpot-feedback.md` enlazados a `docs/frontend/04-UI_UX_GUIDELINES.md` y `docs/history/DESIGN_LOG.md`.
+  - Actualizado `docs/MASTER_INDEX.md` con rutas definitivas e inaugurado el repositorio Git en `main` con el **Commit #1**.
+- **Por qué se decidió así:**
+  - Nacer en Git con un árbol de archivos limpio, enlaces consistentes y cero contradicciones documentales entre UI/UX, Penpot MCP y Arquitectura.
+- **Archivos afectados:**
+  - `docs/frontend/04-UI_UX_GUIDELINES.md`
+  - `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md`
+  - `docs/core/00-CONCEPT_VISION_LEGACY.md`
+  - `.agents/rules/penpot-ai-feedback.md`
+  - `.agents/workflows/review-penpot-feedback.md`
+  - `docs/MASTER_INDEX.md`
+  - `docs/history/GLOBAL_LOG.md`, `docs/history/FRONTEND_LOG.md`, `docs/history/DESIGN_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Ejecutar Hito 0 en rama `docs/hito-0-architecture-foundation` (`01-ARCHITECTURE.md`, `ADR-001`, `.env.example`).
+
+## [2026-11-25] — Arranque controlado de gobernanza OpenSpec y auditoría inicial del workspace
+- **Chat / Contexto origen:** Arquitectura / Release Management (arranque del proyecto)
+- **Qué se cambió:**
+  - Escaneo completo del workspace inicial: detectados 3 archivos `.md` en raíz (`arquitectura_y_concepto.md`, `Guía Maestra UI UX — DailyFitness (v2.4).md`, `Guía Completa Penpot MCP + Antigravity (DailyFitness).md`). Confirmado que aún no existe repositorio Git (`.git`) ni `.agents/rules/penpot-ai-feedback.md` materializado.
+  - Creados el índice maestro `docs/MASTER_INDEX.md`, los 4 logs de historial (`GLOBAL_LOG.md`, `FRONTEND_LOG.md`, `BACKEND_LOG.md`, `DESIGN_LOG.md`), la regla persistente `.agents/rules/00-project-governance.md`, el `.gitignore` blindado y el borrador de `README.md` para portfolio.
+  - Realizada auditoría inicial de privacidad sobre los 3 `.md` existentes: **limpios** (sin claves, sin correos, sin rutas locales del PC ni datos biométricos reales).
+- **Por qué se decidió así:**
+  - Establecer trazabilidad multichat (*Lazy Context Loading* + historial modular) y blindaje de seguridad/privacidad antes de inicializar Git o escribir código de aplicación.
+  - No mover todavía los 3 `.md` preexistentes en raíz hasta que el usuario valide la estructura propuesta de carpetas.
+  - Detectada discrepancia arquitectónica entre `arquitectura_y_concepto.md` (v0.1, propone *Web-First PWA*) y el stack definitivo aprobado (React Native + Expo + NativeWind + Reanimated + MMKV + Supabase); se documenta como *Legacy Concept* pendiente de formalizar en `ADR-001` y `01-ARCHITECTURE.md`.
+- **Archivos afectados:**
+  - `docs/MASTER_INDEX.md` (creado)
+  - `docs/history/GLOBAL_LOG.md` (creado)
+  - `docs/history/FRONTEND_LOG.md` (creado)
+  - `docs/history/BACKEND_LOG.md` (creado)
+  - `docs/history/DESIGN_LOG.md` (creado)
+  - `.agents/rules/00-project-governance.md` (creado)
+  - `.gitignore` (creado)
+  - `README.md` (creado)
+- **Ideas / Pendientes para futuros chats:**
+  - Validar la estructura de carpetas propuesta y reubicar los 3 `.md` de la raíz a sus rutas canónicas (`docs/frontend/04-UI_UX_GUIDELINES.md`, `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md`, `docs/core/00-CONCEPT_VISION_LEGACY.md`).
+  - Materializar `.agents/rules/penpot-ai-feedback.md` y `.agents/workflows/review-penpot-feedback.md` apuntando a la ruta canónica de `04-UI_UX_GUIDELINES.md`.
+  - Confirmar ubicación física del repo local (evitar conflictos de `.git` dentro de carpetas sincronizadas en la nube si procede) e inaugurar Git con el Commit #1.
+  - Ejecutar **Hito 0**: redactar `docs/core/01-ARCHITECTURE.md`, `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` y `.env.example`.

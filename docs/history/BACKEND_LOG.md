@@ -1,0 +1,22 @@
+# BACKEND LOG — DailyFitness
+
+> **Área:** Back-End, Persistencia y Sincronización (Supabase PostgreSQL + JSONB + RLS, HealthKit / Health Connect, Google Calendar)  
+> **Regla de mantenimiento:** Actualizar tras cada decisión o cambio en esquemas SQL, políticas RLS, Edge Functions, contratos de sincronización biométrica o caché offline, y siempre antes de cerrar un chat efímero.
+
+---
+
+## [2026-11-25] — Línea base arquitectónica de Back-End y datos
+- **Chat / Contexto origen:** Arquitectura / Release Management (arranque del proyecto)
+- **Qué se cambió:**
+  - Definida la línea base de Back-End en `docs/MASTER_INDEX.md`: Supabase (PostgreSQL + columnas JSONB para telemetría/series/fases de sueño + Row Level Security estricto por usuario) e integraciones cliente con `react-native-health` (iOS HealthKit), `react-native-health-connect` (Android) y Google Calendar.
+  - Protegido el repositorio mediante `.gitignore` frente a secretos, `.env`, dumps locales de Supabase y exportaciones reales de salud (`.fit`, `.gpx`, `.tcx`, `export.xml`).
+- **Por qué se decidió así:**
+  - Separar la capa de persistencia y seguridad (RLS) de las pruebas iniciales con datos sintéticos, garantizando cero exposición de PII en un repositorio público de portfolio.
+- **Archivos afectados:**
+  - `docs/MASTER_INDEX.md`
+  - `docs/history/BACKEND_LOG.md`
+  - `.gitignore`
+- **Ideas / Pendientes para futuros chats:**
+  - Redactar `docs/backend/03-DATABASE_SCHEMA_RLS.md` (entidades: perfiles y enfoque deportivo, snapshots diarios biométricos, rutinas preestablecidas y sesiones de gimnasio + sRPE, banco semanal calórico y registros de peso).
+  - Redactar `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` especificando la sincronización incremental con HealthKit/Health Connect y la capa de caché MMKV (`<300ms`).
+  - Crear `.env.example` con las claves vacías requeridas para Supabase y Google OAuth.
