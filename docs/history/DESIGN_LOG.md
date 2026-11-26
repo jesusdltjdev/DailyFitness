@@ -5,6 +5,20 @@
 
 ---
 
+## [2026-11-26] — Configuración de Penpot MCP remoto (Streamable HTTP) y corrección de ruta oficial
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Configurado el servidor remoto oficial de **Penpot MCP (Streamable HTTP)** en la ruta global oficial de Antigravity (`~/.gemini/config/mcp_config.json`, completamente fuera del repositorio Git).
+  - Corregido `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` para reflejar `~/.gemini/config/mcp_config.json` como ubicación oficial de descubrimiento de MCP en Antigravity (en lugar de `.agents/mcp_config.json`).
+- **Por qué se decidió así:**
+  - Se eligió el **MCP Remoto (Streamable HTTP)** frente al Access Token REST directo por máximo rendimiento (sin proceso local intermedio) y máxima economía de tokens semanales de IA (4–5 herramientas compactas + creación por lotes de páginas completas vía `execute_code` en 1 sola llamada en lugar de decenas de llamadas REST).
+- **Archivos afectados:**
+  - `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` (actualizado)
+  - `docs/history/DESIGN_LOG.md` (actualizado)
+- **Ideas / Pendientes para futuros chats:**
+  - Recargar servidores MCP en Antigravity (`... > MCP Servers`) y conectar el archivo en Penpot (`File → MCP Server → Connect`).
+  - Construir la página `00_Assets` en vivo usando `assets/design-tokens/dailyfitness.tokens.json` y `assets/icons/garmin/*.svg`, validando con `export_shape`.
+
 ## [2026-11-26] — Tokens W3C DTCG, Kit SVG Garmin y Blueprint de `00_Assets` (bloqueado puente Penpot MCP)
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**
