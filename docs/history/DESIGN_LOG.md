@@ -5,6 +5,29 @@
 
 ---
 
+## [2026-11-26] — Sprint D1.5 + D2a: Upgrade Apple-Native, Hipnograma Garmin, Mapa Hevy/Liftoff, Daily Gym, Progresión y Vista Extensa
+- **Chat / Contexto origen:** Arquitectura / Diseño (iteración sobre feedback del Director de Diseño en `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - **Iconografía mejorada (`assets/icons/solar/`):** incorporados `nutrition-fork` (`fork-knife-bold-duotone`), `nutrition-apple`, `productive-up` (`course-up-bold-duotone`), `load-focus-solar` (`round-graph-bold-duotone`) y `progression-chart` (`chart-2-bold-duotone`), más un nuevo **mapa anatómico Frontal + Posterior estilo Hevy/Liftoff** con sombreado por intensidad (primarios `#A855F7`, secundarios `#3B82F6` / `#06B6D4`).
+  - **Barras continuas sin cortes semicirculares:** refactorizados `RangeNeedleBar`, `StackedCalorieAdjustmentBar` y barras de proporción con cápsula externa (`borderRadius: 999`, `clipContent: true`) y bloques internos cuadrados a ras (`radius: 0`, `0px` gap).
+  - **Daily Briefing (`01_DailyBriefing` — ahora 8 pantallas con Dynamic Island, Home Indicator y tildes 100 % reales):**
+    - `DB_02_TrainingStatus`: rediseñado el Hero con arco segmentado Garmin + `course-up` + barra 7D continua + `load-focus-solar`.
+    - `DB_03_SleepNight`: reemplazadas las 4 barras simples por un **Hipnograma cronológico real de noche completa estilo Garmin (`00:15 → 08:15`)** con 4 carriles (`Desp.`, `REM`, `Ligero`, `Prof.`) y conectores verticales de ciclo.
+    - `DB_05a_Entreno_Running`: añadidas categorías oficiales Garmin Primary Benefit (`VO2 Max`, `Aeróbico Alto`, etc.) y dock normal `[Aceptar plan]` / `[No entrenar hoy]` (reservando alerta Ámbar para fatiga alta).
+    - **Nueva `DB_05b_Entreno_Gimnasio`:** variante del Daily Briefing cuando toca Gimnasio con mapa muscular Frontal+Posterior Hevy/Liftoff, volumen/duración/SNC y confirmación de plan.
+  - **Nuevas vistas en `02_Core_Tabs`:**
+    - **`Tab_03c_Entrenamiento_Progresion`:** Fatiga Sistémica Combinada, curva VO2 Max + pronósticos `5K/10K/21K/42K` + PRs + volumen semanal km, y Progresión Gimnasio (heatmap muscular 7D + 1RM de ejercicios clave).
+    - **`Detail_Sueno_Extenso`:** primera **Vista Extensa (Nivel 2)** con navegación nativa `‹ Salud`, hipnograma completo, desglose `% vs. objetivo`, biometría nocturna `2×2` e historial 7D.
+  - **Diagnóstico Apple-Native en `03_Propuestas_y_Planes`:** añadido Board 5 (`05_Brecha_Mockup_vs_Apple_Native`) detallando los 7 factores entre mockup y app nativa de Apple y en qué etapa se cierra cada uno.
+- **Por qué se decidió así:**
+  - Elevar el realismo visual en Penpot al máximo posible (gráficos auténticos Garmin, anatomía Hevy/Liftoff, barras continuas, ortografía real y chrome iOS) y delimitar claramente qué parte del pulido Apple-native pertenece a Penpot y qué 40 % (blur GPU real, SF Pro nativo, física Reanimated 120 fps, Taptic Engine) se audita en simulador iOS durante los Hitos 1–3.
+- **Archivos afectados:**
+  - `assets/icons/solar/*.svg` (5 nuevos iconos + actualización `tab-nutrition*.svg`)
+  - `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+  - Penpot: `00_Assets`, `01_DailyBriefing` (8 screens), `02_Core_Tabs` (7 screens), `03_Propuestas_y_Planes` (5 boards)
+- **Ideas / Pendientes para futuros chats:**
+  - Completar Sprint D2b (vistas extensas de VHR, Estado/Running y Nutrición + Calendario Mensual + Home interactivo) y Sprint D3 (`04_Onboarding` + `05_Estados_y_Modales`) tras visto bueno del usuario.
+
 ## [2026-11-26] — Sprint D1: Iconos Solar Bold Duotone oficiales, `03_Propuestas_y_Planes` y Daily Briefing 100 % Inmersivo (`844px`)
 - **Chat / Contexto origen:** Arquitectura / Diseño (entrevista `/grill-me` cerrada + Sprint D1 en `design/hito-0-penpot-assets`)
 - **Qué se cambió:**

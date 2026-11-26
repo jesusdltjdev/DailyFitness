@@ -18,6 +18,18 @@
 
 ---
 
+## [2026-11-26] — Sprint D1.5 + D2a: Hipnograma Garmin, Mapa Muscular Hevy/Liftoff, Daily Gym, Progresión y Diagnóstico Apple-Native
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Mejorados los iconos (`nutrition-fork`, `productive-up`, `load-focus-solar`, `progression-chart`), creado mapa anatómico Frontal+Posterior estilo Hevy/Liftoff, convertidas todas las barras multicolor a unión continua cuadrada y sustituido el gráfico de sueño por un hipnograma cronológico Garmin de noche completa.
+  - Añadidas 3 pantallas clave en Penpot (`DB_05b_Entreno_Gimnasio`, `Tab_03c_Entrenamiento_Progresion`, `Detail_Sueno_Extenso`) y el Board 5 (`05_Brecha_Mockup_vs_Apple_Native`) en `03_Propuestas_y_Planes`.
+- **Por qué se decidió así:**
+  - Responder a todas las observaciones de calidad del Director de Diseño y fijar un marco claro de cómo cerrar la brecha entre mockup y app nativa de Apple (factores 1–6 en Penpot, factor 7 en Expo/Reanimated/Blur/Haptics).
+- **Archivos afectados:**
+  - `assets/icons/solar/*.svg`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Validar estas mejoras en Penpot y decidir si cerramos el resto de vistas extensas + Sprint D3 antes de pasar a Hito 1 (código).
+
 ## [2026-11-26] — Acuerdo de Diseño (`/grill-me`) y Entrega de Sprint D1 (Solar Bold Duotone + Daily Inmersivo 844px)
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**
