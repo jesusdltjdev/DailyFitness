@@ -18,6 +18,18 @@
 
 ---
 
+## [2026-11-26] — Cierre visual de Hito 0 en Penpot MCP (`00_Assets`, `DailyBriefing` y `Core Tabs`)
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Completado en Penpot el sistema de diseño `00_Assets`, los 7 screens del `01_DailyBriefing` y las 5 vistas principales de `02_Core_Tabs` con verificación visual PNG (`export_shape`) en cada bloque y capa superior `AI_FEEDBACK` lista en todas las pantallas.
+  - Actualizado `README.md` reflejando el avance del Hito 0.
+- **Por qué se decidió así:**
+  - Validar toda la experiencia *Liquid Glass* + Garmin visualmente antes de comenzar el scaffolding de código en Hito 1.
+- **Archivos afectados:**
+  - `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`, `README.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Aplicar eventuales rondas de `AI_FEEDBACK`, mergear `design/hito-0-penpot-assets` a `main` y arrancar **Hito 1**.
+
 ## [2026-11-26] — Merge Hito 0 Arquitectura a `main` y Fundación de Assets de Diseño (`design/hito-0-penpot-assets`)
 - **Chat / Contexto origen:** Arquitectura / Release Management
 - **Qué se cambió:**

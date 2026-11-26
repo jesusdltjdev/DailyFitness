@@ -5,6 +5,26 @@
 
 ---
 
+## [2026-11-26] — Construcción completa en Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`) + capas `AI_FEEDBACK`
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Construida en vivo vía Penpot MCP (**monohilo**, por lotes y con verificación visual PNG en cada hito) la estructura completa del archivo de diseño de **DailyFitness**:
+    - **Página `00_Assets` (5 frames):** `01_Color_Tokens`, `02_Typography_Scale`, `03_Garmin_SVG_Icons` (13 SVGs vectoriales), `04_Core_Components` (`GlassBentoCard`, `BottomTabBar`, `MiniCalendarEventPill`, `RangeNeedleBar`, `StackedCalorieAdjustmentBar`, `SemanticBadge`, `MuscleGroupTargetIcon`) y `05_AI_FEEDBACK_Legend`.
+    - **Página `01_DailyBriefing` (7 pantallas `390×844`):** `DB_01_Greeting_Calendar`, `DB_02_TrainingStatus`, `DB_03_SleepNight` (gradiente violeta nocturno `#3B1E6D → #090A0F` + estrellas + torres), `DB_04_HRV` (`RangeNeedleBar` + tendencia 7D con flecha), `DB_05_RecommendedWorkout` (intervalos + banner de reprogramación), `DB_06_Trends_VO2_Readiness` (`VO2MaxHeroCircle` arriba-izquierda + Readiness) y `DB_07_Closing_FitnessScore` (sin frase motivacional + `"Ir a Home"`).
+    - **Página `02_Core_Tabs` (5 pantallas):** `Tab_01_Home`, `Tab_02_Salud` (sin selector `30D/90D`), `Tab_03_Entrenamiento_Plan` (`Plan | Progresión`, calendario 7D con tirador de mes, Running, `MuscleGroupTargetIcon` sin Quick Log), `Tab_03b_Modo_Gimnasio_En_Vivo` (tabla Hevy/Liftoff + descanso + hoja sRPE `1–10`) y `Tab_04_Nutricion` (sin buscador manual, barra única multicolor Kcal + Banco Semanal + Peso).
+  - Añadida en la cima del árbol de capas de **todas las pantallas** una capa transparente, visible y desbloqueada llamada exactamente **`AI_FEEDBACK`** para dibujar correcciones en `#FF00FF`.
+  - Incidencias detectadas y corregidas en inspección visual (`export_shape`):
+    1. Eliminado `blur` de capa en `BottomTabBar` (en Penpot difuminaba el componente completo y sus iconos) y reemplazado por superficie `#12141D` al 96% + sombra + borde especular.
+    2. Ajustada altura de torres en `DB_03_SleepNight` para dar aire limpio entre `"4h 18m"` y el título `"Fases nocturnas"`.
+- **Por qué se decidió así:**
+  - Ejecución **monohilo** porque Penpot MCP opera sobre una única página activa en el navegador (`penpot.openPage`), evitando colisiones de estado y optimizando el consumo semanal de tokens mediante helpers compartidos en `storage.df`.
+- **Archivos afectados:**
+  - Archivo Penpot remoto (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`)
+  - `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`, `README.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Revisar anotaciones `#FF00FF` que dibuje el usuario en `AI_FEEDBACK` mediante `/review-penpot-feedback`.
+  - Mergear `design/hito-0-penpot-assets` en `main` para dar por cerrado al 100 % el **Hito 0** y pasar al **Hito 1** (scaffolding Expo + motor matemático + esquema Supabase RLS).
+
 ## [2026-11-26] — Configuración de Penpot MCP remoto (Streamable HTTP) y corrección de ruta oficial
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**

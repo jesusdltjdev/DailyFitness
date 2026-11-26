@@ -141,7 +141,7 @@ npx expo start
 ## 8. Hoja de Ruta (Roadmap por Hitos)
 
 - [x] **Pre-Hito 0:** Especificación Maestra UI/UX v2.4, guía Penpot MCP y gobernanza OpenSpec (`MASTER_INDEX`, logs de historial, reglas y `.gitignore`).
-- [ ] **Hito 0 — Arquitectura y Fundación:** Reubicación canónica de docs, `01-ARCHITECTURE.md`, `ADR-001`, reglas activas de Penpot MCP, `.env.example` y primer sistema de assets en Penpot (`00_Assets`).
+- [x] **Hito 0 — Arquitectura y Fundación Visual:** `01-ARCHITECTURE.md`, `ADR-001`, `.env.example`, tokens W3C DTCG, 13 iconos SVG Garmin y prototipo completo en Penpot (`00_Assets`, 7 pantallas `01_DailyBriefing`, 5 pantallas `02_Core_Tabs` + capas `AI_FEEDBACK`).
 - [ ] **Hito 1 — Scaffolding, Dominio y Datos:** Proyecto Expo + TypeScript estricto + NativeWind + Reanimated + MMKV, motor matemático determinista con tests unitarios, esquema Supabase + RLS y proveedor de mocks sintéticos.
 - [ ] **Hito 2 — Daily Briefing y Home:** Coreografía de papel continuo (7 bloques), Bottom Tab flotante Garmin y Home *Above the Fold* con hidratación `<300ms`.
 - [ ] **Hito 3 — Entrenamiento, Salud y Nutrición:** Modo Gimnasio en Vivo + sRPE, bloques de Running, rangos de Salud 7D y barra multicolor de Kcal + Banco Semanal.
