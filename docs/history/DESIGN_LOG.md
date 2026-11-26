@@ -5,6 +5,27 @@
 
 ---
 
+## [2026-11-26] — Sprint D1: Iconos Solar Bold Duotone oficiales, `03_Propuestas_y_Planes` y Daily Briefing 100 % Inmersivo (`844px`)
+- **Chat / Contexto origen:** Arquitectura / Diseño (entrevista `/grill-me` cerrada + Sprint D1 en `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Creada la página de comunicación visual **`03_Propuestas_y_Planes`** en Penpot con 4 boards (`01_Propuesta_Iconos_Gratis`, `02_Propuesta_Daily_Inmersivo`, `03_Mapa_Pantallas_y_Roadmap`, `04_Plan_Aprobado_Sprints_D1_D3`), todos con capa `AI_FEEDBACK`.
+  - Decisiones cerradas mediante `/grill-me` (5/5):
+    1. **Iconografía oficial:** **Solar Bold Duotone** (`assets/icons/solar/`, 19 SVGs oficiales descargados de Iconify y tintados a la paleta Garmin) + 3 SVGs firma Garmin (`training-status`, `load-focus`, `muscle-upper`).
+    2. **Daily Briefing inmersivo (`844px`):** Mezcla adaptativa — *Full-Bleed Atmosférico* en Saludo (`DB_01`), Sueño Nocturno (`DB_03`) y Cierre Fitness Score (`DB_07`), y *Hero Gigante + Tira de 3 Micro-Métricas + Dock Contextual* en Estado (`DB_02`), VHR (`DB_04`), Entreno (`DB_05`) y Tendencias (`DB_06`).
+    3. **Alcance visual pre-código:** 100 % de pantallas Core + Secundarias en Penpot (`Progresión`, `Calendario Mensual`, `Home` interactivo, `Onboarding 4`, `Configuradores`, `Perfil/Ajustes`).
+    4. **Estados límite y perfiles:** página `04_Estados_y_Modales` con los 4 Empty States críticos + comparativa de reordenamiento de Home por los 4 perfiles.
+    5. **Cadencia:** ciclos cortos con pausa para `AI_FEEDBACK` y visto bueno tras cada sprint (**D1 → D2 → D3 → Hito 1**).
+  - Ejecutado y verificado visualmente (`export_shape`) el **Sprint D1**: actualizado `03_Garmin_SVG_Icons` en `00_Assets` con Solar Bold Duotone y reconstruidas las 7 pantallas de `01_DailyBriefing` ocupando el 100 % de `844px` sin huecos vacíos y con capa `AI_FEEDBACK` superior.
+- **Por qué se decidió así:**
+  - Eliminar el 35 % de vacío inferior detectado en la v1 de `01_DailyBriefing` manteniendo el principio *Data-First* y elevar la calidad iconográfica con un pack open-source real de nivel producción.
+- **Archivos afectados:**
+  - `assets/icons/solar/*.svg` (19 archivos creados)
+  - `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+  - Penpot: `00_Assets`, `01_DailyBriefing` (7 screens), `03_Propuestas_y_Planes` (4 boards)
+- **Ideas / Pendientes para futuros chats:**
+  - Esperar revisión / `AI_FEEDBACK` del usuario sobre Sprint D1.
+  - Al recibir visto bueno, ejecutar **Sprint D2** (actualizar `02_Core_Tabs` con Solar Bold Duotone + añadir `Progresión`, `Calendario Mensual` y variantes interactivas de `Home`).
+
 ## [2026-11-26] — Construcción completa en Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`) + capas `AI_FEEDBACK`
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**

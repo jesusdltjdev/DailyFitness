@@ -18,6 +18,18 @@
 
 ---
 
+## [2026-11-26] — Acuerdo de Diseño (`/grill-me`) y Entrega de Sprint D1 (Solar Bold Duotone + Daily Inmersivo 844px)
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Alineadas las 5 decisiones del árbol de diseño (`/grill-me`) y creada la página visual `03_Propuestas_y_Planes` en Penpot para propuestas y planes.
+  - Adoptado **Solar Bold Duotone** + 3 SVGs firma Garmin (`assets/icons/solar/`) y ejecutado **Sprint D1** (7 pantallas de `01_DailyBriefing` 100 % inmersivas `844px` con verificación PNG).
+- **Por qué se decidió así:**
+  - Cerrar al 100 % la calidad visual por sprints cortos (D1 → D2 → D3) con visto bueno del usuario antes de abrir Hito 1 (código Expo + Supabase).
+- **Archivos afectados:**
+  - `assets/icons/solar/*.svg`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Pausa activa para revisión visual / `AI_FEEDBACK` de Sprint D1 → luego **Sprint D2**.
+
 ## [2026-11-26] — Cierre visual de Hito 0 en Penpot MCP (`00_Assets`, `DailyBriefing` y `Core Tabs`)
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**
