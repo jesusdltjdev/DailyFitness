@@ -18,6 +18,18 @@
 
 ---
 
+## [2026-11-26] — Paridad Android Primero + iOS, Reordenación Daily Briefing, Vista Rápida de Sesión y Gráficas Pro
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Formalizada en arquitectura y UI/UX (`01-ARCHITECTURE.md` v1.1, `ADR-001`, `04-UI_UX_GUIDELINES.md` v2.5, `README.md`) la estrategia **Android + iOS** con **Android como primera plataforma de validación física** (`react-native-health-connect`, gestos nativos y fallback GPU Liquid Glass).
+  - Reordenada `01_DailyBriefing` (`Saludo → Sueño → VHR → Estado de Entreno → Entreno → Tendencias → Cierre`), resuelta la colisión en `DB_04_TrainingStatus`, creada `Detail_Sesion_Running_Rapida` (vista rápida Strava/Garmin en 1 sola cara) y actualizadas todas las gráficas de `02_Core_Tabs` a curvas Bezier suaves con degradado, ejes y callouts (todo verificado vía PNG).
+- **Por qué se decidió así:**
+  - Alinear el roadmap técnico con el dispositivo físico inicial del autor (Android) sin perder la excelencia estética multiplataforma y cerrar los ajustes visuales solicitados antes del siguiente sprint.
+- **Archivos afectados:**
+  - `docs/frontend/04-UI_UX_GUIDELINES.md`, `docs/core/01-ARCHITECTURE.md`, `docs/core/adr/ADR-001-mobile-native-expo-supabase.md`, `docs/MASTER_INDEX.md`, `README.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Aplicar las decisiones del análisis "componentes duros vs. blandos" (WHOOP / Apple Health / Health Score) si el usuario aprueba la pasada de refinamiento 90/10, luego cerrar D2b/D3 y arrancar Hito 1.
+
 ## [2026-11-26] — Sprint D1.5 + D2a: Hipnograma Garmin, Mapa Muscular Hevy/Liftoff, Daily Gym, Progresión y Diagnóstico Apple-Native
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**

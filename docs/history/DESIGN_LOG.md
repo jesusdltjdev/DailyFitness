@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-11-26] — Sprint D2a.2: Reordenación Daily Briefing, Vista Rápida de Sesión (1 Cara), Gráficas Pro y Análisis "Duro vs. Blando"
+- **Chat / Contexto origen:** Arquitectura / Diseño (iteración visual en `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - **Reordenación y pulido completo de `01_DailyBriefing`:** nueva secuencia oficial `Saludo → Sueño → VHR → Estado de Entreno → Entreno (Running/Gimnasio) → Tendencias → Cierre`. Corregida al 100 % la colisión texto/semicírculo en `DB_04_TrainingStatus` (`PRODUCTIVO` + icono centrados con amplio aire dentro de un arco semicircular de radio amplio) y elevadas `DB_03_HRV`, `DB_04_TrainingStatus`, `DB_05a/5b` y `DB_06` al nivel visual de `DB_01` y `DB_02_SleepNight`.
+  - **Nueva pantalla `Detail_Sesion_Running_Rapida` en `02_Core_Tabs`:** vista rápida estilo Strava/Garmin en **una sola cara (sin subsecciones)** con mapa GPS oscuro vectorizado, rejilla `2×3` de métricas esenciales (`Distancia`, `Tiempo`, `Ritmo medio`, `FC media`, `Cadencia`, `Calorías`), gráfica pro superpuesta de Ritmo + FC y franja de efecto Aeróbico/Anaeróbico + Carga.
+  - **Motor de gráficas pro (`addProLineChart` / `addProBarChart`) en `02_Core_Tabs`:** actualizadas todas las gráficas (Peso Corporal con curva Bezier real + proyección punteada + línea meta `72.0 kg`, Banco Semanal, Progresión VO2 Max y km semanales, Salud VHR 7D con banda basal y Sueño 7D) + corrección de 10 tildes en español.
+  - **Paridad Android + iOS documentada:** actualizados `04-UI_UX_GUIDELINES.md` (v2.5), `01-ARCHITECTURE.md` (v1.1), `ADR-001` y `README.md` reflejando que **Android será el primer dispositivo físico de prueba** con paridad completa para iOS.
+  - **Análisis de referencias profesionales (WHOOP, Apple Health iOS 26, Health Score):** destilados los principios del equilibrio entre **componentes blandos** (glows atmosféricos, anillos orgánicos, Liquid Glass) y **componentes duros** (reglas de precisión `1px`, micro-etiquetas uppercase tracked, marcas `Baseline/Target`, disciplina cromática 90/10) aplicables a la siguiente iteración de pulido.
+- **Por qué se decidió así:**
+  - Responder al flujo narrativo matutino más natural (despertar → sueño → VHR → estado → entreno), añadir revisión ágil post-carrera sin fatiga de menús y profesionalizar toda la visualización de datos.
+- **Archivos afectados:**
+  - `docs/frontend/04-UI_UX_GUIDELINES.md`, `docs/core/01-ARCHITECTURE.md`, `docs/core/adr/ADR-001-mobile-native-expo-supabase.md`, `docs/MASTER_INDEX.md`, `README.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+  - Penpot: `01_DailyBriefing` (8 boards verificados PNG), `02_Core_Tabs` (8 boards incluyendo `Detail_Sesion_Running_Rapida`, verificados PNG)
+- **Ideas / Pendientes para futuros chats:**
+  - Decidir con el Director de Diseño qué detalles del lenguaje **duro + blando** (WHOOP/Apple Health/Health Score) incorporar en una pasada rápida de "refinamiento 90/10" sobre `02_Core_Tabs`.
+  - Sesión dedicada futura: estrategia de producción para siluetas musculares anatómicas de calidad nivel Liftoff (SVG ilustrado custom vs. malla 2.5D/Rive).
+  - Completar Sprint D2b (`Detail_VHR_Extenso`, `Detail_Nutricion_Banco`, `Tab_03d_Calendario_Mensual`, `Tab_01b_Home_Interactivo`) y Sprint D3 (`Onboarding` + `Estados/Modales`) → merge a `main` → Hito 1 (validando primero en Android).
+
 ## [2026-11-26] — Sprint D1.5 + D2a: Upgrade Apple-Native, Hipnograma Garmin, Mapa Hevy/Liftoff, Daily Gym, Progresión y Vista Extensa
 - **Chat / Contexto origen:** Arquitectura / Diseño (iteración sobre feedback del Director de Diseño en `design/hito-0-penpot-assets`)
 - **Qué se cambió:**
