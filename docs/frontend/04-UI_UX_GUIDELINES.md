@@ -6,8 +6,8 @@
 | :--- | :--- |
 | **Proyecto** | DailyFitness (Plataforma de Salud Integral y Entrenamiento Híbrido) |
 | **Tipo de Documento** | Especificación Maestra de Diseño Visual e Interfaces (*Single Source of Truth* UI/UX) |
-| **Versión** | 2.4 (Coreografía de Movimiento Completa, Papel Continuo Daily, VO2 Max Hero y Mapa Muscular Gym Targets) |
-| **Fecha de Actualización** | 25 de noviembre de 2026 |
+| **Versión** | 2.5 (Paridad Android + iOS, Nuevo Orden Daily Briefing, Hipnograma Garmin, Daily Gimnasio y Vista Rápida de Sesión) |
+| **Fecha de Actualización** | 26 de noviembre de 2026 |
 | **Departamento Responsable** | Diseño de Producto, Estética e Interfaces (UI/UX) |
 | **Alcance** | Filosofía estética, sistema de diseño (tokens W3C DTCG), arquitectura de información, especificación detallada de todas las pantallas en versión completa (Full), catálogo de componentes, coreografía de movimiento, estados de interfaz, accesibilidad y entregables visuales. |
 | **Exclusiones de Alcance** | Este documento **NO** define el stack tecnológico, librerías de programación, arquitectura de código, almacenamiento ni infraestructura de servidor, los cuales corresponden a los departamentos de Arquitectura y Back-End. |
@@ -28,7 +28,8 @@
 
 ## 1. Filosofía Estética y Principios de Experiencia de Usuario
 
-### 1.1. Lenguaje Visual Apple-Minimalist (Enfoque iOS-First)
+### 1.1. Lenguaje Visual Apple-Minimalist con Paridad Nativa (Android + iOS)
+* **Objetivo Multiplataforma Real:** La experiencia se diseña y construye para funcionar con fluidez nativa tanto en **Android** (primera plataforma de prueba en dispositivo físico) como en **iOS**, respetando gestos del sistema, áreas seguras (*safe areas*), tipografía nativa del SO (Roboto/Inter geométrica en Android, SF Pro en iOS) y superficies *Liquid Glass* optimizadas para GPU en ambos sistemas.
 * **Claridad:** Jerarquía visual inequívoca y escaneable en segundos. El usuario debe interpretar su estado físico cada mañana sin esfuerzo cognitivo.
 * **Deferencia al contenido:** La interfaz retrocede a un segundo plano para ceder el protagonismo absoluto a las métricas biométricas, gráficas y recomendaciones. Se elimina cualquier elemento decorativo superfluo y se prioriza el espacio negativo.
 * **Profundidad espacial:** En lugar de usar sombras pesadas o bordes duros, las capas translúcidas comunican jerarquía y contexto de forma orgánica.
@@ -199,22 +200,22 @@ Es el corazón de la retención diaria. Utiliza el lenguaje visual, iconos y có
    * *Composición:* Saludo personalizado con fecha (`"Buenos días, [Nombre]"`), pastilla compacta de clima con micro-animación ambiental y módulo discreto en tamaño pequeño con el evento breve de Google Calendar del día (ej. `10:30 · Reunión equipo`).
    * *Coreografía:* Ambiente matutino muy sutil sobre `#090A0F` con entrada limpia en cascada del saludo, el clima y el evento.
 
-2. **Bloque 2 — Estado de Entreno (*Training Status* — Estilo Garmin, antes de Sueño)**
-   * *Composición:* Icono Garmin del **muñeco corriendo con las tres barritas de progresión**, etiqueta prominente de estado (*Sobrecarga, Productivo, Peak, Mantenimiento, Recuperación, Improductivo*), icono Garmin de 3 nodos conectados para **Foco de Carga (*Load Focus*)** abajo a la izquierda y **anillo circular de relación Carga Aguda vs. Crónica** (ej. `0.9` / `1.2` con etiqueta de zona) abajo a la derecha.
-   * *Coreografía:* El color ambiental de fondo, el **muñeco corriendo** y los iconos adoptan dinámicamente el color exacto del estado Garmin actual. Las 3 barritas crecen en escalera, los 3 nodos de Foco de Carga pulsan revelando el equilibrio de cargas y el contorno externo del **anillo Aguda vs. Crónica** se carga en sentido horario con frenado suave al cierre.
+2. **Bloque 2 — Sueño Rápido (Coreografía Nocturna Violeta + Hipnograma Garmin)**
+   * *Composición:* Arriba izquierda, **círculo principal con el Sleep Score (0–100)** (ej. `84`). Arriba derecha, **horas totales dormidas** (ej. `7h 52m`), icono nocturno de **luna con ondas / `"zz"` con estrellita** de Garmin y la **franja horaria exacta durmiendo** (ej. `00:15 – 08:15`). Debajo a ancho completo, **hipnograma cronológico real de toda la noche** (4 carriles continuos: Despierto, REM, Ligero y Profundo con conectores de ciclo) y acceso a la vista extensa de sueño.
+   * *Coreografía:* Al deslizar en papel continuo hacia Sueño, el fondo muta orgánicamente a **colores nocturnos violeta/índigo** (`#3B1E6D -> #090A0F`) con un destello sutil de **estrellas**. La parte externa del círculo de puntuación se carga con frenado final suave mientras la cifra sube en contador tabular y el hipnograma se revela cronológicamente de izquierda a derecha.
 
-3. **Bloque 3 — Sueño Rápido (Coreografía Nocturna Violeta)**
-   * *Composición:* Arriba izquierda, **círculo principal con el Sleep Score (0–100)** (ej. `78`). Arriba derecha, **horas totales dormidas** (ej. `8 horas`), icono nocturno de **luna con ondas / `"zz"` con estrellita** de Garmin y la **franja horaria exacta durmiendo** (ej. `00:00 – 08:30`). Debajo a ancho completo, **torres/barras del gráfico nocturno de fases** (Profundo, Ligero, REM, Despierto).
-   * *Coreografía:* Al deslizar en papel continuo hacia Sueño, el fondo muta orgánicamente a **colores nocturnos violeta/índigo** (`#3B1E6D -> #090A0F`) con un destello sutil de **estrellas**. La parte externa del círculo de puntuación se carga con frenado final suave mientras la cifra sube en contador tabular (`78`), y las **torres de fases de sueño** crecen hacia arriba desde la base en oleada de izquierda a derecha.
+3. **Bloque 3 — VHR Nocturno (Protagonismo de Barra Continua y Aguja)**
+   * *Composición:* Cabecera con título `VHR Nocturno`, icono de corazón con onda + `zz` y pill de estado (*Equilibrado / Desequilibrado / Bajo*). Cifra nocturna hero (`64 ms` + delta vs. 7d), **barra horizontal continua segmentada** (uniones cuadradas a ras dentro de cápsula) con **aguja/marcador móvil** señalando tu posición frente a la banda basal (`56–72 ms`). Debajo, **Tendencia 7 días** con curva Bezier suave, relleno degradado y banda basal sombreada.
+   * *Coreografía:* El ambiente se tiñe sutilmente del color del estado actual. La **aguja/marcador** recorre la barra con una **desaceleración pronunciada al final (*slow-down* suave)** hasta asentarse con micro-háptica sobre el punto exacto del usuario. A continuación, se dibuja la curva de **Tendencia 7 días**.
 
-4. **Bloque 4 — VHR Nocturno (Protagonismo de Barra y Aguja)**
-   * *Composición:* Cabecera con título `VHR` e icono Garmin de corazón con onda + `zz`. En el centro como **elemento destacado**, una **barra horizontal segmentada por colores de estado** con **aguja/marcador móvil** señalando tu posición exacta; debajo, cifra nocturna actual (`78 ms`), rango basal (`88–100`), referencia superior (`120`) y etiqueta de estado (*Bajo* / *Equilibrado* / *Desequilibrado*). En la base, **Tendencia 7 días** con mini-curva rematada en flecha.
-   * *Coreografía:* El ambiente se tiñe sutilmente del color del estado actual. La **aguja/marcador** recorre la barra con una **desaceleración pronunciada al final (*slow-down* suave)** hasta asentarse con micro-háptica sobre el punto exacto del usuario. A continuación, se dibuja la curva de **Tendencia 7 días** culminando con el **movimiento direccional de la flecha**.
+4. **Bloque 4 — Estado de Entreno (*Training Status* — Estilo Garmin)**
+   * *Composición:* Arco semicircular superior segmentado por estados Garmin (*Sobrecarga, Improductivo, Mantenimiento, Recuperación, Productivo, Peak*) con el icono de estado y la etiqueta prominente centrados con amplio aire interior (cero colisión con el arco). Debajo en par `2x1`: **anillo circular de relación Carga Aguda vs. Crónica** (ej. `1.12 · Óptimo`) a la izquierda y **Foco de Carga (*Load Focus*)** (Anaeróbica, Aeróbica Alta, Aeróbica Baja) a la derecha, seguido de la evolución de carga aguda de 7 días.
+   * *Coreografía:* El color ambiental de fondo y el arco adoptan dinámicamente el color exacto del estado Garmin actual; el indicador recorre el semicírculo hasta la zona activa y el anillo Aguda vs. Crónica se carga en sentido horario con frenado suave al cierre.
 
-5. **Bloque 5 — Entrenamiento Recomendado del Día (Cardio vs. Fuerza + Reprogramación)**
-   * *Si hoy toca Correr (Running):* El elemento destacado son las **barras de progresión / intervalos** de la sesión sugerida por color de zona, que se elevan desde la base de izquierda a derecha con frenado suave en su altura objetivo, junto a duración, distancia y carga.
-   * *Si hoy toca Gimnasio (Fuerza):* El elemento destacado es el **icono/mapa anatómico minimalista de los grupos musculares a entrenar hoy** (según la rutina preestablecida), donde los músculos objetivo se iluminan progresivamente en color de acento al entrar en foco.
-   * *Estado Condicional de Reprogramación:* Si el sueño, el Estado de Entreno o la VHR indican baja recuperación, la tarjeta realiza un barrido luminoso en su borde Ámbar/Rojo (con pulso háptico de advertencia) mostrando los botones **`[Aceptar cambio]`** y **`[Mantener plan]`**.
+5. **Bloque 5 — Entrenamiento Recomendado del Día (Cardio vs. Gimnasio + Confirmación / Reprogramación)**
+   * *Si hoy toca Correr (Running):* Muestra la categoría oficial Garmin de beneficio principal (*VO2 Max, Umbral, Aeróbico Alto, Aeróbico Bajo, Recuperación, Anaeróbico*), las **barras de progresión / intervalos** por color de zona, duración, distancia y carga estimada.
+   * *Si hoy toca Gimnasio (Fuerza):* Presenta una variante dedicada con el **mapa anatómico Frontal + Posterior de los grupos musculares objetivo** (músculos primarios y sinergistas iluminados), vista previa de los ejercicios principales de la rutina preestablecida, duración y carga SNC.
+   * *Confirmación Normal vs. Alerta Condicional:* En días óptimos muestra los botones directos **`[Aceptar plan]`** y **`[No entrenar hoy]`**. Únicamente si sueño, Estado de Entreno o VHR indican fatiga alta/baja recuperación, cambia a borde Ámbar/Rojo (con háptica de advertencia) proponiendo **`[Aceptar cambio]`** o **`[Mantener plan]`**.
 
 6. **Bloque 6 — Tendencias de Rendimiento (VO2 Max Hero Arriba-Izquierda + Training Readiness)**
    * *VO2 Max (Hero Arriba a la Izquierda en Círculo):* Ocupa la posición **arriba a la izquierda** como un **círculo/disco Hero prominente** estilo Garmin; su parte externa se carga progresivamente con el color de nivel mientras sube el valor tabular y se anima su flecha direccional de tendencia.
@@ -282,6 +283,13 @@ Organizada mediante una **sub-navegación superior en cápsula (`Plan | Progresi
 * **Fatiga Sistémica Combinada:** Visualización clara y separada de Carga Cardiovascular, Carga Neuromuscular (SNC) y Balance Fisiológico Combinado.
 * **Progresión de Running:** Evolución de VO2 Max, tiempos estimados de carrera (`5K`, `10K`, `21K`, `42K`), Récords Personales (PRs) y volumen semanal en kilómetros.
 * **Progresión de Gimnasio:** Tendencia visual de pesos levantados y volumen semanal en los ejercicios clave de las rutinas preestablecidas.
+
+#### Vista Rápida de Sesión Completada (Estilo Strava / Garmin — 1 Sola Cara)
+* Al tocar cualquier sesión completada en **Entrenamiento** (o en el historial reciente), se abre una **vista rápida en una sola cara (sin sub-pestañas ni subsecciones anidadas)** diseñada para revisar lo esencial en 3 segundos:
+  * **Cabecera nativa:** botón atrás (`‹ Entrenamiento`), título de la sesión, fecha/hora y pastilla del beneficio principal Garmin (ej. `VO2 Max`).
+  * **Mapa GPS oscuro (Running / Exterior):** recorrido vectorizado con gradiente de ritmo, marcadores de inicio/fin, distancia y desnivel acumulado.
+  * **Rejilla básica `2×3` (`tabular-nums`):** Distancia, Tiempo, Ritmo medio, FC media, Cadencia media y Calorías.
+  * **1 Gráfica limpia superpuesta:** curva suavizada de Ritmo (`/km`) + Frecuencia Cardíaca (`ppm`) a lo largo de la distancia, rematada por una franja compacta de efecto Aeróbico/Anaeróbico y carga total.
 
 #### Modal de Configuración del Plan de Entrenamiento
 * Dos modos claros: **Modo Guiado (Principiantes)** paso a paso y **Modo Avanzado** para configurar días por modalidad, nivel y enfoque del plan.

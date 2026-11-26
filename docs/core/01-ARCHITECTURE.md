@@ -1,6 +1,6 @@
 # Arquitectura Técnica Oficial — DailyFitness
 
-> **Estado:** Activo (v1.0 — 2026-11-25)  
+> **Estado:** Activo (v1.1 — 2026-11-26)  
 > **Área:** Core / Arquitectura  
 > **Relación:** Reemplaza la propuesta *Web-First PWA* de `docs/core/00-CONCEPT_VISION_LEGACY.md` (ver justificación en `docs/core/adr/ADR-001-mobile-native-expo-supabase.md`). Complementa a `docs/frontend/04-UI_UX_GUIDELINES.md`.
 
@@ -8,7 +8,7 @@
 
 ## 1. Principios Arquitectónicos Innegociables
 
-1. **iOS-First Nativo con Paridad Android:** Experiencia fluida a 60/120 fps sobre React Native (Expo con *Development Build / Prebuild* para módulos nativos).
+1. **Nativo Multiplataforma Real (Android + iOS — Primera Prueba en Android):** Experiencia fluida a 60/120 fps sobre React Native (Expo con *Development Build / Prebuild* para módulos nativos). **Android** será la primera plataforma de validación en dispositivo físico (`react-native-health-connect`, gestos de navegación y superficies *Liquid Glass* optimizadas para GPU Android), manteniendo paridad total con **iOS** (`react-native-health` / HealthKit).
 2. **Local-First `<300ms` (Cero Pantallas en Blanco):** Al abrir la app, el estado diario se hidrata de forma síncrona desde `react-native-mmkv` (JSI/C++) antes del primer frame interactivo; la sincronización remota y biométrica corre en segundo plano y anima transiciones sin parpadeos.
 3. **Motor Matemático Puro y Determinista:** Toda lógica fisiológica y nutricional (Fitness Score, VHR/SWC, Carga Aguda vs. Crónica, fatiga sistémica cardio + SNC sRPE, Banco Semanal calórico) vive en TypeScript puro en `src/domain/`, desacoplado de React, Expo y Supabase, con 100 % de testabilidad unitaria.
 4. **Privacidad y Seguridad por Diseño:** Row Level Security (RLS) obligatorio en todas las tablas de Supabase por `auth.uid()`, tokens de sesión en almacenamiento seguro del SO (`expo-secure-store`) y modo **Datos Sintéticos (`MockDataProvider`)** para simulador, tests y demos de portfolio.

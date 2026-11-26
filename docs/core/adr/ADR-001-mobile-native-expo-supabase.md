@@ -42,7 +42,7 @@ Adoptar el siguiente stack oficial para **DailyFitness**:
 ## 4. Consecuencias y Compromisos (*Trade-offs*)
 
 ### Positivas
-- **Experiencia indistinguible de una app nativa iOS** con un único código base TypeScript para iOS y Android.
+- **Experiencia nativa fluida en Android e iOS** con un único código base TypeScript, validando en **Android como primer dispositivo físico** (`react-native-health-connect`) con paridad completa para **iOS** (`react-native-health`).
 - **Arribo inmediato de datos (`<300ms`)** gracias a MMKV, cumpliendo el principio de cero pantallas en blanco.
 - **Seguridad auditable para portfolio:** PostgreSQL + RLS ofrece aislamiento demostrable a nivel de fila y migraciones SQL versionadas.
 - **Testabilidad limpia:** el motor matemático en TypeScript puro se prueba con Jest/Vitest sin emulador móvil.
