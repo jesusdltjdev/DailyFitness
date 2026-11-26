@@ -5,6 +5,25 @@
 
 ---
 
+## [2026-11-26] — Tokens W3C DTCG, Kit SVG Garmin y Blueprint de `00_Assets` (bloqueado puente Penpot MCP)
+- **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
+- **Qué se cambió:**
+  - Creado `assets/design-tokens/dailyfitness.tokens.json` cumpliendo el estándar W3C DTCG (capas `primitive`, `semantic`, `component` + curvas de movimiento `needleSlowDown`, `ringSweep`, `staggerInterval`).
+  - Creado el kit base de **13 iconos vectoriales SVG estilo Garmin** en `assets/icons/garmin/` (9 iconos de métricas Daily/Cards + 4 iconos de Bottom Tab Bar sin texto), todos optimizados para fondo OLED `#090A0F` y sin dependencias de fuentes externas.
+  - Creado `docs/design/00_ASSETS_BLUEPRINT.md` detallando las 3 páginas del archivo Penpot y los 5 frames exactos de `00_Assets`.
+  - Registrados los nuevos artefactos en `docs/MASTER_INDEX.md`.
+- **Por qué se decidió así:**
+  - Al iniciar Opción A se verificó que el servidor **Penpot MCP aún no está conectado** en la sesión de Antigravity (`.agents/mcp_config.json` no existe y el servidor `penpot` no figura activo en MCP). En lugar de detenernos sin valor, se dejaron listos los tokens W3C DTCG, los 13 SVG vectoriales y el blueprint para inyectar `00_Assets` en Penpot de un solo golpe en cuanto el usuario active el puente MCP.
+- **Archivos afectados:**
+  - `assets/design-tokens/dailyfitness.tokens.json` (creado)
+  - `assets/icons/garmin/*.svg` (13 SVGs creados)
+  - `docs/design/00_ASSETS_BLUEPRINT.md` (creado)
+  - `docs/MASTER_INDEX.md` (actualizado)
+  - `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md` (actualizados)
+- **Ideas / Pendientes para futuros chats:**
+  - Conectar Penpot MCP (Opción A remota en `design.penpot.app` → `.agents/mcp_config.json` o global, ya protegido por `.gitignore`) y recargar servidores MCP en Antigravity.
+  - Ejecutar la creación real de `00_Assets` en Penpot vía `execute_code` + verificación visual con `export_shape`.
+
 ## [2026-11-25] — Materialización de reglas Penpot MCP y alineación UI/UX v2.4
 - **Chat / Contexto origen:** Arquitectura / Release Management (arranque validado)
 - **Qué se cambió:**

@@ -18,6 +18,22 @@
 
 ---
 
+## [2026-11-26] — Merge Hito 0 Arquitectura a `main` y Fundación de Assets de Diseño (`design/hito-0-penpot-assets`)
+- **Chat / Contexto origen:** Arquitectura / Release Management
+- **Qué se cambió:**
+  - Mergeado fast-forward `docs/hito-0-architecture-foundation` en `main` (`ceb9dc0`) y eliminada la rama temporal.
+  - Abierta la rama `design/hito-0-penpot-assets` para cerrar la pata visual de Hito 0: generados `assets/design-tokens/dailyfitness.tokens.json` (W3C DTCG), 13 iconos SVG estilo Garmin (`assets/icons/garmin/`) y `docs/design/00_ASSETS_BLUEPRINT.md`.
+  - Detectado que Penpot MCP todavía no está enlazado en Antigravity; se deja preparado el paso de activación del puente para construir `00_Assets` en vivo sobre Penpot.
+- **Por qué se decidió así:**
+  - Mantener `main` estable tras cerrar la arquitectura base y adelantar todos los activos reutilizables (que alimentan tanto a Penpot como a NativeWind/Expo en Hito 1) mientras se activa la conexión MCP de Penpot.
+- **Archivos afectados:**
+  - `assets/design-tokens/dailyfitness.tokens.json`
+  - `assets/icons/garmin/*.svg` (13 archivos)
+  - `docs/design/00_ASSETS_BLUEPRINT.md`
+  - `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`
+- **Ideas / Pendientes para futuros chats:**
+  - Conectar Penpot MCP y poblar `00_Assets` en Penpot; después mergear `design/hito-0-penpot-assets` en `main` para dar por cerrado al 100 % el Hito 0.
+
 ## [2026-11-25] — Hito 0 (Arquitectura): `01-ARCHITECTURE.md`, `ADR-001` y `.env.example`
 - **Chat / Contexto origen:** Arquitectura / Release Management (rama `docs/hito-0-architecture-foundation`)
 - **Qué se cambió:**
