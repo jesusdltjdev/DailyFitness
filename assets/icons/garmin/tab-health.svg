@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Bottom Tab 2: Salud (Biometrics Heart & Pulse) -->
+  <path d="M12 20C12 20 4 15.2 4 9.6C4 6.9 6.1 4.8 8.7 4.8C10.2 4.8 11.4 5.6 12 6.8C12.6 5.6 13.8 4.8 15.3 4.8C17.9 4.8 20 6.9 20 9.6C20 15.2 12 20 12 20Z" stroke="#10B981" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M6.8 11.6H9.4L10.7 9.1L12.3 14.1L13.7 10.6L14.7 11.6H17.2" stroke="#06B6D4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Bottom Tab 4: Nutricion (Multicolor Kcal Ring + Flame Core) -->
+  <path d="M12 3.5A8.5 8.5 0 0 1 19.4 7.8" stroke="#8B5CF6" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M20.3 10.6A8.5 8.5 0 0 1 17.8 18.2" stroke="#06B6D4" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M15.4 19.8A8.5 8.5 0 1 1 9.4 3.9" stroke="#10B981" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M12.2 7.8C12.4 9.7 10.5 10.8 10.3 12.6C10.2 13.9 11.1 15 12.3 15C13.6 15 14.5 13.9 14.5 12.4C14.5 10.5 13.4 9 12.2 7.8Z" fill="#F59E0B"/>
+</svg>

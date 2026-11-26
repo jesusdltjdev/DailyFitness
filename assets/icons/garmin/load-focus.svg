@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Garmin Load Focus: 3 connected triangular nodes -->
+  <path d="M12 6.5L6.5 16.5H17.5L12 6.5Z" stroke="#94A3B8" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="12" cy="5.5" r="2.6" fill="#A855F7"/>
+  <circle cx="5.8" cy="17.2" r="2.6" fill="#3B82F6"/>
+  <circle cx="18.2" cy="17.2" r="2.6" fill="#10B981"/>
+</svg>
