@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-27] — Apple Keynote v3 (iOS 26 Editorial Unboxed + SwiftUI Charts + 3-Ring Concentric + Vitals + Apple Maps Pro)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Evolución de calidad absoluta sobre Light Mode v2.
+- **Cambios:**
+  - Motor `storage.dfApple` v3 (25 primitivas): tipografía óptica *mixed-baseline* (`7`h `52`m, `64` ms, `1.840` kcal con *tracking* negativo `-0.03em`), **anillos concéntricos 3D con arcos `<path>` explícitos, pistas pastel y flechas a las 12** (Fitness Score en `Resumen`), **hipnograma fluido con cortinas verticales degradadas** (Apple Health Sleep), **gráfico Lollipop Range con banda basal verde** (Apple Vitals / VHR), **barras cápsula redondeadas** (Apple Health Steps/Sleep), **tira Apple Vitals 5/5 en rango**, **mini-anillos diarios** en calendario semanal, **anatomía muscular 3D sombreada** y **mapa Apple Maps Pro claro** (avenidas, parques, río, manzanas y marcadores `5K`/`8K`).
+  - `01_DailyBriefing` (8 pantallas): rediseño editorial **sin cajas redundantes** (héroes flotando sobre auroras *mesh* luminosas + hoja blanca única inferior) y 3 cápsulas flotantes de estado en `DB_01`.
+  - `02_Core_Tabs` (8 pantallas): `Tab_01_Home` calcada a Apple Health iOS 26 (`Resumen` + `Fijados / Editar` + 3-Ring Fitness Score + micro-gráficos en línea en `Sueño` y `VHR` + Liquid Glass TabBar), `Tab_02_Salud` con tira Vitals 5/5 y lollipops VHR, `Tab_03_Entrenamiento_Plan` con mini-anillos diarios, `Tab_03b_LiveGym`, `Tab_04_Nutricion` con cápsulas macro flotantes + barra continua cuadrada, `Tab_03c_Progresion`, `Detail_Sueno_Extenso` y `Detail_Sesion_Running_Rapida`.
+  - QA Visual PNG verificado en `DB_01`, `DB_02`, `DB_03`, `Tab_01_Home`, `Tab_02_Salud` y `Detail_Sesion_Running_Rapida` (corregidos arcos `<path>` de los 3 anillos, `dx` en métricas mixtas y título 1-línea `Constantes (Vitals)`).
+- **Por qué:** Alcanzar el límite real de fidelidad nativa de Apple en Penpot antes de pasar a código Expo/Reanimated/Skia.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing` 8, `02_Core_Tabs` 8).
+- **Pendientes:** Revisión del usuario para decidir identidad final (Apple Light iOS 26 vs Dark OLED vs Dual Theme) y abrir Hito 1.
+
 ## [2026-11-27] — Apple-Native Light Mode (iOS 26 Flagship v2) en Penpot (00_Assets, 01_DailyBriefing, 02_Core_Tabs)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Backup Dark Mode v1 preservado (`revn: 32` + `docs/design/backups/dark-mode-v1/`).
 - **Cambios:**

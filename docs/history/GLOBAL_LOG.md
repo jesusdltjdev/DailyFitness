@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-27] — Salto a Calidad Apple Keynote v3 (iOS 26 Editorial + SwiftUI Charts + Apple Vitals + Apple Maps Pro)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal`.
+- **Cambios:** Rediseño integral de layouts en `01_DailyBriefing` (8 pantallas editoriales abiertas sin cajas redundantes) y `02_Core_Tabs` (8 pantallas con gramática real Apple Health / Apple Fitness / watchOS Vitals: anillos concéntricos 3D `<path>`, hipnograma fluido con cortinas degradadas, lollipops VHR, tira Vitals 5/5, mini-anillos semanales, anatomía 3D sombreada y mapa Apple Maps Pro con `5K`/`8K`), verificado vía QA visual PNG.
+- **Por qué:** Llevar la exploración Apple Light Mode al máximo techo visual posible en Penpot antes de congelar tokens e iniciar Hito 1 (Expo Android-first + iOS).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Validación final del usuario → decisión de tema → merge a `main` → Hito 1.
+
 ## [2026-11-27] — Rediseño Exploratorio Apple-Native Light Mode (iOS 26 Flagship v2) en Penpot
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Dark Mode v1 respaldado (`revn: 32` + `docs/design/backups/dark-mode-v1/`).
 - **Cambios:** Reconstruidos en Apple Light Mode (iOS 26) `00_Assets` (4 frames), `01_DailyBriefing` (8 pantallas) y `02_Core_Tabs` (8 pantallas) con bisel uniforme `44px`, 0 capas `AI_FEEDBACK`, nuevo **Fitness Score Opción B** (arco `240°` con marcas radiales + 3 pilares ponderados con ticks `Meta`), mapa GPS claro en `Detail_Sesion_Running_Rapida` y QA visual PNG.
