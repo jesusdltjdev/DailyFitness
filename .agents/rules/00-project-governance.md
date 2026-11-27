@@ -12,6 +12,8 @@ Estas reglas son obligatorias en **todos los chats** (persistentes o efímeros) 
 2. Lee **únicamente** los documentos `.md` estrictamente necesarios para tu tarea (según la tabla de `docs/MASTER_INDEX.md`) y las últimas entradas del archivo de historial de tu área en `docs/history/`.
 3. **No cargues toda la documentación del repo** por defecto para evitar contaminar la ventana de contexto.
 4. Si creas un nuevo archivo `.md` (ADR, spec, contrato de API, guía), **regístralo inmediatamente** en `docs/MASTER_INDEX.md`.
+5. **Documentación AI-First (Eficiencia de Tokens):** Todos los documentos técnicos, specs de diseño, research y logs nuevos deben escribirse en **formato ultra-denso estructurado** (tablas compactas, pares `clave: valor`, hex exactos y viñetas breves sin prosa redundante) para minimizar el consumo de tokens al leerse en futuros chats. Únicamente `README.md` mantiene tono narrativo humano de escaparate portfolio.
+6. **Monohilo por defecto:** Priorizar ejecución directa en monohilo (especialmente en Penpot MCP y diseño iterativo); evitar flujos multi-agente pesados (`/teamwork`) para optimizar el presupuesto semanal de tokens.
 
 ## 2. Continuidad Multichat (`docs/history/`)
 - Logs por área: `docs/history/GLOBAL_LOG.md`, `docs/history/FRONTEND_LOG.md`, `docs/history/BACKEND_LOG.md`, `docs/history/DESIGN_LOG.md` (ampliable a nuevas áreas si es necesario).
