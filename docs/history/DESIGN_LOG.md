@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-27] — Apple-Native Light Mode (iOS 26 Flagship v2) en Penpot (00_Assets, 01_DailyBriefing, 02_Core_Tabs)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Backup Dark Mode v1 preservado (`revn: 32` + `docs/design/backups/dark-mode-v1/`).
+- **Cambios:**
+  - `storage.dfLight` v2 (Apple Flagship): auroras mesh radiales iOS 26, superficies opacas `#FFFFFF` sobre `#F2F2F7`, cabeceras Apple Health (`icono + categoría + meta ›`), divisores `0.5pt #E5E5EA`, botones cápsula `br:999` con degradado luminoso, `BottomTabBar` Liquid Glass flotante, anatomía muscular esculpida y **Fitness Score Opción B** (arco `240°` degradado `#34C759→#00C7BE` + marcas radiales internas + punta especular + 3 barras ponderadas con ticks `Meta`).
+  - `00_Assets` (4 frames Light Mode, 0 `AI_FEEDBACK`).
+  - `01_DailyBriefing` (8 pantallas `390×844`, `br:44`, bisel `1px #000000@0.08`, chrome `#1C1C1E`, 0 `AI_FEEDBACK`): corregida colisión de `DB_04_TrainingStatus` y wrap en chip de `DB_07_Closing_FitnessScore`.
+  - `02_Core_Tabs` (8 pantallas, `br:44`, 0 `AI_FEEDBACK`): `Tab_01_Home` (Fitness Score B compacto), `Tab_02_Salud`, `Tab_03_Entrenamiento_Plan`, `Tab_03b_Modo_Gimnasio_En_Vivo` (sin TabBar, con `iOS_HomeIndicator`), `Tab_04_Nutricion` (barra Kcal continua cuadrada + Banco + Peso Meta `72.0 kg`), `Tab_03c_Entrenamiento_Progresion`, `Detail_Sueno_Extenso` y `Detail_Sesion_Running_Rapida` (mapa Apple Maps claro en 1 sola cara).
+- **Por qué:** Exploración de identidad nativa Apple Health iOS 26 con máxima fidelidad visual (Soft + Hard) y cumplimiento WCAG 2.1 AA (`>=4.5:1`) manteniendo intacto el SSOT Dark Mode v2.5.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot: `00_Assets`, `01_DailyBriefing` (8), `02_Core_Tabs` (8).
+- **Pendientes:** Revisión del usuario sobre Light Mode vs Dark Mode para elegir identidad definitiva antes de Hito 1; futura sesión dedicada de ilustraciones anatómicas nivel Liftoff.
+
 ## [2026-11-26] — Sprint D2a.2: Reordenación Daily Briefing, Vista Rápida de Sesión (1 Cara), Gráficas Pro y Análisis "Duro vs. Blando"
 - **Chat / Contexto origen:** Arquitectura / Diseño (iteración visual en `design/hito-0-penpot-assets`)
 - **Qué se cambió:**

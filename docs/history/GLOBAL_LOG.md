@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-27] — Rediseño Exploratorio Apple-Native Light Mode (iOS 26 Flagship v2) en Penpot
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Dark Mode v1 respaldado (`revn: 32` + `docs/design/backups/dark-mode-v1/`).
+- **Cambios:** Reconstruidos en Apple Light Mode (iOS 26) `00_Assets` (4 frames), `01_DailyBriefing` (8 pantallas) y `02_Core_Tabs` (8 pantallas) con bisel uniforme `44px`, 0 capas `AI_FEEDBACK`, nuevo **Fitness Score Opción B** (arco `240°` con marcas radiales + 3 pilares ponderados con ticks `Meta`), mapa GPS claro en `Detail_Sesion_Running_Rapida` y QA visual PNG.
+- **Por qué:** Evaluar una identidad nativa Apple Health iOS 26 de máxima calidad antes de congelar tokens y arrancar Hito 1 (Expo Android-first + iOS).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Decisión de identidad final (Apple Light vs Dark OLED vs Dual Theme) → merge a `main` → Hito 1.
+
 ## [2026-11-26] — Paridad Android Primero + iOS, Reordenación Daily Briefing, Vista Rápida de Sesión y Gráficas Pro
 - **Chat / Contexto origen:** Arquitectura / Diseño (rama `design/hito-0-penpot-assets`)
 - **Qué se cambió:**
