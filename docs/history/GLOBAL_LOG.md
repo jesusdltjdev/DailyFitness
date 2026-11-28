@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Rediseño `Tab_03c_Progresion`, `DB_06_Trends` y `Assets_05_VO2_Dial_Variants`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `00_Assets` sube a `5` boards (`23` boards totales en Penpot).
+- **Cambios:** Ejecutada íntegramente la spec de rediseño de Progresión y `DB_06`: nuevo instrumento `VO2MaxDial315` con 3 variantes comparativas (`V1/V2/V3`) en `Assets_05_VO2_Dial_Variants`, reconstrucción completa de `Tab_03c_Entrenamiento_Progresion` (`VO2 Max Hero + Tendencia 12 sem` → `Volumen Running con fechas humanas` → `Progresión de fuerza relativa 2×2` → `Carga y fatiga watchOS Vitals`) y actualización de `DB_06_Trends_VO2_Readiness` sin `Edad Fitness`. Verificadas puertas `P01`–`P09` vía PNG y actualizadas las capturas en Drive.
+- **Por qué:** Alinear Progresión y `DB_06` con métricas fisiológicas reales (fuerza relativa por grupo anatómico, espectro VO2 315° y carriles watchOS Vitals) sin ruido ni contradicciones.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Confirmación de variante de dial (`V1/V2/V3`) o siguientes pantallas Sprint D2b/D3.
+
 ## [2026-11-28] — Calendario Dual de Plan (`Tab_03` Puntos + Nuevo `Tab_03d_Plan_Mensual`) y Fix `DB_03_HRV`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `02_Core_Tabs` sube a `10` boards (`22` boards totales en Penpot).
 - **Cambios:** Eliminadas 3 tarjetas fantasma en `DB_03_HRV`, restaurada la tira semanal minimalista con puntos semánticos (`•` / `••`) en `Tab_03_Entrenamiento_Plan` y creado el nuevo artboard `Tab_03d_Plan_Mensual` (`390×920`, estado desplegado con calendario mensual `Noviembre 2026`, etiquetas en español `Rodaje/Tempo/Series/Largo/Torso/Pierna/Full` y tarjetas compactas del día seleccionado). Verificado vía PNG.

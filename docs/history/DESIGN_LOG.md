@@ -5,6 +5,21 @@
 
 ---
 
+## [2026-11-28] — Rediseño Completo `Tab_03c_Entrenamiento_Progresion`, `DB_06_Trends_VO2_Readiness` y Lámina `Assets_05_VO2_Dial_Variants`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución íntegra de `docs/design/Especificación de Rediseño — Progresión y DB_06 (Penpot MCP).md` (`23` boards totales en Penpot).
+- **Cambios:**
+  - **Nuevo instrumento `VO2MaxDial315` + lámina `Assets_05_VO2_Dial_Variants` (`1080×420` en `00_Assets`):** renderizadas lado a lado a `148×148 px` (`r = 62`, `sw = 11`, base gris `45°` en `#E5E5EA`, espectro Garmin `315°` en 5 zonas de `63°`, pelota blanca/morada en `20,25°`) las 3 variantes: **V1 Sólido Calibrado** (por defecto en pantallas), **V2 Espectro Continuo (1A)** y **V3 Pastel + Cambio Gradual (1B)**.
+  - **`Tab_03c_Entrenamiento_Progresion` (`390×1486 px`):**
+    1. **Hero `VO2 Max`:** `VO2MaxDial315` V1 (`148×148`), metadatos (`↗ +1,2 mL/kg`, `Últimos 30 días`, `Top 10% para tu edad`), eliminadas predicciones `5K/10K/21K/42K` y `Tendencia estable`, e incorporada gráfica real `Tendencia · 12 semanas` (`51,8 → 54,0`) con umbral punteado `53` y gradiente horizontal `#007AFF → #9333EA`.
+    2. **`Volumen semanal de running`:** cifra hero `38,4 km` + píldora `96% meta`, eje X humano (`19 oct · 26 oct · 2 nov · 9 nov · 16 nov · Hoy`, cero `S42–S47`), tramo punteado pendiente hasta `46,2 km` y pie `38,4 km hechos · 7,8 km pendientes hoy`.
+    3. **`Progresión de fuerza`:** píldora `+6,8% · 30D`, Heatmap 7D (`Estímulo últimos 7 días`) y rejilla `2×2` de fuerza relativa (`e1RM` peso × reps, 4 grupos anatómicos `Pecho y Hombro +8,2%`, `Espalda +5,4%`, `Pierna +11,0%`, `Brazos y Core +1,2%`) con micro-sparklines de 4 semanas.
+    4. **`Carga y fatiga combinada`:** remake con 2 carriles *watchOS Vitals* sin borde (`Carga Cardio` `Moderada · Ratio 1,12` y `Fatiga Muscular / SNC` `Baja · sRPE 310`) + pie accionable `Buen margen · Apto para sesión exigente`.
+  - **`DB_06_Trends_VO2_Readiness` (`390×844 px`):** Tarjeta 1 actualizada con `VO2MaxDial315` Compacto (`118×118`), `Superior` + `Top 10%`, `↗ +1,2 en 30 días`, mini-curva Bezier `#007AFF → #9333EA` con umbral `53` y eliminada `Edad Fitness: 24 años`; Tarjeta 2 (`Predisposición 82/100`) y chrome intactos.
+  - **QA Visual PNG (`P01`–`P09`):** `PASS` en todas las puertas; actualizadas las capturas en `exports/mobile-preview/`.
+- **Por qué:** Elevar `Progresión` y `DB_06` a rigor clínico/deportivo real (sin predicciones genéricas ni 1RM rígidos de 3 básicos), unificando el Dial VO2 Max de `315°` y la estética Apple-native.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Selección por el Director de Diseño entre V1 / V2 / V3 en `Assets_05_VO2_Dial_Variants` o pasar a siguientes pantallas.
+
 ## [2026-11-28] — Arquitectura Dual de Calendario (`Tab_03` Puntos Minimalistas + Nuevo `Tab_03d_Plan_Mensual`) y Fix Fantasma `DB_03`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Limpieza de `DB_03_HRV` + nuevo board `Tab_03d_Plan_Mensual` (`22` boards totales en Penpot).
 - **Cambios:**
