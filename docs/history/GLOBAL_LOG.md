@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Balance Calórico Bidireccional (Bevel) y Carriles watchOS Vitals en `DB_04`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Implementada gráfica bidireccional `Balance calórico · 7 días` sin negro en `Tab_04_Nutricion` (`-100/-70/-50` verde bajo meta → `+220` azul en sábado), carriles normalizados estilo watchOS Vitals en `DB_04_TrainingStatus` (`Foco de carga · 4 semanas`), y actualizados ambos instrumentos + pulido final en `Assets_04_Components_Cards`, todo verificado vía PNG.
+- **Por qué:** Cerrar las 2 últimas decisiones de visualización de datos con estética Apple/Bevel/watchOS de máxima legibilidad.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Estados de Constancia (`×` Omitido + Doble Sesión Aro Exterior), Plantilla `DB_03` y Lámina Maestra `Assets_04`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `00_Assets` pasa a 4 boards (`21` boards totales en Penpot).
 - **Cambios:** Pulido el nodo de doble sesión en `Detail_Calendario_Constancia` (aro exterior naranja envolviendo el azul), añadido estado omitido (`×` rojo en Jueves, Hoy = Viernes) en `DB_01`, `Tab_01_Home` y calendario, limpiada `Agenda de hoy` sin ventana fija, unificadas las 3 losetas de `DB_03_HRV` con la plantilla oficial y creada la lámina `Assets_04_Components_Cards` en `00_Assets`.

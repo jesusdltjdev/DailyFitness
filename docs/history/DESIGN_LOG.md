@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-28] — Balance Calórico Bidireccional (Bevel A1), Carriles Normalizados watchOS Vitals (B2) y `Assets_04` Completo
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución de decisiones A1 y B2 + cierre de `Assets_04_Components_Cards`.
+- **Cambios:**
+  - **`Tab_04_Nutricion` — `Balance calórico · 7 días` (A1 · `addBidirectionalBalanceChart`):** gráfica bidireccional sobre línea `Meta` sin negro pesado; ahorros `-100 / -70 / -50` en verde esmeralda bajo la meta, hoy (`J`) en curso azul y reserva `+220` del sábado sobre la meta en azul Apple.
+  - **`DB_04_TrainingStatus` — `Foco de carga · 4 semanas` (B2 · `addVitalsRangeRail`):** 3 carriles normalizados estilo **watchOS Vitals** con eje `Bajo | Zona óptima | Alto`, banda óptima centrada (`32%–68%`), punto circular con halo blanco y rangos (`52% · 45–60%`, `34% · 25–40%`, `14% · 10–20%`) sin espacio vacío desperdiciado.
+  - **`Assets_04_Components_Cards`:** corregidos título 1 línea y anillo `Sleep Score Hero 86 / Alto`, e incorporados los 2 nuevos instrumentos maestros (`Balance Calórico Bidireccional` y `Carriles Normalizados watchOS Vitals`).
+  - **QA Visual PNG:** verificadas `Tab_04_Nutricion` y `DB_04_TrainingStatus`.
+- **Por qué:** Eliminar peso visual negro en Nutrición haciendo evidente el flujo de ahorro → reserva, y adoptar el patrón nativo watchOS Vitals para rangos óptimos en Foco de carga.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Definir siguientes pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Doble Sesión Aro Exterior Naranja, Estado Omitido (`×` Rojo), Agenda Limpia, `DB_03` Plantilla Oficial y `Assets_04`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de estados y consolidación de la biblioteca de componentes (`00_Assets` sube a 4 láminas maestras).
 - **Cambios:**
