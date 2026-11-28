@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Barra Apilada 100% Sueño, Nutrición Monocromática (MacroFactor) y Constancia Semanal en `DB_01`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Aplicadas las decisiones A1 (barra apilada 100% + tabla limpia en `Detail_Sueno_Extenso`), B1 (presupuesto calórico neutro Grafito/Gris en `Tab_04_Nutricion` y `Tab_01_Home` para que destaquen los 3 macros), C (tarjeta motivadora `Constancia semanal` con checkmarks L–D, racha y condiciones de ventana 18:30 en `DB_01_Greeting_Calendar`), además de subir `Basal 62–76 ms` sobre la banda en `DB_03_HRV`/`Tab_02_Salud` y fijar el estándar de mini-casillas `173×124`.
+- **Por qué:** Consolidar la limpieza visual Apple-Native, eliminar saturación cromática en nutrición y potenciar la adherencia diaria desde la primera pantalla del Daily Briefing.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Abrir Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Cohesión Cromática (Fitness Score + Nutrición), Delimitadores Apple, Sueño 7D con Déficit, SpO₂ y Pasos Diarios
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Tríada Fitness Score en Morado/Verde/Naranja Coral (`DB_07`, `Tab_01_Home`), delimitadores suaves estilo Apple sin líneas negras (`Detail_Sueno_Extenso` `Fases de sueño` + `DB_04`), barras 7D de sueño con déficit gris (`Detail_Sueno_Extenso` + `Tab_02_Salud`), sustitución global de `Temp. muñeca` por `Saturación O₂ (98%)`, tarjetas nocturnas con micro-sparklines, separación `FC reposo (49)` vs `Media nocturna (51)`, nueva tarjeta `Pasos diarios (9.420)` en `Tab_02_Salud`, nueva paleta Nutrición (Rojo/Verde/Amarillo + Grafito/Índigo/Azul) y botones unificados `Posponer` + `Aceptar sesión` en `DB_05a`/`DB_05b`.

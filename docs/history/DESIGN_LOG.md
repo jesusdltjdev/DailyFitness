@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-11-28] — Barra Apilada 100% de Sueño, Presupuesto Neutro MacroFactor, Constancia Semanal (`DB_01`) y Fixes VHR/Salud
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Cierre de decisiones A1, B1, C y micro-fixes visuales.
+- **Cambios:**
+  - **`Detail_Sueno_Extenso` (`Fases de sueño` — Opción A1):** sustituido el bloque por una **barra horizontal apilada al 100%** (`addSleepStackedBar`: Profundo + REM + Ligero + Despierto sin hueco desperdiciado) + tabla limpia de 4 filas con duración, `%` y píldora `En rango · 13–23%` (`390×1220`).
+  - **`Tab_04_Nutricion` y `Tab_01_Home` (Opción B1 — Disciplina cromática MacroFactor):** barra de `Presupuesto de hoy` y anillo `HomeKcalDisk` en **escala neutra monocromática** (Grafito `#1C1C1E` Consumido + Gris `#8E8E93` Banco + Gris claro `#C7C7CC` Entreno), dejando el color vivo en exclusiva a los 3 macros (Rojo Proteína, Verde Carbos, Amarillo Grasas).
+  - **`DB_01_Greeting_Calendar` (Opción C — Constancia semanal estilo Duolingo):** eliminados `"Pulso matutino"` y los ~175 px vacíos; nueva tarjeta **`Constancia semanal`** con píldora `Racha · 12 d`, tira motivadora de 7 días con checkmarks verdes de entrenos cumplidos (`L–D`), barra de progreso semanal y tarjeta compacta **`Condiciones · Ventana 18:30`** sin hacer spoilers del resto del briefing.
+  - **Fixes puntuales + estándar oficial:** subida la etiqueta `Basal 62–76 ms` por encima de la banda azul en `DB_03_HRV` y `Tab_02_Salud`; corazón rojo `#E0244D` en `Constantes nocturnas` (`Tab_02_Salud`); fijados oficialmente los 3 arquetipos de mini-casillas (`173×124`: sparkline, píldora y delta).
+  - **QA Visual PNG:** verificadas `DB_01_Greeting_Calendar`, `DB_03_HRV`, `Detail_Sueno_Extenso`, `Tab_04_Nutricion` y `Tab_01_Home`.
+- **Por qué:** Eliminar espacio desperdiciado en fases de sueño, suprimir el efecto arcoíris en nutrición y convertir `DB_01` en una portada matutina motivadora que refuerce la adherencia diaria.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Continuar definiendo pantallas nuevas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Cohesión Cromática (Tri-Arco + Macros), Delimitadores Apple, Necesidad de Sueño 7D, SpO₂ y Pasos Diarios
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de coherencia transversal (`storage.dfSpec`, 30 primitivas).
 - **Cambios:**
