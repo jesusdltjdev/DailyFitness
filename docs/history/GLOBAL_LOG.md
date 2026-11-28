@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Pulido UX: Fitia Minimalista, Semana Rápida `Tab_03`, Orden `03→03c→03b` y Carriles Sólidos `DB_04`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Limpiadas las etiquetas de zona en `Nut_BudgetBar` (solo umbrales `2.650`/`2.950`), actualizada la tira semanal de `Tab_03_Entrenamiento_Plan` con píldoras visibles (`Run`/`Gym`/`Largo`/`Desc.`) y tirador Apple Calendar, reordenadas las pestañas (`03 → 03c → 03b → 04`) y reemplazadas las transparencias de `DB_04_TrainingStatus` por carriles 100% sólidos y opacos. Sincronizado en `00_Assets` y verificado vía PNG.
+- **Por qué:** Lectura instantánea de la semana de entrenamiento, menor ruido visual en Nutrición y cohesión total sin transparencias lavadas en `DB_04`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Barra Calórica Fitia, VHR Basal Simétrico y Fix Tipográfico `Assets_01`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Implementada barra de rango calórico estilo Fitia (`Bajo | 2.650–2.950 Óptimo | Alto`) en `Tab_04_Nutricion` y `Assets_03`; eliminada la píldora negra `Hoy 68 ms` y `Meta 70` en VHR (`DB_03_HRV`, `Tab_02_Salud`, `Assets_03`) con eje simétrico `[48, 62, 76, 90]` que centra la banda basal `62–76 ms`; corregido el solapamiento de la escala tipográfica en `Assets_01_Tokens_Typography`. Verificado vía PNG.

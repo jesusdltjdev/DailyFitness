@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-11-28] — Barra Fitia Minimalista, Semana Rápida en `Tab_03`, Orden `03 → 03c → 03b → 04` y Carriles Sólidos `DB_04`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Pulido UX de lectura rápida y eliminación de transparencias en `DB_04`.
+- **Cambios:**
+  - **`Tab_04_Nutricion` & `Assets_03` (`Nut_BudgetBar` / `Asset_NutBar`):** eliminadas las etiquetas textuales `Bajo / Rango óptimo / Alto` (los colores comunican el estado por sí solos), dejando únicamente los umbrales `2.650` / `2.950` y el pie `Banco +220 · Entreno +440` en línea propia con aire limpio.
+  - **`Tab_03_Entrenamiento_Plan` (`Tab03_WeekSchedule`):** sustituida la tira de puntitos por una **vista rápida semanal** (`L 23` a `D 29`, Hoy = `V 27`) con píldoras visibles por sesión programada (`Run` azul, `Gym` naranja coral, doble píldora `Run` + `Gym` en Hoy, `Largo` y `Desc.`) y tirador inferior estilo Apple Calendar (`36×4 px`) para indicar gesto de arrastre hacia abajo.
+  - **Orden de pestañas en `02_Core_Tabs`:** reordenados los artboards a `Tab_03_Entrenamiento_Plan (880)` → `Tab_03c_Entrenamiento_Progresion (1320)` → `Tab_03b_Modo_Gimnasio_En_Vivo (1760)` → `Tab_04_Nutricion (2200)`.
+  - **`DB_04_TrainingStatus` & `Assets_04` (`Foco de carga · 4 semanas`):** eliminadas las transparencias y bordes lavados; los carriles ahora usan franjas **100% sólidas y opacas** (`#EFEFF4` fuera de rango, `#007AFF` / `#F97316` / `#9333EA` en zona óptima con separadores blancos `2px` y punto indicador `#1C1C1E` con halo blanco).
+  - **QA Visual PNG:** verificadas `Tab_03_Entrenamiento_Plan`, `Tab_04_Nutricion` y `DB_04_TrainingStatus`.
+- **Por qué:** Maximizar escaneabilidad en <0,5 s en Nutrición y Plan semanal, reflejar la jerarquía real de pestañas principales en el lienzo y unificar la estética sólida Apple-native en `DB_04`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Definir siguientes pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Barra Rango Calórico Fitia (`Presupuesto de hoy`), VHR Basal Centrado Sin Píldora Negra y Fix Tipográfico `Assets_01`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de Nutrición, VHR y escala tipográfica de `00_Assets`.
 - **Cambios:**
