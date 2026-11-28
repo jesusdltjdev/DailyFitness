@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-11-28] — Pulido Biométrico Garmin-Calibrado: Sleep Score Hero, VHR 4 Zonas, Training Readiness 5 Zonas y Fases de Sueño
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Refinamiento directo sobre el sistema Apple-Native iOS 26 Light Mode (`storage.dfSpec`, 27 primitivas).
+- **Cambios:**
+  - **Puntuación de Sueño protagonista (`addBigSleepScoreRing`):** nuevo anillo calibrado `88×88` con 24 micro-marcas radiales y cifra `86` (`32px Bold`) + `Alto` integrado en `DB_02_SleepNight`, `Detail_Sueno_Extenso` y `Assets_03_Instruments_SVG`, más cápsula destacada `Score 86 · Alto` (`#EFEFFE`/`#4340B8`) en `Tab_02_Salud`.
+  - **Barra VHR 4 Zonas (`addHRVRangeBar`, modelo Garmin HRV Status):** 4 franjas calibradas WCAG AA — Rojo (`Bajo`, `#E02820`), Naranja estrecho (`Desequilibrado bajo`, `#D97706`), Verde ancho (`Equilibrado 62–76 ms`, `#24A148`) y Naranja (`Desequilibrado alto`, `#D97706`) — aplicada en `DB_03_HRV` y `Assets_03_Instruments_SVG` (callout `Hoy 68 ms` separado del eje Y derecho).
+  - **Barra Training Readiness 5 Zonas (`addReadinessBar`, modelo Garmin Training Readiness):** 5 franjas continuas — Rojo (`1–24 Deficiente`), Naranja (`25–49 Bajo`), Verde (`50–74 Moderado`), Azul (`75–94 Alto`, aguja en `82`) y Violeta (`95–100 Óptimo`, `#9333EA`) — aplicada en `DB_06_Trends_VO2_Readiness` (píldora inferior ajustada a 1 línea) y `Assets_03_Instruments_SVG`.
+  - **Fases de Sueño vs. Meta desahogadas (`Detail_Sueno_Extenso`, `390×1216`):** filas ampliadas a `56px` con jerarquía de 3 niveles (`Profundo · 22%` izq. | `1h 36m` bold der., pista con banda verde sombreada de rango ideal + corchetes, y estado `En rango` | `Meta: 13–23%` debajo), cero solapamientos.
+  - **QA Visual PNG:** verificados `DB_02_SleepNight`, `DB_03_HRV`, `DB_06_Trends_VO2_Readiness` y `Detail_Sueno_Extenso` vía `export_shape`.
+- **Por qué:** Dar máxima visibilidad al Sleep Score, alinear la semántica fisiológica de VHR (4 zonas) y Training Readiness (5 zonas) con el estándar clínico de Garmin manteniendo el lenguaje Apple iOS 26, y eliminar densidad excesiva en el desglose de fases de sueño.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`Assets_03_Instruments_SVG`, `DB_02_SleepNight`, `DB_03_HRV`, `DB_06_Trends_VO2_Readiness`, `Tab_02_Salud`, `Detail_Sueno_Extenso`).
+- **Pendientes:** Continuar añadiendo pantallas restantes (Sprint D2b/D3) o hacer merge a `main` para arrancar Hito 1 (Expo + Skia + Reanimated + Supabase).
+
 ## [2026-11-28] — Ejecución al Píxel de `EXTERNAL_AI_APPLE_DESIGN_SPEC..md` (iOS 26 Light Mode · Tri-Arco 360° · 12 Puertas PNG)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` (Neon Medium) | Lectura selectiva líneas 1–380 (excluyendo 273 KB base64).
 - **Cambios:**

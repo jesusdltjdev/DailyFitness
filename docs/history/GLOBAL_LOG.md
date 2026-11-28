@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Pulido Biométrico Garmin-Calibrado en Penpot (Sleep Score Hero, VHR 4 Zonas, Readiness 5 Zonas y Fases de Sueño)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal`.
+- **Cambios:** Elevada la visibilidad del Sleep Score (`88×88` calibrado en `DB_02` y `Detail_Sueno_Extenso` + badge en `Tab_02_Salud`), rediseñada la barra VHR a 4 zonas Garmin (`Rojo | Naranja estrecho | Verde | Naranja`) y Training Readiness a 5 zonas (`Rojo | Naranja | Verde | Azul | Violeta`), y desahogado el bloque `Fases vs. rango ideal` de `Detail_Sueno_Extenso` (`390×1216`) con bandas de rango objetivo sombreadas; todo verificado por PNG.
+- **Por qué:** Integrar precisión biométrica estilo Garmin dentro del sistema Apple-Native iOS 26 Light Mode aprobado por el Director de Diseño.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Nuevas pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Rediseño Definitivo Apple-Native iOS 26 Light Mode (`EXTERNAL_AI_APPLE_DESIGN_SPEC..md`) en Penpot
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | 19 boards (`00_Assets` 3 + `01_DailyBriefing` 8 + `02_Core_Tabs` 8).
 - **Cambios:** Ejecutada al píxel la especificación maestra externa (tokens WCAG 2.1 AA calibrados, Tri-Arco Calibrado 360° 30/30/40, WWDC22 SwiftUI Charts con eje Y derecho, lienzo clínico plano `#F2F2F7` en `02_Core_Tabs`, mapa Apple Maps 7 capas con 2 pistas Ritmo/FC apiladas, dataset coherente es-ES de Carlos y auditoría binaria 12/12 `G01–G12` sobre PNGs exportados).
