@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Estados de Constancia (`×` Omitido + Doble Sesión Aro Exterior), Plantilla `DB_03` y Lámina Maestra `Assets_04`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `00_Assets` pasa a 4 boards (`21` boards totales en Penpot).
+- **Cambios:** Pulido el nodo de doble sesión en `Detail_Calendario_Constancia` (aro exterior naranja envolviendo el azul), añadido estado omitido (`×` rojo en Jueves, Hoy = Viernes) en `DB_01`, `Tab_01_Home` y calendario, limpiada `Agenda de hoy` sin ventana fija, unificadas las 3 losetas de `DB_03_HRV` con la plantilla oficial y creada la lámina `Assets_04_Components_Cards` en `00_Assets`.
+- **Por qué:** Completar la documentación visual de todos los estados interactivos y mantener `00_Assets` sincronizado como SSOT.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Elegir visualización definitiva para `Balance calórico · 7 días` y `Foco de carga · 4 semanas`.
+
 ## [2026-11-28] — Dualidad Running (Azul) vs. Fuerza (Naranja), `Balance calórico · 7 días` MacroFactor y Ergonomía Live Gym
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Separación semántica **Running = Azul Apple** vs. **Fuerza = Naranja Coral** en Daily Briefing, Core Tabs y `Detail_Calendario_Constancia`, nuevo icono gauge `VO2 Max`, `Tab_03b_Modo_Gimnasio_En_Vivo` con controles activos en azul + badge `FUERZA` naranja, y rediseño de `Balance calórico · 7 días` (`Reserva +220 kcal`) en `Tab_04_Nutricion` con estilo MacroFactor *adherence-neutral*; todo verificado por PNG.

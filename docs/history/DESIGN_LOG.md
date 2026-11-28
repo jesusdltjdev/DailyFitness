@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-11-28] — Doble Sesión Aro Exterior Naranja, Estado Omitido (`×` Rojo), Agenda Limpia, `DB_03` Plantilla Oficial y `Assets_04`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de estados y consolidación de la biblioteca de componentes (`00_Assets` sube a 4 láminas maestras).
+- **Cambios:**
+  - **`Detail_Calendario_Constancia`:** rediseñado el nodo de **Doble sesión** con aro exterior **Naranja Coral `#F97316`** hasta el borde externo englobando el círculo interior **Azul `#007AFF`**, más estado **Omitido** en rojo suave (Jue 26) y **Hoy** (Vie 27).
+  - **`DB_01_Greeting_Calendar` y `Tab_01_Home`:** `Constancia semanal` actualizada a **Hoy = Viernes** y **Jueves = `×` Rojo** (entrenamiento omitido) para documentar todos los estados; en `Agenda de hoy` eliminada la hora fija/ventana libre y mostrada directamente la sesión (`Series 5×800 m · VO2 Max`, `42 min · 7,8 km · Carga +118`), y tarjeta de condiciones generalizada a `CONDICIONES PARA CORRER · HOY`.
+  - **`DB_03_HRV`:** las 3 mini-casillas (`FC reposo`, `Pico VHR`, `Estrés`) actualizadas a nuestra **plantilla oficial de mini-casillas** (icono semántico + título con color + cifra mixed-baseline + subtítulo basal / píldora `Bajo`).
+  - **Nuevo board `Assets_04_Components_Cards` (`1400×960` en `00_Assets`):** consolidados los 3 arquetipos de mini-casillas (`173×124`), `Constancia semanal` con los 5 estados, nodos de calendario, `Sleep Score Hero 88×88`, `SleepStackedBar 100%`, `HRV 4 Zonas`, `Readiness 5 Zonas`, `Sueño 7D`, `Volumen Running Azul` y los 6 nuevos iconos SF Symbols.
+  - **QA Visual PNG:** verificadas `DB_01_Greeting_Calendar`, `DB_03_HRV`, `Detail_Calendario_Constancia` y `Assets_04_Components_Cards`.
+- **Por qué:** Mostrar todos los estados reales (incluido día omitido), pulir el nodo de doble sesión, unificar las losetas de `DB_03` con el estándar oficial y mantener `00_Assets` como SSOT actualizado.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Decisión del Director de Diseño sobre propuestas para `Balance calórico · 7 días` y `Foco de carga · 4 semanas`.
+
 ## [2026-11-28] — Dualidad Running (Azul) vs. Fuerza (Naranja), Icono VO2 Gauge, Balance Calórico MacroFactor y Ergonomía Live Gym
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento semántico definitivo del dominio Entrenamiento y Nutrición.
 - **Cambios:**
