@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Daily Briefing Dinámico (9 Boards / 2 Filas), Nutrición Automatizada y `Assets_06`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `01_DailyBriefing` pasa a `9` boards en 2 filas y `00_Assets` a `6` boards (`25` boards totales en Penpot).
+- **Cambios:** Eliminados `DB_06_Trends_VO2_Readiness` y `DB_07_Closing_FitnessScore`; rediseñados `DB_01` (Fitness Score Hero + Constancia minimal) y `DB_04` (Predisposición Hero + Productivo + Foco carga); creadas `DB_05c_Dia_Descanso (5/5)`, `DB_06a_Nutricion_Running_Larga (6/6, Intra activo)` y `DB_06b_Nutricion_Gimnasio (6/6)`; actualizada `Tab_04_Nutricion` con `Definición · -300` y tarjeta `Combustible de entreno`; creada `Assets_06_Daily_Nutrition_Components`. Verificadas puertas `G01`–`G10` vía PNG.
+- **Por qué:** Unificar la lógica de stepper dinámico y nutrición deportiva automatizada (`Base + Entreno + Banco` + timing `Pre/Intra/Post`).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Rediseño `Tab_03c_Progresion`, `DB_06_Trends` y `Assets_05_VO2_Dial_Variants`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `00_Assets` sube a `5` boards (`23` boards totales en Penpot).
 - **Cambios:** Ejecutada íntegramente la spec de rediseño de Progresión y `DB_06`: nuevo instrumento `VO2MaxDial315` con 3 variantes comparativas (`V1/V2/V3`) en `Assets_05_VO2_Dial_Variants`, reconstrucción completa de `Tab_03c_Entrenamiento_Progresion` (`VO2 Max Hero + Tendencia 12 sem` → `Volumen Running con fechas humanas` → `Progresión de fuerza relativa 2×2` → `Carga y fatiga watchOS Vitals`) y actualización de `DB_06_Trends_VO2_Readiness` sin `Edad Fitness`. Verificadas puertas `P01`–`P09` vía PNG y actualizadas las capturas en Drive.

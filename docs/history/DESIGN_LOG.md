@@ -5,6 +5,21 @@
 
 ---
 
+## [2026-11-28] — Rediseño `01_DailyBriefing` Dinámico (9 Boards / 2 Filas), `Tab_04_Nutricion` y `Assets_06`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución íntegra de `docs/design/Especificación de Rediseño — Daily Briefing y Nutrición Automatizada (Penpot MCP).md` (`25` boards totales en Penpot).
+- **Cambios:**
+  - **Limpieza `01_DailyBriefing` (`G01`):** eliminados `DB_06_Trends_VO2_Readiness` y `DB_07_Closing_FitnessScore`.
+  - **Stepper dinámico (`G03`):** actualizados `DB_02 (2/6)`, `DB_03 (3/6)`, `DB_05a (5/6)` y `DB_05b (5/6)` a 6 segmentos; `DB_05c` con **5 segmentos (`5/5`)**.
+  - **`DB_01_Greeting_Calendar` (`G04`):** subido `Fitness Score` (Tri-Arco `108×108` + 3 barras ponderadas), simplificada `Constancia semanal` a solo 7 esferas `L–D` sin barra/subtítulo y eliminada `Condiciones para correr`.
+  - **`DB_04_TrainingStatus` (`G05`):** subida `Predisposición 82/100` como Hero + barra Garmin 5 zonas, debajo `Estado de entrenamiento · Productivo` (`Ratio 1,12`) + `Foco de carga · 4 semanas`, eliminada `Carga aguda 7D`.
+  - **3 nuevas pantallas en 2 filas (`G02`, `G06`, `G07`, `G08`):** `DB_05c_Dia_Descanso (2640, 0)` con aurora verde y `2.140 kcal` integradas; `DB_06a_Nutricion_Running_Larga (1760, 920)` (`3.140 kcal`, barra azul con uniones cuadradas `90°`, `Intra-entreno 60 g CH/h` destacado); `DB_06b_Nutricion_Gimnasio (2200, 920)` (`2.620 kcal`, barra naranja, 2 nodos `Pre + Post`).
+  - **`Tab_04_Nutricion` (`390×1282`, `G09`):** añadida pill `Definición · -300`, pie `Base 2.140 · Entreno +440 · Banco +220` y nueva tarjeta `Combustible de entreno` (`Pre 45 g CH` / `Post 30 g P + 40 g CH`).
+  - **`Assets_06_Daily_Nutrition_Components` (`1200×680` en `00_Assets`):** documentados `NutritionFormulaBar`, `DailyStepperDynamic (5/6/7)` y `FuelTimingCard (2 vs 3 nodos)`.
+  - **QA Visual PNG (`G01`–`G10`):** `PASS` en las 10 puertas.
+- **Por qué:** Convertir el Daily Briefing en un flujo dinámico real (5/6/7 pasos según entrenamiento) con nutrición deportiva automatizada y coherencia matemática total con `Tab_04_Nutricion`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del Director de Diseño y siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Rediseño Completo `Tab_03c_Entrenamiento_Progresion`, `DB_06_Trends_VO2_Readiness` y Lámina `Assets_05_VO2_Dial_Variants`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución íntegra de `docs/design/Especificación de Rediseño — Progresión y DB_06 (Penpot MCP).md` (`23` boards totales en Penpot).
 - **Cambios:**
