@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-28] — Arquitectura Dual de Calendario (`Tab_03` Puntos Minimalistas + Nuevo `Tab_03d_Plan_Mensual`) y Fix Fantasma `DB_03`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Limpieza de `DB_03_HRV` + nuevo board `Tab_03d_Plan_Mensual` (`22` boards totales en Penpot).
+- **Cambios:**
+  - **`DB_03_HRV`:** eliminadas las 3 tarjetas fantasma de fondo (`y = 508, h = 96`) detrás de `FC reposo`, `Pico VHR` y `Estrés`.
+  - **`Tab_03_Entrenamiento_Plan` (`Tab03_WeekDots`):** restaurada la tira semanal minimalista de `88 px` con puntos semánticos (`•` azul = Running, `•` naranja = Fuerza, `• •` doble punto = Doble sesión en `V 27` Hoy, vacío = Descanso) + tirador inferior estilo Apple Calendar, maximizando el espacio sobre el pliegue para las sesiones de hoy.
+  - **Nuevo board `Tab_03d_Plan_Mensual` (`390×920` en `02_Core_Tabs`, `x = 880, y = 1100` bajo `Tab_03`):** estado desplegado al arrastrar el tirador hacia abajo. Muestra el calendario completo de `Noviembre 2026` con etiquetas tácticas en español (`Rodaje`, `Tempo`, `Series`, `Largo`, `Torso`, `Pierna`, `Full`), sesiones dobles apiladas, día `27` resaltado, tirador para plegar y vista previa compacta de las 2 sesiones del día seleccionado.
+  - **QA Visual PNG:** verificadas `DB_03_HRV`, `Tab_03_Entrenamiento_Plan` y `Tab_03d_Plan_Mensual`.
+- **Por qué:** Separar la misión de cada estado sin duplicar información: colapsado = escaneo ultrarrápido por color + foco en las sesiones de hoy; desplegado = planificación mensual táctica con el tipo exacto de cada sesión en español.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Definir siguientes pantallas (Sprint D2b/D3: `Detail_VHR_Extenso`, `Detail_Nutricion_Banco`, `Onboarding`) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Barra Fitia Minimalista, Semana Rápida en `Tab_03`, Orden `03 → 03c → 03b → 04` y Carriles Sólidos `DB_04`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Pulido UX de lectura rápida y eliminación de transparencias en `DB_04`.
 - **Cambios:**

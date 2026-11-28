@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Calendario Dual de Plan (`Tab_03` Puntos + Nuevo `Tab_03d_Plan_Mensual`) y Fix `DB_03_HRV`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `02_Core_Tabs` sube a `10` boards (`22` boards totales en Penpot).
+- **Cambios:** Eliminadas 3 tarjetas fantasma en `DB_03_HRV`, restaurada la tira semanal minimalista con puntos semánticos (`•` / `••`) en `Tab_03_Entrenamiento_Plan` y creado el nuevo artboard `Tab_03d_Plan_Mensual` (`390×920`, estado desplegado con calendario mensual `Noviembre 2026`, etiquetas en español `Rodaje/Tempo/Series/Largo/Torso/Pierna/Full` y tarjetas compactas del día seleccionado). Verificado vía PNG.
+- **Por qué:** Dar máxima claridad tanto al flujo diario rápido (colapsado) como a la planificación táctica mensual (desplegado).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Pulido UX: Fitia Minimalista, Semana Rápida `Tab_03`, Orden `03→03c→03b` y Carriles Sólidos `DB_04`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Limpiadas las etiquetas de zona en `Nut_BudgetBar` (solo umbrales `2.650`/`2.950`), actualizada la tira semanal de `Tab_03_Entrenamiento_Plan` con píldoras visibles (`Run`/`Gym`/`Largo`/`Desc.`) y tirador Apple Calendar, reordenadas las pestañas (`03 → 03c → 03b → 04`) y reemplazadas las transparencias de `DB_04_TrainingStatus` por carriles 100% sólidos y opacos. Sincronizado en `00_Assets` y verificado vía PNG.
