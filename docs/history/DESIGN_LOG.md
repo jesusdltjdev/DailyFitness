@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-11-28] — Dualidad Running (Azul) vs. Fuerza (Naranja), Icono VO2 Gauge, Balance Calórico MacroFactor y Ergonomía Live Gym
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento semántico definitivo del dominio Entrenamiento y Nutrición.
+- **Cambios:**
+  - **Distinción de disciplinas dentro de Actividad:** **Running = Azul Apple (`#007AFF` / `#005EC4`)** (`DB_05a_Entreno_Running`, `Tab_01_Home`, `Tab_03_Plan` bloque Running, `Tab_03c` Volumen semanal + VO2 Max, `Detail_Sesion_Running_Rapida` ruta GPS y ritmo) vs. **Fuerza / Gimnasio = Naranja Coral (`#F97316` / `#C2410C`)** (`DB_05b_Entreno_Gimnasio`, `Tab_03_Plan` bloque Gimnasio + mapa muscular, `Tab_03c` Fuerza semanal · 1RM).
+  - **Nuevo icono SF Symbol `VO2 Max` (`S.ICONS.vo2`):** sustituido el corazón por un velocímetro/gauge aeróbico fino (`2px`, azul `#007AFF`) en `Tab_03c_Entrenamiento_Progresion`.
+  - **`Detail_Calendario_Constancia` y `Tab_01_Home`:** cabecera/racha en Azul Apple; calendario mensual `Noviembre 2026` distingue visualmente **Running (Azul `#007AFF`)**, **Fuerza (Naranja Coral `#F97316`)** y **Doble sesión (Azul con aro interior naranja)**; puntos de últimas sesiones alineados.
+  - **`Tab_03b_Modo_Gimnasio_En_Vivo` (Ergonomía Apple HIG / Hevy):** acentos interactivos activos (`24:18`, `Descanso · 01:28`, `Saltar`, Serie 3 activa) mantenidos en **Azul Apple `#007AFF`** para convivir sin fricción con el **Verde** de series completadas y el `sRPE 7` naranja, añadiendo cápsula discreta `FUERZA` naranja en cabecera.
+  - **`Tab_04_Nutricion` — `Balance calórico · 7 días` (MacroFactor *adherence-neutral*):** renombrado desde `Banco semanal de calorías` con meta `Reserva +220 kcal`; barras registradas (`L–X`) en **Grafito `#2C2C2E`** con margen ahorrado verde (`+100 / +70 / +50`), hoy (`J`) en curso punteado y sábado (`S`) coronado por el bloque verde `+220 kcal` de reserva.
+  - **QA Visual PNG:** verificadas `Detail_Calendario_Constancia`, `Tab_04_Nutricion`, `Tab_03c_Entrenamiento_Progresion` y `Tab_03b_Modo_Gimnasio_En_Vivo`.
+- **Por qué:** Separar visualmente Running y Fuerza mejora la escaneabilidad del calendario y del plan diario; mantener el Azul interactivo en Live Gym protege la ergonomía táctil junto al verde de completado; y el enfoque MacroFactor en `Balance calórico · 7 días` elimina el ruido cromático y explica visualmente la reserva `+220 kcal`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Seguir añadiendo pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Auditoría Cromática Sistémica (Actividad Naranja Coral), Banco Nutrición, Volumen Strava y Nuevo `Detail_Calendario_Constancia`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Auditoría transversal de coherencia de estilos y expansión del módulo de constancia (`20` boards en Penpot).
 - **Cambios:**

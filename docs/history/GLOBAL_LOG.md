@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Dualidad Running (Azul) vs. Fuerza (Naranja), `Balance calórico · 7 días` MacroFactor y Ergonomía Live Gym
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Separación semántica **Running = Azul Apple** vs. **Fuerza = Naranja Coral** en Daily Briefing, Core Tabs y `Detail_Calendario_Constancia`, nuevo icono gauge `VO2 Max`, `Tab_03b_Modo_Gimnasio_En_Vivo` con controles activos en azul + badge `FUERZA` naranja, y rediseño de `Balance calórico · 7 días` (`Reserva +220 kcal`) en `Tab_04_Nutricion` con estilo MacroFactor *adherence-neutral*; todo verificado por PNG.
+- **Por qué:** Lograr máxima claridad semántica entre disciplinas, ergonomía óptima en entrenamiento en vivo y una visualización nutricional sobria y explicativa.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Unificación Cromática de Actividad (Naranja Coral), Históricos Strava/MacroFactor y Calendario Mensual de Constancia
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Penpot (`02_Core_Tabs` sube a 9 pantallas).
 - **Cambios:** Unificado todo el dominio Actividad/Entrenamiento (Running + Gimnasio + GPS + Live Gym + auroras `DB_05a`/`DB_05b`) en Naranja Coral `#F97316`, rediseñados `Volumen semanal de running` (Strava coral) y `Banco semanal de calorías` (MacroFactor verde + bono sábado), integrada `Constancia semanal` en `Tab_01_Home` y creada la nueva pantalla `Detail_Calendario_Constancia` (calendario mensual estilo Strava + racha + 4 KPIs), todo verificado vía PNG.
