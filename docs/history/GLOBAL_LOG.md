@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Cohesión Cromática (Fitness Score + Nutrición), Delimitadores Apple, Sueño 7D con Déficit, SpO₂ y Pasos Diarios
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Tríada Fitness Score en Morado/Verde/Naranja Coral (`DB_07`, `Tab_01_Home`), delimitadores suaves estilo Apple sin líneas negras (`Detail_Sueno_Extenso` `Fases de sueño` + `DB_04`), barras 7D de sueño con déficit gris (`Detail_Sueno_Extenso` + `Tab_02_Salud`), sustitución global de `Temp. muñeca` por `Saturación O₂ (98%)`, tarjetas nocturnas con micro-sparklines, separación `FC reposo (49)` vs `Media nocturna (51)`, nueva tarjeta `Pasos diarios (9.420)` en `Tab_02_Salud`, nueva paleta Nutrición (Rojo/Verde/Amarillo + Grafito/Índigo/Azul) y botones unificados `Posponer` + `Aceptar sesión` en `DB_05a`/`DB_05b`.
+- **Por qué:** Refinar la coherencia visual y biométrica del sistema Apple-Native iOS 26 antes de expandir nuevas pantallas.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Continuar definiendo pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Pulido Biométrico Garmin-Calibrado en Penpot (Sleep Score Hero, VHR 4 Zonas, Readiness 5 Zonas y Fases de Sueño)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal`.
 - **Cambios:** Elevada la visibilidad del Sleep Score (`88×88` calibrado en `DB_02` y `Detail_Sueno_Extenso` + badge en `Tab_02_Salud`), rediseñada la barra VHR a 4 zonas Garmin (`Rojo | Naranja estrecho | Verde | Naranja`) y Training Readiness a 5 zonas (`Rojo | Naranja | Verde | Azul | Violeta`), y desahogado el bloque `Fases vs. rango ideal` de `Detail_Sueno_Extenso` (`390×1216`) con bandas de rango objetivo sombreadas; todo verificado por PNG.

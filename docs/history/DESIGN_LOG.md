@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-11-28] — Cohesión Cromática (Tri-Arco + Macros), Delimitadores Apple, Necesidad de Sueño 7D, SpO₂ y Pasos Diarios
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de coherencia transversal (`storage.dfSpec`, 30 primitivas).
+- **Cambios:**
+  - **Tríada Fitness Score de alto contraste (`addTriArco`):** Descanso **Morado** (`#5856D6`), Nutrición **Verde** (`#24A148`), Actividad **Naranja Coral** (`#F97316`) aplicada en `DB_07_Closing_FitnessScore` y `Tab_01_Home`.
+  - **Delimitadores de rango estilo Apple (`addAppleTargetBar`):** sustituidas todas las líneas negras verticales bruscas por cápsulas objetivo translúcidas + indicador circular con halo blanco en `Detail_Sueno_Extenso` (renombrado a **`Fases de sueño`**) y `DB_04_TrainingStatus` (`Foco de carga · 4 semanas`).
+  - **Historial de Sueño 7D con Necesidad de Sueño (`addSleep7DBars`):** barras 100% moradas al cumplir meta (`≥7h 30m`) y morado + tramo superior gris de déficit pendiente cuando falta sueño, aplicado en `Detail_Sueno_Extenso` y `Tab_02_Salud`.
+  - **Constantes Nocturnas enriquecidas + SpO₂ + Pasos diarios:** eliminada `Temp. muñeca` en todo el sistema y sustituida por **`Saturación O₂` (`98%`, píldora `Óptima`)**; enriquecidas las 4 tarjetas nocturnas de `Detail_Sueno_Extenso` (`FC media nocturna 51 lpm · Reposo 49`, `VHR 68 ms`, `Respiración 13,8 rpm`, `SpO₂ 98%`) con iconos y micro-sparklines; en `Tab_02_Salud` (`390×1288`), `FC en reposo 49 lpm` en grande + `Media nocturna 51 lpm`, píldora azul `Alta` en `Predisposición`, nueva tarjeta **`Pasos diarios` (`9.420 / 10.000 · 94%`)** y lista `Constantes nocturnas` sin temperatura.
+  - **Nueva paleta Nutrición + coherencia botones Daily:** Proteínas **Rojo** (`#E02820`), Carbos **Verde** (`#24A148`), Grasas **Amarillo** (`#EAB308`), barra de presupuesto en **Grafito** (Consumido) + **Índigo** (Banco) + **Azul** (Entreno) en `Tab_04_Nutricion` y `Tab_01_Home`; igualados los botones de `DB_05a_Entreno_Running` y `DB_05b_Entreno_Gimnasio` a **`Posponer`** + **`Aceptar sesión`**.
+  - **QA Visual PNG:** verificadas las 7 pantallas modificadas (`Detail_Sueno_Extenso`, `Tab_02_Salud`, `Tab_04_Nutricion`, `Tab_01_Home`, `DB_04`, `DB_05a`, `DB_07`).
+- **Por qué:** Maximizar la diferenciación cromática del Fitness Score y Nutrición, sustituir delimitadores rígidos por un lenguaje Apple suave, hacer accionable el déficit de sueño 7D y eliminar métricas descartadas (`Temp. muñeca`) en favor de `SpO₂` y `Pasos diarios`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Seguir definiendo pantallas restantes (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Pulido Biométrico Garmin-Calibrado: Sleep Score Hero, VHR 4 Zonas, Training Readiness 5 Zonas y Fases de Sueño
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Refinamiento directo sobre el sistema Apple-Native iOS 26 Light Mode (`storage.dfSpec`, 27 primitivas).
 - **Cambios:**
