@@ -5,6 +5,22 @@
 
 ---
 
+## [2026-11-28] — Auditoría Cromática Sistémica (Actividad Naranja Coral), Banco Nutrición, Volumen Strava y Nuevo `Detail_Calendario_Constancia`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Auditoría transversal de coherencia de estilos y expansión del módulo de constancia (`20` boards en Penpot).
+- **Cambios:**
+  - **Unificación total del dominio Actividad / Entrenamiento en Naranja Coral (`#F97316` / `#C2410C` / `#FFF2E6`):**
+    - `DB_05a_Entreno_Running` y `DB_05b_Entreno_Gimnasio`: auroras superiores sutiles en naranja coral, píldoras de categoría, cabeceras, iconos, mapa muscular (`addMuscleMap`) y pesos/series.
+    - `Tab_01_Home`, `Tab_03_Entrenamiento_Plan`, `Tab_03b_Modo_Gimnasio_En_Vivo`, `Tab_03c_Entrenamiento_Progresion` y `Detail_Sesion_Running_Rapida`: cabeceras, mapa muscular, temporizador/serie activa de gimnasio, ruta GPS del Retiro (`#EA580C` sobre casing blanco) y pista de Ritmo en naranja coral; corregido corazón rojo `#E0244D` en `VO2 Max` y título 1 línea `Fuerza semanal · 1RM`.
+  - **Volumen semanal de running estilo Strava/Apple Fitness (`addRunningVolumeChart`):** eliminadas las barras grises para semanas pasadas; `S42–S46` en coral cálido (`S45` con punto de meta `≥40 km`) y semana actual `S47` en coral intenso con cápsula highlight y proyección punteada a `40 km`.
+  - **Banco semanal de calorías estilo MacroFactor (`addNutritionBankChart`, `Tab_04_Nutricion`):** cabecera pasada de morado (Sueño) a verde Nutrición (`#157A34`), días pasados cumplidos (`L–X`) en verde esmeralda, hoy (`J`) punteado verde y días futuros (`V–D`) en gris suave con el bono `+220 kcal` del sábado coronado en verde.
+  - **Constancia semanal en Home + nueva pantalla `Detail_Calendario_Constancia` (`390×1030` en `02_Core_Tabs`):**
+    - Añadida tarjeta compacta `Constancia semanal` (`Racha · 12 d ›` + checkmarks `L–D` + `Ver calendario`) en `Tab_01_Home` (`390×1124`).
+    - Creada pantalla ampliada estilo Strava/Apple Fitness `Detail_Calendario_Constancia` con racha hero (`12 días seguidos` · `Mejor: 28 d`), calendario mensual completo `Noviembre 2026` (Running coral, Fuerza grafito, Doble sesión doble aro, Hoy activo), 4 mini-casillas KPI (`142 km`, `18/20`, `19h 40m`, `90%`) y lista de últimas sesiones.
+  - **QA Visual PNG:** verificadas 8 pantallas (`Detail_Calendario_Constancia`, `Tab_01_Home`, `Tab_04_Nutricion`, `Tab_03c`, `DB_05a`, `DB_05b`, `Tab_03_Plan`, `Detail_Sesion_Running_Rapida`).
+- **Por qué:** Eliminar todas las incongruencias entre la identidad de Actividad (naranja coral), Nutrición (verde) y Salud/Fisiología (azul + corazón rojo), dar vida semántica a históricos pasados y llevar la mecánica motivacional de constancia al centro de la app.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs` ahora con 9 pantallas).
+- **Pendientes:** Seguir definiendo pantallas restantes (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Barra Apilada 100% de Sueño, Presupuesto Neutro MacroFactor, Constancia Semanal (`DB_01`) y Fixes VHR/Salud
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Cierre de decisiones A1, B1, C y micro-fixes visuales.
 - **Cambios:**

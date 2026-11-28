@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Unificación Cromática de Actividad (Naranja Coral), Históricos Strava/MacroFactor y Calendario Mensual de Constancia
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Penpot (`02_Core_Tabs` sube a 9 pantallas).
+- **Cambios:** Unificado todo el dominio Actividad/Entrenamiento (Running + Gimnasio + GPS + Live Gym + auroras `DB_05a`/`DB_05b`) en Naranja Coral `#F97316`, rediseñados `Volumen semanal de running` (Strava coral) y `Banco semanal de calorías` (MacroFactor verde + bono sábado), integrada `Constancia semanal` en `Tab_01_Home` y creada la nueva pantalla `Detail_Calendario_Constancia` (calendario mensual estilo Strava + racha + 4 KPIs), todo verificado vía PNG.
+- **Por qué:** Garantizar coherencia cromática 100% entre el Fitness Score y cada sección de la app y reforzar la adherencia diaria desde Home hasta el calendario mensual.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Barra Apilada 100% Sueño, Nutrición Monocromática (MacroFactor) y Constancia Semanal en `DB_01`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Aplicadas las decisiones A1 (barra apilada 100% + tabla limpia en `Detail_Sueno_Extenso`), B1 (presupuesto calórico neutro Grafito/Gris en `Tab_04_Nutricion` y `Tab_01_Home` para que destaquen los 3 macros), C (tarjeta motivadora `Constancia semanal` con checkmarks L–D, racha y condiciones de ventana 18:30 en `DB_01_Greeting_Calendar`), además de subir `Basal 62–76 ms` sobre la banda en `DB_03_HRV`/`Tab_02_Salud` y fijar el estándar de mini-casillas `173×124`.
