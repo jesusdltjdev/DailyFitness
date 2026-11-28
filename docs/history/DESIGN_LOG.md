@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-28] — Barra Rango Calórico Fitia (`Presupuesto de hoy`), VHR Basal Centrado Sin Píldora Negra y Fix Tipográfico `Assets_01`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Refinamiento de Nutrición, VHR y escala tipográfica de `00_Assets`.
+- **Cambios:**
+  - **`Tab_04_Nutricion` & `Assets_03` (`Nut_BudgetBar` / `Asset_NutBar`):** reemplazada la barra de presupuesto por una **barra segmentada de rango calórico estilo Fitia** (`Bajo` `#D97706` | `Rango óptimo 2.650–2.950 kcal` `#24A148` | `Alto` `#E02820`) con aguja vertical `#1C1C1E` (posicionada en `2.140 kcal`), umbrales numéricos `2.650` / `2.950` y pie `Banco +220 · Entreno +440`.
+  - **`DB_03_HRV`, `Tab_02_Salud` & `Assets_03` (`DB03_Vitals` / `SalVHRVitals` / `Asset_VHRVitals`):** eliminada la píldora negra redundante `Hoy 68 ms`, eliminado `· Meta 70` en `Tab_02_Salud` (sustituido por píldora verde `Equilibrado` alineada a `68 ms`), y recentrado el eje Y a `[48, 62, 76, 90]` (`±14 ms` simétricos alrededor de la banda `Basal 62–76 ms`, ocupando el tercio central exacto).
+  - **`Assets_01_Tokens_Typography`:** ampliado el ancho de las 5 filas de la escala tipográfica a `1080px` y ajustado el ritmo vertical (`y = 656..826`) eliminando el salto de línea y solapamiento entre `Resumen · Large Title 34px` y `Productivo · Title 1 28px`.
+  - **QA Visual PNG:** verificadas `Assets_01_Tokens_Typography`, `DB_03_HRV`, `Tab_02_Salud` y `Tab_04_Nutricion`.
+- **Por qué:** Mostrar de forma inmediata si el consumo diario está en ventana calórica óptima, representar el rango basal de VHR sin objetivos arbitrarios de un solo número y simétrico visualmente, y garantizar legibilidad impecable en `00_Assets`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Definir siguientes pantallas (Sprint D2b/D3) o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Balance Calórico Bidireccional (Bevel A1), Carriles Normalizados watchOS Vitals (B2) y `Assets_04` Completo
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución de decisiones A1 y B2 + cierre de `Assets_04_Components_Cards`.
 - **Cambios:**

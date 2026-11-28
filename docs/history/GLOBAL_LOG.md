@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Barra Calórica Fitia, VHR Basal Simétrico y Fix Tipográfico `Assets_01`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
+- **Cambios:** Implementada barra de rango calórico estilo Fitia (`Bajo | 2.650–2.950 Óptimo | Alto`) en `Tab_04_Nutricion` y `Assets_03`; eliminada la píldora negra `Hoy 68 ms` y `Meta 70` en VHR (`DB_03_HRV`, `Tab_02_Salud`, `Assets_03`) con eje simétrico `[48, 62, 76, 90]` que centra la banda basal `62–76 ms`; corregido el solapamiento de la escala tipográfica en `Assets_01_Tokens_Typography`. Verificado vía PNG.
+- **Por qué:** Mayor claridad semántica en Nutrición (ventana objetivo) y VHR (rango basal simétrico sin metas de número único), más limpieza del catálogo de tokens.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Siguientes pantallas Sprint D2b/D3 o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Balance Calórico Bidireccional (Bevel) y Carriles watchOS Vitals en `DB_04`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo.
 - **Cambios:** Implementada gráfica bidireccional `Balance calórico · 7 días` sin negro en `Tab_04_Nutricion` (`-100/-70/-50` verde bajo meta → `+220` azul en sábado), carriles normalizados estilo watchOS Vitals en `DB_04_TrainingStatus` (`Foco de carga · 4 semanas`), y actualizados ambos instrumentos + pulido final en `Assets_04_Components_Cards`, todo verificado vía PNG.
