@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-28] — Rediseño Definitivo Apple-Native iOS 26 Light Mode (`EXTERNAL_AI_APPLE_DESIGN_SPEC..md`) en Penpot
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | 19 boards (`00_Assets` 3 + `01_DailyBriefing` 8 + `02_Core_Tabs` 8).
+- **Cambios:** Ejecutada al píxel la especificación maestra externa (tokens WCAG 2.1 AA calibrados, Tri-Arco Calibrado 360° 30/30/40, WWDC22 SwiftUI Charts con eje Y derecho, lienzo clínico plano `#F2F2F7` en `02_Core_Tabs`, mapa Apple Maps 7 capas con 2 pistas Ritmo/FC apiladas, dataset coherente es-ES de Carlos y auditoría binaria 12/12 `G01–G12` sobre PNGs exportados).
+- **Por qué:** Alcanzar calidad Apple Design Award verificable al límite técnico de Penpot MCP antes de arrancar Hito 1 (Expo + Skia + Reanimated + Supabase).
+- **Archivos afectados:** `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot.
+- **Pendientes:** Visto bueno del usuario → merge a `main` → Hito 1.
+
 ## [2026-11-27] — Salto a Calidad Apple Keynote v3 (iOS 26 Editorial + SwiftUI Charts + Apple Vitals + Apple Maps Pro)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal`.
 - **Cambios:** Rediseño integral de layouts en `01_DailyBriefing` (8 pantallas editoriales abiertas sin cajas redundantes) y `02_Core_Tabs` (8 pantallas con gramática real Apple Health / Apple Fitness / watchOS Vitals: anillos concéntricos 3D `<path>`, hipnograma fluido con cortinas degradadas, lollipops VHR, tira Vitals 5/5, mini-anillos semanales, anatomía 3D sombreada y mapa Apple Maps Pro con `5K`/`8K`), verificado vía QA visual PNG.

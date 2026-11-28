@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-11-28] — Ejecución al Píxel de `EXTERNAL_AI_APPLE_DESIGN_SPEC..md` (iOS 26 Light Mode · Tri-Arco 360° · 12 Puertas PNG)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` (Neon Medium) | Lectura selectiva líneas 1–380 (excluyendo 273 KB base64).
+- **Cambios:**
+  - Nuevo motor `storage.dfSpec` (24 primitivas): tokens W3C DTCG WCAG 2.1 AA calibrados (`#5A5A60`, `#6C6C72`, 12 tripletes `fill/ink/soft-bg`, CTAs `#0066DB`/`#1A823B`/`#D7261E`), tipografía Inter con tracking óptico negativo y `text.getRange()` *mixed-baseline*, radios concéntricos exactos (`44→28`, `24→8`, `22→10`, `31→27`, `18→16`), retícula `390px` (`marginX:16`, `contentW:358`, `Bento 173+12+173`).
+  - **Instrumentos de relojería:** **Tri-Arco Calibrado 360°** (`30/30/40` con 3 cortes de `6°` y 60 micro-ticks), **Hipnograma 4 carriles** (`23:30–07:15`, cortinas `2px@0.28`), **VHRVitals + RangeNeedleBar** (eje Y derecho, outlier Lunes `54 ms` `#E0244D`, callout `Hoy 68 ms`), **SwiftChart WWDC22** (4 rejillas `0.5px`, eje Y derecho, Jue punteado en Banco), **NutritionBudgetBar** (uniones interiores rectas `br:0` + aguja `x:248`), **MuscleMap dual** (silueta `#F2F2F7` + 14 grupos), **AppleMapGPS 7 capas** (`Parque del Retiro`, ruta `#005FD6` sobre *casing* `#FFFFFF`) e **`iOS26_BottomTabBar`** flotante 4 capas (`348×62 br:31`, 4 cápsulas `85×54 br:27` con etiquetas `11px`).
+  - Reconstruidos en Penpot `00_Assets` (3 láminas maestras), `01_DailyBriefing` (8 pantallas `390×844` con auroras calibradas y dataset determinista de **Carlos · Jue, 26 nov**) y `02_Core_Tabs` (8 pantallas sobre lienzo clínico plano `#F2F2F7` sin auroras; `Detail_Sesion_Running_Rapida` con 2 pistas sincronizadas apiladas Ritmo + FC).
+  - **QA Visual Binario (`G01–G12`):** `overflow: []` en las 16 pantallas; inspeccionados 11 PNGs y corregidos 3 micro-ajustes `G07` (`DB_02` píldora 1 línea, `Tab_02` `Sistema SNC` y `VHRVitals` callout `x:214`).
+- **Por qué:** Ejecutar con fidelidad matemática la auditoría externa Apple HIG iOS 26 / WHOOP / Bevel / MacroFactor / Hevy y tocar el techo real de Penpot MCP.
+- **Archivos afectados:** `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets` 3, `01_DailyBriefing` 8, `02_Core_Tabs` 8).
+- **Pendientes:** Revisión del Director de Diseño → decisión final para merge a `main` e inicio de Hito 1 (Expo Android-first + iOS + Skia + Reanimated + Supabase).
+
 ## [2026-11-27] — Apple Keynote v3 (iOS 26 Editorial Unboxed + SwiftUI Charts + 3-Ring Concentric + Vitals + Apple Maps Pro)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo `/goal` | Evolución de calidad absoluta sobre Light Mode v2.
 - **Cambios:**
