@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-11-29] — Arquitectura UX/UI Avanzada: 13 Pantallas/Modales Nuevos, 6 Actualizadas, Token Fuerza WCAG `#E06500` y `Assets_08`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución completa de `docs/design/Arquitectura UX_UI de DailyFitness.md` (`41` boards totales en Penpot: +13 en `02_Core_Tabs` y +`Assets_08_UX_Architecture_Components` en `00_Assets`).
+- **Cambios:**
+  - **Recalibración WCAG Fuerza (global en 3 páginas + `dailyfitness.light-apple.tokens.json`):** sustituido `#F97316` (2,80:1 FAIL) → **`#E06500`** (3,48:1 UI PASS) y `#C2410C` → **`#B54708`** (5,43:1 AA PASS) en 101 nodos Penpot (`00_Assets`: 13, `01_DailyBriefing`: 25, `02_Core_Tabs`: 63).
+  - **6 pantallas actualizadas:**
+    - `DB_05c_Dia_Descanso`: simplificado dock inferior al único botón estándar `Ir a Resumen` (`358×52`, `#0066DB`).
+    - `Detail_Calendario_Constancia`: sustituida `Cumplimiento 90% · Óptima` por tarjeta atómica `Días activos` (`16 días` · `3,8 días/sem · Noviembre`, sin `›`) y limpiada `Sesiones` de `18 / 20` a `18`.
+    - `Tab_01_Home` (`390×1254`): insertada `LastActivityCard` polimórfica (Variante Running + `Ver historial ›`) bajo `Entreno de hoy`.
+    - `Tab_03_Entrenamiento_Plan` (`390×1226`): añadidos icono Biblioteca (`34×34`), etiqueta `Gimnasio · Rutina`, menú `•••`, `LastActivityCard` (Variante Gimnasio) y fila `Mis rutinas y catálogo ›` (`Tab_03d_Plan_Mensual` desplazado a `y: 1280`).
+    - `Tab_04_Nutricion` (`390×1328`): añadido chevron `›` en `Combustible de entreno` e integrado Módulo **Progreso de etapa** (`Peso y etapa`, `Definición · 67% ›`, `~5 sem restantes`, barra `66,7%`, hitos `76,2 → 72,0 kg`).
+    - `Tab_03b_Modo_Gimnasio_En_Vivo` (`390×960`): banner descanso (`-15s/+15s/⏸/Saltar`), tipos `W / 1 / F / D`, medalla `PR` separada del selector `SERIE`, barra `Superserie A` (`4 px #007AFF`) y `Finalizar` en `#1A823B`.
+  - **13 pantallas/modales nuevos en `02_Core_Tabs` (filas `y = 2240` y `y = 3700`):** `History_Actividades_Unificado`, `Summary_Gimnasio_PostSesion`, `Modal_Config_Meta_Nutricional`, `Modal_Registrar_Peso`, `Detail_Peso_Composicion`, `Detail_Combustible_Entreno`, `Detail_VHR_Extenso`, `Detail_FC_Reposo`, `Detail_Entreno_Running_Previo`, `Modal_Grafica_Expandida`, `Hub_Rutinas_y_Catalogo`, `Builder_Sesion_Running`, `Builder_Rutina_Gimnasio`.
+  - **`00_Assets`:** creada lámina **`Assets_08_UX_Architecture_Components` (`1200×640`)** con tokens WCAG fuerza, tipos `W/F/D`, barras superserie, Live Gym Action Sheets iOS 26, scrubbing anti-oclusión y regla binaria chevron `›`.
+  - **QA Visual PNG:** verificados `Tab_01_Home`, `History_Actividades_Unificado`, `Summary_Gimnasio_PostSesion` y `Tab_03b_Modo_Gimnasio_En_Vivo`; corregidos micro-solapamiento `D` Drop set en `Tab_03b` y espaciado `<tspan>` en `Summary_Gimnasio_PostSesion`.
+- **Por qué:** Completar la arquitectura UX/UI de extremo a extremo (actividad unificada, cierre de fuerza, planificación a 2 velocidades, nutrición predictiva con asimetría HealthKit/Health Connect, divulgación progresiva y scrubbing táctil) antes de pasar a Hito 1 (Expo).
+- **Archivos afectados:** `docs/design/Arquitectura UX_UI de DailyFitness.md`, `assets/design-tokens/dailyfitness.light-apple.tokens.json`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del usuario y exportación selectiva a Drive si lo solicita, o merge a `main` → Hito 1.
+
 ## [2026-11-29] — Rediseño Constancia Semanal (Strava Cero Culpa), Análisis de Carrera Completo (`390×2076`) y `Detail_Mapa_GPS_Fullscreen`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución de `docs/design/SeccionEntreno.md` (`27` boards totales en Penpot: +`Detail_Mapa_GPS_Fullscreen` y +`Assets_07_Running_Map_Components`).
 - **Cambios:**

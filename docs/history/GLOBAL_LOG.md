@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-29] — Arquitectura UX/UI Avanzada iOS 26 Light Mode (`41` Boards en Penpot) y Recalibración WCAG Fuerza
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `02_Core_Tabs` sube a `24` boards y `00_Assets` a `8` boards (`41` boards totales en Penpot).
+- **Cambios:** Ejecutada `docs/design/Arquitectura UX_UI de DailyFitness.md`: recalibrado token fuerza `#F97316/#C2410C` → `#E06500/#B54708` (WCAG 2.1 AA PASS) en las 3 páginas Penpot y `dailyfitness.light-apple.tokens.json`; actualizadas 6 pantallas (`DB_05c`, `Detail_Calendario_Constancia` con `Días activos`, `Tab_01_Home` y `Tab_03_Plan` con `LastActivityCard`, `Tab_04_Nutricion` con `Progreso de etapa 67%`, `Tab_03b_LiveGym` con superseries y tipos `W/1/F/D`); creadas 13 pantallas/modales nuevos (`History_Actividades_Unificado`, `Summary_Gimnasio_PostSesion`, `Modal_Config_Meta_Nutricional`, `Modal_Registrar_Peso`, `Detail_Peso_Composicion`, `Detail_Combustible_Entreno`, `Detail_VHR_Extenso`, `Detail_FC_Reposo`, `Detail_Entreno_Running_Previo`, `Modal_Grafica_Expandida`, `Hub_Rutinas_y_Catalogo`, `Builder_Sesion_Running`, `Builder_Rutina_Gimnasio`) y lámina `Assets_08_UX_Architecture_Components`.
+- **Por qué:** Cerrar el 100% de la arquitectura UX/UI de DailyFitness (actividad unificada, fuerza, planificación a 2 velocidades, nutrición predictiva/BIA y scrubbing 60/120 fps) con contratos claros antes de Hito 1 (Expo).
+- **Archivos afectados:** `docs/design/Arquitectura UX_UI de DailyFitness.md`, `assets/design-tokens/dailyfitness.light-apple.tokens.json`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del usuario, capturas selectivas a Drive si las solicita, y merge a `main` → Hito 1.
+
 ## [2026-11-29] — Constancia Semanal Cero Culpa (`8 semanas`), Análisis de Carrera (`390×2076`) y `Detail_Mapa_GPS_Fullscreen`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `02_Core_Tabs` sube a `11` boards y `00_Assets` a `7` boards (`27` boards totales en Penpot).
 - **Cambios:** Ejecutada `docs/design/SeccionEntreno.md`: eliminados rojo/`Omitido` y `×` en `DB_01`, `Tab_01_Home`, `Detail_Calendario_Constancia` (`8 semanas` + `Mejor: 14 sem`) y `Assets_04`; rediseñada `Detail_Sesion_Running_Rapida` (`390×2076`) con mapa limpio + botón Maximizar, `Calorías 684 kcal`, `Parciales` (5 km + `Ver los 11 parciales ›`) y 5 gráficas idénticas `RunMetricChartCard` (`FC`, `Ritmo`, `Cadencia`, `Desnivel`, `Potencia`); creados `Detail_Mapa_GPS_Fullscreen` (`390×844`, fondo limpio 3B + controles Liquid Glass top) y `Assets_07_Running_Map_Components`. Verificados los 7 boards vía PNG.

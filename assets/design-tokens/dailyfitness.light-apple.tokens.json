@@ -85,6 +85,11 @@
       },
       "applePeach": {
         "auroraMid": { "$value": "#FFE7DE", "$type": "color", "$description": "Home / Greeting warm peach aurora mid-stop" }
+      },
+      "strengthCoral": {
+        "500": { "$value": "#E06500", "$type": "color", "$description": "WCAG 1.4.11 UI PASS (3.48:1 on #FFFFFF) strength discipline accent replacing #F97316" },
+        "700": { "$value": "#B54708", "$type": "color", "$description": "WCAG AA ink (5.43:1 on #FFFFFF, 4.93:1 on #FFF2E6) for strength labels and pills" },
+        "pastel15": { "$value": "#FFF2E6", "$type": "color", "$description": "Soft warm pastel surface for strength pills and badges" }
       }
     },
     "space": {
