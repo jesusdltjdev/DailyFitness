@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-11-29] — Constancia Semanal Cero Culpa (`8 semanas`), Análisis de Carrera (`390×2076`) y `Detail_Mapa_GPS_Fullscreen`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `02_Core_Tabs` sube a `11` boards y `00_Assets` a `7` boards (`27` boards totales en Penpot).
+- **Cambios:** Ejecutada `docs/design/SeccionEntreno.md`: eliminados rojo/`Omitido` y `×` en `DB_01`, `Tab_01_Home`, `Detail_Calendario_Constancia` (`8 semanas` + `Mejor: 14 sem`) y `Assets_04`; rediseñada `Detail_Sesion_Running_Rapida` (`390×2076`) con mapa limpio + botón Maximizar, `Calorías 684 kcal`, `Parciales` (5 km + `Ver los 11 parciales ›`) y 5 gráficas idénticas `RunMetricChartCard` (`FC`, `Ritmo`, `Cadencia`, `Desnivel`, `Potencia`); creados `Detail_Mapa_GPS_Fullscreen` (`390×844`, fondo limpio 3B + controles Liquid Glass top) y `Assets_07_Running_Map_Components`. Verificados los 7 boards vía PNG.
+- **Por qué:** Unificar la mecánica de constancia sin culpa estilo Strava y completar el análisis de carrera y exploración GPS antes de pasar a Hito 1.
+- **Archivos afectados:** `docs/design/SeccionEntreno.md`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del usuario o merge a `main` → Hito 1.
+
 ## [2026-11-28] — Daily Briefing Dinámico (9 Boards / 2 Filas), Nutrición Automatizada y `Assets_06`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | `01_DailyBriefing` pasa a `9` boards en 2 filas y `00_Assets` a `6` boards (`25` boards totales en Penpot).
 - **Cambios:** Eliminados `DB_06_Trends_VO2_Readiness` y `DB_07_Closing_FitnessScore`; rediseñados `DB_01` (Fitness Score Hero + Constancia minimal) y `DB_04` (Predisposición Hero + Productivo + Foco carga); creadas `DB_05c_Dia_Descanso (5/5)`, `DB_06a_Nutricion_Running_Larga (6/6, Intra activo)` y `DB_06b_Nutricion_Gimnasio (6/6)`; actualizada `Tab_04_Nutricion` con `Definición · -300` y tarjeta `Combustible de entreno`; creada `Assets_06_Daily_Nutrition_Components`. Verificadas puertas `G01`–`G10` vía PNG.

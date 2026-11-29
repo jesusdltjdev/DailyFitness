@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-11-29] — Rediseño Constancia Semanal (Strava Cero Culpa), Análisis de Carrera Completo (`390×2076`) y `Detail_Mapa_GPS_Fullscreen`
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución de `docs/design/SeccionEntreno.md` (`27` boards totales en Penpot: +`Detail_Mapa_GPS_Fullscreen` y +`Assets_07_Running_Map_Components`).
+- **Cambios:**
+  - **Regla Cero Culpa (`8 semanas`, sin cruces rojas `×` ni `Omitido`):**
+    - **`DB_01_Greeting_Calendar` (`01_DailyBriefing`) & `Tab_01_Home` (`02_Core_Tabs`):** píldora actualizada a `8 semanas`, tira `L–D` de 7 esferas con 3 estados (`✓` verde, neutro gris `#F2F2F7`, `Hoy` aro azul `#007AFF` + futuro punteado), pie `2 sesiones esta semana · 1 hoy` (eliminado `1 omitida`).
+    - **`Detail_Calendario_Constancia` (`390×1060`):** Hero 4B `RACHA ACTIVA` | `Mejor: 14 sem` + **`8 semanas`** (eliminadas barra de progreso y `18 de 20` duplicada); calendario `Noviembre 2026` con día `26` en gris neutro y leyenda de 4 ítems (`Running`, `Fuerza`, `Doble`, `Hoy`, cero `Omitido`); Bentos `2×2` (`173×124`) y `Últimas sesiones` realineados.
+  - **`Detail_Sesion_Running_Rapida` (`390×2076`, `02_Core_Tabs`):**
+    - Mapa limpio sin píldora `10,42 km` interior + botón flotante **`MapMaximizeBtn`** arriba-derecha.
+    - Rejilla `3×2` actualizada: `Cadencia` sustituida por **`Calorías 684 kcal`**.
+    - Nueva tarjeta **`Parciales`** (decisión 2A): primeros 5 km con barras de ritmo + FC + enlace **`Ver los 11 parciales ›`**.
+    - **5 gráficas idénticas `RunMetricChartCard` (`358×224`, decisión 1A, 2 KPIs en paralelo):** `Frecuencia cardíaca` (`158 / 172 lpm`), `Ritmo` (`4:26 / 4:14 /km`), `Cadencia` (`176 / 183 ppm`), `Desnivel` (`+94 / −91 m`) y `Potencia` (`296 / 334 W`).
+  - **Nuevo board `Detail_Mapa_GPS_Fullscreen` (`390×844`, `x: 3960, y: 0` en `02_Core_Tabs`, decisión 3B):** mapa full-bleed con marcadores kilométricos (`2–10`), controles superiores Liquid Glass (`×` izq., `Mapa | Satélite` + `Brújula dinámica` der.) y parte inferior 100 % limpia sin píldora de stats.
+  - **`00_Assets`:** limpiado `Omitido (×)` en `Assets_04_Components_Cards` (actualizado a `8 semanas` y 4 nodos de calendario) y creada lámina **`Assets_07_Running_Map_Components` (`1200×420`)** con `RunMetricChartCard` maestro y controles flotantes de mapa.
+  - **QA Visual PNG:** verificados los 7 boards tocados/creados (`DB_01`, `Tab_01_Home`, `Detail_Calendario_Constancia`, `Detail_Sesion_Running_Rapida`, `Detail_Mapa_GPS_Fullscreen`, `Assets_04`, `Assets_07`).
+- **Por qué:** Adoptar el modelo de constancia semanal sin culpa estilo Strava, dotar al análisis de carrera de profundidad clínica equivalente a Apple Fitness+/Garmin con plantilla gráfica unificada, y añadir exploración GPS a pantalla completa.
+- **Archivos afectados:** `docs/design/SeccionEntreno.md`, `docs/MASTER_INDEX.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del usuario y solicitud de capturas a Drive si desea revisarlas en móvil, o merge a `main` → Hito 1.
+
 ## [2026-11-29] — Pulido de Alineación Óptica e Iconografía (`01_DailyBriefing` + `Assets_06`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Auditoría de formato, solapamiento icono-título y centrado óptico en las pantallas del rediseño Daily Briefing & Nutrición Automatizada.
 - **Cambios:**
