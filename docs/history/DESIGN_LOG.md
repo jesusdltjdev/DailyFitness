@@ -5,6 +5,23 @@
 
 ---
 
+## [2026-11-29] — Pulido de Alineación Óptica e Iconografía (`01_DailyBriefing` + `Assets_06`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Auditoría de formato, solapamiento icono-título y centrado óptico en las pantallas del rediseño Daily Briefing & Nutrición Automatizada.
+- **Cambios:**
+  - **Normalización iconos de cabecera (`15×15 px`, `x: 32`, título `x: 53`, gap `6 px`, centrado óptico por *bounding box* visual):** corregidos 7 SVGs inline que habían quedado a `24×24 px` invadiendo títulos:
+    - `DB_01_Greeting_Calendar`: `Ic_checkCircle` + `Constancia semanal`.
+    - `DB_04_TrainingStatus`: `Ic_bolt` + `Predisposición (Readiness)`.
+    - `DB_05c_Dia_Descanso`: `Ic_leaf` + `Plan de hoy`.
+    - `DB_06a_Nutricion_Running_Larga`: `Ic_apple` + `Cálculo automático` y `Ic_bolt` + `Combustible de entreno`.
+    - `DB_06b_Nutricion_Gimnasio`: `Ic_apple` + `Cálculo automático` y `Ic_bolt` + `Combustible de entreno`.
+  - **Corredor `DB_05c_Dia_Descanso` (`Próxima sesión · Tirada larga · Z2`):** sustituido el SVG descentrado por clon del icono oficial `Ic_run` (`20×20`, tomado de `DB_05a_Entreno_Running`) centrado ópticamente a `0,0 px` dentro de la ficha `40×40` (`32, 496`).
+  - **Espaciado leyenda `NutritionFormulaBar` (`DB_06a`, `DB_06b` y `Assets_06`):** corregido el colapso de espacio SVG antes de `<tspan>` (`Base2.140` → `Base 2.140`, `Entreno +780 / +260`, `Banco +220`) mediante `&#160;` + `dx="2"`.
+  - **Auditoría `02_Core_Tabs` (`Tab_04_Nutricion` y resto de tabs):** verificado 0 solapamientos de iconos/títulos.
+  - **QA Visual PNG:** verificados los 5 boards corregidos de `01_DailyBriefing`, `Tab_04_Nutricion` y `Assets_06_Daily_Nutrition_Components`.
+- **Por qué:** Garantizar consistencia exacta con el sistema de iconos `15×15` (`Ic_trendUp`, `Ic_pulse`, `Ic_moon`, `Ic_run`), eliminar solapamientos y asegurar legibilidad impecable en móvil.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`01_DailyBriefing`, `00_Assets`).
+- **Pendientes:** A la espera de solicitud de capturas puntuales o siguiente iteración / merge a `main` → Hito 1.
+
 ## [2026-11-28] — Rediseño `01_DailyBriefing` Dinámico (9 Boards / 2 Filas), `Tab_04_Nutricion` y `Assets_06`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución íntegra de `docs/design/Especificación de Rediseño — Daily Briefing y Nutrición Automatizada (Penpot MCP).md` (`25` boards totales en Penpot).
 - **Cambios:**
