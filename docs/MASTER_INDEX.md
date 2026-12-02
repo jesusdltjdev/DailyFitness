@@ -1,6 +1,6 @@
 # MASTER INDEX — DailyFitness (OpenSpec Single Source of Truth)
 
-> **Última actualización:** 2026-11-25  
+> **Última actualización:** 2026-12-02  
 > **Rol:** Índice maestro y tabla relacional de toda la documentación del repositorio **DailyFitness**.
 
 ---
@@ -40,6 +40,7 @@ flowchart TD
 
     subgraph FE["Front-End & Diseño"]
         UIUX["docs/frontend/04-UI_UX_GUIDELINES.md<br/>(SSOT UI/UX v2.4)"]
+        SPEC_F2["docs/design/Especificación AI-First Comprimida (Lossless).md<br/>(SSOT Fase 2 Diseño)"]
         PENPOT["docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md"]
         PENPOT_RULE[".agents/rules/penpot-ai-feedback.md<br/>(Activo)"]
         PENPOT_WF[".agents/workflows/review-penpot-feedback.md<br/>(Activo)"]
@@ -63,6 +64,8 @@ flowchart TD
     ARCH --> DB
     ARCH --> SYNC
     ARCH --> MATH
+    UIUX --> SPEC_F2
+    SPEC_F2 --> PENPOT
     UIUX --> PENPOT
     UIUX --> COMP
     PENPOT --> PENPOT_RULE
@@ -84,6 +87,9 @@ flowchart TD
 | `README.md` | Core | Portada pública del repositorio orientada a portfolio técnico (arquitectura, stack, roadmap). | Activo (v1) | 2026-11-25 | Al cerrar hitos, añadir capturas/demos o actualizar stack/setup. |
 | `docs/frontend/04-UI_UX_GUIDELINES.md` | Front-End / Diseño | *Single Source of Truth* de UI/UX (tokens W3C DTCG, estética Liquid Glass + Garmin, paridad Android + iOS, nuevo orden 7 bloques Daily Briefing, 4 pestañas, Vista Rápida de Sesión 1 cara y Modo Gimnasio en Vivo). | Activo (v2.5) | 2026-11-26 | Antes de diseñar pantallas en Penpot o implementar cualquier vista, animación o componente UI. |
 | `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` | Diseño/Penpot | Guía de conexión Penpot MCP (remoto/local), estructura de páginas del archivo y protocolo `AI_FEEDBACK` en magenta `#FF00FF`. | Activo | 2026-11-25 | Al configurar Penpot MCP, crear boards o diagnosticar el puente MCP. |
+| `docs/design/GEMINI_MASTER_PROMPT_FASE_2.md` | Diseño/Penpot | Prompt maestro para Gemini: cambios del Director de Diseño posteriores a `Arquitectura UX_UI`, auditoría de navegación completa, pantallas/flujos faltantes (añadir/crear ejercicio, etc.) y roadmap Fase 2 (prototipo). | Activo (v1.0) | 2026-12-02 | Al lanzar la investigación externa de pantallas faltantes y siguiente fase. |
+| `docs/design/Especificación AI-First Comprimida (Lossless).md` | Diseño/Penpot | **SSOT activo de Fase 2 Diseño:** tokens WCAG AA recalibrados, flujos/navegación completos, 10 nuevos componentes `DF/*`, specs pixel-exactas de 24 boards nuevos (`P0`→`P2`) + 8 variantes expandidas, roadmap prototipo y stack Expo/Skia/MMKV/Supabase. | Activo (SSOT Fase 2) | 2026-12-02 | **Obligatorio** antes de construir pantallas Fase 2 en Penpot o implementar código; leer selectivamente por sección (`1`, `2`, `3`, `4` P0/P1/P2, `5`). |
+| `docs/design/PENPOT_MCP_PLAYBOOK.md` | Diseño/Penpot | Playbook AI-First de Penpot 2.14/2.15 MCP: 32 Design Tokens nativos (`DailyFitness_iOS26_Light`), 6 Componentes Maestros Nativos (`Assets_09`), estándar Sheet Modal y protocolo bajo consumo (~70 % menos tokens). | Activo (v1.1) | 2026-12-02 | **Siempre** antes de editar o crear pantallas en Penpot MCP. |
 | `docs/design/00_ASSETS_BLUEPRINT.md` | Diseño/Penpot | Especificación exacta de las 3 páginas de Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`) y los 5 frames maestros de `00_Assets`. | Activo (v1.0) | 2026-11-26 | Antes de construir o auditar la página `00_Assets` y los boards de Penpot. |
 | `assets/design-tokens/dailyfitness.tokens.json` | Diseño / Front-End | Tokens W3C DTCG Modo Oscuro SSOT (intactos). | Activo (v1.0) | 2026-11-26 | Al importar tokens oscuros en Penpot o configurar el tema oscuro NativeWind. |
 | `assets/design-tokens/dailyfitness.light-apple.tokens.json` | Diseño / Front-End | Tokens W3C DTCG exploratorios **Apple Light Mode (`iOS 26` / Apple Health)** con contraste dual WCAG AA. | Exploración (v1.0) | 2026-11-26 | Al diseñar o auditar la exploración blanca nativa de Apple en Penpot. |

@@ -5,6 +5,63 @@
 
 ---
 
+## [2026-12-02] — Registro SSOT Fase 2, Auditoría `02_Core_Tabs` (`24`), Calibración Tokens (`32`) y Limpieza Previa Penpot
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo (1 `execute_code` por board + QA visual PNG).
+- **Cambios:**
+  - **Registro SSOT Fase 2 (`docs/MASTER_INDEX.md`):** registrada `docs/design/Especificación AI-First Comprimida (Lossless).md` como SSOT activo de Fase 2 Diseño; sincronizados `docs/design/PENPOT_MCP_PLAYBOOK.md` y `assets/design-tokens/dailyfitness.light-apple.tokens.json`.
+  - **Inventario real `02_Core_Tabs`:** verificado en Penpot `24` tableros reales (`others: 0`), sumando `33` pantallas móviles junto a los `9` de `01_DailyBriefing` (`47` tableros totales en archivo incluyendo `9` de `00_Assets` y `5` de `03_Propuestas_y_Planes`; `25` era errata de cabecera).
+  - **Calibración `DailyFitness_iOS26_Light` (`32` tokens) y purga `#F97316`:**
+    - Añadido `color.macro.fatInk` (`#9A6700`, `4,61:1` sobre `#FEF9E6`).
+    - Etiquetados `color.text.tertiary` (`#8E8E93`) y `color.garmin.z1` (`#8E8E93`) como **exclusivo UI/iconos (NO texto)**; `color.macro.fat` (`#CA8A04`) restringido a barra/gráfica.
+    - Purgado el único `#F97316` residual global detectado en `Builder_Rutina_Gimnasio` (`svg-rect` → `#E06500`; `0` ocurrencias restantes en las 4 páginas).
+  - **Limpieza previa y QA PNG (`export_shape`):**
+    - `Assets_09_Native_Master_Components`: eliminados los 6 grupos `Lbl_*` duplicados encimados, recreados 3 rótulos limpios (`DF/Run_Intervals_5x800`, `DF/Garmin_HR_Zones_Bar`, `DF/Modal_Sheet_Header`) y actualizado `Header_09` (`32 tokens`).
+    - `Assets_04_Components_Cards` (`A4_RunVol`): sustituidas `S42–S47` por eje humano (`19 oct · 26 oct · 2 nov · 9 nov · 16 nov · Hoy`) y retirado el punto azul sobre `40 km`.
+    - `Assets_06_Daily_Nutrition_Components`: confirmado `#E06500` (sin `#F97316`) y eliminada la nota de intra-entreno en `Estado A`.
+    - `Detail_Calendario_Constancia`: verificado `Días activos` (`16 días` · `3,8 días/sem · Noviembre`, sin `›`) y `Sesiones: 18` limpio.
+    - `DB_05c_Dia_Descanso`: verificado único CTA inferior `Ir a Resumen` (`358×52 #0066DB`).
+- **Por qué:** Cerrar la puerta previa de calidad SSOT (`PRE_CODE_DESIGN_GATE` §5) antes de iniciar la construcción de los 24 nuevos boards Fase 2 (`P0`→`P2`) en Penpot.
+- **Archivos afectados:** `docs/MASTER_INDEX.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`, `assets/design-tokens/dailyfitness.light-apple.tokens.json`, `docs/history/DESIGN_LOG.md`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Construir secuencialmente `P0` (`Onboarding_01..04`, `Modal_Anadir_Ejercicio`, `Modal_Crear_Ejercicio`, `Detail_Ejercicio`, etc.) y `P1` en Penpot según `Especificación AI-First Comprimida (Lossless).md`.
+
+## [2026-12-02] — Limpieza de Datos Técnicos, Estandarización Global de Modales, Zonas Garmin y Protocolo Bajo Consumo de Tokens
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo (bajo consumo: 1 inspección JSON + 2 batches `execute_code` + QA selectivo 4 PNGs).
+- **Cambios:**
+  - **Limpieza total de textos técnicos y referencias:**
+    - `Detail_Combustible_Entreno` (`390×844`): eliminados subtítulo de consenso (`ACSM/ISSN/GSSI`), todas las líneas `Referencia:`, recuadro `GUÍA AUTOMÁTICA POR DURACIÓN` y tarjeta `Reglas de aplicación`.
+    - `Detail_VHR_Extenso` (`390×844`): eliminada tarjeta `¿Por qué priorizamos lecturas nocturnas?` y jerga técnica (`SWC` → `Dentro de tu rango`, `SDNN/RMSSD` → `Promedio nocturno`).
+    - `Detail_Peso_Composicion` (`390×1072`): eliminada `Nota instrumental BIA (±3–5% vs DEXA)` y compactado `Historial reciente`.
+    - `Tab_04_Nutricion` (`390×1302`): eliminada nota `Intra-entreno automático activado en sesiones ≥ 1h 30m` en `Combustible de entreno`.
+  - **Estándar unificado de Modales Sheet iOS 26 (`br: 32`, fondo `#F2F2F7`, SIN `iOS_HomeIndicator`, grabber `36×5` en `y:10`, cabecera `y:26..60` + divisor `y:60`):** aplicado de forma idéntica a **`Modal_Registrar_Peso`**, **`Modal_Config_Meta_Nutricional`** y **`Modal_Grafica_Expandida`**.
+  - **Zonas FC oficiales Garmin en `Modal_Grafica_Expandida`:** `Z2` Azul `#007AFF` | `Z3` Verde `#24A148` | `Z4` Naranja `#E06500` | `Z5` Rojo `#E02820` (alineado con banda `Z4 Umbral` naranja en la curva suavizada).
+  - **`Builder_Rutina_Gimnasio`:** recalibradas las 4 píldoras (`Pecho y Hombro`, `Espalda`, `Pierna`, `Brazos y Core`) al píxel sobre `358px`, eliminado `+ Ejercicio propio` dejando un único botón centrado **`+ Añadir ejercicio`**, y eliminados identificadores de código (`barbell_total`, `per_dumbbell`).
+  - **`Tab_03c_Entrenamiento_Progresion`:** eliminado el punto azul sobre la barra que alcanza `40 km` en `Volumen semanal de running`.
+  - **Fixes puntuales + Regla de Bajo Consumo:** reconstruido `WeightDetail_Content` en `Detail_Peso_Composicion` (`390×1068`) fijando `Historial reciente` dentro de su tarjeta; normalizadas las 5 barras rojas `5×800 m` de `Detail_Entreno_Running_Previo` a altura/opacidad uniforme; guardado protocolo de bajo consumo + palancas Penpot 2.14/2.15 MCP en `.agents/rules/penpot-ai-feedback.md`.
+  - **Penpot 2.14/2.15 Native Tokens & Master Components:** creado Token Set nativo activo **`DailyFitness_iOS26_Light`** (`31` tokens: superficies, texto, dominios WCAG AA, 5 zonas FC Garmin, radios y espaciado) y lámina **`Assets_09_Native_Master_Components`** en `00_Assets` con **6 Componentes Maestros Nativos** instanciables (`VHR_7D_Lollipop`, `HRV_4Zone_Bar`, `Vitals_Range_Rail`, `Run_Intervals_5x800`, `Garmin_HR_Zones_Bar`, `Modal_Sheet_Header`); creado `docs/design/PENPOT_MCP_PLAYBOOK.md` y registrado en `docs/MASTER_INDEX.md`.
+  - **QA Visual PNG selectivo:** verificados `Detail_Combustible_Entreno`, `Modal_Grafica_Expandida`, `Builder_Rutina_Gimnasio`, `Modal_Registrar_Peso`, `Detail_Peso_Composicion`, `Detail_Entreno_Running_Previo` y `Assets_09_Native_Master_Components`.
+  - **Exports a Drive (`exports/mobile-preview/`) + Prompt Maestro Fase 2:** actualizadas `7` capturas modificadas y añadidas `14` nuevas (`20`–`32` + `00_Assets_09`); creado `docs/design/GEMINI_MASTER_PROMPT_FASE_2.md` (registrado en `docs/MASTER_INDEX.md`) para lanzar auditoría externa de navegación, pantallas faltantes y roadmap de Fase 2 (prototipo).
+- **Por qué:** Eliminar ruido académico/técnico para una experiencia de usuario limpia y directa, unificar el contenedor de todos los modales iOS 26, adoptar los colores de zonas Garmin estándar y reducir >65 % el consumo de tokens por ronda en Penpot.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/design/GEMINI_MASTER_PROMPT_FASE_2.md`, `docs/MASTER_INDEX.md`, `.agents/rules/penpot-ai-feedback.md`, `exports/mobile-preview/*.png`; Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Ejecutar `GEMINI_MASTER_PROMPT_FASE_2.md` en Gemini (Deep Research) y traer el `.md` resultante para diseñar pantallas faltantes y arrancar Fase 2 (Prototipo).
+
+## [2026-12-01] — Auditoría de Homologación Visual, VHR Unificada, Modal 1 Métrica Suavizada y Cero Overflows
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Revisión integral de coherencia entre los 13 boards nuevos de `02_Core_Tabs` y el sistema predefinido (`01_DailyBriefing` + `02_Core_Tabs`).
+- **Cambios:**
+  - **Gráfica VHR 7D unificada (Apple Vitals sin curva conectora):** propagado el estilo limpio de cápsulas verticales de `Detail_VHR_Extenso` a **`DB_03_HRV`** (`01_DailyBriefing`) y **`Tab_02_Salud`** (`02_Core_Tabs`) manteniendo banda `Basal 62–76 ms` y outlier rojo.
+  - **Barra VHR 4 Zonas oficial en `Detail_VHR_Extenso`:** sustituida la barra de 4 pastillas separadas (con zona azul errónea) por la barra continua Garmin 4 Zonas oficial de `DB_03_HRV` (`Rojo Bajo | Naranja | Verde 62–76 ms · Equilibrado | Naranja Desequil.` + aguja negra con halo blanco).
+  - **Carril watchOS Vitals oficial en `Modal_Config_Meta_Nutricional`:** sustituida la barra de `Ritmo semanal` por el carril oficial de `DB_04_TrainingStatus` (`#EFEFF4` + cápsula pastel `#DCFCE7` + punto `#24A148` con halo blanco), corregido padding de píldora `Sostenible · Preserva músculo` y espaciado `<tspan>` en `VISTA PREVIA EN VIVO`.
+  - **Rediseño `Modal_Grafica_Expandida` (pop-up independiente de 1 métrica):** sustituida la vista multi-gráfica sincronizada por modal dedicado a **Frecuencia cardíaca** (`Suavizada | Bruta`, curva Bezier suavizada, banda `Z4 Umbral`, scrubbing `KM 4,2 · 164 lpm`, KPIs `Media/Máx/Mín`, distribución por zonas continua y pie sin overflow).
+  - **Homologación Color Coding `Series 5×800 m` (igual que `Tab_03_Entrenamiento_Plan`):** actualizadas las barras de intervalos a **Rojo `#E02820`** (calentamiento azul `#7DB8FF`, recuperaciones `#D1D1D6`, vuelta a la calma `#C7C7CC`) en **`Detail_Entreno_Running_Previo`**, **`Hub_Rutinas_y_Catalogo`** y **`Builder_Sesion_Running`**.
+  - **Otras homologaciones y corrección de overflows de texto (0 desbordamientos):**
+    - `Detail_FC_Reposo` (`390×1016`) y `Detail_VHR_Extenso`: textos explicativos envueltos en 2–3 líneas con margen interior limpio.
+    - `Detail_Combustible_Entreno` (`390×1280`): eliminados 2 overflows horizontales, arreglados 5 espacios `<tspan>` y homologado color de **`Proteína (híbrido)`** a **Rojo `#C41E16`** (SSOT Nutrición).
+    - `Summary_Gimnasio_PostSesion` (`390×1296`): clonado el mapa anatómico esculpido oficial `PlanMuscle` de `Tab_03_Entrenamiento_Plan`, corregida píldora superior `SESIÓN COMPLETADA · FUERZA` y espacios `<tspan>`.
+    - `Tab_03_Entrenamiento_Plan` y `Builder_Rutina_Gimnasio`: separada colisión `48 min` vs `•••`, ampliadas píldoras `Carpeta: Torso / Pierna ▾` y `Pecho y Hombro`, y normalizada fuente sans-serif en todos los SVGs actualizados.
+  - **QA Visual PNG:** verificadas `DB_03_HRV`, `Tab_02_Salud`, `Detail_VHR_Extenso`, `Detail_FC_Reposo`, `Modal_Config_Meta_Nutricional`, `Modal_Grafica_Expandida`, `Detail_Combustible_Entreno`, `Summary_Gimnasio_PostSesion`, `Detail_Entreno_Running_Previo`, `Hub_Rutinas_y_Catalogo` y `Builder_Sesion_Running`.
+- **Por qué:** Unificar 100 % el lenguaje visual y clínico entre las pantallas nuevas y los instrumentos maestros ya aprobados, asegurar exploración individual fluida de gráficas suavizadas y eliminar todo recorte o desbordamiento de texto.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
+- **Pendientes:** Revisión del Director de Diseño sobre los ajustes aplicados o siguiente ronda / merge a `main` → Hito 1.
+
 ## [2026-11-29] — Arquitectura UX/UI Avanzada: 13 Pantallas/Modales Nuevos, 6 Actualizadas, Token Fuerza WCAG `#E06500` y `Assets_08`
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo | Ejecución completa de `docs/design/Arquitectura UX_UI de DailyFitness.md` (`41` boards totales en Penpot: +13 en `02_Core_Tabs` y +`Assets_08_UX_Architecture_Components` en `00_Assets`).
 - **Cambios:**

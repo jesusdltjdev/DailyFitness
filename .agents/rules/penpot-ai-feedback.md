@@ -43,3 +43,12 @@ Cuando el usuario pida revisar o aplicar correcciones de una pantalla (*Board*),
 - Una vez oculta la capa de feedback y aplicados los cambios, llama de nuevo a `export_shape` en formato **PNG** sobre el *Board* resultante.
 - Comprueba visualmente que no hay textos cortados, elementos solapados, contrastes pobres ni desalineaciones. Si detectas algún fallo visual, corrígelo antes de entregar la respuesta final al usuario.
 - Registra los cambios aplicados en `docs/history/DESIGN_LOG.md` al finalizar la ronda.
+
+## 3. Protocolo Obligatorio de Bajo Consumo de Tokens y Penpot 2.14/2.15 MCP
+Consulta el catálogo exacto de tokens nativos y componentes maestros en `docs/design/PENPOT_MCP_PLAYBOOK.md` antes de crear o editar pantallas. Para maximizar el presupuesto semanal de tokens y la velocidad de iteración en Penpot:
+1. **Inspección JSON antes que PNG:** Usa **1 sola consulta compacta en `execute_code`** para leer IDs, coordenadas y textos. Evita exportar PNGs de diagnóstico salvo que haya garabatos `AI_FEEDBACK` o ambigüedad puramente visual.
+2. **QA visual selectivo:** Exporta PNGs **solo al final de la ronda** y únicamente de los boards con cambios estructurales o riesgo de solapamiento (máx. 2–4 capturas por turno; no re-exportar pantallas donde solo se borró un texto o un punto).
+3. **Mutaciones quirúrgicas + lotes:** Agrupa cambios de una misma página en **1–2 llamadas `execute_code`**. Usa `shape.remove()`, `fills`, `resize()` y `x/y` para cambios simples en formas nativas. **Importante:** nunca desplaces `.y` de nodos `svg-raw` (texto importado de SVG) por separado; si una tarjeta SVG cambia de altura, reemplaza el grupo SVG completo o usa contenedores nativos con Flex Layout (`addFlexLayout()`).
+4. **Fuente `sans-serif` siempre desde el primer intento:** En todo `<text>` dentro de `createShapeFromSvg`, usar `font-family="-apple-system, BlinkMacSystemFont, 'Inter', Arial, Helvetica, sans-serif"` (nunca `"Inter"` solo, porque el exportador headless cae a serif) y usar `&#160;` + `dx="2"` antes de `<tspan>` para evitar colapso de espacios.
+5. **Palancas Penpot 2.14/2.15 MCP:** Priorizar **Tokens Nativos (`penpot.library.local.tokens`)**, **Componentes Nativos (`component.instance()`)** y **Flex Layout** para reutilizar cabeceras, barras de rango y gráficas sin reenviar SVGs gigantes en cada turno.
+6. **Lectura selectiva de logs:** Al arrancar un chat de diseño, leer solo las **últimas 25–30 líneas** de `docs/history/DESIGN_LOG.md` (entradas más recientes en la parte superior).
