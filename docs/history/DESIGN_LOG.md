@@ -5,6 +5,27 @@
 
 ---
 
+## [2026-12-02] — Creación de los 10 Componentes Maestros Nativos Fase 2 (`00_Assets` → `Assets_10` y `Assets_11`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (Penpot MCP 2.14/2.15 · tokens nativos `DailyFitness_iOS26_Light` · `VariantContainer` + Flex Layout).
+- **Cambios:**
+  - **`Assets_10_DF_Master_Components_Part1` (`1320×736`, `x:2520, y:3880`, componentes 1–5 · 22 variantes):**
+    1. `DF/Search_Bar_Pill` (`358×44`, `radius.inner`): `State` = `Idle`, `Focus` (`1.5px #0066DB`), `Filled` (`×`).
+    2. `DF/Filter_Chip_Row` (`auto×34`, `radius.pill`): `State` (`Off`/`On`) × `Domain` (`Neutral`/`Run`/`Gym`) × `Chevron` (`Off`/`On`) (6 variantes).
+    3. `DF/Exercise_Picker_Row` (`358×60`, `pad:12_16`): `State` = `Normal`, `Selected` (`#EAF3FF` + `✓ #0066DB`), `Fav` (`★`).
+    4. `DF/Settings_Grouped_Row` (`358×52`, `pad:0_16`): `Normal` (`Chevron`, `Value`, `Toggle`), `Pressed` (`#F5F5F9`), `Destructive` (`#D7261E`), `Disabled` (6 variantes).
+    5. `DF/Stepper_Onboarding_4` (`358×4`, `gap:8`): `Step` = `1..4` (`#1C1C1E` / `#D1D1D6`).
+  - **`Assets_11_DF_Master_Components_Part2` (`1320×1404`, `x:2520, y:4656`, componentes 6–10 · 14 variantes):**
+    6. `DF/System_State_Card` (`358×auto`, `radius.card`): `Variant` = `Calibration` (`#EAF3FF`), `Empty` (`#FFFFFF`), `Error` (`#FDEBF0`), `Offline` (`#E5E5EA`).
+    7. `DF/Scrub_Chart_Header` (`358×84`, `br:20`): `State` = `Idle` (`GlobalAvg`), `Scrubbing` (`LiveTabularNums`).
+    8. `DF/Action_Sheet_iOS26` (`358×auto`, `radius.modal`): `State` = `LiquidGlass` (`#FFFFFF@90%`), `Destructive` (`#D7261E`); incluye acciones `primary`, `default`, `destructive`, `cancel`.
+    9. `DF/Date_Time_Picker_Card` (`358×300`, `radius.card`): `Platform` = `iOS_InlineCal_TimePill`, `Android_M3_ModalTrigger`.
+    10. `DF/Integration_Status_Card` (`358×auto`, `radius.card`): `Status` (`Connected` `#E9F8EE/#157A34`, `Pending` `#F5F5F9`, `Error` `#FDECEC/#C41C16`) × `Provider` (`AppleHealth`, `Garmin`, `HealthConnect`, `Calendar`).
+  - **QA y verificación:** `component.instance()` verificado `true` en los 10 componentes (`strayRemoved: 0`), `variantError: null` en las 36 variantes, `overflow: []`, `overlaps: []`, contraste WCAG AA auditado (migración `#8E8E93` → `#6C6C72` en fechas secundarias del calendario iOS y corrección `growType: 'auto-height'` en subtítulo de `DF/Action_Sheet_iOS26` confirmada en PNG @2x `export_shape`).
+  - **Playbook actualizado:** catálogo de los 10 componentes maestros Fase 2 añadido en `docs/design/PENPOT_MCP_PLAYBOOK.md`.
+- **Por qué:** Habilitar instanciación rápida (`component.instance()` + `switchVariant()`) con bajo consumo de tokens y 100 % consistencia visual antes de construir las 24 pantallas Fase 2 (`P0`→`P2`).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`; Penpot (`00_Assets` → `Assets_10_DF_Master_Components_Part1`, `Assets_11_DF_Master_Components_Part2`).
+- **Pendientes:** Construir secuencialmente las pantallas `P0` (`P0-01` `Onboarding_01..04`, `P0-02` `Modal_Anadir_Ejercicio`, `P0-03` `Modal_Crear_Ejercicio`, `P0-04` `Detail_Ejercicio`, etc.) instanciando estos 10 componentes maestros.
+
 ## [2026-12-02] — Registro SSOT Fase 2, Auditoría `02_Core_Tabs` (`24`), Calibración Tokens (`32`) y Limpieza Previa Penpot
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo (1 `execute_code` por board + QA visual PNG).
 - **Cambios:**

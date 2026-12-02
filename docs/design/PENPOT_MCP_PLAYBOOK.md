@@ -32,6 +32,20 @@
 | `Garmin_HR_Zones_Bar` | `358×72` | Barra continua de distribución por zonas FC Garmin (`Z2` Azul · `Z3` Verde · `Z4` Naranja · `Z5` Rojo) |
 | `Modal_Sheet_Header` | `360×62` | Cabecera estándar Sheet Modal iOS 26 (grabber `36×5` en `y:10`, barra `y:26..60`, divisor `y:60`) |
 
+### Componentes Maestros Fase 2 (`00_Assets` → `Assets_10` y `Assets_11` · `path: "DF"`, con `VariantContainer`)
+| Componente (`DF / name`) | Tamaño | Variantes (`switchVariant`) | Uso obligatorio |
+| :--- | :---: | :--- | :--- |
+| `DF/Search_Bar_Pill` | `358×44` | `State`: `Idle`, `Focus`, `Filled` | `Modal_Anadir_Ejercicio`, `Builder_Rutina_Gimnasio` |
+| `DF/Filter_Chip_Row` | `auto×34` | `State` (`Off`/`On`) × `Domain` (`Neutral`/`Run`/`Gym`) × `Chevron` (`Off`/`On`) | `Modal_Anadir_Ejercicio`, `Modal_Crear_Ejercicio`, `Hub_Rutinas` |
+| `DF/Exercise_Picker_Row` | `358×60` | `State`: `Normal`, `Selected`, `Fav` | `Modal_Anadir_Ejercicio` |
+| `DF/Settings_Grouped_Row` | `358×52` | `State` (`Normal`/`Pressed`/`Destructive`/`Disabled`) × `Trailing` (`Chevron`/`Value`/`Toggle`/`Destructive`) | `Hub_Perfil_Ajustes`, `Detail_Unidades_Notificaciones`, `Detail_Config_Entrenamiento` |
+| `DF/Stepper_Onboarding_4` | `358×4` | `Step`: `1`, `2`, `3`, `4` | `Onboarding_01..04` |
+| `DF/System_State_Card` | `358×auto` | `Variant`: `Calibration`, `Empty`, `Error`, `Offline` | `System_Estados_Core`, `EmptyTabs` |
+| `DF/Scrub_Chart_Header` | `358×84` | `State`: `Idle`, `Scrubbing` | `All_Modal_Grafica_Expandida` |
+| `DF/Action_Sheet_iOS26` | `358×auto` | `State`: `LiquidGlass`, `Destructive` | `Modal_LiveGym_Sustituir_y_Cierre`, `Detail_Rutina_Gimnasio`, `Detail_Privacidad_Export_Borrar` |
+| `DF/Date_Time_Picker_Card` | `358×300` | `Platform`: `iOS_InlineCal_TimePill`, `Android_M3_ModalTrigger` | `Modal_Selectores_Peso_Avanzado`, `Modal_Editar_Actividad` |
+| `DF/Integration_Status_Card` | `358×auto` | `Status` (`Connected`/`Pending`/`Error`) × `Provider` (`AppleHealth`/`Garmin`/`HealthConnect`/`Calendar`) | `Onboarding_04_Permisos_Salud`, `Detail_Conexiones_Salud` |
+
 ### Snippet de instanciación (2 líneas, ~25 tokens)
 ```js
 const c = penpot.library.local.components.find(x => x.name === 'VHR_7D_Lollipop');
