@@ -5,6 +5,22 @@
 
 ---
 
+## [2026-12-02] — Bloque P1 (`P1-04`, `P1-05`, `P1-06a` y `P1-06b`): Edición de Actividad, Selectores Peso Avanzado y Plantillas Gráfica Expandida (`02_Core_Tabs`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`35` boards; nueva fila `y: 4900`, paso `440px`, `x: 0, 440, 880, 1320`, cero solapamientos).
+- **Cambios:**
+  - **`Modal_Editar_Actividad` (`P1-04`, `x: 0, y: 4900`, SHEET `390×780`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`Cancelar | Editar actividad | Guardar`), `SegmentedControl` (`Running` `[ACTIVE]` | `Gimnasio` | `Otro`), `Card_Datos_Generales` (`Título`, `Fecha y hora ›`, `Duración ›`), `Card_Metricas` (`Distancia 10,42 km`, `Desnivel +94 m`, `FC media 158 lpm`), `Card_sRPE_Nota` (`Esfuerzo percibido (sRPE)` escala `1–10` con `7` activo + píldora `7 · Exigente` `#FFF2E6/#B54708` + `Nota personal`), CTA `Guardar cambios` (`#0066DB`) y enlace destructivo `Eliminar actividad` (`#D7261E`).
+  - **`Modal_Selectores_Peso_Avanzado` (`P1-05`, `x: 440, y: 4900`, SHEET `390×640`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`‹ Volver | Detalles del registro | Aplicar`), instancia directa variante `iOS_InlineCal_TimePill` de `DF/Date_Time_Picker_Card` (`Noviembre 2026`, día `27` resaltado `#0066DB`, hora `07:30`), `Card_Medidas_Opcionales` (`% Grasa corporal 14,8 %`, `Perímetro de cintura 81,0 cm`, sin notas técnicas) y CTA `Aplicar al registro` (`#0066DB`).
+  - **`Modal_Grafica_Expandida_Ritmo` (`P1-06a`, plantilla Running, `x: 880, y: 4900`, SHEET `390×844`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancias `DF/Modal_Sheet_Header` (`Ritmo | Cerrar`) y `DF/Scrub_Chart_Header` (`KM 4,2 · RITMO EN VIVO`, `4:14 /km`, píldora `Más rápido que media` `#EAF3FF/#0066DB`), toggle `Suavizada | Bruta`, gráfica `h: 296` con curva `#007AFF` y eje Y derecho invertido (`4:00` arriba → `5:00` abajo, línea media `4:26`, hairline `1 px` + halo en `km 4,2`), Card 3 KPIs (`Medio 4:26 | Mejor km 4:14 | Ajust. pend. 4:21`), Card `Distribución por ritmo (Z2–Z5)` (paleta oficial Garmin `Z2–Z5`) y pie `Arrastra para explorar · Toca dos veces para reiniciar`.
+  - **`Modal_Grafica_Expandida_VHR` (`P1-06b`, plantilla Biometría, `x: 1320, y: 4900`, SHEET `390×844`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancias `DF/Modal_Sheet_Header` (`Variabilidad FC (VHR) | Cerrar`), `DF/Scrub_Chart_Header` (`DOM 22 · VHR NOCTURNA`, `54 ms`, píldora `Fuera de basal` `#FDEBF0/#BE183D`), toggle `7D | 30D`, gráfica `h: 296` instanciando `DF/VHR_7D_Lollipop` (cápsulas + punto SIN línea conectora, outlier `#E0244D`, hairline `1 px` acotado al plot + halo y leyenda cromática alineada), Card 3 KPIs (`Media 67 ms | Pico 94 ms | Basal 62–76`), Card `Estado de VHR` instanciando `DF/HRV_4Zone_Bar` homologada y el mismo pie de interacción.
+  - **QA PNG @2x:** verificados los 4 boards vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes y cero datos personales reales; re-verificados tras ajuste de selección día `27` en `P1-05` y acotado de hairline + leyenda en `P1-06b`).
+- **Por qué:** Completar los modales de edición de actividad (`P1-04`), selectores avanzados de peso (`P1-05`) y las 2 plantillas maestras de gráfica expandida (`P1-06a` Running + `P1-06b` Biometría) con reutilización de componentes nativos `DF/*` y contraste WCAG 2.1 AA.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`02_Core_Tabs` → `Modal_Editar_Actividad`, `Modal_Selectores_Peso_Avanzado`, `Modal_Grafica_Expandida_Ritmo`, `Modal_Grafica_Expandida_VHR`).
+- **Pendientes:** Cerrar Bloque `P1` (`P1-07` `Detail_Unidades_Notificaciones` y `P1-08` `Modal_Auth_Acceso`).
+
 ## [2026-12-02] — Arranque Bloque P1 (`P1-01a`, `P1-01b`, `P1-02` y `P1-03`): Rutinas de Gimnasio, Carpetas y Configuración de Entrenamiento
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`31` boards) y `04_Onboarding_y_Sistema` (`11` boards).
 - **Cambios:**
