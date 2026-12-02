@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-02] — Cierre Bloque P0 (`P0-08` y `P0-09`): Privacidad, Borrado Irreversible y Estados Core (`04_Onboarding_y_Sistema`) — **Bloque P0 100 %**
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `04_Onboarding_y_Sistema` (`10` boards en página; **Bloque P0 de Diseño — 12 tableros / `P0-01..09` — completado al 100 %**).
+- **Cambios:**
+  - **`Detail_Privacidad_Export_Borrar` (`P0-08a`, `x: 2640, y: 0`, SCREEN `390×920`, `br: 44`, `iOS_HomeIndicator` `y = 907`):**
+    - StatusBar + NavBar (`‹ Ajustes` | `Privacidad y datos`), `Card_Tu_Privacidad` (3 garantías locales/sin anuncios/control total), `Card_Exportar_Datos` (selector `JSON completo` `[ACTIVE #EAF3FF/#0066DB]` vs `CSV (hoja de cálculo)` + CTA `Generar exportación` `#0066DB`), `Card_Documentos_Legales` (2× instancia `DF/Settings_Grouped_Row` `Normal/Chevron` con iconos semánticos escudo/documento: `Política de privacidad ›` y `Términos de servicio ›`) y `Card_Eliminar_Cuenta` (borde `1px #E02820@25%`, aviso Apple Salud intacto, CTA destructivo `Eliminar mi cuenta` `#D7261E`).
+  - **`Modal_Confirmar_Borrado` (`P0-08b`, `x: 3080, y: 0`, SHEET `390×420`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instanciado `DF/Modal_Sheet_Header` (`Cancelar | Confirmar eliminación`), tarjeta de aviso irreversible (`<24 h` con confirmación por correo), tarjeta de reautenticación (`Escribe ELIMINAR` + opción `Confirmar con Face ID / Apple`) y CTA `Eliminar definitivamente` (`#D7261E` deshabilitado hasta validar, cero patrones oscuros de retención).
+  - **`State_01_Calibracion_Dia1` (`P0-09a`, `x: 0, y: 1140`, SCREEN `390×844`, `br: 44`, `BottomTabBar` `y=761..823`, `iOS_HomeIndicator` `y = 831`):**
+    - Header `Resumen` (`Día 1`, `CL`), banner `#EAF3FF` (`Calibrando tu perfil · Día 1 de 7` + progreso `1/7`), Tri-Arco en pista `#E5E5EA` con centro `—` y píldora `Calibrando` (cero `0` y cero alertas rojas), tarjeta `Entrenamiento` operativa Día 1 (`Activo hoy`, `Iniciar entreno` / `Registrar peso`) y Bento 2×1 `Sueño —` / `VHR —` con píldoras `Conectar Salud`.
+  - **`System_Estados_Core` (`P0-09b`, `x: 440, y: 1140`, lámina `1306×1016` con los 3 estados transversales):**
+    - `State_02_Carga_Skeleton` (`390×844`, espejo geométrico de `Tab_01_Home` con bloques `#E5E5EA/#EFEFF4 br:8` + píldora `Sincronizando…`).
+    - `State_03_Error_Permiso` (`390×844` en `Tab_02_Salud`, instanciando `DF/System_State_Card` variante `Error` centrada en `y=160..420` con icono `#BE183D` sobre `#FDEBF0` `48×48`, ruta exacta `Ajustes › Privacidad y seguridad › Salud › DailyFitness`, CTAs `Reintentar` + `Ver instrucciones` y ayuda Android Health Connect Two-Strike).
+    - `State_04_Offline_Banner` (preview contextual sticky `y=108..140` + espécimen 1:1 `358×32 br:16 #E5E5EA` texto `#5A5A60` 5,46:1 AA `Sin conexión · Tus registros se guardan en el teléfono` + contrato técnico MMKV/Reanimated).
+  - **QA PNG @2x:** verificados los 4 tableros vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes y cero datos personales reales).
+- **Por qué:** Cerrar cumplimiento Apple 5.1.1(v)/5.1.3, Google Play Account Deletion, GDPR Art. 17/20 y estados de resiliencia/calibración Día 1, completando el **100 % del Bloque P0 de Diseño**.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`04_Onboarding_y_Sistema` → `Detail_Privacidad_Export_Borrar`, `Modal_Confirmar_Borrado`, `State_01_Calibracion_Dia1`, `System_Estados_Core`).
+- **Pendientes:** Arrancar Bloque `P1` (`P1-01` `Detail_Rutina_Gimnasio` → `P1-08` `Modal_Auth_Acceso`) o revisión global de `P0` con el usuario.
+
 ## [2026-12-02] — Construcción `P0-05`, `P0-06` y `P0-07`: Action Sheets Live Gym, Perfil/Ajustes y Conexiones de Salud
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` y `04_Onboarding_y_Sistema`.
 - **Cambios:**
