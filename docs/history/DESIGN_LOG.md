@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-02] — Cierre Bloque P1 (`P1-07` y `P1-08`): Preferencias/Notificaciones y Modal Auth (`04_Onboarding_y_Sistema`) — **Bloque P1 100 %**
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `04_Onboarding_y_Sistema` (`13` boards en página; fila `y: 0`, `x: 3960` y `4400`, paso `440px`, cero solapamientos). **Bloque P1 de Diseño (`8` tableros + `2` plantillas base de gráfica expandida + variante `Builder_Rutina_Gimnasio_Edicion`) completado al 100 %.**
+- **Cambios:**
+  - **`Detail_Unidades_Notificaciones` (`P1-07`, `x: 3960, y: 0`, SCREEN `390×920`, `br: 44`, `iOS_HomeIndicator` en `y = 907`):**
+    - StatusBar + NavBar (`‹ Ajustes` | `Preferencias`), `Card_Unidades` (`Sistema métrico`, 4 filas `h: 48` con segmented compacto `110×30`: `Distancia km|mi`, `Peso kg|lb`, `Energía kcal|kJ`, `Temperatura °C|°F`), `Card_Notificaciones` (5 filas `h: 52` instanciando `DF/Settings_Grouped_Row` con toggle ON `#24A148` e iconos semánticos: `Resumen matutino` / `07:30 ›` `#0066DB`, `Recordatorio de entreno` / `1 h antes`, `Aviso de combustible` / `Pre-sesión`, `Fin de descanso en gimnasio`, `Reprogramación por fatiga`), `Card_Horas_Silencio` (instancia `DF/Settings_Grouped_Row` toggle ON `#24A148` + `Horario activo` `De 22:30 a 07:00 ›` `#0066DB`) y `Card_Calendario` (`Inicio de semana: Lunes | Domingo`).
+  - **`Modal_Auth_Acceso` (`P1-08`, `x: 4400, y: 0`, SHEET `390×540`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`Cancelar | Tu cuenta`), cabecera `Guarda tu progreso` (`22 px Bold`) + `Sincroniza tus rutinas y preferencias entre dispositivos`, botón `Continuar con Apple` (`358×52 br: 26 #1C1C1E` texto `#FFFFFF`, cumplimiento Apple Guideline 4.8) + gap `12` + `Continuar con Google` (`358×52 br: 26 #FFFFFF` borde `1 px #D1D1D6`), separador `o con correo`, `Card_Campos_Correo` (`Correo electrónico` sintético `carlos@ejemplo.com`, `Contraseña` enmascarada con icono ver/ocultar) y CTA `Continuar` (`#0066DB`).
+  - **QA PNG @2x y Playbook:** verificados ambos boards vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes y cero datos personales reales; detectada y corregida selección inicial de variante `Disabled` vs `Normal/Toggle` en `DF/Settings_Grouped_Row` con re-verificación PNG PASS, y anotado el gotcha en `docs/design/PENPOT_MCP_PLAYBOOK.md`).
+- **Por qué:** Cerrar las preferencias de unidades/notificaciones/horas de silencio (`P1-07`) y el acceso opcional con Apple/Google/correo conforme a Guideline 4.8 (`P1-08`), completando el **100 % del Bloque P1 de Diseño**.
+- **Archivos afectados:** `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`04_Onboarding_y_Sistema` → `Detail_Unidades_Notificaciones`, `Modal_Auth_Acceso`).
+- **Pendientes:** Arrancar Bloque `P2` (`P2-01..04`: `Modal_Agenda_Dia`, `Detail_Progresion_Grupo`, etc.) o validar cierre de diseño hacia Hito 1 (Expo + MMKV + Supabase).
+
 ## [2026-12-02] — Bloque P1 (`P1-04`, `P1-05`, `P1-06a` y `P1-06b`): Edición de Actividad, Selectores Peso Avanzado y Plantillas Gráfica Expandida (`02_Core_Tabs`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`35` boards; nueva fila `y: 4900`, paso `440px`, `x: 0, 440, 880, 1320`, cero solapamientos).
 - **Cambios:**
