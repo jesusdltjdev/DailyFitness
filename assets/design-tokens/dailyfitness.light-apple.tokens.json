@@ -90,6 +90,11 @@
         "500": { "$value": "#E06500", "$type": "color", "$description": "WCAG 1.4.11 UI PASS (3.48:1 on #FFFFFF) strength discipline accent replacing #F97316" },
         "700": { "$value": "#B54708", "$type": "color", "$description": "WCAG AA ink (5.43:1 on #FFFFFF, 4.93:1 on #FFF2E6) for strength labels and pills" },
         "pastel15": { "$value": "#FFF2E6", "$type": "color", "$description": "Soft warm pastel surface for strength pills and badges" }
+      },
+      "macroFat": {
+        "bar": { "$value": "#CA8A04", "$type": "color", "$description": "Fat macro bar and chart fill only (2.94:1 on #FFFFFF — non-text UI only; use fatInk for text)" },
+        "ink": { "$value": "#9A6700", "$type": "color", "$description": "WCAG AA ink for Fat macro labels and pills (4.61:1 on #FEF9E6, 5.14:1 on #FFFFFF)" },
+        "soft": { "$value": "#FEF9E6", "$type": "color", "$description": "Soft warm pastel surface for Fat macro pills and badges" }
       }
     },
     "space": {
@@ -174,7 +179,9 @@
       "macro": {
         "protein": { "$value": "{primitive.color.appleBlue.500}", "$type": "color", "$description": "Protein macro ring & bar" },
         "carbs": { "$value": "{primitive.color.appleGreen.500}", "$type": "color", "$description": "Carbohydrate macro ring & bar" },
-        "fats": { "$value": "{primitive.color.appleOrange.500}", "$type": "color", "$description": "Fat macro ring & bar" }
+        "fats": { "$value": "{primitive.color.macroFat.bar}", "$type": "color", "$description": "Fat macro bar & chart fill only (#CA8A04, 2.94:1 — use macro.fatInk for text)" },
+        "fatInk": { "$value": "{primitive.color.macroFat.ink}", "$type": "color", "$description": "WCAG AA Fat macro ink (#9A6700, 4.61:1 on #FEF9E6)" },
+        "fatSoft": { "$value": "{primitive.color.macroFat.soft}", "$type": "color", "$description": "Pastel surface for Fat macro badges (#FEF9E6)" }
       },
       "kcal": {
         "bankAdjustment": { "$value": "{primitive.color.appleIndigo.500}", "$type": "color", "$description": "Weekly Calorie Bank previous surplus/adjustment segment" },
