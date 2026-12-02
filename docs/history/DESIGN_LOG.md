@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-02] — Construcción `P0-01`: 4 Pantallas de Onboarding (`04_Onboarding_y_Sistema`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` por pantalla).
+- **Cambios:**
+  - **Nueva página Penpot `04_Onboarding_y_Sistema`** (`4` boards `390×844`, `br: 44`, `clipContent: true`, `hasBottomTabBar: false`, `iOS_HomeIndicator` en `y=831`, paso horizontal `x = 0, 440, 880, 1320`):
+    1. **`Onboarding_01_Bienvenida` (`x: 0`):** `DF/Stepper_Onboarding_4` (`Step: 1`), Tri-Arco SSOT promovido a componente nativo `DF/Asset_FS_Hero_TriArc` en `00_Assets` e instanciado a `180×180` sobre aurora `#DCEBFF@40%→0%`, H1 `Tu salud y entreno, en un solo lugar`, tarjeta 3 pilares (`Descanso`, `Actividad`, `Nutrición`), CTA `Comenzar` (`#0066DB`) y enlace `Ya tengo cuenta`.
+    2. **`Onboarding_02_Enfoque_Perfil` (`x: 440`):** `DF/Stepper_Onboarding_4` (`Step: 2`), `‹ Atrás`, H1 `¿Cuál es tu enfoque principal?`, 4 tarjetas `br: 20 h: 92` (`Salud general`, `Ganar músculo`, `Correr`, `Atleta híbrido` `[ACTIVE]` con borde `2px #0066DB` y `#EAF3FF@45%` + `✓`), nota `#6C6C72` y CTA `Continuar`.
+    3. **`Onboarding_03_Datos_Ritmo` (`x: 880`):** `DF/Stepper_Onboarding_4` (`Step: 3`), H1 `Calibra tu punto de partida`, tarjeta `Datos básicos` (`1995`, `178 cm`, `73,4 kg` en `#0066DB` `tabular-nums`), tarjeta `Ritmo semanal` (`Días de running: 3` azul `#007AFF`, `Días de fuerza: 2` naranja WCAG `#E06500`), tarjeta `Objetivo nutricional` (3 píldoras `106×44`: `Perder grasa` `[ACTIVE]`, `Mantener`, `Ganar músculo`), CTA `Continuar` y enlace `Omitir por ahora`.
+    4. **`Onboarding_04_Permisos_Salud` (`x: 1320`):** `DF/Stepper_Onboarding_4` (`Step: 4`), escudo privacidad `56×56` (`#E9F8EE/#157A34`), H1 `Conecta tus datos con privacidad`, tarjeta con 3 garantías + tip box `#EAF3FF` (`h: 56`) mitigación ventana 30D (`"Todos los datos"`), instancia maestra `DF/Integration_Status_Card` (`Pending` → `Apple Salud · Sin sincronizar todavía`), CTA `Conectar Apple Salud` y `Ahora no` (`#5A5A60`).
+  - **QA visual PNG @2x y auditoría automatizada:** verificados los 4 boards vía `export_shape` PNG @2x (`overflows: []`, `badGreyTexts: []` — cero `#8E8E93` en texto, `badOrange: []` — cero `#F97316`, `hiY: 831`, instancias `component.instance()` válidas); ajustado tip box `h: 56` y padding derecho de garantías en Paso 4 y confirmada limpieza de `00_Assets` (`11` boards).
+- **Por qué:** Completar el flujo de entrada `P0-01` de Fase 2 reutilizando los componentes maestros nativos y manteniendo 100 % homologación Apple-native iOS 26 Light Mode y contraste WCAG 2.1 AA.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`04_Onboarding_y_Sistema` → `Onboarding_01..04`, `00_Assets` → `DF/Asset_FS_Hero_TriArc`).
+- **Pendientes:** Continuar secuencia `P0` en Penpot (`P0-02` `Modal_Anadir_Ejercicio`, `P0-03` `Modal_Crear_Ejercicio`, `P0-04` `Detail_Ejercicio`, `P0-05` `Modal_LiveGym_Sustituir_y_Cierre`, `P0-06..09`).
+
 ## [2026-12-02] — Creación de los 10 Componentes Maestros Nativos Fase 2 (`00_Assets` → `Assets_10` y `Assets_11`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (Penpot MCP 2.14/2.15 · tokens nativos `DailyFitness_iOS26_Light` · `VariantContainer` + Flex Layout).
 - **Cambios:**
