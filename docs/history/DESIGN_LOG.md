@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-02] — Cierre Bloque P2 (`P2-01`..`P2-04b`): Agenda, Progresión Grupo, Parciales, Compartir y Resumen Semanal — **Fase 2 Diseño 100 % (P0 + P1 + P2)**
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`39` boards; fila `y: 4900`, `x: 1760, 2200, 2640, 3080`, paso `440px`) y `04_Onboarding_y_Sistema` (`14` boards; fila `y: 0`, `x: 4840`), cero solapamientos. **100 % de las pantallas nuevas de Fase 2 (`P0 + P1 + P2`) completado.**
+- **Cambios:**
+  - **`Modal_Agenda_Dia` (`P2-01`, `02_Core_Tabs` `x: 1760, y: 4900`, SHEET `390×480`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`Cerrar | Agenda de hoy | Vie 27`), Card blanca (`y=72..376`) con 3 eventos Google Calendar (`09:30 Reunión de equipo`, `13:00 Comida con producto`, `16:00 Revisión de sprint`) + bloque destacado `18:30 · Ventana libre sugerida` (`Series 5×800 m · 42 min`, barra izq. `3 px #007AFF` + píldora `Sugerida`) y CTA `Ir a Entrenamiento` (`#0066DB`).
+  - **`Detail_Progresion_Grupo` (`P2-02`, `02_Core_Tabs` `x: 2200, y: 4900`, SCREEN `390×880`, `br: 44`, `iOS_HomeIndicator` `y = 867`):**
+    - StatusBar + NavBar (`‹ Progresión | Pecho y Hombro`), Hero `+8,2%` (`36 px Bold #157A34` + píldora `En progresión`) + `Fuerza estimada · Últimos 30 días`, Card `Tendencia 30 días` (curva `#24A148` + `⤢` + eje Y derecho), Card `Ejercicios que suman aquí` (4 filas `h: 72` con iconos fuerza `#E06500` y `›`: `Press de banca +10,2%`, `Press inclinado +7,8%`, `Elevaciones laterales +6,5%`, `Fondos en paralelas +5,4%`) y resumen `6 sesiones en 30 días · 16 series semanales de media`.
+  - **`Modal_Parciales_Completos` (`P2-03`, `02_Core_Tabs` `x: 2640, y: 4900`, SHEET `390×740`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`Cerrar | Parciales · 10,42 km | Por km`), Card (`y=72..690`) con cabecera `KM · RITMO · PROGRESIÓN · FC`, 11 filas `h: 44` (`1..10` + `0,42`), mejor parcial destacado (`km 8 · 4:14` en `#0066DB Bold`, fila `#EAF3FF`, barra `100 % #007AFF`) y resumen inferior (`4:26 /km`, `km 8 · 4:14`, `158 lpm`).
+  - **`Modal_Compartir_Actividad` (`P2-04a`, `02_Core_Tabs` `x: 3080, y: 4900`, SHEET `390×680`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instancia `DF/Modal_Sheet_Header` (`Cerrar | Compartir actividad`), vista previa limpia con ruta GPS y extremos recortados (`Inicio y fin ocultos`), selector de formato (`9:16 | 1:1`), selector de plantilla (`Ruta | Mapa muscular | Métricas`), toggle `Ocultar inicio y fin (privacidad)` activado ON por defecto (`#24A148`) y CTA `Compartir` (`#0066DB`).
+  - **`Detail_Resumen_Semanal` (`P2-04b`, `04_Onboarding_y_Sistema` `x: 4840, y: 0`, SCREEN `390×980`, `br: 44`, `iOS_HomeIndicator` `y = 967`):**
+    - StatusBar + NavBar (`‹ Resumen | Resumen semanal`), `Semana del 23 al 29 nov`, Hero `Fitness Score medio 83` (`Estable · +2` + Tri-Arco), 4 mini-casillas 2×2 (`5 sesiones`, `38,4 km`, `7h 20m sueño`, `Balance +220 kcal`), `Ritmo de la semana` (`8 semanas`, tono cero culpa), `Lectura de la semana` neutra y CTA `Compartir resumen` (`#0066DB`).
+  - **QA PNG @2x y Playbook:** verificados los 5 boards vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes y cero datos personales reales); anotado en `docs/design/PENPOT_MCP_PLAYBOOK.md` el patrón `createShapeFromSvg()` para tablas densas en páginas `35+` boards.
+- **Por qué:** Cerrar los 5 flujos secundarios del Bloque `P2` y completar el **100 % de las pantallas nuevas de Fase 2 (`P0 + P1 + P2`)** con homologación Apple-native iOS 26 Light Mode y contraste WCAG 2.1 AA antes de iniciar implementación móvil (Hito 1).
+- **Archivos afectados:** `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`02_Core_Tabs` → `Modal_Agenda_Dia`, `Detail_Progresion_Grupo`, `Modal_Parciales_Completos`, `Modal_Compartir_Actividad`; `04_Onboarding_y_Sistema` → `Detail_Resumen_Semanal`).
+- **Pendientes:** Validar puerta de salida de diseño (`PRE_CODE_DESIGN_GATE`), exportar capturas si el usuario lo solicita y arrancar Hito 1 (Expo + NativeWind + MMKV + Supabase).
+
 ## [2026-12-02] — Cierre Bloque P1 (`P1-07` y `P1-08`): Preferencias/Notificaciones y Modal Auth (`04_Onboarding_y_Sistema`) — **Bloque P1 100 %**
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `04_Onboarding_y_Sistema` (`13` boards en página; fila `y: 0`, `x: 3960` y `4400`, paso `440px`, cero solapamientos). **Bloque P1 de Diseño (`8` tableros + `2` plantillas base de gráfica expandida + variante `Builder_Rutina_Gimnasio_Edicion`) completado al 100 %.**
 - **Cambios:**
