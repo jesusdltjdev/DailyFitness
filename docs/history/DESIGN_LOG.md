@@ -5,6 +5,22 @@
 
 ---
 
+## [2026-12-02] — Arranque Bloque P1 (`P1-01a`, `P1-01b`, `P1-02` y `P1-03`): Rutinas de Gimnasio, Carpetas y Configuración de Entrenamiento
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`31` boards) y `04_Onboarding_y_Sistema` (`11` boards).
+- **Cambios:**
+  - **`Detail_Rutina_Gimnasio` (`P1-01a`, `02_Core_Tabs` `x: 3960, y: 3700`, SCREEN `390×960`, `br: 44`, `iOS_HomeIndicator` `y = 947`):**
+    - StatusBar + NavBar (`‹ Rutinas` | `Rutina` | `Editar` + `•••`), hero `Tren Superior A` (`Torso / Pierna` `#FFF2E6/#B54708`, `5 ejercicios · 16 series · ~48 min`), tarjeta `Músculos de la rutina` con `MuscleMap_SVG` dual esculpido (`260×160` clonado de `Summary_PlanMuscle` + leyenda `Principal`/`Secundario`), tarjeta `Ejercicios (5)` (`16 series totales`, 5 filas con chevron `›` y barra lateral `4 px #007AFF` + píldora `Superserie A` en ejercicios 2–3) y CTA `Empezar entrenamiento` (`#0066DB`).
+  - **`Builder_Rutina_Gimnasio_Edicion` (`P1-01b`, `02_Core_Tabs` `x: 4400, y: 3700`, SCREEN `390×980`, `br: 44`, `iOS_HomeIndicator` `y = 967`):**
+    - Variante clonada/adaptada de `Builder_Rutina_Gimnasio` con NavBar `Cancelar | Editar rutina | Guardar`, CTA primario `Guardar cambios` (`#0066DB`) y acción destructiva `Eliminar rutina` (`#D7261E` con icono papelera) al pie.
+  - **`Modal_Selector_Carpeta_Rutina` (`P1-02`, `02_Core_Tabs` `x: 4840, y: 3700`, SHEET `390×560`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instanciado `DF/Modal_Sheet_Header` (`Cancelar | Carpeta | Listo`), tarjeta de 4 filas radio (`Torso / Pierna · 4 rutinas` seleccionada con `#EAF3FF@45%` + `✓ #0066DB`, `Fuerza para corredores · 3 rutinas`, `Fullbody · 2 rutinas`, `Sin carpeta · 1 rutina`), tarjeta `+ Nueva carpeta` inline (`#F5F5F9` `h: 42 br: 12` + botón `Crear`) y CTA `Guardar ubicación` (`#0066DB`).
+  - **`Detail_Config_Entrenamiento` (`P1-03`, `04_Onboarding_y_Sistema` `x: 3520, y: 0`, SCREEN `390×960`, `br: 44`, `iOS_HomeIndicator` `y = 947`):**
+    - StatusBar + NavBar (`‹ Ajustes` | `Entrenamiento` | `Guardar`), Card `Enfoque principal` 2×2 (`Atleta híbrido` activa `#EAF3FF/#0066DB` + `✓`), Card `Objetivo semanal` (`Días de running 3` azul, `Días de gimnasio 2` naranja WCAG `#E06500`/`#B54708`, `Día de tirada larga · Sábado ›`), Card `Zonas de frecuencia cardíaca` (`FC máx. 190 lpm`, instancia `DF/Garmin_HR_Zones_Bar` con espectro continuo 5 zonas `Z1 #8E8E93`..`Z5 #E02820`, 5 filas editables `Z1 < 114 lpm`..`Z5 > 171 lpm` + `Recalcular automático`) y Card `Modo Gimnasio en Vivo` (3 instancias directas `DF/Settings_Grouped_Row`: `Descanso por defecto 90 s ›`, `Mantener pantalla activa` ON, `Auto-scroll en superseries` ON).
+  - **QA PNG @2x:** verificados los 4 boards vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes y cero datos personales reales; corregido ajuste 1 línea de título `Zonas de frecuencia cardíaca` en `Detail_Config_Entrenamiento` con re-verificación PNG PASS).
+- **Por qué:** Completar el flujo de detalle/edición/organización de rutinas de fuerza (`P1-01..02`) y la configuración integral de entrenamiento y zonas FC (`P1-03`) manteniendo 100 % homologación iOS 26 Light Mode y WCAG 2.1 AA.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`02_Core_Tabs` → `Detail_Rutina_Gimnasio`, `Builder_Rutina_Gimnasio_Edicion`, `Modal_Selector_Carpeta_Rutina`; `04_Onboarding_y_Sistema` → `Detail_Config_Entrenamiento`).
+- **Pendientes:** Continuar Bloque `P1` (`P1-04` `Modal_Editar_Actividad` → `P1-08` `Modal_Auth_Acceso`).
+
 ## [2026-12-02] — Cierre Bloque P0 (`P0-08` y `P0-09`): Privacidad, Borrado Irreversible y Estados Core (`04_Onboarding_y_Sistema`) — **Bloque P0 100 %**
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `04_Onboarding_y_Sistema` (`10` boards en página; **Bloque P0 de Diseño — 12 tableros / `P0-01..09` — completado al 100 %**).
 - **Cambios:**
