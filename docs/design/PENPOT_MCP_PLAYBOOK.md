@@ -68,6 +68,11 @@ const inst = c.instance(); inst.x = board.x + 16; inst.y = board.y + 200; board.
 4. **Fuente SVG segura:** usar siempre `font-family="-apple-system, BlinkMacSystemFont, 'Inter', Arial, Helvetica, sans-serif"` y `&#160;` + `dx="2"` antes de `<tspan>`.
 5. **QA PNG selectivo:** máximo 2–4 capturas al final de la ronda y solo en pantallas con cambio de layout real.
 6. **Historial selectivo:** leer solo las **primeras 30 líneas** de `docs/history/DESIGN_LOG.md`.
+7. **Gotchas runtime Penpot 2.15 MCP (1 solo `execute_code`):**
+   - `penpot.openPage(p)` es asíncrono → `await new Promise(r => setTimeout(r, 200))` antes de crear/editar nodos en la página destino.
+   - `inst.switchVariant(pos, val)` reemplaza el nodo de forma asíncrona → lanzar todos los `switchVariant()` primero, hacer `await new Promise(r => setTimeout(r, 180))`, y releer `parent.children` para aplicar overrides de texto/relleno en la misma llamada.
+   - `penpot.createText()` → fijar siempre `t.growType = 'fixed'; t.resize(w, h)` para garantizar renderizado estable en exportaciones PNG.
+   - `createShapeFromSvg()` en SES sandbox → **cero comentarios HTML** (`<!-- ... -->`) dentro de template strings JS (`SES_HTML_COMMENT_REJECTED`).
 
 ---
 

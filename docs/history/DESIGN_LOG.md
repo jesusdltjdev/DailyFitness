@@ -5,6 +5,21 @@
 
 ---
 
+## [2026-12-02] — Construcción `P0-02`, `P0-03` y `P0-04`: Flujo de Ejercicios y Detalle (`02_Core_Tabs`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en fila gimnasio `y = 3700` junto a `Builder_Rutina_Gimnasio` (`x = 1320, 1760, 2200`, paso `440px`).
+- **Cambios:**
+  - **`Modal_Anadir_Ejercicio` (`P0-02`, `x: 1320, y: 3700`, SHEET `390×780`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instanciados maestros nativos `DF/Modal_Sheet_Header` (`Cancelar | Añadir ejercicio | + Crear`), `DF/Search_Bar_Pill` (`Idle`, placeholder bilingüe `Buscar ejercicio (ej. Press, Remo, Squat)…`), `DF/Filter_Chip_Row` (`Todos` activo `#1C1C1E`, `★ Favoritos`, `Equipo ▾`, `Pecho y Hombro`, `Espalda`) y `DF/Exercise_Picker_Row` en `RECIENTES` (`3` filas: `Press de banca con barra` `[SEL]`, `Remo con barra` `[SEL]`, `Sentadilla búlgara`) y `CATÁLOGO (96)` (`4` filas: `Aperturas en polea`, `Dominadas pronas` `[Fav]`, `Elevaciones laterales`, `Extensión tríceps en polea`).
+    - Área táctil `44×44` para botón `(i)` (`Detail_Ejercicio`) en cada fila, miniaturas fuerza en `#E06500` sobre `#FFF2E6`/`#FFE4CC`, dock inferior con gradiente `#F2F2F7@0→100%` y CTA `Añadir 2 ejercicios` (`#0066DB`).
+  - **`Modal_Crear_Ejercicio` (`P0-03`, `x: 1760, y: 3700`, SHEET `390×760`, `br: 32`, SIN `iOS_HomeIndicator`):**
+    - Instanciado `DF/Modal_Sheet_Header` (`‹ Volver | Crear ejercicio | Guardar`), `Card_Identidad` (`Press máquina convergente` + `Peso y reps` `[ACTIVE #0066DB] | Peso corporal | Tiempo`), `Card_Grupo_Muscular` 2×2 (`Pecho y Hombro` `[ACTIVE #E06500/#FFFFFF]`, `Espalda`, `Pierna`, `Brazos y Core`), `Card_Equipamiento` 6 chips (`Máquina` activo `#1C1C1E`), `Card_Secundarios` (`Tríceps` `#FFF2E6/#B54708`, `Hombros`, `Core`, `Nota breve (opcional)`) + `MuscleMap_SVG` mini `96×104` (frontal+dorsal en `#E06500`/`#F5A665` derivado de `00_Assets` → `Asset_MuscleUpper`) y CTA `Guardar y añadir` (`#0066DB`).
+  - **`Detail_Ejercicio` (`P0-04`, `x: 2200, y: 3700`, SCREEN `390×1020`, `br: 44`, `iOS_HomeIndicator` en `y = 1007`):**
+    - StatusBar + NavBar (`‹ Volver | Ejercicio | ★ + •••`), hero `Press de banca con barra` + píldoras `Pecho y Hombro` (`#FFF2E6/#B54708`) y `Barra` (`#E5E5EA/#5A5A60`), control segmentado `Resumen | Historial | Guía`, tarjeta `Fuerza estimada (1RM)` (`30D | 90D | Todo` + `⤢`, `104,5 kg` `+3,1%` `#157A34`, curva `#E06500` alineada a eje Y derecho `90/100/105/110`), tarjeta `Récords personales` 2×2 (`Mayor peso 82,5 kg`, `Mejor 1RM 104,5 kg`, `Mejor serie 660 kg (82,5×8)`, `Mejor sesión 2.580 kg`), `Mejores marcas por reps` (`1 rep —`, `5 reps 87,5 kg`, `8 reps PR 82,5 kg`, `10 reps 77,5 kg`) y `Nota fijada` (`Pausa de 1 s en el pecho · Agarre a anchura media`).
+  - **QA PNG @2x y Playbook:** auditados los 3 boards vía `export_shape` PNG @2x (`badGreys: []`, `badOranges: []`, `hiY: 1007` en `Detail_Ejercicio`, sin `iOS_HomeIndicator` en modales, tildes `es-ES` verificadas); documentados en `docs/design/PENPOT_MCP_PLAYBOOK.md` los 4 gotchas runtime de Penpot 2.15 MCP (`openPage` async, `switchVariant` async, `createText` fixed width y SES sin comentarios HTML en SVG).
+- **Por qué:** Cerrar el flujo completo de búsqueda, creación y analítica de ejercicios (`P0-02..04`) conectado a `Builder_Rutina_Gimnasio` y `Tab_03b_Modo_Gimnasio_En_Vivo`, respetando WCAG 2.1 AA en fuerza (`#E06500`/`#B54708`).
+- **Archivos afectados:** `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/history/DESIGN_LOG.md`; Penpot (`02_Core_Tabs` → `Modal_Anadir_Ejercicio`, `Modal_Crear_Ejercicio`, `Detail_Ejercicio`).
+- **Pendientes:** Continuar secuencia `P0` (`P0-05` `Modal_LiveGym_Sustituir_y_Cierre`, `P0-06` `Hub_Perfil_Ajustes`, `P0-07` `Detail_Conexiones_Salud`, `P0-08` `Detail_Privacidad_Export_Borrar`, `P0-09` `System_Estados_Core`).
+
 ## [2026-12-02] — Construcción `P0-01`: 4 Pantallas de Onboarding (`04_Onboarding_y_Sistema`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` por pantalla).
 - **Cambios:**
