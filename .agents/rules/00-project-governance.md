@@ -41,6 +41,8 @@ Estas reglas son obligatorias en **todos los chats** (persistentes o efímeros) 
   - Formato: `<type>(<scope>): <imperative summary>` (ej. `feat(home): add horizontal fitness score hero card`, `docs(openspec): initialize master index and governance`).
   - Tipos permitidos: `feat`, `fix`, `docs`, `design`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`.
 - **Commits atómicos:** agrupa cambios lógicamente por unidad funcional o documental; nunca mezcles refactorizaciones, docs y features en un mega-commit.
+- **Auto-commit en rama de trabajo:** Cuando un bloque pase QA (`overflow: []`, PNG @2x PASS) y la auditoría de privacidad (cero datos personales, secretos o rutas locales), ejecuta directamente `git add` + `git commit` (Conventional Commits) en la rama activa sin esperar confirmación (**PROHIBIDO** hacer `push` o commits directos a `main` sin permiso explícito).
+- **Memoria de optimización MCP:** Si durante la ejecución descubres un patrón, limitación, truco de rendimiento o *workaround* real de Penpot MCP (ej. timeouts, instanciación, layouts, `growType`), añádelo en 1–2 líneas ultra-concisas en `## Optimizaciones y Gotchas MCP` de `docs/design/PENPOT_MCP_PLAYBOOK.md` (solo hallazgos útiles y no redundantes).
 
 ## 5. Pilares Innegociables de DailyFitness
 - **Stack móvil:** React Native (Expo), TypeScript estricto, NativeWind, React Native Reanimated, `react-native-mmkv` (caché local `<300ms`), `react-native-health` / `react-native-health-connect`, Supabase (PostgreSQL + JSONB + RLS).

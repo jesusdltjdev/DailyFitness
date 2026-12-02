@@ -68,3 +68,11 @@ const inst = c.instance(); inst.x = board.x + 16; inst.y = board.y + 200; board.
 4. **Fuente SVG segura:** usar siempre `font-family="-apple-system, BlinkMacSystemFont, 'Inter', Arial, Helvetica, sans-serif"` y `&#160;` + `dx="2"` antes de `<tspan>`.
 5. **QA PNG selectivo:** máximo 2–4 capturas al final de la ronda y solo en pantallas con cambio de layout real.
 6. **Historial selectivo:** leer solo las **primeras 30 líneas** de `docs/history/DESIGN_LOG.md`.
+
+---
+
+## Optimizaciones y Gotchas MCP
+- **`penpot.openPage(page)` es asíncrono:** aplica tras finalizar el `execute_code` actual. Al crear una página nueva, separa `createPage()` + `openPage()` en un `execute_code` previo antes de dibujar; si no, los nodos caen en la página anterior.
+- **Cross-page sin `clone()`/`remove()`:** Penpot bloquea mutaciones/clonados en páginas inactivas (`Cannot modify a page that is not currently active`). Para reutilizar grupos SVG de `00_Assets` (ej. `Asset_FS_Hero_TriArc`), promuévelos *in-place* a componente nativo (`penpot.library.local.createComponent([node])`, `path: 'DF'`) estando en `00_Assets` y luego instáncialos desde cualquier página con `component.instance()`.
+- **Instanciación directa de variantes:** en `VariantContainer` (`DF/Stepper_Onboarding_4`, `DF/Integration_Status_Card`), localizar la variante hija por `ch.component()?.variantProps` e invocar `ch.component().instance()` evita fallos de firma en `switchVariant` y garantiza vínculo de instancia real.
+- **`growType` y `getPages()`:** fijar `t.growType = 'auto-height'` antes de `t.resize(w, h)` en textos multilínea para evitar recortes verticales; `penpotUtils.getPages()` devuelve descriptores `{id, name}` (usar `penpotUtils.getPageById(d.id)` para leer `.root.children`).
