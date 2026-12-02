@@ -138,3 +138,4 @@ ehthumbs.db
 tmp/
 temp/
 exports/
+**/DontRead-*
