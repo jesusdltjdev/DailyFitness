@@ -5,6 +5,20 @@
 
 ---
 
+## [2026-12-02] — Construcción `P0-05`, `P0-06` y `P0-07`: Action Sheets Live Gym, Perfil/Ajustes y Conexiones de Salud
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` y `04_Onboarding_y_Sistema`.
+- **Cambios:**
+  - **`Modal_LiveGym_Sustituir_y_Cierre` (`P0-05`, `02_Core_Tabs` `x: 2640, y: 3700`, lámina `1270×488`):**
+    - Instanciados 3× `DF/Action_Sheet_iOS26` (`LiquidGlass`, `br: 32`, SIN `iOS_HomeIndicator`, acciones `h: 50 br: 25`): `ActionSheet_Sustituir_Alcance` (`390×310`, `Solo en esta sesión` `#0066DB` / `Actualizar también la rutina` `#FFFFFF` / `Cancelar` `#E5E5EA`), `ActionSheet_Series_Incompletas` (`390×340`, `Descartar incompletas y finalizar` `#0066DB` / `Completar rellenas y finalizar` `#E9F8EE/#157A34` / `Seguir entrenando` `#E5E5EA`) y `ActionSheet_Actualizar_Rutina` (`390×310`, `Actualizar rutina` `#0066DB` / `Mantener original` `#FFFFFF` / `Cancelar` `#E5E5EA`).
+  - **`Hub_Perfil_Ajustes` (`P0-06`, `04_Onboarding_y_Sistema` `x: 1760, y: 0`, SCREEN `390×1040`, `br: 44`, `iOS_HomeIndicator` `y = 1027`):**
+    - StatusBar + NavBar (`‹ Resumen` | `Perfil y ajustes`), `Card_Perfil` sintético (`CL`, `Carlos`, `carlos@ejemplo.com`, pill `Atleta híbrido` `#EAF3FF/#0066DB`), 4 secciones agrupadas con 11 instancias `DF/Settings_Grouped_Row` alineadas a raíl derecho exacto (`342px`): `SALUD Y CONEXIONES` (`Apple Salud / Dispositivos` `Conectado` `#157A34`, `Google Calendar` `Activo · 2 eventos hoy`), `PLAN Y ENTRENAMIENTO`, `PREFERENCIAS` (`Apariencia · Modo claro` sin chevron), `PRIVACIDAD Y CUENTA` (`Eliminar cuenta` `#D7261E ›`), botón `Cerrar sesión` (`358×44 #FFFFFF/#D7261E`) y `DailyFitness v1.0`.
+  - **`Detail_Conexiones_Salud` (`P0-07`, `04_Onboarding_y_Sistema` `x: 2200, y: 0`, SCREEN `390×980`, `br: 44`, `iOS_HomeIndicator` `y = 967`):**
+    - StatusBar + NavBar (`‹ Ajustes` | `Conexiones`), 3 instancias `DF/Integration_Status_Card` integradas sin borde duplicado: `Apple Salud` (`Conectado`, `Última lectura: hoy 07:14`, 4 categorías con check verde, `Gestionar permisos` + nota Android Health Connect `>30 días`), `Garmin Connect` (`Opcional`, explicación llana sobre VHR/recuperación y CTA `Conectar Garmin`), `Google Calendar` (toggle ON `#24A148`), tarjeta `Sincronización` (`Activa`, `Hoy, 07:14`, CTA `Forzar sincronización completa`) y tarjeta azul `#EAF3FF` de ayuda para permisos iOS/Android.
+  - **QA PNG @2x y Playbook:** verificados los 3 boards vía `export_shape` PNG @2x (`overflows: []`, `badOranges: []`, `badGreyTexts: []`, `tabular-nums`, copy `es-ES` con tildes); documentado en `docs/design/PENPOT_MCP_PLAYBOOK.md` el gotcha de hidratación asíncrona de `component.instance()` en Penpot 2.15 MCP.
+- **Por qué:** Cerrar el flujo de sustitución/cierre en Live Gym (`P0-05`) y el hub de perfil, ajustes y conexiones biométricas (`P0-06..07`) manteniendo 100 % consistencia iOS 26 Light Mode y contraste WCAG 2.1 AA.
+- **Archivos afectados:** `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/history/DESIGN_LOG.md`; Penpot (`02_Core_Tabs` → `Modal_LiveGym_Sustituir_y_Cierre`, `04_Onboarding_y_Sistema` → `Hub_Perfil_Ajustes`, `Detail_Conexiones_Salud`).
+- **Pendientes:** Continuar secuencia `P0` (`P0-08` `Detail_Privacidad_Export_Borrar`, `P0-09` `System_Estados_Core`).
+
 ## [2026-12-02] — Construcción `P0-02`, `P0-03` y `P0-04`: Flujo de Ejercicios y Detalle (`02_Core_Tabs`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en fila gimnasio `y = 3700` junto a `Builder_Rutina_Gimnasio` (`x = 1320, 1760, 2200`, paso `440px`).
 - **Cambios:**
