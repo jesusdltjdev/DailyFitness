@@ -26,6 +26,8 @@ service-account*.json
 
 # AI / MCP local configs (may contain Penpot userToken or API keys)
 .agents/mcp_config.json
+.agents/mcp_config.local.json
+.agents/rules/99-local-sync.md
 .agent/mcp_config.json
 mcp_config.json
 .cursor/mcp.json
