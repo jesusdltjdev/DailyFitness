@@ -22,9 +22,9 @@ Tienes dos formas oficiales y gratuitas de conectar Penpot con Antigravity. **Em
      npx -y add-mcp -g -n penpot
      ```
      y pega la URL cuando te la pida.
-   * **Método manual (`mcp_config.json`):** abre tu archivo de configuración de Antigravity:
-     * **Solo para DailyFitness (recomendado):** `.agents/mcp_config.json` en la raíz del proyecto.
-     * **Global (todos tus proyectos):** `~/.gemini/config/mcp_config.json` (en Windows: `C:\Users\<TU_USUARIO>\.gemini\config\mcp_config.json`).
+   * **Método manual (`mcp_config.json`):** abre el archivo global de configuración MCP de Antigravity (donde Antigravity descubre automáticamente los servidores MCP):
+     * **Ruta oficial (Global):** `~/.gemini/config/mcp_config.json` (en Windows: `C:\Users\<TU_USUARIO>\.gemini\config\mcp_config.json`).
+     * *(Nunca guardes tu `userToken` dentro del repositorio Git; `.agents/mcp_config.json` está bloqueado en `.gitignore` como doble capa de seguridad).*
 
      Pega el siguiente bloque:
      ```json

@@ -1,0 +1,193 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "$description": "DailyFitness iOS 26 Light Mode — Single Source of Truth (W3C DTCG v1.0, exported 1:1 from Penpot native set 'DailyFitness_iOS26_Light', 32 tokens). Ready for Style Dictionary v4 -> NativeWind + Skia src/theme/tokens.ts.",
+  "$extensions": {
+    "dailyfitness": {
+      "penpotSet": "DailyFitness_iOS26_Light",
+      "tokenCount": 32,
+      "theme": "light",
+      "wcagLevel": "2.1 AA",
+      "exportedAt": "2026-12-02",
+      "darkModeStatus": "deferred-v1.2"
+    }
+  },
+  "color": {
+    "$type": "color",
+    "surface": {
+      "canvas": {
+        "$value": "#F2F2F7",
+        "$description": "iOS systemGroupedBackground base screen and modal sheet canvas."
+      },
+      "card": {
+        "$value": "#FFFFFF",
+        "$description": "Opaque Bento card and elevated surface background."
+      },
+      "subtle": {
+        "$value": "#EFEFF4",
+        "$description": "Secondary nested container, neutral rail track, and inactive pill fill."
+      }
+    },
+    "border": {
+      "hairline": {
+        "$value": "#E5E5EA",
+        "$description": "1px hairline divider, neutral chart gridline, and subtle card border."
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "#1C1C1E",
+        "$description": "Primary readable ink (17.01:1 on #FFFFFF, 15.25:1 on #F2F2F7)."
+      },
+      "secondary": {
+        "$value": "#5A5A60",
+        "$description": "Secondary body copy, subtitles, and metadata (6.89:1 on #FFFFFF, 6.18:1 on #F2F2F7)."
+      },
+      "muted": {
+        "$value": "#6C6C72",
+        "$description": "Lowest-emphasis WCAG AA readable text, chart axes, and timestamps (5.26:1 on #FFFFFF, 4.71:1 on #F2F2F7)."
+      },
+      "tertiary": {
+        "$value": "#8E8E93",
+        "$description": "EXCLUSIVO UI/iconos (chevrons, divisores, placeholders, iconos decorativos) — NO texto (3.26:1 sobre #FFFFFF; usar color.text.muted #6C6C72).",
+        "$extensions": {
+          "dailyfitness": {
+            "uiOnly": true,
+            "allowText": false,
+            "wcagContrastOnWhite": "3.26:1",
+            "replacementForText": "color.text.muted"
+          }
+        }
+      }
+    },
+    "domain": {
+      "running": {
+        "$value": "#007AFF",
+        "$description": "Running discipline accent for icons, GPS routes, charts, and large UI graphics."
+      },
+      "runningInk": {
+        "$value": "#0066DB",
+        "$description": "WCAG AA ink for Running text, links, badges, and primary CTAs with white text."
+      },
+      "strength": {
+        "$value": "#E06500",
+        "$description": "Strength discipline accent for icons, muscle maps, and UI graphics (3.48:1 UI PASS; replaces legacy #F97316)."
+      },
+      "strengthInk": {
+        "$value": "#B54708",
+        "$description": "WCAG AA ink for Strength labels, pills, and metrics (5.43:1 on #FFFFFF, 4.93:1 on #FFF2E6)."
+      },
+      "sleep": {
+        "$value": "#5856D6",
+        "$description": "Sleep & recovery discipline accent and WCAG AA ink (5.65:1 on #FFFFFF)."
+      },
+      "nutrition": {
+        "$value": "#24A148",
+        "$description": "Nutrition & optimal readiness accent for rings, toggles, and charts."
+      },
+      "nutritionInk": {
+        "$value": "#157A34",
+        "$description": "WCAG AA ink for Nutrition, positive deltas, and connected status badges."
+      },
+      "hr": {
+        "$value": "#E0244D",
+        "$description": "Heart rate and cardiac outlier accent (VHR/FC)."
+      }
+    },
+    "macro": {
+      "protein": {
+        "$value": "#C41E16",
+        "$description": "Protein macro bar and WCAG AA ink."
+      },
+      "carbs": {
+        "$value": "#157A34",
+        "$description": "Carbohydrates macro bar and WCAG AA ink."
+      },
+      "fat": {
+        "$value": "#CA8A04",
+        "$description": "Solo barra/gráfica de Grasas (2.94:1 sobre #FFFFFF — NO texto; usar color.macro.fatInk #9A6700).",
+        "$extensions": {
+          "dailyfitness": {
+            "uiOnly": true,
+            "allowText": false,
+            "wcagContrastOnWhite": "2.94:1",
+            "replacementForText": "color.macro.fatInk"
+          }
+        }
+      },
+      "fatInk": {
+        "$value": "#9A6700",
+        "$description": "WCAG AA ink para etiquetas y píldoras de Grasas (4.61:1 sobre #FEF9E6 · 5.14:1 sobre #FFFFFF).",
+        "$extensions": {
+          "dailyfitness": {
+            "wcagContrastOnSoft": "4.61:1",
+            "wcagContrastOnWhite": "5.14:1"
+          }
+        }
+      }
+    },
+    "garmin": {
+      "z1": {
+        "$value": "#8E8E93",
+        "$description": "Zona FC Z1 Garmin (Calentamiento) — exclusivo UI/iconos/barras (NO texto).",
+        "$extensions": {
+          "dailyfitness": {
+            "uiOnly": true,
+            "allowText": false,
+            "hrZone": "Z1",
+            "replacementForText": "color.text.muted"
+          }
+        }
+      },
+      "z2": {
+        "$value": "#007AFF",
+        "$description": "Zona FC Z2 Garmin (Aeróbico suave / Base)."
+      },
+      "z3": {
+        "$value": "#24A148",
+        "$description": "Zona FC Z3 Garmin (Aeróbico)."
+      },
+      "z4": {
+        "$value": "#E06500",
+        "$description": "Zona FC Z4 Garmin (Umbral)."
+      },
+      "z5": {
+        "$value": "#E02820",
+        "$description": "Zona FC Z5 Garmin (Máximo / Anaeróbico)."
+      }
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "screen": {
+      "$value": "44px",
+      "$description": "Mobile screen frame outer corner radius."
+    },
+    "modal": {
+      "$value": "32px",
+      "$description": "iOS 26 modal sheet and action sheet corner radius."
+    },
+    "card": {
+      "$value": "22px",
+      "$description": "Standard Bento card corner radius."
+    },
+    "inner": {
+      "$value": "14px",
+      "$description": "Inner controls, inputs, search pills, and nested cards."
+    },
+    "pill": {
+      "$value": "999px",
+      "$description": "Full capsule pill, CTA button, and badge radius."
+    }
+  },
+  "spacing": {
+    "$type": "dimension",
+    "screenX": {
+      "$value": "16px",
+      "$description": "Standard horizontal screen margin (content width 358px on 390px viewport)."
+    },
+    "cardGap": {
+      "$value": "14px",
+      "$description": "Standard vertical spacing between Bento cards."
+    }
+  }
+}

@@ -12,6 +12,8 @@ Estas reglas son obligatorias en **todos los chats** (persistentes o efímeros) 
 2. Lee **únicamente** los documentos `.md` estrictamente necesarios para tu tarea (según la tabla de `docs/MASTER_INDEX.md`) y las últimas entradas del archivo de historial de tu área en `docs/history/`.
 3. **No cargues toda la documentación del repo** por defecto para evitar contaminar la ventana de contexto.
 4. Si creas un nuevo archivo `.md` (ADR, spec, contrato de API, guía), **regístralo inmediatamente** en `docs/MASTER_INDEX.md`.
+5. **Documentación AI-First (Eficiencia de Tokens):** Todos los documentos técnicos, specs de diseño, research y logs nuevos deben escribirse en **formato ultra-denso estructurado** (tablas compactas, pares `clave: valor`, hex exactos y viñetas breves sin prosa redundante) para minimizar el consumo de tokens al leerse en futuros chats. Únicamente `README.md` mantiene tono narrativo humano de escaparate portfolio.
+6. **Monohilo por defecto:** Priorizar ejecución directa en monohilo (especialmente en Penpot MCP y diseño iterativo); evitar flujos multi-agente pesados (`/teamwork`) para optimizar el presupuesto semanal de tokens.
 
 ## 2. Continuidad Multichat (`docs/history/`)
 - Logs por área: `docs/history/GLOBAL_LOG.md`, `docs/history/FRONTEND_LOG.md`, `docs/history/BACKEND_LOG.md`, `docs/history/DESIGN_LOG.md` (ampliable a nuevas áreas si es necesario).
@@ -39,6 +41,8 @@ Estas reglas son obligatorias en **todos los chats** (persistentes o efímeros) 
   - Formato: `<type>(<scope>): <imperative summary>` (ej. `feat(home): add horizontal fitness score hero card`, `docs(openspec): initialize master index and governance`).
   - Tipos permitidos: `feat`, `fix`, `docs`, `design`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`.
 - **Commits atómicos:** agrupa cambios lógicamente por unidad funcional o documental; nunca mezcles refactorizaciones, docs y features en un mega-commit.
+- **Auto-commit en rama de trabajo:** Cuando un bloque pase QA (`overflow: []`, PNG @2x PASS) y la auditoría de privacidad (cero datos personales, secretos o rutas locales), ejecuta directamente `git add` + `git commit` (Conventional Commits) en la rama activa sin esperar confirmación (**PROHIBIDO** hacer `push` o commits directos a `main` sin permiso explícito).
+- **Memoria de optimización MCP:** Si durante la ejecución descubres un patrón, limitación, truco de rendimiento o *workaround* real de Penpot MCP (ej. timeouts, instanciación, layouts, `growType`), añádelo en 1–2 líneas ultra-concisas en `## Optimizaciones y Gotchas MCP` de `docs/design/PENPOT_MCP_PLAYBOOK.md` (solo hallazgos útiles y no redundantes).
 
 ## 5. Pilares Innegociables de DailyFitness
 - **Stack móvil:** React Native (Expo), TypeScript estricto, NativeWind, React Native Reanimated, `react-native-mmkv` (caché local `<300ms`), `react-native-health` / `react-native-health-connect`, Supabase (PostgreSQL + JSONB + RLS).

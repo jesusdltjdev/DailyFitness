@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Garmin Sleep: Crescent moon + crisp vector "zz" + star -->
+  <path d="M13.8 18.8C10.1 19.6 6.4 17.3 5.6 13.6C4.8 9.9 7.1 6.2 10.8 5.4C11.4 5.3 12 5.2 12.6 5.3C10.4 6.6 9.3 9.2 9.9 11.9C10.5 14.8 13.1 16.7 16 16.7C15.4 17.7 14.7 18.4 13.8 18.8Z" fill="#8B5CF6"/>
+  <!-- Sparkle star -->
+  <path d="M18.5 3.5L19.1 5.1L20.7 5.7L19.1 6.3L18.5 7.9L17.9 6.3L16.3 5.7L17.9 5.1L18.5 3.5Z" fill="#F8FAFC"/>
+  <!-- Vector "zz" -->
+  <path d="M13.5 9.2H16.8L13.5 12.6H16.8" stroke="#06B6D4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 12.4H20.6L18 15.1H20.6" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

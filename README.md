@@ -1,10 +1,10 @@
 # DailyFitness
 
-> **Plataforma móvil nativa (iOS-first) de salud integral, entrenamiento híbrido (Running + Fuerza) y nutrición dinámica.**  
+> **Plataforma móvil nativa (Android + iOS) de salud integral, entrenamiento híbrido (Running + Fuerza) y nutrición dinámica.**  
 > Diseño *Híbrido Premium* (*Liquid Glass* sobre OLED `#090A0F` + lenguaje visual Garmin), arquitectura *local-first* (`<300ms`) y gobernanza documental bajo metodología **OpenSpec**.
 
 ![Status](https://img.shields.io/badge/status-Hito%200%20%E2%80%94%20Governance%20%26%20Architecture-3B82F6?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-iOS%20First%20%7C%20Android-090A0F?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Android%20%2B%20iOS-090A0F?style=flat-square)
 ![Stack](https://img.shields.io/badge/stack-Expo%20%7C%20TypeScript%20%7C%20NativeWind%20%7C%20Reanimated%20%7C%20Supabase-10B981?style=flat-square)
 ![Design](https://img.shields.io/badge/design-W3C%20DTCG%20%7C%20Penpot%20MCP-A855F7?style=flat-square)
 
@@ -15,10 +15,10 @@
 Los atletas híbridos y usuarios avanzados de salud suelen fragmentar sus datos entre 4 o 5 aplicaciones (reloj deportivo, app de gimnasio, contador calórico, calendario y métricas de recuperación). **DailyFitness** unifica descanso, carga cardiovascular, fatiga neuromuscular (SNC), agenda diaria y balance calórico dinámico en una sola experiencia móvil **Data-First**: máximo dato visual accionable, mínimo ruido textual y cero fricción al despertar o entre series.
 
 ### Pilares de Producto (Versión Full)
-- **Daily Briefing (Coreografía de Papel Continuo — 7 bloques):** recorrido vertical orgánico al abrir la app cada mañana con transición ambiental cromática: Saludo + Mini Google Calendar → Estado de Entreno (estilo Garmin) → Sueño nocturno violeta con torres animadas → VHR nocturno con barra y aguja → Entreno recomendado (Running o Mapa Muscular de Gimnasio) con alerta inteligente de reprogramación → Tendencias (VO2 Max Hero + Readiness) → Cierre directo con Fitness Score.
+- **Daily Briefing (Coreografía de Papel Continuo — 7 bloques):** recorrido vertical orgánico al abrir la app cada mañana con transición ambiental cromática: Saludo + Mini Google Calendar → Sueño nocturno violeta con hipnograma cronológico Garmin → VHR nocturno con barra continua, aguja y banda basal → Estado de Entreno (estilo Garmin) → Entreno recomendado (Running con categorías Garmin o Gimnasio con Mapa Muscular) → Tendencias (VO2 Max Hero + Readiness) → Cierre directo con Fitness Score.
 - **Home (Centro de Mando *Above the Fold*):** cuadrícula Bento *Liquid Glass* sin botones de ruido: Mini Google Calendar interactivo, Fitness Score horizontal (`30/30/40`), Entreno de Hoy con carrusel de 2 puntos en días de doble sesión, Nutrición completa (anillo Kcal multicolor + barras P/CH/G) y Fatiga Sistémica.
-- **Salud (Biometría Accionable):** rangos basales actuales con aguja animada (*slow-down* orgánico) y mini-tendencias de 7 días (Sueño, VHR, FC Reposo, Recuperación SNC, Edad Fit y Readiness).
-- **Entrenamiento (Cross-Training + Modo Gimnasio en Vivo):** sub-navegación `Plan | Progresión`, calendario `7D` desplegable a mes, bloques de intervalos de Running y **Modo Gimnasio en Vivo estilo Hevy/Liftoff** para rutinas preestablecidas con columna `Anterior`, `Kg`/`Reps` tabulares, háptica por serie, cronómetro de descanso y cierre **sRPE (1–10)**.
+- **Salud (Biometría Accionable):** rangos basales actuales con aguja animada (*slow-down* orgánico), vistas extensas de Nivel 2 (ej. Sueño Extenso) y gráficas suaves de 7 días (Sueño, VHR, FC Reposo, Recuperación SNC, Edad Fit y Readiness).
+- **Entrenamiento (Cross-Training + Modo Gimnasio en Vivo + Vista Rápida de Sesión):** sub-navegación `Plan | Progresión`, calendario `7D` desplegable a mes, bloques de intervalos de Running, **Vista Rápida de Sesión en 1 sola cara** (mapa GPS, métricas clave y gráfica ritmo/FC) y **Modo Gimnasio en Vivo estilo Hevy/Liftoff** para rutinas preestablecidas con columna `Anterior`, `Kg`/`Reps` tabulares, háptica por serie, cronómetro de descanso y cierre **sRPE (1–10)**.
 - **Nutrición Dinámica:** barra única multicolor de Kcal (**base** + **compensación de Banco Semanal `#8B5CF6`** + **actividad de hoy `#06B6D4`**), desglose completo P/CH/G, Banco Semanal (`L–D`) y seguimiento de peso con curva proyectada.
 
 ---
@@ -141,7 +141,7 @@ npx expo start
 ## 8. Hoja de Ruta (Roadmap por Hitos)
 
 - [x] **Pre-Hito 0:** Especificación Maestra UI/UX v2.4, guía Penpot MCP y gobernanza OpenSpec (`MASTER_INDEX`, logs de historial, reglas y `.gitignore`).
-- [ ] **Hito 0 — Arquitectura y Fundación:** Reubicación canónica de docs, `01-ARCHITECTURE.md`, `ADR-001`, reglas activas de Penpot MCP, `.env.example` y primer sistema de assets en Penpot (`00_Assets`).
+- [x] **Hito 0 — Arquitectura y Fundación Visual:** `01-ARCHITECTURE.md`, `ADR-001`, `.env.example`, tokens W3C DTCG, 13 iconos SVG Garmin y prototipo completo en Penpot (`00_Assets`, 7 pantallas `01_DailyBriefing`, 5 pantallas `02_Core_Tabs` + capas `AI_FEEDBACK`).
 - [ ] **Hito 1 — Scaffolding, Dominio y Datos:** Proyecto Expo + TypeScript estricto + NativeWind + Reanimated + MMKV, motor matemático determinista con tests unitarios, esquema Supabase + RLS y proveedor de mocks sintéticos.
 - [ ] **Hito 2 — Daily Briefing y Home:** Coreografía de papel continuo (7 bloques), Bottom Tab flotante Garmin y Home *Above the Fold* con hidratación `<300ms`.
 - [ ] **Hito 3 — Entrenamiento, Salud y Nutrición:** Modo Gimnasio en Vivo + sRPE, bloques de Running, rangos de Salud 7D y barra multicolor de Kcal + Banco Semanal.

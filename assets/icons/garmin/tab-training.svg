@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <!-- Bottom Tab 3: Entrenamiento (Hybrid Training — Runner + Bars) -->
+  <circle cx="11" cy="5" r="2" fill="#A855F7"/>
+  <path d="M6.8 10.6L9.6 8.6L12.7 9.8L14.9 8.1" stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.8 9.6L9.1 14.5L6.2 16.2" stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9.8 13.8L13 15.7L12.1 19.6" stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="16.5" y="13.2" width="2" height="6.4" rx="1" fill="#10B981"/>
+  <rect x="19.5" y="9.8" width="2" height="9.8" rx="1" fill="#A855F7"/>
+</svg>
