@@ -5,6 +5,28 @@
 
 ---
 
+## [2026-12-02] — Cierre Definitivo Fase de Diseño: Prototipo `F1`–`F6`, Gate `6.1` = PASS y Export W3C DTCG (`tokens/dailyfitness.tokens.json`)
+- **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por flujo + auditoría binaria global + validación PNG @2x) | **Gate de Diseño (Checklist 6.1) = PASS**. Diseño cerrado y listo para test moderado con 5 usuarios (Penpot View Mode con hotspots en `Don't show`) y arranque de Hito 0 (Expo).
+- **Cambios:**
+  - **Prototipo interactivo `F1`–`F6` en Penpot 2.15 MCP (`124` interacciones + `6` flujos nombrados, con `Push`/`Slide` y botones `‹`/`Cancelar`/`Cerrar` operativos):**
+    - Verificado que Penpot 2.15 restringe `NavigateTo`/`OpenOverlay` a tableros intra-página (`Value not valid ... Code: :addInteraction`). Enlazados los 6 flujos intra-página sin duplicar boards y documentados los **2 saltos *cross-page***: `DB_06a → Tab_01_Home` (`01_DailyBriefing` → `02_Core_Tabs`) y `Tab_01_Home (CL) → Hub_Perfil_Ajustes` (`02_Core_Tabs` → `04_Onboarding_y_Sistema`).
+    - **F1** (`04_Onboarding_y_Sistema` · `F1 · Onboarding → Día 1`): `Onboarding_01` → `02` → `03` → `04` → `State_01_Calibracion_Dia1` (`Push`, `Ya tengo cuenta` → `Modal_Auth_Acceso` overlay, `CL` → `Hub_Perfil_Ajustes`, `Conectar Salud` → `Detail_Conexiones_Salud`).
+    - **F2** (`01_DailyBriefing` · `F2 · Daily Briefing (DB_01 → DB_06a)`): `DB_01` → `DB_02` → `DB_03` → `DB_04` → `DB_05a` → `DB_06a` (`Posponer` → `DB_05c`, hotspots de vuelta en `DB_02..06a`; salto final a `Tab_01_Home` documentado *cross-page*).
+    - **F3** (`02_Core_Tabs` · `F3 · Modo Gimnasio en Vivo`): `Tab_03_Entrenamiento_Plan` → `Tab_03b_Modo_Gimnasio_En_Vivo` → `Modal_Anadir_Ejercicio` (+ `(i)` → `Detail_Ejercicio`) → `Modal_Crear_Ejercicio` → `ActionSheet_Series_Incompletas` (overlay anidado de `Modal_LiveGym_Sustituir_y_Cierre`) → `Summary_Gimnasio_PostSesion`.
+    - **F4** (`02_Core_Tabs` · `F4 · Running, Gráficas y Mapa GPS`): `Tab_01_Home` (`LastActivityCard` + tabs base + `Modal_Agenda_Dia`) → `Detail_Sesion_Running_Rapida` → `Modal_Grafica_Expandida` (FC), `Modal_Grafica_Expandida_Ritmo` (Ritmo), `Detail_Mapa_GPS_Fullscreen`, `Modal_Parciales_Completos` y `Modal_Compartir_Actividad`.
+    - **F5** (`02_Core_Tabs` · `F5 · Nutrición, Peso y Meta`): `Tab_04_Nutricion` → `Modal_Registrar_Peso` → `Modal_Selectores_Peso_Avanzado` → `Detail_Peso_Composicion` → `Modal_Config_Meta_Nutricional`.
+    - **F6** (`04_Onboarding_y_Sistema` · `F6 · Perfil, Conexiones y Privacidad`): `Hub_Perfil_Ajustes` → `Detail_Conexiones_Salud`, `Detail_Privacidad_Export_Borrar` → `Modal_Confirmar_Borrado`, además de `Detail_Config_Entrenamiento`, `Detail_Unidades_Notificaciones` y `Detail_Resumen_Semanal` (entrada desde `Tab_01_Home CL` documentada *cross-page*).
+  - **Auditoría binaria global Gate `6.1` (`73` boards en `00_Assets` [11], `01_DailyBriefing` [9], `02_Core_Tabs` [39], `04_Onboarding_y_Sistema` [14]):**
+    - Resultado final: `0` capas `AI_FEEDBACK`/`#FF00FF`, `0` `#F97316`, `0` textos `#8E8E93`, `overflow: []`, `0` datos personales reales.
+    - Detectados y corregidos los únicos `3` textos residuales `#8E8E93` en `Tab_03c_Entrenamiento_Progresion` (`Baja`, `Zona óptima`, `Alta` → `#6C6C72`), re-validado vía `export_shape` PNG @2x (PASS).
+  - **Consolidación W3C DTCG (`tokens/dailyfitness.tokens.json`):**
+    - Exportado 1:1 el set nativo `DailyFitness_iOS26_Light` (`32` tokens con `color.macro.fatInk` `#9A6700` y `$extensions.dailyfitness.uiOnly: true` en `#8E8E93`/`#CA8A04`) a `tokens/dailyfitness.tokens.json`.
+    - Eliminado el borrador exploratorio desincronizado `assets/design-tokens/dailyfitness.light-apple.tokens.json` y actualizado `docs/MASTER_INDEX.md` (única fuente de verdad activa; `assets/design-tokens/dailyfitness.tokens.json` queda como respaldo Dark Mode diferido a v1.2).
+  - **Playbook MCP (`docs/design/PENPOT_MCP_PLAYBOOK.md` v1.2):** documentados los gotchas reales de interacciones intra-página, auto-creación de `Flow N`, overlays en boards anidados y hotspots sobre `svg-raw`.
+- **Por qué:** Cerrar formalmente el Gate de Diseño previo a código (`PRE_CODE_DESIGN_GATE`), dejar el prototipo interactivo listo para validación NN/g con 5 usuarios y entregar un archivo W3C DTCG único y trazable para Style Dictionary v4 en Hito 0 de Expo.
+- **Archivos afectados:** `tokens/dailyfitness.tokens.json`, `assets/design-tokens/dailyfitness.light-apple.tokens.json` (eliminado), `docs/MASTER_INDEX.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`, `04_Onboarding_y_Sistema`).
+- **Pendientes:** Test moderado con 5 usuarios en Penpot View Mode (hotspots en `Don't show`), merge a `main` cuando el usuario lo apruebe y arranque de **Hito 0 de Expo** (Style Dictionary v4 → NativeWind + Skia, Dev Build, Supabase Auth/RLS).
+
 ## [2026-12-02] — Cierre Bloque P2 (`P2-01`..`P2-04b`): Agenda, Progresión Grupo, Parciales, Compartir y Resumen Semanal — **Fase 2 Diseño 100 % (P0 + P1 + P2)**
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por board + QA PNG @2x `export_shape` tras cada uno) en `02_Core_Tabs` (`39` boards; fila `y: 4900`, `x: 1760, 2200, 2640, 3080`, paso `440px`) y `04_Onboarding_y_Sistema` (`14` boards; fila `y: 0`, `x: 4840`), cero solapamientos. **100 % de las pantallas nuevas de Fase 2 (`P0 + P1 + P2`) completado.**
 - **Cambios:**
