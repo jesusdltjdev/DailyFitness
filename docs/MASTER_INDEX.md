@@ -1,123 +1,93 @@
-# MASTER INDEX — DailyFitness (OpenSpec Single Source of Truth)
+# Índice Maestro de Documentación — DailyFitness
 
-> **Última actualización:** 2026-12-02  
-> **Rol:** Índice maestro y tabla relacional de toda la documentación del repositorio **DailyFitness**.
-
----
-
-## Protocolo Obligatorio de Lectura Selectiva (*Lazy Context Loading*)
-
-Todo chat (persistente o efímero) que trabaje en este repositorio **DEBE** seguir esta secuencia al iniciar cualquier tarea:
-
-1. **Leer primero este archivo (`docs/MASTER_INDEX.md`).**
-2. **Consultar las últimas entradas del log de su área** en `docs/history/` (y `GLOBAL_LOG.md` si la tarea cruza varias áreas) para recuperar el contexto de otros chats.
-3. **Abrir únicamente los documentos estrictamente necesarios** según la columna *Cuándo leerlo*. Prohibido cargar toda la documentación del repositorio si no aplica a la tarea.
-4. **Registrar todo documento nuevo** en la tabla correspondiente de este índice en el mismo turno en el que se cree.
+**Última actualización:** 2026-12-06  
+**Alcance activo:** Web MVP (`React 19 + Vite 8 + TS 7` · `Python 3.14 + FastAPI + LangGraph` · `Neon Free UE pgvector HNSW`)  
+**Alcance móvil futuro:** Coexiste por fases bajo `ADR-001` (Expo / React Native).
 
 ---
 
-## Árbol de Dependencias Documentales
+## Protocolo Obligatorio de *Lazy Context Loading* y Economía de Tokens
 
-```mermaid
-flowchart TD
-    INDEX["docs/MASTER_INDEX.md<br/>(Entrada obligatoria)"]
-    GOV[".agents/rules/00-project-governance.md<br/>(Reglas globales always_on)"]
-    README["README.md<br/>(Escaparate Portfolio)"]
+Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**, **ChatGPT / Codex** y los **2 workers locales**):
 
-    subgraph HIST["Continuidad Multichat (docs/history/)"]
-        GLOG["GLOBAL_LOG.md"]
-        FLOG["FRONTEND_LOG.md"]
-        BLOG["BACKEND_LOG.md"]
-        DLOG["DESIGN_LOG.md"]
-    end
-
-    subgraph CORE["Core & Arquitectura (docs/core/)"]
-        VISION["00-CONCEPT_VISION_LEGACY.md<br/>(v0.1 Referencia de dominio)"]
-        ARCH["01-ARCHITECTURE.md<br/>(Hito 0)"]
-        ADR1["adr/ADR-001-mobile-native-expo-supabase.md<br/>(Hito 0)"]
-        MATH["02-DOMAIN_MATH_ENGINE.md<br/>(Hito 1)"]
-    end
-
-    subgraph FE["Front-End & Diseño"]
-        UIUX["docs/frontend/04-UI_UX_GUIDELINES.md<br/>(SSOT UI/UX v2.4)"]
-        SPEC_F2["docs/design/Especificación AI-First Comprimida (Lossless).md<br/>(SSOT Fase 2 Diseño)"]
-        PENPOT["docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md"]
-        PENPOT_RULE[".agents/rules/penpot-ai-feedback.md<br/>(Activo)"]
-        PENPOT_WF[".agents/workflows/review-penpot-feedback.md<br/>(Activo)"]
-        COMP["docs/frontend/06-COMPONENT_SPECS.md<br/>(Hito 2)"]
-    end
-
-    subgraph BE["Back-End & Datos (docs/backend/)"]
-        DB["03-DATABASE_SCHEMA_RLS.md<br/>(Hito 1)"]
-        SYNC["05-HEALTH_SYNC_CONTRACTS.md<br/>(Hito 1)"]
-    end
-
-    INDEX --> GOV
-    INDEX --> HIST
-    INDEX --> README
-    INDEX --> CORE
-    INDEX --> FE
-    INDEX --> BE
-
-    VISION -.->|"Evoluciona a"| ARCH
-    ARCH --> ADR1
-    ARCH --> DB
-    ARCH --> SYNC
-    ARCH --> MATH
-    UIUX --> SPEC_F2
-    SPEC_F2 --> PENPOT
-    UIUX --> PENPOT
-    UIUX --> COMP
-    PENPOT --> PENPOT_RULE
-    PENPOT_RULE --> PENPOT_WF
-    MATH --> DB
-    SYNC --> COMP
-```
+1. **Primer paso obligatorio:** Leer únicamente `AGENTS.md`, este `docs/MASTER_INDEX.md` y el mapa AST de código `.ai-bus/CODEBASE_MAP.md` (cuando exista código en `apps/`).
+2. **Carga selectiva:** Abrir exclusivamente los 2–4 documentos de la fila correspondiente a la tarea actual y el log de su área (`FRONTEND_LOG.md`, `BACKEND_LOG.md` o `DESIGN_LOG.md`), además de los 2–3 archivos fuente exactos a modificar.
+3. **Prohibido cargar en contexto completo:**
+   * `docs/design/backups/dark-mode-v1/penpot_dark_snapshot.json` (`4.5 MB`).
+   * `docs/design/DontRead-Auditoría UI_UX DailyFitness iOS 26.md` (archivo de auditoría histórica explícitamente excluido).
+   * Líneas base64 (`453`/`455`) de `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md`.
+   * Borradores externos o archivos de trabajo efímeros fuera de este índice.
+4. **Canal efímero fuera de Git (`.ai-bus/`):** La delegación *fire-and-forget* hacia workers locales (`inbox/`, `working/`, `done/`, `alerts/`), la pizarra rápida (`SCRATCHPAD.md`), eventos (`pulse.jsonl`), relevo de sesión (`next-prompt.md`) y mapa AST comprimido (`CODEBASE_MAP.md`) viven en `.ai-bus/` (ignorado por Git).
 
 ---
 
-## 1. Documentos Activos (En el Repositorio)
+## 1. Documentos Activos (Gobernanza, Web MVP Fase 0, Diseño e Historial)
+
+### 1.1 Gobernanza, Arquitectura y Especificaciones Core (Web MVP)
 
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `docs/MASTER_INDEX.md` | Core | Índice maestro de toda la documentación y mapa de dependencias. | Activo | 2026-11-25 | **Siempre**, como primer paso de cualquier chat o tarea. |
-| `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de gobernanza OpenSpec, historial multichat, privacidad y Git. | Activo | 2026-11-25 | Inyectada automáticamente; revisar si se ajustan políticas del repo. |
-| `.agents/rules/penpot-ai-feedback.md` | Diseño/Penpot | Regla `model_decision` para el flujo obligatorio de 5 pasos de `AI_FEEDBACK` en Penpot MCP (enlazada a `docs/frontend/04-UI_UX_GUIDELINES.md`). | Activo | 2026-11-25 | Activada automáticamente al trabajar con Penpot MCP o revisar diseños. |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para Gemini, ChatGPT y 2 workers locales: Orca, `.ai-bus/`, *Session Relay*, *Cross-Review* autónomo, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-06 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
+| `docs/MASTER_INDEX.md` | Core | Índice maestro de documentación, mapa de dependencias y reglas de *Lazy Context Loading*. | Activo | 2026-12-06 | **Siempre**, como primer paso de cualquier chat o tarea. |
+| `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-06 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
+| `README.md` | Core | Portada pública del repositorio orientada a portfolio técnico (arquitectura, stack, casos de uso, evals RAG y arranque Docker). | Activo | 2026-12-06 | Al cerrar hitos, añadir capturas/métricas `eval-rag` o actualizar setup. |
+| `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` | Core / QA | **SSOT de Requisitos y Casos de Uso Web MVP:** `RF-01..RF-12`, `RNF-01..RNF-11` (RGPD, BYOK, Art. 50 EU AI Act, `RF-05` cero texto libre), 4 usuarios `seed.sql`, `CU-01..CU-05` y 10 perfiles `eval-rag`. | Activo (Congelado v1.1.1) | 2026-12-06 | **Obligatorio** antes de implementar endpoints, UI, tests de aceptación o `eval-rag`. |
+| `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` | Core / Arq | **ADR activo (Web MVP):** Monorepo React 19 + FastAPI + LangGraph (4 nodos) + Neon Free UE (`pgvector` HNSW `384d` + `query_template_embeddings`) + Cloud Run Madrid + BYOK puro + Langfuse EU. | Aceptado (Activo — Web MVP) | 2026-12-06 | Antes de tomar decisiones de arquitectura, infraestructura, CORS/BYOK o RAG. |
+| `docs/core/02-DOMAIN_MATH_ENGINE.md` | Core / Dominio | **SSOT del Motor Matemático Determinista (`apps/api/app/domain/`):** Karvonen Z1–Z5, `EF`/`Pa:Hr`, `Edwards TRIMP` + `Foster sRPE` + `EWMA ACWR`, `LnRMSSD`/`SWC1-2`, `Epley e1RM`, `Mifflin-St Jeor` + Banco Semanal + `RED-S` + Jeukendrup, *Fitness Score* 30/30/40, Guardrails (`post_session_rating` + `SEVERE_BIOMETRIC_ANOMALY`) y matriz `TC-01..TC-16`. | Activo (Aprobado) | 2026-12-06 | **Obligatorio** al implementar `apps/api/app/domain/` o delegar `pytest` (`>= 90 %`). |
+| `docs/backend/03-DATABASE_SCHEMA_RLS.md` | Back-End / BD | **SSOT de Persistencia y Búsqueda Vectorial:** DDL PostgreSQL 17 (Neon UE), `pgvector 0.8.7` HNSW (`384d`), `query_template_embeddings`, `match_knowledge_chunks` RRF, RLS `SET LOCAL` compatible con PgBouncer, inmutabilidad Demo y `seed.sql`. | Activo (Congelado) | 2026-12-06 | **Obligatorio** antes de escribir migraciones SQL, repositorios Psycopg/SQLAlchemy o el *Hybrid Retriever*. |
+| `.env.example` | Infra/Git | Plantilla segura con variables vacías Web MVP (Neon runtime/owner, `ENABLE_PERSONAL_PROFILE=false`, CORS, Langfuse EU, `LLM_LOCAL_BASE_URL`, `VITE_API_BASE_URL`). | Activo | 2026-12-06 | Al configurar entorno local, `.worktreeinclude` o añadir nuevas variables de entorno. |
+| `.worktreeinclude` | Infra/Orca | Lista de archivos locales no rastreados (`.env`) que Orca copia automáticamente al crear cada Git worktree. | Activo | 2026-12-06 | Al añadir archivos de configuración local necesarios en todos los worktrees. |
+
+### 1.2 Arquitectura Móvil Futura y Referencias Legacy (Coexistencia)
+
+| Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` | Core / Móvil | Decisión arquitectónica de la **Fase Móvil Futura** (Expo Dev Builds + MMKV + HealthKit/Health Connect). Coexiste por fases con `ADR-002`. | Aceptado (Fase Móvil Futura) | 2026-11-25 | Solo al planificar portabilidad hacia la app móvil nativa. |
+| `docs/core/legacy/01-ARCHITECTURE_MOBILE.md` | Core / Móvil | Arquitectura de capas de la fase móvil nativa (paridad Android + iOS, MMKV, sensores nativos). Archivada fuera de `docs/core/` para evitar confusión con `ADR-002`. | Legacy / Referencia Móvil | 2026-12-06 | Solo para consultas de paridad futura; para Web MVP manda `ADR-002`. |
+
+### 1.3 Sistema de Diseño, Tokens W3C DTCG y Penpot (Intactos)
+
+| Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `tokens/dailyfitness.tokens.json` | Diseño / Front-End | **SSOT único W3C DTCG (Light Mode iOS 26 · `DailyFitness_iOS26_Light`, 32 tokens):** fuente directa para Tailwind v4 (`apps/web`) y fase móvil. | Activo (SSOT v1.0) | 2026-12-02 | **Siempre** al mapear tokens a Tailwind v4 o auditar contraste WCAG 2.1 AA. |
+| `.agents/rules/penpot-ai-feedback.md` | Diseño/Penpot | Regla `model_decision` para el flujo obligatorio de 5 pasos de `AI_FEEDBACK` en Penpot MCP. | Activo | 2026-11-25 | Activada automáticamente al trabajar con Penpot MCP. |
 | `.agents/workflows/review-penpot-feedback.md` | Diseño/Penpot | Workflow `/review-penpot-feedback` bajo demanda para auditar, aplicar y archivar capas `AI_FEEDBACK`. | Activo | 2026-11-25 | Al ejecutar sesiones de revisión visual en Penpot. |
-| `README.md` | Core | Portada pública del repositorio orientada a portfolio técnico (arquitectura, stack, roadmap). | Activo (v1) | 2026-11-25 | Al cerrar hitos, añadir capturas/demos o actualizar stack/setup. |
-| `docs/frontend/04-UI_UX_GUIDELINES.md` | Front-End / Diseño | *Single Source of Truth* de UI/UX (tokens W3C DTCG, estética Liquid Glass + Garmin, paridad Android + iOS, nuevo orden 7 bloques Daily Briefing, 4 pestañas, Vista Rápida de Sesión 1 cara y Modo Gimnasio en Vivo). | Activo (v2.5) | 2026-11-26 | Antes de diseñar pantallas en Penpot o implementar cualquier vista, animación o componente UI. |
-| `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` | Diseño/Penpot | Guía de conexión Penpot MCP (remoto/local), estructura de páginas del archivo y protocolo `AI_FEEDBACK` en magenta `#FF00FF`. | Activo | 2026-11-25 | Al configurar Penpot MCP, crear boards o diagnosticar el puente MCP. |
-| `docs/design/GEMINI_MASTER_PROMPT_FASE_2.md` | Diseño/Penpot | Prompt maestro para Gemini: cambios del Director de Diseño posteriores a `Arquitectura UX_UI`, auditoría de navegación completa, pantallas/flujos faltantes (añadir/crear ejercicio, etc.) y roadmap Fase 2 (prototipo). | Activo (v1.0) | 2026-12-02 | Al lanzar la investigación externa de pantallas faltantes y siguiente fase. |
-| `docs/design/Especificación AI-First Comprimida (Lossless).md` | Diseño/Penpot | **SSOT activo de Fase 2 Diseño:** tokens WCAG AA recalibrados, flujos/navegación completos, 10 nuevos componentes `DF/*`, specs pixel-exactas de 24 boards nuevos (`P0`→`P2`) + 8 variantes expandidas, roadmap prototipo y stack Expo/Skia/MMKV/Supabase. | Activo (SSOT Fase 2) | 2026-12-02 | **Obligatorio** antes de construir pantallas Fase 2 en Penpot o implementar código; leer selectivamente por sección (`1`, `2`, `3`, `4` P0/P1/P2, `5`). |
-| `docs/design/PENPOT_MCP_PLAYBOOK.md` | Diseño/Penpot | Playbook AI-First de Penpot 2.14/2.15 MCP: 32 Design Tokens nativos (`DailyFitness_iOS26_Light`), 6 Componentes Maestros Nativos (`Assets_09`) + 10 Fase 2 (`Assets_10`–`11`), estándar Sheet Modal, gotchas de prototipo y protocolo bajo consumo (~70 % menos tokens). | Activo (v1.2) | 2026-12-02 | **Siempre** antes de editar o crear pantallas en Penpot MCP. |
-| `docs/design/00_ASSETS_BLUEPRINT.md` | Diseño/Penpot | Especificación exacta de las 3 páginas de Penpot (`00_Assets`, `01_DailyBriefing`, `02_Core_Tabs`) y los 5 frames maestros de `00_Assets`. | Activo (v1.0) | 2026-11-26 | Antes de construir o auditar la página `00_Assets` y los boards de Penpot. |
-| `tokens/dailyfitness.tokens.json` | Diseño / Front-End | **SSOT único W3C DTCG (Light Mode iOS 26 · `DailyFitness_iOS26_Light`, 32 tokens):** exportado 1:1 desde Penpot (`color.macro.fatInk` `#9A6700`, metadatos `uiOnly: true` en `#8E8E93`/`#CA8A04`), listo para Style Dictionary v4 → NativeWind + Skia (`src/theme/tokens.ts`). | Activo (SSOT v1.0) | 2026-12-02 | **Siempre** al mapear tokens a NativeWind/Skia (Hito 0+) o auditar contraste WCAG 2.1 AA. |
-| `assets/design-tokens/dailyfitness.tokens.json` | Diseño / Front-End | Tokens W3C DTCG Modo Oscuro v1.0 (respaldo intacto; Dark Mode diferido a v1.2). | Legacy / Diferido v1.2 | 2026-11-26 | Solo al retomar Dark Mode en v1.2 o comparar contra la paleta oscura original. |
-| `docs/design/APPLE_LIGHT_MODE_RESEARCH.md` | Diseño/Penpot | Research visual compacto AI-first (22 fuentes Apple HIG/Health + 7 refs usuario + selección Opción B Fitness Score). | Exploración (v1.0) | 2026-11-26 | Antes de tomar decisiones de identidad Apple Light Mode o Fitness Score. |
-| `docs/design/APPLE_LIGHT_MODE_EXPLORATION.md` | Diseño/Penpot | Especificación compacta AI-first del rediseño exploratorio Apple Light Mode (bisel `44px`, aurora, SVG re-tint, Fitness Score Opción B, cero `AI_FEEDBACK`). | Exploración (v1.0) | 2026-11-26 | Antes de construir o verificar pantallas Light Mode en Penpot. |
-| `docs/design/EXTERNAL_AI_APPLE_DESIGN_AUDIT_PROMPT.md` | Diseño/Penpot | Prompt maestro para auditoría externa profunda con capturas de Penpot y generación de especificación AI-first ejecutable al píxel. | Activo (v1.0) | 2026-11-27 | Para lanzar auditoría externa de calidad Apple y recoger la spec resultante en `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md`. |
-| `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md` | Diseño/Penpot | Especificación Maestra Apple-Native iOS 26 Light Mode / Liquid Glass (tokens WCAG 2.1 AA, Tri-Arco Calibrado 360°, WWDC22 SwiftUI Charts, dataset Carlos, 16 pantallas y 12 puertas binarias PNG). | Activo (v1.0) | 2026-11-28 | SSOT de la ejecución Apple Light Mode iOS 26 en Penpot MCP (ignorar líneas 453/455 base64 al leer). |
-| `docs/design/SeccionEntreno.md` | Diseño/Penpot | Spec de rediseño: Constancia Semanal estilo Strava (cero culpa, `8 semanas`), Análisis de Carrera completo (`Parciales` + 5 `RunMetricChartCard` `358×224`) y `Detail_Mapa_GPS_Fullscreen` (`390×844`). | Activo (v1.0) | 2026-11-29 | Al revisar o implementar Constancia Semanal, Análisis de Carrera o Mapa GPS maximizable. |
-| `docs/design/Arquitectura UX_UI de DailyFitness.md` | Diseño/Penpot | Arquitectura UX/UI avanzada iOS 26 Light Mode: `LastActivityCard`, Historial Unificado, Resumen Post-Gimnasio, Casuísticas Live Gym, Meta Nutricional/BIA, Divulgación Progresiva, Scrubbing 60/120 fps y recalibración WCAG Fuerza (`#E06500`/`#B54708`). | Activo (v1.0) | 2026-11-29 | Al diseñar o implementar cualquiera de los 8 flujos avanzados (13 pantallas/modales nuevos + 6 actualizadas + `Assets_08`). |
-| `docs/design/backups/dark-mode-v1/` | Diseño/Penpot | Respaldo completo del diseño oscuro v1 (`penpot_dark_snapshot.json` + 21 PNGs + `README.md` + versión fijada en Penpot). | Backup (v1.0) | 2026-11-26 | Solo para restaurar o comparar contra el modo oscuro previo (nunca leer el JSON de 4.5 MB en contexto). |
-| `assets/icons/solar/` | Diseño / Front-End | Kit oficial de 19 SVGs **Solar Bold Duotone** (coloreados a paleta semántica Garmin + variantes inactivas `#64748B`), complemento de los 3 SVGs firma Garmin en `assets/icons/garmin/`. | Activo (v1.0) | 2026-11-26 | Al importar iconos en Penpot o integrarlos en React Native (`react-native-svg` / `react-native-solar-icons`). |
-| `docs/core/01-ARCHITECTURE.md` | Core | Arquitectura técnica oficial: paridad nativa Android + iOS (primera validación en Android), capas limpias (`app/`, `src/domain/`, `src/features/`, `src/services/`), MMKV (`<300ms`), HealthKit/Health Connect, Supabase RLS y `MockDataProvider`. | Activo (v1.1) | 2026-11-26 | Antes de inicializar el código de la app, añadir dependencias o cruzar límites de módulos. |
-| `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` | Core | Registro de Decisión Arquitectónica: adopción oficial de React Native (Expo Dev Builds) + MMKV + Supabase frente a la PWA inicial de v0.1. | Aceptado | 2026-11-25 | Para consultar trade-offs del stack (Expo Dev Builds vs. Expo Go, PostgreSQL JSONB+RLS). |
-| `.env.example` | Infra/Git | Plantilla segura con variables vacías y modo `EXPO_PUBLIC_USE_MOCK_DATA=true` para demos/simulador. | Activo | 2026-11-25 | Al configurar entorno local o añadir nuevas variables de entorno cliente. |
-| `docs/core/00-CONCEPT_VISION_LEGACY.md` | Core | Borrador conceptual v0.1 (filosofía 2 capas, sensores Garmin/BIA, motor matemático). Stack web-first superado por React Native/Expo; conservado como referencia de dominio. | Legacy / Referencia | 2026-11-25 | Solo para consultar visión original de dominio, sensores externos y evolución futura. |
-| `docs/history/GLOBAL_LOG.md` | Historial | Registro transversal de hitos, decisiones arquitectónicas globales y cambios estructurales del repo. | Activo | 2026-11-25 | Al abrir un chat general/arquitectura o al inicio de una tarea cross-area. |
-| `docs/history/FRONTEND_LOG.md` | Historial | Registro evolutivo de la app móvil (Expo, React Native, NativeWind, Reanimated, MMKV, UI). | Activo | 2026-11-25 | Antes de iniciar cualquier tarea de Front-End y al cerrar cambios efectivos. |
-| `docs/history/BACKEND_LOG.md` | Historial | Registro evolutivo de Supabase (PostgreSQL, JSONB, RLS), sincronización HealthKit/Health Connect y Calendar. | Activo | 2026-11-25 | Antes de iniciar cualquier tarea de Back-End/datos y al cerrar cambios efectivos. |
-| `docs/history/DESIGN_LOG.md` | Historial | Registro evolutivo de Penpot, sistema de diseño, tokens W3C DTCG y rondas de `AI_FEEDBACK`. | Activo | 2026-11-25 | Antes de iniciar cualquier sesión de diseño visual en Penpot y al cerrarla. |
+| `docs/frontend/04-UI_UX_GUIDELINES.md` | Front-End / Diseño | Guía UI/UX v2.5 heredada de fase móvil (referencia de flujos y coreografía; en Web MVP prevalecen Light Mode `tokens/dailyfitness.tokens.json` y `ADR-002`). | Referencia (Fase Móvil + Patrones) | 2026-12-06 | Como referencia de flujos y patrones visuales al diseñar `03_Web_MVP_Desktop`. |
+| `docs/design/PENPOT_MCP_PLAYBOOK.md` | Diseño/Penpot | Playbook AI-First de Penpot 2.14/2.15 MCP (32 tokens, componentes maestros y protocolo bajo consumo). | Activo (v1.2) | 2026-12-02 | **Siempre** antes de editar o crear pantallas en Penpot MCP. |
+| `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` | Diseño/Penpot | Guía de conexión Penpot MCP, estructura de páginas y protocolo `AI_FEEDBACK` (`#FF00FF`). | Activo | 2026-11-25 | Al configurar o diagnosticar el puente Penpot MCP. |
+| `docs/design/Especificación AI-First Comprimida (Lossless).md` | Diseño/Penpot | SSOT de Fase 2 Diseño móvil (tokens WCAG AA recalibrados, flujos y componentes `DF/*`). | Activo (SSOT Diseño) | 2026-12-02 | Leer selectivamente por sección al adaptar vistas al Web MVP. |
+| `docs/design/00_ASSETS_BLUEPRINT.md` | Diseño/Penpot | Especificación de `00_Assets`, `01_DailyBriefing` y `02_Core_Tabs`. | Activo (v1.0) | 2026-11-26 | Antes de auditar o extender `00_Assets` en Penpot. |
+| `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md` | Diseño/Penpot | Especificación Apple-Native iOS 26 Light Mode / Liquid Glass y 12 puertas binarias PNG. | Activo (v1.0) | 2026-11-28 | Referencia visual iOS 26 (ignorar líneas `453`/`455` base64). |
+| `docs/design/SeccionEntreno.md` | Diseño/Penpot | Spec de Constancia Semanal, Análisis de Carrera y Mapa GPS. | Activo (v1.0) | 2026-11-29 | Al diseñar o implementar métricas de carrera/entreno. |
+| `docs/design/Arquitectura UX_UI de DailyFitness.md` | Diseño/Penpot | Arquitectura UX/UI avanzada Light Mode y recalibración WCAG Fuerza (`#E06500`/`#B54708`). | Activo (v1.0) | 2026-11-29 | Referencia para tarjetas de actividad, nutrición y divulgación progresiva. |
+| `docs/design/Especificación de Rediseño — Progresión y DB_06 (Penpot MCP).md` | Diseño/Penpot | Spec de rediseño del dial VO2 Max, progresión relativa de fuerza y `DB_06`. | Referencia Diseño | 2026-12-02 | Solo al adaptar visualizaciones de progresión/fuerza a Web. |
+| `docs/design/Especificación de Rediseño — Daily Briefing y Nutrición Automatizada (Penpot MCP).md` | Diseño/Penpot | Spec de rediseño de Daily Briefing y tarjeta de nutrición reactiva. | Referencia Diseño | 2026-12-02 | Solo al adaptar la tarjeta de nutrición dinámica (`CU-05`) a Web. |
+| `docs/design/GEMINI_MASTER_PROMPT_FASE_2.md` | Diseño/Penpot | Prompt maestro de auditoría de navegación y pantallas Fase 2 Diseño. | Referencia (v1.0) | 2026-12-02 | Solo consulta histórica de decisiones de diseño. |
+| `docs/design/EXTERNAL_AI_APPLE_DESIGN_AUDIT_PROMPT.md` | Diseño/Penpot | Prompt maestro de auditoría visual Apple. | Referencia (v1.0) | 2026-11-27 | Solo consulta histórica de auditoría visual. |
+| `docs/design/APPLE_LIGHT_MODE_RESEARCH.md` | Diseño/Penpot | Research visual compacto Apple Light Mode y Fitness Score Opción B. | Exploración (v1.0) | 2026-11-26 | Referencia de identidad visual Light Mode. |
+| `docs/design/APPLE_LIGHT_MODE_EXPLORATION.md` | Diseño/Penpot | Especificación exploratoria Apple Light Mode. | Exploración (v1.0) | 2026-11-26 | Referencia de exploración Light Mode. |
+| `docs/design/DontRead-Auditoría UI_UX DailyFitness iOS 26.md` | Diseño/Penpot | Auditoría bruta histórica (marcada `DontRead`). | Archivo / No Leer | 2026-11-28 | **Prohibido cargar en contexto de agentes.** |
+| `exports/mobile-preview/` | Diseño | 38 capturas PNG de las pantallas móviles cerradas en Light Mode iOS 26. | Activo (Referencia) | 2026-12-02 | Como referencia visual puntual al diseñar `03_Web_MVP_Desktop` o `apps/web`. |
+| `assets/icons/solar/` & `assets/icons/garmin/` | Diseño / Front-End | Kit de SVGs **Solar Bold Duotone** + iconos firma Garmin. | Activo (v1.0) | 2026-11-26 | Al integrar iconos semánticos en `apps/web` o Penpot. |
+| `assets/design-tokens/dailyfitness.tokens.json` | Diseño / Front-End | Tokens Modo Oscuro v1.0 (Dark Mode diferido fuera del MVP). | Legacy / Diferido | 2026-11-26 | No usar en Web MVP; reservado para futura v1.2. |
+| `docs/design/backups/dark-mode-v1/` | Diseño/Penpot | Respaldo histórico del diseño oscuro v1 (`penpot_dark_snapshot.json` + PNGs). | Backup (v1.0) | 2026-11-26 | Solo restauración (**prohibido leer el JSON de `4.5 MB` en contexto**). |
+
+### 1.4 Historial Modular (`docs/history/`)
+
+| Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `docs/history/GLOBAL_LOG.md` | Historial | Registro transversal de hitos y decisiones globales (se actualiza solo al integrar hitos en `main`). | Activo | 2026-12-06 | Al abrir una tarea cross-area o cerrar un hito en `main`. |
+| `docs/history/FRONTEND_LOG.md` | Historial | Registro evolutivo de `apps/web` (React/Vite/TS/Tailwind/OpenAPI SDK) y diseño previo. | Activo | 2026-11-25 | Antes de abrir y al cerrar cualquier rama de Frontend. |
+| `docs/history/BACKEND_LOG.md` | Historial | Registro evolutivo de `apps/api` (FastAPI, `domain/`, LangGraph, Neon `pgvector`, Garmin Personal API). | Activo | 2026-11-25 | Antes de abrir y al cerrar cualquier rama de Backend/BD/RAG. |
+| `docs/history/DESIGN_LOG.md` | Historial | Registro evolutivo de Penpot, tableros `03_Web_MVP_Desktop` y rondas `AI_FEEDBACK`. | Activo | 2026-11-25 | Antes y después de sesiones en Penpot. |
 
 ---
 
-## 2. Documentos Previstos (Pendientes de Creación por Hito)
+## 2. Documentos Previstos (Creación *Just-In-Time* por Sprint)
 
-| Ruta prevista | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `docs/core/02-DOMAIN_MATH_ENGINE.md` | Core | Especificación formal del motor determinista: Fitness Score (30/30/40), VHR/SWC, Carga Aguda vs. Crónica, fatiga sistémica (cardio + sRPE SNC) y Banco Semanal calórico. | Previsto (Hito 1) | — | Al implementar la capa de dominio (`src/domain/`) y sus tests unitarios. |
-| `docs/backend/03-DATABASE_SCHEMA_RLS.md` | Back-End | Esquema PostgreSQL en Supabase (tablas, columnas JSONB para series/fases de sueño/intervalos, índices y políticas RLS por `auth.uid()`). | Previsto (Hito 1) | — | Antes de escribir migraciones SQL, tipos de BD o consultas Supabase. |
-| `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` | Back-End | Contratos de lectura/escritura con `react-native-health`, `react-native-health-connect`, Google Calendar y estrategia de hidratación instantánea en `react-native-mmkv`. | Previsto (Hito 1) | — | Al construir adaptadores nativos de salud, caché local y sincronización. |
-| `docs/infra/07-TESTING_AND_CI.md` | Infra/Git | Estrategia de tests (motor matemático, RLS, componentes UI), lint, typecheck estricto y pipelines de GitHub Actions. | Previsto (Hito 1) | — | Al configurar CI/CD o añadir suites de pruebas. |
-| `docs/frontend/06-COMPONENT_SPECS.md` | Front-End | Mapeo de tokens W3C DTCG a NativeWind, contratos de props de componentes atómicos y worklets de Reanimated (agujas con *slow-down*, anillos multicolor, papel continuo). | Previsto (Hito 2) | — | Al implementar el sistema de diseño y componentes compartidos. |
+| Ruta prevista | Área | Propósito | Sprint objetivo | Cuándo leerlo |
+| :--- | :--- | :--- | :--- | :--- |
+| `docs/infra/07-TESTING_AND_CI.md` | Infra/QA | Estrategia de CI en GitHub Actions (`ruff`, `pytest >= 90 %`, `biome`, `tsc`, `vitest`, Drift Gate OpenAPI y Playwright E2E `CU-05`). | Semana 1 | Al configurar o ampliar `.github/workflows/ci.yml` y suites E2E. |
+| `docs/frontend/06-COMPONENT_SPECS.md` | Front-End | Mapeo de los 32 tokens a Tailwind v4 (`@theme inline`) y especificación de las 3 vistas (`Web_01_Dashboard_Coach`, `Web_02_Salud_Biometria`, `Web_03_Entreno_Nutricion`). | Semanas 1–2 | Al maquetar el shell responsive y componentes compartidos en `apps/web`. |
+| `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` | Back-End | Contrato del adaptador local a **Garmin Personal API** (`personal-garmin`, preservando `source_device`) y contrato diferido de Apple Health / Google Health Connect. | Semana 2 | Al implementar `POST /api/v1/garmin/sync` en `APP_ENV=local`. |
+| `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` | GenAI / RAG | Curación y *chunking* de `knowledge/` (15–25 docs), grafo `LangGraph` (4 nodos BYOK), trazas Langfuse EU y resultados de `EVAL-01..EVAL-10`. | Semanas 3–5 | Al implementar la ingesta RAG, el grafo `LangGraph` y publicar métricas finales en `README.md`. |

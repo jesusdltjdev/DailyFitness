@@ -1,5 +1,7 @@
 # Guía Maestra de Diseño UI/UX y Especificación de Interfaces — DailyFitness
 
+> **AVISO DE ALCANCE (WEB MVP vs. FASE MÓVIL):** Este documento corresponde a la **Fase Móvil Futura (`ADR-001`)** y se conserva como referencia de flujos y paridad nativa. Para el **Web MVP activo**, prevalecen estrictamente `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`, `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` y los 32 tokens Light Mode iOS 26 de `tokens/dailyfitness.tokens.json`.
+
 ## Ficha de Control del Documento
 
 | Campo de Control | Detalle / Especificación |
