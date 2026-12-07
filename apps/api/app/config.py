@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
     database_url: SecretStr = SecretStr("")
     enable_personal_profile: bool = False
+    # Pinned model ids per BYOK provider (RNF-07). The key always comes from the request.
+    llm_gemini_model: str = "gemini-3.5-flash-lite"
+    llm_openai_model: str = "gpt-6-luna"
+    llm_local_base_url: str = ""
+    llm_local_model: str = "local-model"
 
     @property
     def cors_origins(self) -> list[str]:

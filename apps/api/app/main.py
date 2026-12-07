@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import users
+from app.api import coach, users
 from app.config import Settings, get_settings
 from app.db.session import create_pool
 from app.schemas.health import HealthResponse
@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_exception_handler(OperationalError, database_unavailable)
     app.include_router(users.router)
+    app.include_router(coach.router)
 
     @app.get("/health", operation_id="getHealth", tags=["system"])
     def get_health() -> HealthResponse:

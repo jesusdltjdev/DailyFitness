@@ -1,4 +1,4 @@
-"""Maps stored history to domain inputs and assembles the dashboard.
+"""Maps stored history to domain inputs: the dashboard and the coach graph context.
 
 Day conventions: `today` is the latest recorded night. Training load covers completed
 days, so today counts only once it has a session. All arithmetic lives in app/domain/.
@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import fmean
 
+from app.agent.contracts import CoachContext, DayIntake, PlannedSession, PlanVariant
 from app.db.history import AthleteHistory, NutritionRow, WorkoutRow
 from app.domain.fitness_score import compute_fitness_score
 from app.domain.hr_zones import compute_hr_zones
@@ -280,14 +281,64 @@ def _workout(row: WorkoutRow) -> WorkoutEntry:
     )
 
 
+@dataclass(frozen=True)
+class _Recent:
+    """Guardrail inputs read straight from the latest rows."""
+
+    sleep_hours_today: float | None
+    sleep_3d_avg: float | None
+    last_session_rpe: int | None
+    post_session_rating: int | None
+
+
+def _recent(history: AthleteHistory) -> _Recent:
+    last = history.workouts[-1] if history.workouts else None
+    sleeps = [b.sleep_hours for b in history.biometrics[-3:] if b.sleep_hours is not None]
+    return _Recent(
+        sleep_hours_today=history.biometrics[-1].sleep_hours,
+        sleep_3d_avg=fmean(sleeps) if sleeps else None,
+        last_session_rpe=last.srpe if last else None,
+        post_session_rating=last.post_session_rating if last else None,
+    )
+
+
+def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> CoachContext:
+    """Numeric, identifier-free input of the coach graph. Same day conventions as above."""
+    window = _window(history)
+    hrv, load, budget = _hrv(window), _load(window), _budget(window)
+    log = window.nutrition(window.today)
+    recent = _recent(history)
+    return CoachContext(
+        as_of=window.today,
+        plan_variant=plan_variant,
+        planned=PlannedSession(log.planned_session_kind, log.planned_run_duration_min)
+        if log
+        else PlannedSession("rest"),
+        weight_kg=history.user.weight_kg,
+        history_days=len(history.biometrics),
+        hrv=hrv,
+        load=load,
+        running_eff=_running_efficiency(window),
+        nutrition_planned=budget.planned,
+        nutrition_rest=budget.rest,
+        fitness_score=_fitness(window, hrv, load, budget.planned).fitness_score,
+        sleep_hours_today=recent.sleep_hours_today,
+        sleep_3d_avg=recent.sleep_3d_avg,
+        last_session_rpe=recent.last_session_rpe,
+        post_session_rating=recent.post_session_rating,
+        intake_today=DayIntake(log.intake_kcal, log.protein_g, log.carbs_g, log.fat_g)
+        if log
+        else None,
+    )
+
+
 def build_dashboard(history: AthleteHistory) -> Dashboard:
     """`history` must hold at least one night of biometrics."""
     window = _window(history)
     user = history.user
     hrv, load, budget = _hrv(window), _load(window), _budget(window)
     efficiency = _running_efficiency(window)
-    last = history.workouts[-1] if history.workouts else None
-    sleeps = [b.sleep_hours for b in history.biometrics[-3:] if b.sleep_hours is not None]
+    recent = _recent(history)
     recent_hr = [b.hr_rest_bpm for b in history.biometrics[-7:] if b.hr_rest_bpm is not None]
     safety = evaluate_safety_guardrails(
         history_days=len(history.biometrics),
@@ -295,10 +346,10 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
         load=load,
         running_eff=efficiency,
         nutrition=budget.planned,
-        sleep_hours_today=history.biometrics[-1].sleep_hours,
-        sleep_3d_avg=fmean(sleeps) if sleeps else None,
-        last_session_rpe=last.srpe if last else None,
-        post_session_rating=last.post_session_rating if last else None,
+        sleep_hours_today=recent.sleep_hours_today,
+        sleep_3d_avg=recent.sleep_3d_avg,
+        last_session_rpe=recent.last_session_rpe,
+        post_session_rating=recent.post_session_rating,
     )
     shown_from = max(window.first_day, window.today - timedelta(days=DISPLAY_DAYS - 1))
     return Dashboard(

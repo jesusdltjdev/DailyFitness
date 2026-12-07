@@ -4,6 +4,102 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type BlockZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
+
+/**
+ * Citation
+ */
+export type Citation = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Source Title
+     */
+    source_title: string;
+    /**
+     * Section Title
+     */
+    section_title: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Rrf Score
+     */
+    rrf_score: number;
+    /**
+     * Cosine Similarity
+     */
+    cosine_similarity: number;
+    /**
+     * References
+     */
+    references: Array<Reference>;
+};
+
+/**
+ * DailyPrescription
+ *
+ * Mirrors daily_prescriptions minus storage columns (schema doc section 3.3).
+ */
+export type DailyPrescription = {
+    /**
+     * Prescription Date
+     */
+    prescription_date: string;
+    plan_variant: PlanVariant;
+    source_mode: SourceMode;
+    decision_status: DecisionStatus;
+    discipline: PrescriptionDiscipline;
+    /**
+     * Session Title
+     */
+    session_title: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Target Intensity
+     */
+    target_intensity: string;
+    max_allowed_zone: ZoneCeiling;
+    /**
+     * Safety Flags
+     */
+    safety_flags: Array<SafetyFlag>;
+    /**
+     * Workout Blocks
+     */
+    workout_blocks: Array<WorkoutBlock>;
+    nutrition_snapshot: NutritionSnapshot;
+    physiology_snapshot: PhysiologySnapshot;
+    /**
+     * Citations
+     */
+    citations: Array<Citation>;
+    /**
+     * Coach Rationale
+     */
+    coach_rationale: string;
+    /**
+     * Ai Disclaimer
+     */
+    ai_disclaimer?: 'Generado por IA · Orientación deportiva, no consejo médico';
+    llm_provider: LlmProviderName;
+    /**
+     * Llm Model
+     */
+    llm_model: string;
+    /**
+     * Template Keys
+     */
+    template_keys: Array<string>;
+};
+
 /**
  * Dashboard
  */
@@ -72,6 +168,8 @@ export type DayEntry = {
     training_load_au: number;
     nutrition: NutritionIntake | null;
 };
+
+export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
 
 /**
  * FitnessScoreResult
@@ -320,6 +418,8 @@ export type HybridLoadResult = {
     interference_high: boolean;
 };
 
+export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible';
+
 /**
  * MuscleGroup
  */
@@ -439,6 +539,124 @@ export type NutritionPlanResult = {
 };
 
 /**
+ * NutritionSnapshot
+ */
+export type NutritionSnapshot = {
+    /**
+     * Kcal Today
+     */
+    kcal_today: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Pre Workout Cho G Range
+     */
+    pre_workout_cho_g_range: [
+        number,
+        number
+    ];
+    /**
+     * Planned Intra Cho G Per H Range
+     */
+    planned_intra_cho_g_per_h_range: [
+        number,
+        number
+    ];
+    /**
+     * Post Workout Cho G Range
+     */
+    post_workout_cho_g_range: [
+        number,
+        number
+    ];
+    /**
+     * Post Workout Pro G
+     */
+    post_workout_pro_g: number;
+    /**
+     * Reds Floor Triggered
+     */
+    reds_floor_triggered: boolean;
+};
+
+/**
+ * PhysiologySnapshot
+ */
+export type PhysiologySnapshot = {
+    /**
+     * Fitness Score
+     */
+    fitness_score: number | null;
+    /**
+     * Hrv Status
+     */
+    hrv_status: string;
+    /**
+     * Z Score Today
+     */
+    z_score_today: number | null;
+    /**
+     * Rhr Delta Bpm
+     */
+    rhr_delta_bpm: number | null;
+    /**
+     * Sleep Hours Today
+     */
+    sleep_hours_today: number | null;
+    /**
+     * Acwr
+     */
+    acwr: number | null;
+    /**
+     * Acwr Status
+     */
+    acwr_status: string;
+    /**
+     * Monotony 7D
+     */
+    monotony_7d: number | null;
+    /**
+     * Last Session Rpe
+     */
+    last_session_rpe: number | null;
+    /**
+     * Post Session Rating
+     */
+    post_session_rating: number | null;
+    /**
+     * History Days
+     */
+    history_days: number;
+};
+
+export type PlanVariant = 'planned_workout' | 'total_rest';
+
+/**
+ * PrescribeRequest
+ *
+ * Closed inputs only (RF-05): no free text reaches the graph.
+ */
+export type PrescribeRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    plan_variant?: PlanVariant;
+};
+
+export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
+
+/**
  * ProfileList
  */
 export type ProfileList = {
@@ -464,6 +682,24 @@ export type ProfileSummary = {
      * Is Demo
      */
     is_demo: boolean;
+};
+
+/**
+ * Reference
+ */
+export type Reference = {
+    /**
+     * Pmid
+     */
+    pmid: string;
+    /**
+     * Citation
+     */
+    citation: string;
+    /**
+     * Doi
+     */
+    doi: string | null;
 };
 
 /**
@@ -531,6 +767,8 @@ export type SafetyDecision = {
  */
 export type SafetyFlag = 'SEVERE_BIOMETRIC_ANOMALY' | 'VETO_Z4_Z5' | 'OVERLOAD_SPIKE' | 'MODULATE_TO_Z2' | 'COLD_START_SAFE' | 'HYBRID_SPACING' | 'REDS_FLOOR';
 
+export type SourceMode = 'precalculated' | 'live_byok';
+
 /**
  * ValidationError
  */
@@ -557,6 +795,33 @@ export type ValidationError = {
     ctx?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * WorkoutBlock
+ */
+export type WorkoutBlock = {
+    /**
+     * Block Type
+     */
+    block_type: 'warmup' | 'main' | 'cooldown' | 'strength' | 'mobility';
+    /**
+     * Discipline
+     */
+    discipline: 'running' | 'strength' | 'mobility';
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    zone: BlockZone | null;
+    /**
+     * Target Rpe
+     */
+    target_rpe: number;
+    /**
+     * Muscle Groups
+     */
+    muscle_groups: Array<MuscleGroup>;
 };
 
 /**
@@ -611,6 +876,8 @@ export type WorkoutEntry = {
     source_device: string;
 };
 
+export type ZoneCeiling = 'REST' | 'Z1' | 'Z2' | 'Z3' | 'Z5';
+
 export type ListProfilesData = {
     body?: never;
     path?: never;
@@ -660,6 +927,90 @@ export type GetDashboardResponses = {
 };
 
 export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type PrescribeLiveData = {
+    body: PrescribeRequest;
+    headers: {
+        'x-llm-provider': LlmProviderName;
+        /**
+         * X-Llm-Api-Key
+         */
+        'x-llm-api-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/coach/prescribe';
+};
+
+export type PrescribeLiveErrors = {
+    /**
+     * Provider not allowed in this environment
+     */
+    400: unknown;
+    /**
+     * Unknown or hidden profile, or no data yet
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * The LLM provider rejected or failed the request
+     */
+    502: unknown;
+    /**
+     * Database or knowledge base unavailable
+     */
+    503: unknown;
+};
+
+export type PrescribeLiveError = PrescribeLiveErrors[keyof PrescribeLiveErrors];
+
+export type PrescribeLiveResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyPrescription;
+};
+
+export type PrescribeLiveResponse = PrescribeLiveResponses[keyof PrescribeLiveResponses];
+
+export type GetPrescriptionData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: {
+        plan_variant?: PlanVariant;
+    };
+    url: '/api/v1/users/{user_id}/prescription';
+};
+
+export type GetPrescriptionErrors = {
+    /**
+     * No stored prescription for this profile and variant
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPrescriptionError = GetPrescriptionErrors[keyof GetPrescriptionErrors];
+
+export type GetPrescriptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyPrescription;
+};
+
+export type GetPrescriptionResponse = GetPrescriptionResponses[keyof GetPrescriptionResponses];
 
 export type GetHealthData = {
     body?: never;

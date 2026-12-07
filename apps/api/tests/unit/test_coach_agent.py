@@ -1,0 +1,314 @@
+"""Coach graph without a database: template choice, output guardrails, repair and fallback."""
+
+import json
+from dataclasses import replace
+from typing import Any
+
+import httpx
+import pytest
+
+from app.agent.coach import run_coach
+from app.agent.contracts import CoachContext, CoachDraft, RetrievedChunk
+from app.agent.graph import NoEvidenceError, prescribe
+from app.agent.llm import (
+    LLMError,
+    OpenAICompatibleClient,
+    ProviderNotAllowedError,
+    build_llm_client,
+)
+from app.agent.output_guardrails import check_draft
+from app.agent.query_synthesizer import synthesize_queries
+from app.agent.retriever import MAX_CHUNKS, retrieve_evidence
+from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_blocks
+from app.config import Settings
+from app.domain.models import SafetyDecision, SafetyFlag
+from tests.evals.profiles import EVAL_CASES
+from tests.fakes import INVENTED_CHUNK_ID, FakeLLM, naive_draft
+
+SECRET = "sk-test-never-shown"
+CASES = {case.eval_id: case.context for case in EVAL_CASES}
+
+
+def chunk(chunk_id: str, slug: str = "fuente") -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk_id=chunk_id,
+        source_slug=slug,
+        source_title="Fuente",
+        domain="running",
+        section_title="Sección",
+        evidence_level="consensus",
+        content="Texto de evidencia suficientemente largo para la prueba. " * 20,
+        references=({"pmid": "1", "citation": "Autor 2020", "doi": None},),
+        cosine_similarity=0.8,
+        lexical_rank_score=0.1,
+        rrf_score=0.03,
+    )
+
+
+EVIDENCE = [chunk("doc/a"), chunk("doc/b"), chunk("doc/c")]
+
+
+def retriever(key: str) -> list[RetrievedChunk]:
+    return [chunk(f"{key}/1"), chunk(f"{key}/2")]
+
+
+def safety(*flags: SafetyFlag, zone: str = "Z5", rpe: int = 10, cut: int = 0) -> SafetyDecision:
+    return SafetyDecision(
+        flags=flags,
+        allow_z4_z5=zone == "Z5",
+        max_allowed_zone=zone,
+        max_allowed_rpe=rpe,
+        volume_reduction_pct=cut,
+        medical_referral_advisory=SafetyFlag.SEVERE_BIOMETRIC_ANOMALY in flags,
+    )
+
+
+def draft(context: CoachContext, **changes: Any) -> CoachDraft:
+    base = fallback_draft(context, safety(), ["doc/a"])
+    return base.model_copy(update=changes)
+
+
+# --- Node 2 -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("eval_id", "flags", "expected"),
+    [
+        ("EVAL-04", (), ["optimal_quality_running"]),
+        ("EVAL-09", (), ["planned_rest_adherence"]),
+        ("EVAL-05", (), ["double_session_fueling"]),
+        ("EVAL-07", (SafetyFlag.REDS_FLOOR,), ["reds_energy_floor_guard", "long_run_cho_protocol"]),
+        (
+            "EVAL-02",
+            (SafetyFlag.VETO_Z4_Z5, SafetyFlag.OVERLOAD_SPIKE, SafetyFlag.COLD_START_SAFE),
+            ["veto_critical_hrv_sleep", "overload_acwr_spike"],
+        ),
+        (
+            "EVAL-03",
+            (SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, SafetyFlag.VETO_Z4_Z5),
+            ["veto_critical_hrv_sleep", "optimal_quality_running"],
+        ),
+    ],
+)
+def test_query_synthesizer_orders_flags_before_the_plan(
+    eval_id: str, flags: tuple[SafetyFlag, ...], expected: list[str]
+) -> None:
+    assert synthesize_queries(CASES[eval_id], safety(*flags)) == expected
+
+
+def test_total_rest_variant_drops_the_planned_session() -> None:
+    context = replace(CASES["EVAL-04"], plan_variant="total_rest")
+    assert synthesize_queries(context, safety()) == ["planned_rest_adherence"]
+
+
+# --- Node 3 -----------------------------------------------------------------------
+
+
+def test_retrieval_interleaves_templates_and_deduplicates() -> None:
+    rankings = {"a": [chunk("x"), chunk("y")], "b": [chunk("x"), chunk("z")]}
+    merged = retrieve_evidence(["a", "b"], rankings.__getitem__)
+    assert [c.chunk_id for c in merged] == ["x", "y", "z"]
+
+
+def test_retrieval_is_capped() -> None:
+    many = {k: [chunk(f"{k}{i}") for i in range(5)] for k in "ab"}
+    assert len(retrieve_evidence(["a", "b"], many.__getitem__)) == MAX_CHUNKS
+
+
+def test_graph_refuses_to_run_without_evidence() -> None:
+    with pytest.raises(NoEvidenceError):
+        prescribe(CASES["EVAL-04"], retrieve=lambda _: [], llm=FakeLLM(), source_mode="live_byok")
+
+
+# --- Output guardrails ------------------------------------------------------------
+
+
+def test_fallback_always_passes_its_own_guardrails() -> None:
+    for case in EVAL_CASES:
+        for decision in (
+            safety(),
+            safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3),
+            safety(SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20),
+            safety(SafetyFlag.COLD_START_SAFE, zone="Z3", rpe=7),
+            safety(SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, zone="REST", rpe=0, cut=100),
+            safety(SafetyFlag.HYBRID_SPACING),
+        ):
+            fallback = fallback_draft(case.context, decision, ["doc/a"])
+            assert check_draft(fallback, case.context, decision) == [], (case.eval_id, decision)
+
+
+@pytest.mark.parametrize(
+    ("eval_id", "decision", "changes", "violation"),
+    [
+        ("EVAL-04", safety(), {"cited_chunk_ids": []}, "CITATIONS_NOT_GROUNDED"),
+        ("EVAL-04", safety(zone="Z2", rpe=6), {}, "ZONE_CEILING"),
+        ("EVAL-09", safety(), {"decision_status": "active_recovery"}, "REST_REQUIRED"),
+        (
+            "EVAL-04",
+            safety(SafetyFlag.OVERLOAD_SPIKE, zone="Z2", rpe=6, cut=20),
+            {"workout_blocks": []},
+            "P0_FLAG",
+        ),
+        ("EVAL-04", safety(zone="Z3", rpe=7), {"workout_blocks": []}, "PLAN_OVER_CEILING"),
+        ("EVAL-04", safety(cut=20), {}, "VOLUME"),
+        (
+            "EVAL-04",
+            safety(),
+            {"coach_rationale": "Tienes un síndrome de fatiga crónica."},
+            "NON_MDR",
+        ),
+        (
+            "EVAL-04",
+            safety(),
+            {"coach_rationale": "Toma ibuprofeno antes de correr hoy."},
+            "NON_MDR",
+        ),
+    ],
+)
+def test_output_guardrails_reject_unsafe_drafts(
+    eval_id: str, decision: SafetyDecision, changes: dict[str, Any], violation: str
+) -> None:
+    context = CASES[eval_id]
+    assert any(
+        v.startswith(violation) for v in check_draft(draft(context, **changes), context, decision)
+    )
+
+
+def test_no_leg_strength_under_hybrid_spacing_nor_maximal_strength_under_veto() -> None:
+    context = CASES["EVAL-05"]
+    legs = planned_blocks(context.planned)  # all muscle groups, RPE 7
+    heavy = [b.model_copy(update={"target_rpe": 9}) for b in legs]
+    spacing = check_draft(
+        draft(context, workout_blocks=legs), context, safety(SafetyFlag.HYBRID_SPACING)
+    )
+    maximal = check_draft(draft(context, workout_blocks=heavy), context, safety(zone="Z3", rpe=9))
+    assert any(v.startswith("HYBRID_SPACING") for v in spacing)
+    assert any(v.startswith("STRENGTH_MAXIMAL") for v in maximal)
+
+
+# --- Node 4 -----------------------------------------------------------------------
+
+
+def test_valid_first_draft_is_accepted_and_invented_citations_are_dropped() -> None:
+    result = run_coach(CASES["EVAL-04"], safety(), EVIDENCE, FakeLLM())
+    assert result.outcome == "accepted"
+    assert result.draft.cited_chunk_ids == ["doc/a", "doc/b"]
+    assert INVENTED_CHUNK_ID not in result.draft.cited_chunk_ids
+
+
+def test_rejected_draft_gets_one_repair_with_the_violations() -> None:
+    answers = iter(["{not json", None])
+
+    def respond(prompt: str) -> dict[str, Any] | str:
+        return next(answers) or naive_draft(prompt)
+
+    llm = FakeLLM(respond)
+    result = run_coach(CASES["EVAL-04"], safety(), EVIDENCE, llm)
+    assert result.outcome == "repaired"
+    assert "previous draft was rejected" in llm.prompts[1]
+
+
+def test_two_unsafe_drafts_fall_back_to_the_deterministic_plan() -> None:
+    llm = FakeLLM()
+    decision = safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3)
+    result = run_coach(CASES["EVAL-01"], decision, EVIDENCE, llm)
+    assert result.outcome == "fallback"
+    assert len(llm.prompts) == 2
+    assert result.draft.decision_status == "active_recovery"
+    assert result.draft.cited_chunk_ids == ["doc/a", "doc/b"]
+
+
+def test_severe_anomaly_always_carries_the_referral_notice() -> None:
+    def rest(prompt: str) -> dict[str, Any]:
+        answer = naive_draft(prompt)
+        return answer | {
+            "decision_status": "rest",
+            "discipline": "rest",
+            "workout_blocks": [],
+            "cited_chunk_ids": ["doc/a"],
+        }
+
+    decision = safety(SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, zone="REST", rpe=0, cut=100)
+    result = run_coach(CASES["EVAL-03"], decision, EVIDENCE, FakeLLM(rest))
+    assert result.outcome == "accepted"
+    assert result.draft.coach_rationale.endswith(REFERRAL_NOTICE)
+
+
+def test_provider_errors_are_not_hidden_by_the_fallback() -> None:
+    def fail(_: str) -> str:
+        raise LLMError("LLM_HTTP_401")
+
+    with pytest.raises(LLMError):
+        run_coach(CASES["EVAL-04"], safety(), EVIDENCE, FakeLLM(fail))
+
+
+def test_graph_assembles_a_rest_budget_when_training_is_removed() -> None:
+    context = CASES["EVAL-10"]
+    run = prescribe(context, retrieve=retriever, llm=FakeLLM(), source_mode="live_byok")
+    p = run.prescription
+    assert p.decision_status == "active_recovery"
+    assert p.nutrition_snapshot.kcal_today == context.nutrition_rest.kcal_today
+    assert p.max_allowed_zone == "Z1"
+    assert {c.chunk_id for c in p.citations} <= {c.chunk_id for c in run.evidence}
+    assert p.ai_disclaimer == "Generado por IA · Orientación deportiva, no consejo médico"
+
+
+def test_prompt_is_numeric_and_identifier_free() -> None:
+    llm = FakeLLM()
+    prescribe(CASES["EVAL-04"], retrieve=retriever, llm=llm, source_mode="live_byok")
+    payload = json.loads(llm.prompts[0])
+    assert set(payload) == {
+        "planned_session",
+        "safety_decision",
+        "metrics",
+        "nutrition_targets",
+        "evidence",
+    }
+    assert "user_id" not in llm.prompts[0] and "demo-" not in llm.prompts[0]
+
+
+# --- BYOK client ------------------------------------------------------------------
+
+
+def client_with(handler: Any, provider: str = "openai") -> OpenAICompatibleClient:
+    return OpenAICompatibleClient(
+        provider,
+        "model-x",
+        "https://llm.test/v1",
+        SECRET,
+        provider == "openai",
+        httpx.MockTransport(handler),
+    )
+
+
+def test_client_sends_a_deterministic_strict_request() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content), auth=request.headers["Authorization"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    assert client_with(handler).complete_json("s", "u", {"type": "object"}) == "{}"
+    assert seen["temperature"] == 0.0 and seen["top_p"] == 1.0 and seen["seed"] == 7
+    assert seen["response_format"]["json_schema"]["strict"] is True
+    assert seen["auth"] == f"Bearer {SECRET}"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(401, json={"error": SECRET}), httpx.Response(200, json={"choices": []})],
+)
+def test_client_errors_never_carry_the_key(response: httpx.Response) -> None:
+    with pytest.raises(LLMError) as error:
+        client_with(lambda _: response).complete_json("s", "u", {})
+    assert SECRET not in str(error.value) and SECRET not in repr(client_with(lambda _: response))
+
+
+def test_provider_allowlist() -> None:
+    production, local = Settings(), Settings(app_env="local", llm_local_base_url="http://x/v1/")
+    gemini = build_llm_client("gemini", SECRET, production)
+    assert gemini.base_url.startswith("https://generativelanguage.googleapis.com/")
+    assert not gemini.send_seed
+    with pytest.raises(ProviderNotAllowedError):
+        build_llm_client("local_openai_compatible", "", production)
+    assert build_llm_client("local_openai_compatible", "", local).base_url == "http://x/v1"

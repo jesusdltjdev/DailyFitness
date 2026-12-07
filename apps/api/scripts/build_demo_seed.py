@@ -53,6 +53,7 @@ class Scenario:
     # Intake minus (base + training) on each of BANK_DAYS.
     bank_offsets_kcal: tuple[float, ...]
     today_fueling: str
+    today_kind: str  # planned_session_kind of D0
     today_planned: tuple[float, float]  # workout kcal, run minutes
     today_intake: tuple[float, float, float, float]  # kcal, protein, carbs, fat
 
@@ -137,6 +138,7 @@ SCENARIOS = (
         ),
         bank_offsets_kcal=(40.0, -30.0, 25.0, -50.0, 17.5),
         today_fueling="high_intensity_or_double",
+        today_kind="quality_run",
         today_planned=(460.0, 50.0),
         today_intake=(2540.0, 130.0, 332.0, 77.0),
     ),
@@ -161,6 +163,7 @@ SCENARIOS = (
         ),
         bank_offsets_kcal=(60.0, -20.0, 45.0, -35.0, -7.5),
         today_fueling="rest",
+        today_kind="rest",
         today_planned=(0.0, 0.0),
         today_intake=(1450.0, 81.0, 170.0, 50.0),
     ),
@@ -183,6 +186,7 @@ SCENARIOS = (
         ),
         bank_offsets_kcal=(-45.0, 35.0, -20.0, 50.0, -17.5),
         today_fueling="high_intensity_or_double",
+        today_kind="double_run_strength",
         today_planned=(680.0, 45.0),
         today_intake=(2380.0, 112.0, 316.0, 74.0),
     ),
@@ -368,6 +372,20 @@ def day_fueling(scenario: Scenario, sessions: list[Session]) -> str:
     return "moderate_endurance" if "long_run" in kinds else "strength_or_easy_run"
 
 
+SESSION_KINDS = {"easy_run": "easy_run", "long_run": "long_run", "intervals": "interval_run"}
+
+
+def day_session_kind(sessions: list[Session]) -> str:
+    runs = [s for s in sessions if s.kind in RUNS]
+    if not sessions:
+        return "rest"
+    if not runs:
+        return "strength"
+    if len(runs) < len(sessions):
+        return "double_run_strength"
+    return SESSION_KINDS[runs[0].kind]
+
+
 def macros_for(kcal: float) -> tuple[float, float, float, float]:
     protein, fat = 132.0, 78.0
     return kcal, protein, round((kcal - 4 * protein - 9 * fat) / 4, 1), fat
@@ -381,10 +399,12 @@ def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
         sessions = [session for session in scenario.sessions if session.day == day]
         if day == DAYS:
             fueling, intake = scenario.today_fueling, scenario.today_intake
+            kind = scenario.today_kind
             planned_kcal, planned_run = scenario.today_planned
         else:
             spent = sum(training_kcal(session) for session in sessions)
             fueling = day_fueling(scenario, sessions)
+            kind = day_session_kind(sessions)
             intake = macros_for(base + spent + offsets.get(day, 0.0))
             planned_kcal = spent
             planned_run = sum((s.minutes for s in sessions if s.kind in RUNS), 0.0)
@@ -404,6 +424,7 @@ def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
                 "planned_day_fueling_profile": fueling,
                 "planned_workout_kcal": planned_kcal,
                 "planned_run_duration_min": planned_run,
+                "planned_session_kind": kind,
                 "source_device": NUTRITION_SOURCE,
             }
         )

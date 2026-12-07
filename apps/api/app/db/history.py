@@ -81,6 +81,7 @@ class NutritionRow:
     planned_day_fueling_profile: str
     planned_workout_kcal: float
     planned_run_duration_min: float
+    planned_session_kind: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +138,7 @@ ORDER BY w.started_at, s.set_order
 NUTRITION = f"""
 SELECT log_date, intake_kcal::float8, protein_g::float8, carbs_g::float8, fat_g::float8,
        planned_day_fueling_profile::text, planned_workout_kcal::float8,
-       planned_run_duration_min::float8
+       planned_run_duration_min::float8, planned_session_kind::text
 FROM daily_nutrition_logs
 WHERE user_id = %(user_id)s AND {_window("log_date")}
 ORDER BY log_date
