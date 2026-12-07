@@ -1,0 +1,337 @@
+"""The 4-week plan (RF-14): the LLM proposes day kinds and week focus with closed options;
+code fixes history, checks the spacing rules, applies progression and deload, and fuel."""
+
+import json
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any, Literal
+
+from pydantic import ValidationError
+
+from app.agent.coach import metrics_payload, strength_payload
+from app.agent.contracts import (
+    CoachContext,
+    PlanDay,
+    PlanDraft,
+    PlannedSession,
+    PlannedSessionKind,
+    PlanWeek,
+    PrescriptionDiscipline,
+    RetrievedChunk,
+    SourceMode,
+    TrainingPlan,
+)
+from app.agent.graph import NoEvidenceError, citation_of
+from app.agent.llm import LLMClient
+from app.agent.query_synthesizer import FLAG_TEMPLATES
+from app.agent.retriever import TemplateRetriever, retrieve_evidence
+from app.agent.session_plans import DEFAULT_RUN_MIN, content_seconds, planned_content
+from app.domain.models import SafetyDecision
+from app.domain.plan_rules import (
+    HARD_KINDS,
+    PLAN_DAYS,
+    RUN_KINDS,
+    WEEK_DAYS,
+    fueling_profile,
+    planned_run_minutes,
+    session_kcal,
+    spacing_violations,
+    week_volume_factors,
+)
+
+PLAN_TEMPLATE = "training_block_periodization"
+MAX_PLAN_TEMPLATES = 2
+MAX_ATTEMPTS = 2
+FALLBACK_CITATIONS = 2
+KINDS: tuple[PlannedSessionKind, ...] = (
+    "rest",
+    "easy_run",
+    "quality_run",
+    "interval_run",
+    "long_run",
+    "strength",
+    "double_run_strength",
+)
+# Fallback week (DailyFitness convention): one quality day, one long run, two strength days
+# and two rest days, with every hard day between easy ones.
+TEMPLATE_WEEK: tuple[PlannedSessionKind, ...] = (
+    "strength",
+    "quality_run",
+    "easy_run",
+    "double_run_strength",
+    "rest",
+    "long_run",
+    "rest",
+)
+FALLBACK_FOCUS = ("aerobic_base", "mixed", "threshold")
+
+type Outcome = Literal["accepted", "repaired", "fallback"]
+
+PLAN_SYSTEM_PROMPT = """You are the DailyFitness sports coach. You plan the next four weeks \
+for an anonymous athlete from numeric metrics only. Your answer is data the app executes.
+
+Return:
+- week_focus: the focus of weeks 1-3. Week 4 is always a deload week, set by the app.
+- day_kinds: exactly 28 session kinds, one per day from plan_request.start_date (a Monday).
+- cited_chunk_ids: chunk_ids from the evidence that ground the plan.
+
+Hard rules:
+- Days listed in plan_request.fixed_days already happened or were already planned: copy \
+their kind unchanged.
+- Never put two hard days (quality_run, interval_run, long_run) in a row.
+- Per week: at most 2 quality_run or interval_run days (1 in week 4), at most 1 long_run \
+and at least 1 rest day.
+- Respect the safety decision for the first days and the load state for the whole block.
+- Do not write durations, loads or calories: the app computes them.
+- Ground the plan in the evidence; never write chunk_ids anywhere except cited_chunk_ids."""
+
+PLAN_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["week_focus", "day_kinds", "cited_chunk_ids"],
+    "properties": {
+        "week_focus": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "enum": ["aerobic_base", "threshold", "intervals", "strength", "mixed"],
+            },
+        },
+        "day_kinds": {"type": "array", "items": {"type": "string", "enum": list(KINDS)}},
+        "cited_chunk_ids": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryDay:
+    """A plan day fixed by history: what was logged as planned, or what was recorded."""
+
+    kind: PlannedSessionKind
+    run_minutes: float
+    workout_kcal: float
+
+
+@dataclass(frozen=True)
+class PlanInputs:
+    context: CoachContext
+    safety: SafetyDecision
+    start_date: date
+    fixed: dict[date, HistoryDay]
+    run_kcal_per_min: float
+    strength_kcal_per_min: float
+
+    def dates(self) -> list[date]:
+        return [self.start_date + timedelta(days=i) for i in range(PLAN_DAYS)]
+
+    def fixed_mask(self) -> list[bool]:
+        return [day in self.fixed for day in self.dates()]
+
+
+@dataclass(frozen=True)
+class PlanRun:
+    plan: TrainingPlan
+    outcome: Outcome
+    violations: tuple[str, ...]
+    evidence: list[RetrievedChunk]
+
+
+def plan_queries(safety: SafetyDecision) -> list[str]:
+    """The periodization evidence first, then the most restrictive safety concern."""
+    flagged = [template for flag, template in FLAG_TEMPLATES if flag in safety.flags]
+    return list(dict.fromkeys([PLAN_TEMPLATE, *flagged]))[:MAX_PLAN_TEMPLATES]
+
+
+def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str:
+    """Numeric, identifier-free payload (RNF-04), like the daily coach prompt."""
+    dates = inputs.dates()
+    safety = inputs.safety
+    payload = {
+        "plan_request": {
+            "start_date": inputs.start_date.isoformat(),
+            "today_index": dates.index(inputs.context.as_of),
+            "fixed_days": [
+                {"day_index": i, "kind": inputs.fixed[day].kind}
+                for i, day in enumerate(dates)
+                if day in inputs.fixed
+            ],
+        },
+        "safety_decision": {
+            "flags": [flag.value for flag in safety.flags],
+            "max_allowed_zone": safety.max_allowed_zone,
+            "max_allowed_rpe": safety.max_allowed_rpe,
+            "volume_reduction_pct": safety.volume_reduction_pct,
+        },
+        "metrics": metrics_payload(inputs.context),
+        "strength": strength_payload(inputs.context),
+        "evidence": [
+            {
+                "chunk_id": c.chunk_id,
+                "source_title": c.source_title,
+                "section_title": c.section_title,
+                "content": c.content,
+            }
+            for c in evidence
+        ],
+    }
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def _with_history(kinds: list[PlannedSessionKind], inputs: PlanInputs) -> list[str]:
+    return [
+        inputs.fixed[day].kind if day in inputs.fixed else kind
+        for day, kind in zip(inputs.dates(), kinds, strict=True)
+    ]
+
+
+def check_plan(draft: PlanDraft, inputs: PlanInputs, retrieved_ids: list[str]) -> list[str]:
+    violations = []
+    if not set(draft.cited_chunk_ids) & set(retrieved_ids):
+        violations.append("CITATIONS_NOT_GROUNDED: cite at least one retrieved chunk_id")
+    changed = [
+        i + 1
+        for i, (day, kind) in enumerate(zip(inputs.dates(), draft.day_kinds, strict=True))
+        if day in inputs.fixed and inputs.fixed[day].kind != kind
+    ]
+    if changed:
+        violations.append(f"FIXED_DAYS: keep the kind of days {changed}")
+    kinds = _with_history(draft.day_kinds, inputs)
+    return violations + spacing_violations(kinds, inputs.fixed_mask())
+
+
+def _repair_free_days(kinds: list[str], fixed: list[bool]) -> list[str]:
+    """Turns free hard days into easy runs until no spacing rule is broken."""
+    repaired = list(kinds)
+    for day in range(PLAN_DAYS):
+        if fixed[day] or repaired[day] not in HARD_KINDS:
+            continue
+        if spacing_violations(repaired, fixed):
+            repaired[day] = "easy_run"
+    return repaired
+
+
+def fallback_plan_draft(inputs: PlanInputs, cited: list[str]) -> PlanDraft:
+    """Template weeks around the fixed days; deterministic and inside every spacing rule."""
+    template = list(TEMPLATE_WEEK) * (PLAN_DAYS // WEEK_DAYS)
+    fixed = inputs.fixed_mask()
+    kinds = _repair_free_days(_with_history(template, inputs), fixed)
+    return PlanDraft(week_focus=list(FALLBACK_FOCUS), day_kinds=kinds, cited_chunk_ids=cited)
+
+
+def _discipline(kind: str) -> PrescriptionDiscipline:
+    if kind == "rest":
+        return "rest"
+    if kind == "strength":
+        return "strength"
+    return "hybrid" if kind == "double_run_strength" else "running"
+
+
+def _strength_minutes(kind: PlannedSessionKind) -> float:
+    if kind not in ("strength", "double_run_strength"):
+        return 0.0
+    lifts = planned_content(PlannedSession(kind)).model_copy(update={"run_segments": []})
+    return content_seconds(lifts, None) / 60
+
+
+def _planned_day(day: date, kind: PlannedSessionKind, factor: float, inputs: PlanInputs) -> PlanDay:
+    run_min = 0.0
+    if kind in RUN_KINDS or kind == "double_run_strength":
+        run_min = planned_run_minutes(DEFAULT_RUN_MIN[kind], factor)
+    kcal = session_kcal(
+        run_min, _strength_minutes(kind), inputs.run_kcal_per_min, inputs.strength_kcal_per_min
+    )
+    return PlanDay(
+        plan_date=day,
+        session_kind=kind,
+        discipline=_discipline(kind),
+        is_hard=kind in HARD_KINDS,
+        run_duration_min=run_min,
+        planned_workout_kcal=min(kcal, 6000.0),
+        fueling_profile=fueling_profile(kind, run_min),
+        from_history=False,
+    )
+
+
+def _history_day(day: date, fixed: HistoryDay) -> PlanDay:
+    return PlanDay(
+        plan_date=day,
+        session_kind=fixed.kind,
+        discipline=_discipline(fixed.kind),
+        is_hard=fixed.kind in HARD_KINDS,
+        run_duration_min=round(fixed.run_minutes, 1),
+        planned_workout_kcal=round(min(fixed.workout_kcal, 6000.0), 1),
+        fueling_profile=fueling_profile(fixed.kind, fixed.run_minutes),
+        from_history=True,
+    )
+
+
+def expand_plan(draft: PlanDraft, inputs: PlanInputs) -> list[PlanWeek]:
+    """Dates, progression, deload and fuel: all deterministic."""
+    factors = week_volume_factors(inputs.context.load.acwr_status)
+    focus = [*draft.week_focus, "deload"]
+    weeks = []
+    for week in range(len(factors)):
+        days = []
+        for offset in range(WEEK_DAYS):
+            index = week * WEEK_DAYS + offset
+            day = inputs.start_date + timedelta(days=index)
+            if day in inputs.fixed:
+                days.append(_history_day(day, inputs.fixed[day]))
+            else:
+                days.append(_planned_day(day, draft.day_kinds[index], factors[week], inputs))
+        weeks.append(
+            PlanWeek(week_index=week + 1, focus=focus[week], volume_factor=factors[week], days=days)
+        )
+    return weeks
+
+
+def _parse(raw: str) -> tuple[PlanDraft | None, list[str]]:
+    try:
+        return PlanDraft.model_validate_json(raw), []
+    except ValidationError as error:
+        return None, [f"SCHEMA: {e['loc']} {e['msg']}" for e in error.errors()[:5]]
+
+
+def _draft_plan(
+    inputs: PlanInputs, evidence: list[RetrievedChunk], llm: LLMClient
+) -> tuple[PlanDraft, Outcome, tuple[str, ...]]:
+    retrieved_ids = [c.chunk_id for c in evidence]
+    prompt = build_plan_prompt(inputs, evidence)
+    violations: list[str] = []
+    for attempt in range(MAX_ATTEMPTS):
+        user = prompt
+        if violations:
+            user += "\n\nYour previous plan was rejected. Fix: " + "; ".join(violations)
+        draft, violations = _parse(llm.complete_json(PLAN_SYSTEM_PROMPT, user, PLAN_SCHEMA))
+        if draft is None:
+            continue
+        violations = check_plan(draft, inputs, retrieved_ids)
+        if not violations:
+            cited = [c for c in dict.fromkeys(draft.cited_chunk_ids) if c in retrieved_ids]
+            grounded = draft.model_copy(update={"cited_chunk_ids": cited})
+            return grounded, "accepted" if attempt == 0 else "repaired", ()
+    fallback = fallback_plan_draft(inputs, retrieved_ids[:FALLBACK_CITATIONS])
+    return fallback, "fallback", tuple(violations)
+
+
+def generate_training_plan(
+    inputs: PlanInputs, *, retrieve: TemplateRetriever, llm: LLMClient, source_mode: SourceMode
+) -> PlanRun:
+    template_keys = plan_queries(inputs.safety)
+    evidence = retrieve_evidence(template_keys, retrieve)
+    if not evidence:
+        raise NoEvidenceError(PLAN_TEMPLATE)
+    draft, outcome, violations = _draft_plan(inputs, evidence, llm)
+    by_id = {c.chunk_id: c for c in evidence}
+    plan = TrainingPlan(
+        start_date=inputs.start_date,
+        end_date=inputs.start_date + timedelta(days=PLAN_DAYS - 1),
+        source_mode=source_mode,
+        weeks=expand_plan(draft, inputs),
+        citations=[citation_of(by_id[cid]) for cid in draft.cited_chunk_ids],
+        template_keys=template_keys,
+        llm_provider=llm.provider,
+        llm_model=llm.model,
+        from_fallback=outcome == "fallback",
+    )
+    return PlanRun(plan, outcome, violations, evidence)

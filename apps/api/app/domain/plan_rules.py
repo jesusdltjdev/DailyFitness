@@ -106,3 +106,18 @@ def session_kcal(
     run_minutes: float, strength_minutes: float, run_rate: float, strength_rate: float
 ) -> float:
     return round_half_up(run_minutes * run_rate + strength_minutes * strength_rate, 0)
+
+
+# A recorded run of at least this length counts as the week's long run (DailyFitness convention).
+LONG_RUN_FROM_MIN = 75.0
+
+
+def recorded_session_kind(*, run_minutes: float, has_strength: bool, has_interval_run: bool) -> str:
+    """The plan kind of a day that already happened, from its recorded sessions."""
+    if run_minutes <= 0:
+        return "strength" if has_strength else "rest"
+    if has_strength:
+        return "double_run_strength"
+    if has_interval_run:
+        return "interval_run"
+    return "long_run" if run_minutes >= LONG_RUN_FROM_MIN else "easy_run"
