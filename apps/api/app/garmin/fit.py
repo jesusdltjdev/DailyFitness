@@ -46,18 +46,33 @@ def _degrees(semicircles: int | None) -> float | None:
     return None if semicircles is None else round(semicircles * SEMICIRCLE_DEGREES, 6)
 
 
-def _pauses(events: list[dict]) -> list[tuple[datetime, float]]:
-    """(restart time, seconds stopped) of every timer pause."""
-    pauses, stopped_at = [], None
+def _pauses(events: list[dict]) -> list[tuple[datetime, datetime | None]]:
+    """(stopped_at, resumed_at) of every timer pause; resumed_at is None after a final stop."""
+    pauses: list[tuple[datetime, datetime | None]] = []
+    stopped_at: datetime | None = None
     for event in events:
         if event.get("event") != "timer" or event.get("timestamp") is None:
             continue
         if str(event.get("event_type", "")).startswith("stop"):
             stopped_at = stopped_at or event["timestamp"]
         elif stopped_at is not None:
-            pauses.append((event["timestamp"], (event["timestamp"] - stopped_at).total_seconds()))
+            pauses.append((stopped_at, event["timestamp"]))
             stopped_at = None
+    if stopped_at is not None:
+        pauses.append((stopped_at, None))
     return pauses
+
+
+def _paused_seconds(
+    start: datetime, time: datetime, pauses: list[tuple[datetime, datetime | None]]
+) -> float:
+    total = 0.0
+    for stopped, resumed in pauses:
+        begin = max(start, stopped)
+        end = time if resumed is None else min(time, resumed)
+        if end > begin:
+            total += (end - begin).total_seconds()
+    return total
 
 
 def _samples(records: list[dict], events: list[dict]) -> list[RunSample]:
@@ -68,7 +83,7 @@ def _samples(records: list[dict], events: list[dict]) -> list[RunSample]:
     samples = []
     for record in timed:
         time = record["timestamp"]
-        paused = sum(seconds for resumed, seconds in pauses if start < resumed <= time)
+        paused = _paused_seconds(start, time, pauses)
         samples.append(
             RunSample(
                 timer_s=round(max((time - start).total_seconds() - paused, 0), 1),

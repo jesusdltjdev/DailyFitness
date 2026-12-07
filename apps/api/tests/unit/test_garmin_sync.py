@@ -10,7 +10,7 @@ from app.api.users import get_pool
 from app.config import Settings
 from app.garmin import mapping
 from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
-from app.garmin.fit import FitRun, read_run
+from app.garmin.fit import FitRun, _samples, read_run
 from app.main import create_app
 from app.services.garmin_sync import fetch_snapshot
 from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity, fit_zip
@@ -193,3 +193,31 @@ def test_fit_file_gives_positions_totals_and_time_without_pauses() -> None:
     assert (last.distance_m, last.hr_bpm, last.cadence_spm) == (9.0, 150, 170)
     assert 0 < last.lat < 1
     assert (run.totals.ascent_m, run.totals.descent_m) == (12, 9)
+
+
+def test_fit_timer_stays_monotonic_during_pauses_and_after_final_stop() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    t0 = datetime(2026, 12, 7, 8, 0, 0, tzinfo=UTC)
+    events = [
+        {"event": "timer", "event_type": "stop_all", "timestamp": t0 + timedelta(seconds=100)},
+        {"event": "timer", "event_type": "start", "timestamp": t0 + timedelta(seconds=160)},
+        {"event": "timer", "event_type": "stop_all", "timestamp": t0 + timedelta(seconds=260)},
+    ]
+    records = [
+        {"timestamp": t0, "distance": 0.0, "heart_rate": 120},
+        {"timestamp": t0 + timedelta(seconds=100), "distance": 300.0, "heart_rate": 150},
+        {"timestamp": t0 + timedelta(seconds=125), "distance": 300.0, "heart_rate": 130},
+        {"timestamp": t0 + timedelta(seconds=161), "distance": 303.0, "heart_rate": 135},
+        {"timestamp": t0 + timedelta(seconds=260), "distance": 600.0, "heart_rate": 155},
+        {"timestamp": t0 + timedelta(seconds=305), "distance": 602.0, "heart_rate": 115},
+    ]
+
+    assert [s.timer_s for s in _samples(records, events)] == [
+        0.0,
+        100.0,
+        100.0,
+        101.0,
+        200.0,
+        200.0,
+    ]
