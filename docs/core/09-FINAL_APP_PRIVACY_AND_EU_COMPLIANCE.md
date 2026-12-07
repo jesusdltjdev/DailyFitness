@@ -20,7 +20,7 @@
 
 Notas de ingesta:
 * La VFC de Apple Salud es `SDNN` y la de Garmin `RMSSD`: nunca se mezclan (motor matemático §2.4).
-* `ADR-001` (móvil) y `ADR-002` (web) no cubren esta arquitectura final. Hace falta un ADR nuevo.
+* La arquitectura de la app final está en `ADR-003` (React Native).
 
 ## 2. Principio de datos
 
@@ -64,7 +64,7 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 * La integración actual con Gemini usa la API para desarrolladores. Según las fuentes consultadas no ofrece residencia en la UE ni retención cero, y conserva las peticiones un tiempo para control de abusos.
 * **Para la app final no se usa Gemini** (decidido el 2026-12-07).
-* **Propuesta:** Mistral (empresa francesa) con el punto de acceso de la UE (`api.eu.mistral.ai`), contrato de encargado, plan de pago (sin entrenamiento) y retención cero solicitada por escrito. Sin retención cero, las fuentes indican 30 días.
+* **Decidido: Mistral** (empresa francesa) con el punto de acceso de la UE (`api.eu.mistral.ai`), contrato de encargado, plan de pago (sin entrenamiento) y retención cero solicitada por escrito. Sin retención cero, las fuentes indican 30 días. Las pruebas del propietario usan un proveedor gratuito (`ADR-003` §9).
 * **Antes de confirmarlo:** firmar el contrato, revisar subencargados fuera de la UE y superar `eval-rag` y los *guardrails* con el modelo elegido.
 * Las trazas (Langfuse) de usuarios reales siguen desactivadas hasta que exista contrato y base legal.
 
@@ -100,11 +100,11 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 ## 9. Decisiones y huecos antes de lanzar
 
-Decidido (2026-12-07): responsable la empresa, solo mayores de 18, sin Gemini.
+Decidido (2026-12-07): responsable la empresa, solo mayores de 18, sin Gemini, Mistral y React Native (`ADR-003`).
 
 Pendiente:
-1. Confirmar el proveedor de IA (§5) y el presupuesto por usuario.
-2. Tecnología de la app móvil: reutilizar la web (Capacitor) o reescribir pantallas en React Native (`ADR-001`).
+1. Contrato con Mistral y presupuesto por usuario.
+2. Proveedor de identidad.
 3. Cuentas de usuario y autenticación (no existen).
 4. Sincronización con Apple Salud y Health Connect (no existe).
 5. Plazos de conservación.
