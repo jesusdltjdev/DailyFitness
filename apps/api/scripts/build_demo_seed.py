@@ -1,16 +1,20 @@
 """Builds db/seed_base.sql: 4 profiles and 14 days of synthetic history for the 3 demos.
 
-Only raw inputs are seeded. ACWR, HRV status, calorie budget and Fitness Score are
-recomputed from these rows by app/domain/ (see tests/integration/test_demo_seed.py).
+Every figure is invented: drawn from the ranges below with a fixed seed, so the file is
+reproducible. Only raw inputs are seeded. ACWR, HRV status, calorie budget and Fitness Score
+are recomputed from these rows by app/domain/ (see tests/integration/test_demo_seed.py).
 
 Usage: uv run python scripts/build_demo_seed.py
 """
 
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from functools import cache
 from pathlib import Path
+from random import Random
+from statistics import fmean
 from uuid import NAMESPACE_URL, uuid5
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -20,14 +24,13 @@ from app.domain.models import NutritionProfileInput, Sex  # noqa: E402
 from app.domain.nutrition_engine import compute_dynamic_nutrition  # noqa: E402
 
 OUTPUT = API_ROOT / "db" / "seed_base.sql"
+SEED_KEY = "dailyfitness-demo-athletes-1"
 FIRST_DAY = date(2026, 11, 22)
 DAYS = 14
 # Monday to Friday of the current week: the elapsed days of the weekly calorie bank.
 BANK_DAYS = (9, 10, 11, 12, 13)
 WATCH = "Garmin Forerunner 265 (Demo)"
 NUTRITION_SOURCE = "numeric_macro_import"
-AGE, WEIGHT_KG, HEIGHT_CM, FFM_KG, NEAT = 30, 72.0, 178.0, 60.5, 1.40
-PROTEIN_G_PER_KG = 1.8
 
 
 @dataclass(frozen=True)
@@ -41,33 +44,81 @@ class Session:
 
 
 @dataclass(frozen=True)
+class Build:
+    """Ranges the invented athlete is drawn from, and their typical night."""
+
+    sex: Sex
+    age_years: tuple[int, int]
+    height_cm: tuple[int, int]
+    weight_kg: tuple[float, float]
+    body_fat: tuple[float, float]
+    hr_rest: tuple[int, int]
+    hrv_ms: tuple[int, int]
+    easy_m_per_min: tuple[int, int]
+    # Share of the reference strength loads in STRENGTH.
+    upper_load: float
+    lower_load: float
+    sleep_hours: float
+    sleep_efficiency: int
+    wake: time
+    step_goal: int
+
+
+@dataclass(frozen=True)
+class Athlete:
+    age_years: int
+    sex: Sex
+    weight_kg: float
+    height_cm: float
+    ffm_kg: float
+    hr_max: int
+    hr_rest: int
+    hrv_ms: int
+    easy_m_per_min: int
+    neat_factor: float
+    protein_g_per_kg: float
+
+
+STEADY = (0.0,) * DAYS
+LEVEL = (1.0,) * DAYS
+
+
+@dataclass(frozen=True)
 class Scenario:
     user_id: str
     label: str
-    hr_rest: int
-    sleep_hours: tuple[float, ...]
-    sleep_efficiency: tuple[int, ...]
-    hrv_ms: tuple[int, ...]
-    hr_rest_bpm: tuple[int, ...]
+    build: Build
     sessions: tuple[Session, ...]
-    # Intake minus (base + training) on each of BANK_DAYS.
-    bank_offsets_kcal: tuple[float, ...]
+    today_sleep_hours: tuple[float, float]
     today_fueling: str
     today_kind: str  # planned_session_kind of D0
-    today_planned: tuple[float, float]  # workout kcal, run minutes
-    today_intake: tuple[float, float, float, float]  # kcal, protein, carbs, fat
+    today_minutes: tuple[int, int]  # planned run and strength minutes
+    today_intake_share: tuple[float, float]  # of today's kcal and protein targets
+    # Night-by-night drift from the athlete's usual sleep (h), HRV (ratio) and resting HR (bpm).
+    sleep_trend: tuple[float, ...] = STEADY
+    hrv_trend: tuple[float, ...] = LEVEL
+    hr_rest_trend: tuple[float, ...] = STEADY
 
 
 @dataclass(frozen=True)
 class RunTemplate:
-    metres_per_min: float
-    hr_avg: int
-    hr_max: int
+    pace_factor: float  # speed relative to the athlete's easy pace
+    hr_avg_reserve: float  # share of the heart rate reserve (Karvonen)
+    hr_max_reserve: float
     primary_zone: str
     speed_cv: float
     is_interval: bool
     zone_share: tuple[float, float, float, float, float]
-    kcal_per_min: float
+
+
+@dataclass(frozen=True)
+class Run:
+    distance_m: int
+    hr_avg: int
+    hr_max: int
+    speed_cv: float
+    half_speed_gap: float
+    zone_share: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -82,9 +133,9 @@ class Lift:
 
 
 RUNS = {
-    "easy_run": RunTemplate(200.0, 141, 152, "Z2", 0.04, False, (0.10, 0.76, 0.14, 0, 0), 10.0),
-    "long_run": RunTemplate(195.0, 143, 156, "Z2", 0.05, False, (0.08, 0.72, 0.20, 0, 0), 10.5),
-    "intervals": RunTemplate(230.0, 162, 181, "Z4", 0.18, True, (0.20, 0.20, 0.20, 0.30, 0.10), 12),
+    "easy_run": RunTemplate(1.0, 0.65, 0.73, "Z2", 0.04, False, (0.10, 0.76, 0.14, 0, 0)),
+    "long_run": RunTemplate(0.975, 0.665, 0.76, "Z2", 0.05, False, (0.08, 0.72, 0.20, 0, 0)),
+    "intervals": RunTemplate(1.15, 0.80, 0.93, "Z4", 0.18, True, (0.20, 0.20, 0.20, 0.30, 0.10)),
 }
 
 STRENGTH = {
@@ -104,11 +155,14 @@ STRENGTH = {
         Lift("walking_lunge", "pierna", (), 18.0, 10, "per_hand", True),
     ),
 }
-STRENGTH_KCAL_PER_MIN = 6.0
-WEEKLY_PROGRESSION_KG = 2.5
+KCAL_PER_KG_KM = 0.92
+STRENGTH_KCAL_PER_KG_MIN = 0.082
+# Weekly load increase and plate step: barbells and stacks, then dumbbells.
+BAR_STEP_KG = 2.5
+DUMBBELL_STEP_KG = 1.0
 WORKING_SETS = 3
 
-# Shared first week of the hybrid athlete; scenarios diverge afterwards.
+# Shared weekly shape of a hybrid athlete; durations vary per athlete and scenarios diverge.
 BASE_BLOCK = (
     Session(1, "long_run", 75, 6),
     Session(2, "push", 55, 7),
@@ -123,35 +177,57 @@ SCENARIOS = (
     Scenario(
         user_id="demo-optimo",
         label="Atleta Óptimo",
-        hr_rest=49,
-        sleep_hours=(7.8, 7.5, 7.9, 7.4, 7.7, 8.1, 7.6, 8.0, 7.5, 7.8, 7.6, 7.9, 7.7, 7.75),
-        sleep_efficiency=(90, 89, 92, 88, 90, 93, 89, 92, 89, 91, 90, 92, 90, 91),
-        hrv_ms=(70, 74, 69, 73, 72, 75, 71, 74, 70, 73, 71, 75, 72, 72),
-        hr_rest_bpm=(49, 48, 50, 49, 49, 48, 50, 48, 50, 49, 49, 49, 49, 49),
+        build=Build(
+            sex=Sex.FEMALE,
+            age_years=(33, 39),
+            height_cm=(163, 170),
+            weight_kg=(56.0, 62.0),
+            body_fat=(0.19, 0.23),
+            hr_rest=(53, 56),
+            hrv_ms=(60, 68),
+            easy_m_per_min=(176, 188),
+            upper_load=0.5,
+            lower_load=0.7,
+            sleep_hours=7.7,
+            sleep_efficiency=91,
+            wake=time(6, 35),
+            step_goal=9000,
+        ),
         sessions=BASE_BLOCK
         + (
             Session(9, "push", 60, 7),
             Session(10, "intervals", 50, 8),
             Session(11, "legs", 60, 7),
             # No hard day right before today's quality run (RF-14 spacing). Same daily sRPE
-            # load as a pull day then a long run, so the D0 metrics of the spec do not move.
+            # load as a pull day then a long run.
             Session(12, "easy_run", 55, 6),
             Session(13, "pull", 80, 6),
         ),
-        bank_offsets_kcal=(40.0, -30.0, 25.0, -50.0, 17.5),
+        today_sleep_hours=(7.6, 7.9),
         today_fueling="high_intensity_or_double",
         today_kind="quality_run",
-        today_planned=(460.0, 50.0),
-        today_intake=(2540.0, 130.0, 332.0, 77.0),
+        today_minutes=(50, 0),
+        today_intake_share=(0.90, 1.0),
     ),
     Scenario(
         user_id="demo-fatiga",
         label="Fatiga / VHR Crítica",
-        hr_rest=49,
-        sleep_hours=(7.6, 7.4, 7.7, 7.2, 7.5, 7.8, 7.3, 7.1, 6.8, 6.2, 5.9, 5.4, 5.1, 4.33),
-        sleep_efficiency=(89, 88, 90, 87, 89, 91, 88, 86, 83, 79, 76, 72, 69, 64),
-        hrv_ms=(71, 73, 70, 72, 71, 74, 70, 68, 66, 62, 58, 53, 49, 44),
-        hr_rest_bpm=(47, 47, 48, 47, 48, 47, 48, 49, 50, 51, 51, 52, 52, 59),
+        build=Build(
+            sex=Sex.MALE,
+            age_years=(39, 45),
+            height_cm=(181, 186),
+            weight_kg=(79.0, 85.0),
+            body_fat=(0.13, 0.17),
+            hr_rest=(53, 56),
+            hrv_ms=(48, 56),
+            easy_m_per_min=(192, 205),
+            upper_load=1.08,
+            lower_load=1.15,
+            sleep_hours=7.4,
+            sleep_efficiency=88,
+            wake=time(7, 5),
+            step_goal=10000,
+        ),
         sessions=BASE_BLOCK
         + (
             Session(8, "easy_run", 45, 6),
@@ -163,20 +239,34 @@ SCENARIOS = (
             Session(12, "intervals", 55, 9, 2),
             Session(13, "long_run", 140, 9, 2, 70.0),
         ),
-        bank_offsets_kcal=(60.0, -20.0, 45.0, -35.0, -7.5),
+        today_sleep_hours=(4.2, 4.7),
         today_fueling="rest",
         today_kind="rest",
-        today_planned=(0.0, 0.0),
-        today_intake=(1450.0, 81.0, 170.0, 50.0),
+        today_minutes=(0, 0),
+        today_intake_share=(0.62, 0.62),
+        sleep_trend=(0, 0, 0, 0, 0, 0, 0, -0.3, -0.6, -1.2, -1.5, -2.0, -2.3, 0),
+        hrv_trend=(1, 1, 1, 1, 1, 1, 1, 0.97, 0.93, 0.87, 0.82, 0.75, 0.69, 0.62),
+        hr_rest_trend=(-1, -1, 0, -1, 0, -1, 0, 0, 1, 2, 2, 3, 3, 10),
     ),
     Scenario(
         user_id="demo-doble",
         label="Día Doble Sesión",
-        hr_rest=50,
-        sleep_hours=(7.4, 7.1, 7.5, 7.0, 7.3, 7.7, 7.2, 7.6, 7.0, 7.4, 7.1, 7.5, 7.3, 7.25),
-        sleep_efficiency=(87, 85, 88, 84, 86, 89, 85, 88, 84, 87, 85, 88, 86, 86),
-        hrv_ms=(65, 68, 64, 67, 66, 69, 65, 68, 64, 67, 65, 68, 66, 66),
-        hr_rest_bpm=(50, 49, 51, 50, 50, 49, 51, 49, 51, 50, 50, 50, 50, 50),
+        build=Build(
+            sex=Sex.FEMALE,
+            age_years=(24, 28),
+            height_cm=(170, 175),
+            weight_kg=(63.0, 68.0),
+            body_fat=(0.20, 0.24),
+            hr_rest=(57, 61),
+            hrv_ms=(76, 86),
+            easy_m_per_min=(164, 175),
+            upper_load=0.58,
+            lower_load=0.85,
+            sleep_hours=7.25,
+            sleep_efficiency=86,
+            wake=time(6, 55),
+            step_goal=8000,
+        ),
         sessions=BASE_BLOCK
         + (
             Session(9, "push", 65, 7),
@@ -186,38 +276,100 @@ SCENARIOS = (
             Session(13, "legs", 60, 6),
             Session(13, "long_run", 75, 6),
         ),
-        bank_offsets_kcal=(-45.0, 35.0, -20.0, 50.0, -17.5),
+        today_sleep_hours=(7.1, 7.4),
         today_fueling="high_intensity_or_double",
         today_kind="double_run_strength",
-        today_planned=(680.0, 45.0),
-        today_intake=(2380.0, 112.0, 316.0, 74.0),
+        today_minutes=(45, 50),
+        today_intake_share=(0.79, 0.87),
     ),
 )
+
+
+def draw(*key: object) -> Random:
+    """A generator of its own per figure group, so editing one does not move the others."""
+    return Random("/".join(map(str, (SEED_KEY, *key))))
+
+
+@cache
+def athlete(scenario: Scenario) -> Athlete:
+    build, rng = scenario.build, draw(scenario.user_id, "profile")
+    age = rng.randint(*build.age_years)
+    weight = round(rng.uniform(*build.weight_kg), 1)
+    return Athlete(
+        age_years=age,
+        sex=build.sex,
+        weight_kg=weight,
+        height_cm=float(rng.randint(*build.height_cm)),
+        ffm_kg=round(weight * (1 - rng.uniform(*build.body_fat)), 1),
+        # Tanaka estimate (208 - 0.7 x age) with individual scatter.
+        hr_max=round(208 - 0.7 * age) + rng.randint(-4, 4),
+        hr_rest=rng.randint(*build.hr_rest),
+        hrv_ms=rng.randint(*build.hrv_ms),
+        easy_m_per_min=rng.randint(*build.easy_m_per_min),
+        neat_factor=rng.choice((1.35, 1.4, 1.45)),
+        protein_g_per_kg=rng.choice((1.7, 1.8, 1.9)),
+    )
+
+
+@cache
+def history_sessions(scenario: Scenario) -> tuple[Session, ...]:
+    """The scenario's sessions with durations that are not clockwork."""
+    return tuple(
+        replace(s, minutes=s.minutes + draw(scenario.user_id, s.day, s.kind).randint(-3, 3))
+        for s in scenario.sessions
+    )
 
 
 def day_date(day: int) -> date:
     return FIRST_DAY + timedelta(days=day - 1)
 
 
-def training_kcal(session: Session) -> float:
-    per_minute = RUNS[session.kind].kcal_per_min if session.kind in RUNS else STRENGTH_KCAL_PER_MIN
-    return float(round(session.minutes * per_minute))
+def run_of(scenario: Scenario, session: Session) -> Run:
+    template, body = RUNS[session.kind], athlete(scenario)
+    rng = draw(external_id(scenario, session), "run")
+    # A badly absorbed session is slower at a higher heart rate.
+    tired = session.rating <= 3
+    speed = body.easy_m_per_min * template.pace_factor * rng.uniform(0.97, 1.03)
+    reserve = body.hr_max - body.hr_rest
+    extra_beats = (3 if tired else 0) + rng.randint(-2, 2)
+    shift = 0.0 if template.is_interval else round(rng.uniform(-0.05, 0.05), 2)
+    z1, z2, z3, z4, z5 = template.zone_share
+    return Run(
+        distance_m=round(speed * (0.97 if tired else 1.0) * session.minutes),
+        hr_avg=round(body.hr_rest + reserve * template.hr_avg_reserve) + extra_beats,
+        hr_max=min(
+            body.hr_max,
+            round(body.hr_rest + reserve * template.hr_max_reserve) + extra_beats,
+        ),
+        speed_cv=round(template.speed_cv * rng.uniform(0.85, 1.15), 3),
+        half_speed_gap=rng.uniform(0.004, 0.012),
+        zone_share=(z1, z2 - shift, z3 + shift, z4, z5),
+    )
 
 
-def base_kcal() -> float:
+def training_kcal(scenario: Scenario, session: Session) -> float:
+    weight = athlete(scenario).weight_kg
+    if session.kind in RUNS:
+        distance_km = run_of(scenario, session).distance_m / 1000
+        return float(round(distance_km * weight * KCAL_PER_KG_KM))
+    return float(round(session.minutes * weight * STRENGTH_KCAL_PER_KG_MIN))
+
+
+def base_kcal(scenario: Scenario) -> float:
+    body = athlete(scenario)
     plan = compute_dynamic_nutrition(
         NutritionProfileInput(
-            age_years=AGE,
-            sex=Sex.MALE,
-            weight_kg=WEIGHT_KG,
-            height_cm=HEIGHT_CM,
-            neat_factor=NEAT,
+            age_years=body.age_years,
+            sex=body.sex,
+            weight_kg=body.weight_kg,
+            height_cm=body.height_cm,
+            neat_factor=body.neat_factor,
             goal_delta_kcal=0.0,
             kcal_workout=0.0,
             weekly_bank_net_kcal=0.0,
             remaining_days_in_week=0,
             day_fueling_profile="rest",
-            ffm_kg=FFM_KG,
+            ffm_kg=body.ffm_kg,
         )
     )
     return plan.kcal_base_goal
@@ -251,53 +403,80 @@ def upsert(table: str, rows: list[dict[str, object]], conflict: str, keys: tuple
     )
 
 
-def user_row(user_id: str, label: str, hr_rest: int) -> dict[str, object]:
+def user_row(scenario: Scenario) -> dict[str, object]:
+    body = athlete(scenario)
     return {
-        "user_id": user_id,
-        "display_label": label,
+        "user_id": scenario.user_id,
+        "display_label": scenario.label,
         "is_demo": True,
         "is_personal": False,
-        "age_years": AGE,
-        "sex": "male",
-        "weight_kg": WEIGHT_KG,
-        "height_cm": HEIGHT_CM,
-        "ffm_kg": FFM_KG,
-        "hr_max": 190,
-        "hr_rest": hr_rest,
-        "neat_factor": NEAT,
+        "age_years": body.age_years,
+        "sex": body.sex.value,
+        "weight_kg": body.weight_kg,
+        "height_cm": body.height_cm,
+        "ffm_kg": body.ffm_kg,
+        "hr_max": body.hr_max,
+        "hr_rest": body.hr_rest,
+        "neat_factor": body.neat_factor,
         "goal_delta_kcal": 0,
         "target_sleep_hours": 8.0,
-        "protein_g_per_kg": PROTEIN_G_PER_KG,
+        "protein_g_per_kg": body.protein_g_per_kg,
         "preferred_hrv_metric": "rmssd",
     }
 
 
+def hrv_scatter(scenario: Scenario) -> tuple[float, ...]:
+    """Night-to-night scatter that averages out each week, so only the trend moves the 7-day
+    mean. Today has none: its reading decides the scenario."""
+    rng = draw(scenario.user_id, "hrv")
+    weeks = [[rng.gauss(0, 0.045) for _ in range(nights)] for nights in (7, 6)]
+    return tuple(value - fmean(week) for week in weeks for value in week) + (0.0,)
+
+
 def biometric_rows(scenario: Scenario) -> list[dict[str, object]]:
-    return [
-        {
-            "user_id": scenario.user_id,
-            "metric_date": day_date(day),
-            "sleep_hours": scenario.sleep_hours[day - 1],
-            "sleep_efficiency_pct": scenario.sleep_efficiency[day - 1],
-            "hrv_ms": scenario.hrv_ms[day - 1],
-            "hrv_metric_type": "rmssd",
-            "hr_rest_bpm": scenario.hr_rest_bpm[day - 1],
-            "source_device": WATCH,
-            **display_metrics(scenario, day),
-        }
-        for day in range(1, DAYS + 1)
-    ]
+    return [night_row(scenario, day) for day in range(1, DAYS + 1)]
 
 
-def display_metrics(scenario: Scenario, day: int) -> dict[str, object]:
+def night_row(scenario: Scenario, day: int) -> dict[str, object]:
+    build, body = scenario.build, athlete(scenario)
+    rng = draw(scenario.user_id, "night", day)
+    today, index = day == DAYS, day - 1
+    if today:
+        hours = round(rng.uniform(*scenario.today_sleep_hours), 2)
+    else:
+        hours = round(build.sleep_hours + scenario.sleep_trend[index] + rng.gauss(0, 0.25), 2)
+    efficiency = round(build.sleep_efficiency + (hours - build.sleep_hours) * 7 + rng.gauss(0, 1))
+    efficiency = min(95, max(60, efficiency))
+    # Today's resting HR carries no noise: it decides the scenario.
+    hr_noise = 0 if today else rng.choice((-1, 0, 0, 0, 1))
+    hr_rest = round(body.hr_rest + scenario.hr_rest_trend[index] + hr_noise)
+    return {
+        "user_id": scenario.user_id,
+        "metric_date": day_date(day),
+        "sleep_hours": hours,
+        "sleep_efficiency_pct": efficiency,
+        "hrv_ms": round(body.hrv_ms * (scenario.hrv_trend[index] + hrv_scatter(scenario)[index])),
+        "hrv_metric_type": "rmssd",
+        "hr_rest_bpm": hr_rest,
+        "source_device": WATCH,
+        **display_metrics(scenario, day, hours, efficiency, hr_rest),
+    }
+
+
+def display_metrics(
+    scenario: Scenario, day: int, hours: float, efficiency: int, hr_rest: int
+) -> dict[str, object]:
     """Invented watch values that follow each night's duration, efficiency and training."""
-    asleep = round(scenario.sleep_hours[day - 1] * 60)
-    efficiency = scenario.sleep_efficiency[day - 1]
+    build, body = scenario.build, athlete(scenario)
+    rng = draw(scenario.user_id, "watch", day)
+    asleep = round(hours * 60)
     strain = max(0, 90 - efficiency)
-    deep, rem = round(asleep * efficiency / 450), round(asleep * efficiency / 400)
+    deep = round(asleep * efficiency / 450 * rng.uniform(0.9, 1.1))
+    rem = round(asleep * efficiency / 400 * rng.uniform(0.9, 1.1))
     awake = round(asleep * (100 - efficiency) / efficiency)
-    end = datetime.combine(day_date(day), time(6, 45))
-    steps = 6200 + 2600 * sum(s.day == day for s in scenario.sessions) + (day * 370) % 1400
+    end = datetime.combine(day_date(day), build.wake) + timedelta(minutes=rng.randint(-20, 25))
+    trained = sum(s.day == day for s in scenario.sessions)
+    steps = build.step_goal - 3800 + 2600 * trained + rng.randint(-900, 1500)
     return {
         "sleep_score": min(95, max(30, efficiency - 5 - max(0, 480 - asleep) // 12)),
         "sleep_deep_min": deep,
@@ -306,29 +485,30 @@ def display_metrics(scenario: Scenario, day: int) -> dict[str, object]:
         "sleep_awake_min": awake,
         "sleep_start_local": (end - timedelta(minutes=asleep + awake)).isoformat(),
         "sleep_end_local": end.isoformat(),
-        "sleep_hr_avg_bpm": scenario.hr_rest + 3 + strain // 3,
-        "sleep_respiration": round(13.8 + strain / 10, 1),
-        "sleep_spo2_pct": 97 - strain // 10,
+        "sleep_hr_avg_bpm": hr_rest + rng.randint(2, 4),
+        "sleep_respiration": round(13.4 + strain / 10 + rng.uniform(0, 0.8), 1),
+        "sleep_spo2_pct": 97 - strain // 10 - rng.choice((0, 0, 1)),
         "steps": steps,
-        "step_goal": 10000,
-        "steps_distance_m": round(steps * 0.74),
-        "fitness_age": round(25.5 + strain / 20, 1),
+        "step_goal": build.step_goal,
+        "steps_distance_m": round(steps * body.height_cm * 0.00415),
+        "fitness_age": round(body.age_years - 4.5 + strain / 20, 1),
     }
 
 
-def half_splits(run: RunTemplate, minutes: float) -> dict[str, float]:
+def half_splits(run: Run, minutes: float) -> dict[str, float]:
     half = minutes / 2
+    speed = run.distance_m / minutes
     return {
-        "half1_distance_m": round(run.metres_per_min * 1.01 * half),
+        "half1_distance_m": round(speed * (1 + run.half_speed_gap) * half),
         "half1_duration_min": half,
         "half1_hr_avg": run.hr_avg - 1,
-        "half2_distance_m": round(run.metres_per_min * 0.99 * half),
+        "half2_distance_m": round(speed * (1 - run.half_speed_gap) * half),
         "half2_duration_min": half,
         "half2_hr_avg": run.hr_avg + 1,
     }
 
 
-def zone_minutes(run: RunTemplate, minutes: float) -> dict[str, float]:
+def zone_minutes(run: Run, minutes: float) -> dict[str, float]:
     return {f"z{zone}": round(minutes * share, 1) for zone, share in enumerate(run.zone_share, 1)}
 
 
@@ -341,40 +521,60 @@ def workout_id(scenario: Scenario, session: Session) -> str:
 
 
 def workout_row(scenario: Scenario, session: Session) -> dict[str, object]:
-    run = RUNS.get(session.kind)
+    template = RUNS.get(session.kind)
+    run = run_of(scenario, session) if template else None
     # Strength goes first in the morning so a same-day run is spaced by several hours.
     hour = 18 if run else 7
+    minute = draw(external_id(scenario, session), "start").randrange(0, 60, 5)
     return {
         "id": workout_id(scenario, session),
         "user_id": scenario.user_id,
         "workout_date": day_date(session.day),
-        "started_at": f"{day_date(session.day)}T{hour:02d}:30:00+01:00",
+        "started_at": f"{day_date(session.day)}T{hour:02d}:{minute:02d}:00+01:00",
         "discipline": "running" if run else "strength",
         "duration_min": session.minutes,
         "srpe": session.srpe,
         "post_session_rating": session.rating,
         "session_adherence_pct": session.adherence_pct,
-        "estimated_kcal": training_kcal(session),
-        "distance_m": round(run.metres_per_min * session.minutes) if run else None,
+        "estimated_kcal": training_kcal(scenario, session),
+        "distance_m": run.distance_m if run else None,
         "hr_avg_bpm": run.hr_avg if run else None,
         "hr_max_bpm": run.hr_max if run else None,
-        "is_interval": run.is_interval if run else False,
-        "primary_zone": run.primary_zone if run else None,
+        "is_interval": template.is_interval if template else False,
+        "primary_zone": template.primary_zone if template else None,
         "speed_cv": run.speed_cv if run else None,
         "zone_minutes": zone_minutes(run, session.minutes) if run else None,
-        "half_splits": half_splits(run, session.minutes) if run and not run.is_interval else None,
+        "half_splits": (
+            half_splits(run, session.minutes) if run and not template.is_interval else None
+        ),
         "source_device": WATCH,
         "external_activity_id": external_id(scenario, session),
     }
 
 
+def to_step(weight_kg: float, step_kg: float) -> float:
+    return round(weight_kg / step_kg) * step_kg
+
+
+def working_weight(scenario: Scenario, lift: Lift, day: int) -> float:
+    build = scenario.build
+    share = build.lower_load if lift.primary_group == "pierna" else build.upper_load
+    step = DUMBBELL_STEP_KG if lift.load_convention == "per_hand" else BAR_STEP_KG
+    own = draw(scenario.user_id, lift.exercise_id).uniform(0.94, 1.06)
+    return to_step(lift.weight_kg * share * own, step) + (step if day > 7 else 0.0)
+
+
 def strength_set_rows(scenario: Scenario, session: Session) -> list[dict[str, object]]:
-    progression = WEEKLY_PROGRESSION_KG if session.day > 7 else 0.0
+    rng = draw(external_id(scenario, session), "sets")
     rows: list[dict[str, object]] = []
     for lift in STRENGTH[session.kind]:
-        top_weight = lift.weight_kg + progression
-        sets = [(top_weight * 0.5, True)] + [(top_weight, False)] * WORKING_SETS
-        for weight, is_warmup in sets:
+        top_weight = working_weight(scenario, lift, session.day)
+        # The last working set sometimes falls one rep short.
+        last_reps = lift.reps - rng.choice((0, 0, 1))
+        sets = [(to_step(top_weight * 0.5, 0.5), lift.reps, True)]
+        sets += [(top_weight, lift.reps, False)] * (WORKING_SETS - 1)
+        sets.append((top_weight, last_reps, False))
+        for weight, reps, is_warmup in sets:
             rows.append(
                 {
                     "workout_id": workout_id(scenario, session),
@@ -384,7 +584,7 @@ def strength_set_rows(scenario: Scenario, session: Session) -> list[dict[str, ob
                     "primary_group": lift.primary_group,
                     "secondary_groups": lift.secondary_groups,
                     "weight_kg": weight,
-                    "reps": lift.reps,
+                    "reps": reps,
                     "load_convention": lift.load_convention,
                     "is_bilateral_pair": lift.is_bilateral_pair,
                     "is_warmup": is_warmup,
@@ -393,7 +593,7 @@ def strength_set_rows(scenario: Scenario, session: Session) -> list[dict[str, ob
     return rows
 
 
-def day_fueling(scenario: Scenario, sessions: list[Session]) -> str:
+def day_fueling(sessions: list[Session]) -> str:
     kinds = {session.kind for session in sessions}
     if not kinds:
         return "rest"
@@ -416,49 +616,82 @@ def day_session_kind(sessions: list[Session]) -> str:
     return SESSION_KINDS[runs[0].kind]
 
 
-def macros_for(kcal: float) -> tuple[float, float, float, float]:
-    protein, fat = 132.0, 78.0
-    return kcal, protein, round((kcal - 4 * protein - 9 * fat) / 4, 1), fat
+def macros_for(kcal: float, protein: float, fat: float) -> tuple[float, float, float, float]:
+    protein, fat = round(protein, 1), round(fat, 1)
+    return round(kcal, 1), protein, round((kcal - 4 * protein - 9 * fat) / 4, 1), fat
+
+
+def planned_today(scenario: Scenario) -> tuple[float, float]:
+    """Workout kcal and run minutes of today's planned session."""
+    body = athlete(scenario)
+    run_min, strength_min = scenario.today_minutes
+    run_kcal = run_min * body.easy_m_per_min / 1000 * body.weight_kg * KCAL_PER_KG_KM
+    strength_kcal = strength_min * body.weight_kg * STRENGTH_KCAL_PER_KG_MIN
+    return float(round(run_kcal + strength_kcal, -1)), float(run_min)
+
+
+def today_intake(scenario: Scenario) -> tuple[float, float, float, float]:
+    body = athlete(scenario)
+    kcal_share, protein_share = scenario.today_intake_share
+    target_kcal = base_kcal(scenario) + planned_today(scenario)[0]
+    return macros_for(
+        round(target_kcal * kcal_share, -1),
+        body.protein_g_per_kg * body.weight_kg * protein_share,
+        body.weight_kg * kcal_share,
+    )
+
+
+def logged_intake(scenario: Scenario, day: int, spent: float) -> tuple[float, ...]:
+    body = athlete(scenario)
+    rng = draw(scenario.user_id, "food", day)
+    # Bank days stay close to target so today's budget remains easy to read.
+    swing = 60 if day in BANK_DAYS else 180
+    return macros_for(
+        base_kcal(scenario) + spent + rng.uniform(-swing, swing),
+        body.protein_g_per_kg * body.weight_kg * rng.uniform(0.9, 1.08),
+        body.weight_kg * rng.uniform(0.95, 1.2),
+    )
+
+
+def nutrition_row(scenario: Scenario, day: int) -> dict[str, object]:
+    sessions = [session for session in history_sessions(scenario) if session.day == day]
+    if day == DAYS:
+        fueling, kind = scenario.today_fueling, scenario.today_kind
+        planned_kcal, planned_run = planned_today(scenario)
+        intake = today_intake(scenario)
+    else:
+        planned_kcal = sum(training_kcal(scenario, session) for session in sessions)
+        planned_run = sum((s.minutes for s in sessions if s.kind in RUNS), 0.0)
+        fueling = day_fueling(sessions)
+        kind = day_session_kind(sessions)
+        intake = logged_intake(scenario, day, planned_kcal)
+    kcal, protein, carbs, fat = intake
+    rng = draw(scenario.user_id, "intake-detail", day)
+    weight = athlete(scenario).weight_kg
+    return {
+        "user_id": scenario.user_id,
+        "log_date": day_date(day),
+        "intake_kcal": kcal,
+        "protein_g": protein,
+        "carbs_g": carbs,
+        "fat_g": fat,
+        "fiber_g": rng.randint(24, 38),
+        "sodium_mg": rng.randrange(1900, 2900, 50),
+        "water_ml": round(weight * 35 + rng.randint(-350, 450), -1),
+        "micronutrients": {
+            "potassium_mg": rng.randrange(3000, 4100, 50),
+            "magnesium_mg": rng.randrange(330, 460, 10),
+        },
+        "planned_day_fueling_profile": fueling,
+        "planned_workout_kcal": planned_kcal,
+        "planned_run_duration_min": planned_run,
+        "planned_session_kind": kind,
+        "source_device": NUTRITION_SOURCE,
+    }
 
 
 def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
-    base = base_kcal()
-    offsets = dict(zip(BANK_DAYS, scenario.bank_offsets_kcal, strict=True))
-    rows = []
-    for day in range(1, DAYS + 1):
-        sessions = [session for session in scenario.sessions if session.day == day]
-        if day == DAYS:
-            fueling, intake = scenario.today_fueling, scenario.today_intake
-            kind = scenario.today_kind
-            planned_kcal, planned_run = scenario.today_planned
-        else:
-            spent = sum(training_kcal(session) for session in sessions)
-            fueling = day_fueling(scenario, sessions)
-            kind = day_session_kind(sessions)
-            intake = macros_for(base + spent + offsets.get(day, 0.0))
-            planned_kcal = spent
-            planned_run = sum((s.minutes for s in sessions if s.kind in RUNS), 0.0)
-        kcal, protein, carbs, fat = intake
-        rows.append(
-            {
-                "user_id": scenario.user_id,
-                "log_date": day_date(day),
-                "intake_kcal": kcal,
-                "protein_g": protein,
-                "carbs_g": carbs,
-                "fat_g": fat,
-                "fiber_g": 30 + day % 5,
-                "sodium_mg": 2300 + 50 * (day % 4),
-                "water_ml": 2500 + 100 * (day % 6),
-                "micronutrients": {"potassium_mg": 3400, "magnesium_mg": 400},
-                "planned_day_fueling_profile": fueling,
-                "planned_workout_kcal": planned_kcal,
-                "planned_run_duration_min": planned_run,
-                "planned_session_kind": kind,
-                "source_device": NUTRITION_SOURCE,
-            }
-        )
-    return rows
+    return [nutrition_row(scenario, day) for day in range(1, DAYS + 1)]
 
 
 def _in_list(values: list[object]) -> str:
@@ -471,10 +704,10 @@ def stale_rows_sql(scenario: Scenario) -> str:
     if not scenario.user_id.startswith("demo-"):
         raise ValueError(f"not a demo profile: {scenario.user_id}")
     user = literal(scenario.user_id)
-    workouts = [external_id(scenario, session) for session in scenario.sessions]
+    workouts = [external_id(scenario, session) for session in history_sessions(scenario)]
     sets = [
         f"({literal(row['workout_id'])}, {row['set_order']})"
-        for session in scenario.sessions
+        for session in history_sessions(scenario)
         if session.kind in STRENGTH
         for row in strength_set_rows(scenario, session)
     ]
@@ -508,11 +741,11 @@ def personal_user_sql() -> str:
 
 
 def build_sql() -> str:
-    sessions = [(scenario, session) for scenario in SCENARIOS for session in scenario.sessions]
+    sessions = [(s, session) for s in SCENARIOS for session in history_sessions(s)]
     statements = [
         upsert(
             "users",
-            [user_row(s.user_id, s.label, s.hr_rest) for s in SCENARIOS],
+            [user_row(s) for s in SCENARIOS],
             "(user_id)",
             ("user_id", "is_demo", "is_personal"),
         ),

@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-07] — Cifras inventadas y distintas para los 3 atletas Demo
+- Claude Code (rama `jesusdltjdev/df-demo-athletes`): perfil, historial, planes y prescripciones Demo regenerados con semilla fija (modelo local `qwen3.5-9b-coach`); mismas decisiones y *flags* que antes; basta re-ejecutar los dos seeds.
+
 ## [2026-12-07] — Nivel como corredor: la deriva cardiaca no limita a un principiante
 - **Chat / Contexto origen:** Claude Code (rama `feat/runner-level-drift`), decisión del usuario del 2026-12-07.
 - **Qué se cambió:**

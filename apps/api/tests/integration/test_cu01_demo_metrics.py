@@ -66,9 +66,9 @@ def test_dashboard_returns_14_consecutive_days(client: TestClient, user_id: str)
 @pytest.mark.parametrize(
     ("user_id", "sleep", "hrv_ms", "rhr", "rhr_delta", "acwr", "score"),
     [
-        ("demo-optimo", 7.75, 72, 49, 0.0, 1.05, 88),
-        ("demo-fatiga", 4.33, 44, 59, 10.0, 1.56, 46),
-        ("demo-doble", 7.25, 66, 50, 0.0, 1.18, 81),
+        ("demo-optimo", 7.86, 62, 54, 0.0, 1.08, 88),
+        ("demo-fatiga", 4.46, 32, 66, 9.4, 1.56, 45),
+        ("demo-doble", 7.19, 83, 60, 0.1, 1.17, 82),
     ],
 )
 def test_day14_kpis_match_the_requirements(
@@ -110,9 +110,9 @@ def test_day14_guardrails(
 @pytest.mark.parametrize(
     ("user_id", "planned_kcal", "rest_kcal"),
     [
-        ("demo-optimo", 2820.0, 2360.0),
-        ("demo-fatiga", 2320.0, 2320.0),
-        ("demo-doble", 3040.0, 2360.0),
+        ("demo-optimo", 2246.5, 1766.5),
+        ("demo-fatiga", 2682.9, 2682.9),
+        ("demo-doble", 2846.9, 2096.9),
     ],
 )
 def test_day14_calorie_budgets(
@@ -122,6 +122,21 @@ def test_day14_calorie_budgets(
 
     assert nutrition["planned"]["kcal_today"] == planned_kcal
     assert nutrition["rest"]["kcal_today"] == rest_kcal
+
+
+def test_demo_athletes_are_three_different_people() -> None:
+    """Invented figures: no two demos alike, and none of the profile they used to share."""
+    columns = ("age_years", "weight_kg", "height_cm", "ffm_kg", "hr_max", "hr_rest")
+    retired = ({30}, {72.0}, {178.0}, {60.5}, {190}, {49, 50})
+    with psycopg.connect(OWNER_URL) as connection:
+        rows = connection.execute(
+            f"SELECT {', '.join(columns)} FROM users WHERE user_id LIKE 'demo-%'"
+        ).fetchall()
+
+    assert len(rows) == 3
+    for column, values, old in zip(columns, zip(*rows, strict=True), retired, strict=True):
+        assert not old & set(values), column
+    assert len(set(rows)) == 3
 
 
 @pytest.mark.parametrize("user_id", DEMOS)
