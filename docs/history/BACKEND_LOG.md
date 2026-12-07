@@ -1,7 +1,7 @@
 # BACKEND LOG — DailyFitness
 
-> **Área:** Back-End, Persistencia y Sincronización (Supabase PostgreSQL + JSONB + RLS, HealthKit / Health Connect, Google Calendar)  
-> **Regla de mantenimiento:** Actualizar tras cada decisión o cambio en esquemas SQL, políticas RLS, Edge Functions, contratos de sincronización biométrica o caché offline, y siempre antes de cerrar un chat efímero.
+> **Área:** `apps/api` (FastAPI, `app/domain/`, LangGraph, PostgreSQL + `pgvector` con RLS, Garmin Personal API)  
+> **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
 

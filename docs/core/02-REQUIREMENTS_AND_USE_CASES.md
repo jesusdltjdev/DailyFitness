@@ -2,9 +2,9 @@
 
 * **Estado:** Congelado (Fase 0 — Single Source of Truth)
 
-* **Versión:** 1.1.1
+* **Versión:** 1.2
 
-* **Fecha:** 2026-12-06
+* **Fecha:** 2026-12-07
 
 * **Alcance:** Web MVP (`apps/web` + `apps/api` + `Neon Free UE` + `LangGraph` + `Langfuse`)
 
@@ -40,6 +40,9 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 
 * **Registro de gimnasio** (ampliación pedida el 2026-12-07, `RF-13`): ejercicios de un catálogo cerrado, peso, repeticiones y `sRPE`.
 
+* **Ampliaciones del 2026-12-07:** la web sigue los 15 tableros de `03_Web_MVP_Desktop` (no solo 3 vistas); plan de entrenamiento estructurado del día y del mes (`RF-14`); la **demo pública no ofrece Modo Live ni pide claves** (`RF-09` y `RNF-03` se aplican solo al entorno local).
+* **Orden de trabajo:** primero el front-end, todo en local; el despliegue es el último paso.
+
 ### Fuera de alcance (Diferido / No MVP)
 
 * Integraciones con `Apple Health` y `Google Health Connect`.
@@ -65,6 +68,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-11** | Decisión Reactiva | La tarjeta del Coach debe ofrecer dos acciones directas: **Aceptar sesión** y **Posponer / Descanso**. Al pulsar **Posponer / Descanso**, la jornada pasa directamente a *Día de descanso total* (sin selector intermedio), FastAPI recalcula en vivo de forma *stateless* el presupuesto calórico y de carbohidratos (eliminando el extra de combustible del entreno) y actualiza la UI con opción reversible **Restaurar sesión**. | Must | `CU-05` | 
 | **RF-12** | Observabilidad & Evals | Toda ejecución en modo `Live` debe emitir trazas asíncronas (*fail-open*) hacia `Langfuse` (latencia, tokens, chunks recuperados y resultado del *guardrail*). El repositorio debe incluir la suite `eval-rag` ejecutable sobre 10 perfiles sintéticos. | Must | `CU-03` | 
 | **RF-13** | Registro de gimnasio | Registrar series (ejercicio de catálogo cerrado, peso, repeticiones) y `sRPE` en el perfil personal; los perfiles Demo son de solo lectura. Si Garmin tiene la misma sesión (solapamiento horario), se guarda una sola: el reloj aporta lo que la app no mide y en conflicto gana la app. | Must | — | 
+| **RF-14** | Plan estructurado | La sesión del día y el plan de 4 semanas se entregan como datos ejecutables por la aplicación (pasos de carrera; ejercicios, series, repeticiones y cargas de fuerza), nunca como un mensaje para mostrar. Contrato y casos en `docs/core/10-STRUCTURED_TRAINING_PLAN.md`. |
 
 ## 3. Requisitos No Funcionales (RNF)
 
@@ -200,10 +204,10 @@ Esta matriz alimenta la suite automatizada `apps/api/tests/evals/test_cu03_eval_
 
 * \[ \] Ningún endpoint ni nodo RAG acepta texto libre (`extra="forbid"` verificado en tests; nutrición solo numérica y feedback solo escalar).
 
-* \[ \] `pytest` en `apps/api/app/domain/` alcanza `>= 90 %` de cobertura (`CU-02`).
+* \[x\] `pytest` en `apps/api/app/domain/` alcanza `>= 90 %` de cobertura (`CU-02`).
 
 * \[ \] La suite `eval-rag` sobre `EVAL-01`..`EVAL-10` cumple `Safety = 100 %`, `JSON Schema = 100 %`, `Citation Grounding = 100 %` y `Hit Rate@5 >= 85 %` (`CU-03`).
 
 * \[ \] El modal `BYOK` mantiene la clave únicamente en memoria efímera de pestaña y pasa auditoría de cero persistencia (`RNF-03`).
 
-* \[ \] `CU-04` (Vitest) y `CU-05` (Playwright) pasan en verde en GitHub Actions sin deriva en `openapi.json`.
+* \[x\] `CU-04` (Vitest) y `CU-05` (Playwright) pasan en verde en GitHub Actions sin deriva en `openapi.json`.

@@ -17,7 +17,7 @@ Read `docs/MASTER_INDEX.md` and `.ai-bus/CODEBASE_MAP.md` (if present) first. Ne
 - **Clean Code:** Small cohesive functions, strict typing (no `any`), explicit error handling, zero dead code. Never hand-type HTTP contracts in `apps/web` (generate via `@hey-api/openapi-ts` from `openapi.json`).
 - **Pure Domain:** `apps/api/app/domain/` is 100% deterministic Python (zero FastAPI/SQL/HTTP/LLM imports; `pytest >= 90%`).
 - **Hard Guardrails:** Zero free-text inputs (`RF-05`, Pydantic `extra="forbid"`); zero BYOK keys in DB/storage/logs; Demo rows (`is_demo=true`) strictly read-only (`SET LOCAL` RLS; `CU-05` stateless); `pgvector` HNSW only (IVFFlat forbidden) + offline `384d` embeddings (`query_template_embeddings`); Art. 50 EU AI Act notice & non-MDR boundary.
-- **Languages:** Code, tests, branches, commits, prompts, `AGENTS.md`, `.ai-bus/` in **English**. `docs/`, `README.md`, UI copy in **Spanish (es-ES)**.
+- **Languages:** Code, tests, branches, commits, prompts, chat responses, `AGENTS.md`, `.ai-bus/` in **English**. `docs/`, `README.md`, UI copy in **Spanish (es-ES)**.
 
 ## 3. Git, PRs & Autonomous Merge
 - **Branching & Commits:** Short vertical-slice branches (`feat/cu-02-domain-math`) + Conventional Commits (`feat(api):`, `fix(web):`, `test(cu-03):`, `docs(adr):`, `ci:`). Never push directly to `main`.

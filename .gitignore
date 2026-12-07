@@ -163,3 +163,6 @@ htmlcov/
 apps/web/dist/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Agent worktrees
+.claude/worktrees/
