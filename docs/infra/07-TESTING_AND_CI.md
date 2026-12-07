@@ -18,6 +18,7 @@ docker compose up --build          # PostgreSQL 17 + pgvector 0.8.7, API (:8000)
 | Web | `apps/web` | `pnpm biome check . && pnpm tsc --noEmit && pnpm vitest run && pnpm build` |
 | E2E (`CU-05`) | `apps/web`, con `docker compose up` activo | `pnpm exec playwright install chromium` (una vez) · `pnpm test:e2e` |
 | Contratos | `apps/api` y raíz | `uv run python scripts/export_openapi.py` · `pnpm --filter web generate:api` · `git diff --exit-code` |
+| Privacidad | raíz | `bash tools/privacy-guard.sh` |
 
 Las pruebas `DB-01..DB-08` (`apps/api/tests/integration/`) necesitan `DATABASE_OWNER_URL` apuntando a una base de datos migrada y desechable. Sin la variable se omiten en local; en CI su ausencia es un error.
 
@@ -27,6 +28,7 @@ Se ejecuta en `pull_request` y `push` a `main`.
 
 | Job | Contenido |
 | :--- | :--- |
+| `privacy` | `tools/privacy-guard.sh`: falla si se versionan exportaciones de salud (FIT/GPX/TCX), volcados de BD, `.env`, `.ai-bus`, sesiones de Garmin o valores con forma de credencial, o si los `.dockerignore`/`.gcloudignore` dejan de ser listas de permitidos |
 | `api` | `ruff` (lint y formato), migración sobre `pgvector/pgvector:0.8.7-pg17`, `pytest` con cobertura de `app/domain` |
 | `web` | `biome`, `tsc --noEmit`, `vitest`, `vite build` |
 | `contracts` | Regenera `openapi.json` y el SDK; falla si hay divergencia |

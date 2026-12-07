@@ -1,6 +1,13 @@
-**/node_modules
-**/dist
-**/.venv
-**/__pycache__
+# Build context of apps/web/Dockerfile (compose context "."). Allowlist: anything not listed
+# here (.env, .ai-bus, .claude, exports, local data or dumps) never reaches the Docker daemon.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tools/codegen/package.json
+!apps/web
+apps/web/node_modules
+apps/web/dist
+apps/web/test-results
+apps/web/playwright-report
 **/.env*
-.git

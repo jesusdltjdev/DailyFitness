@@ -49,6 +49,17 @@ private/
 *.sqlite
 *.sqlite3
 *.db
+# Database dumps and backups (the local bus keeps one; never commit it)
+*.dump
+*.pgdump
+*.backup
+*.bak
+*.sql.gz
+# Garmin session/token caches (garth, garminconnect)
+.garth/
+.garminconnect/
+garmin_tokens*/
+*oauth*_token*.json
 *.csv
 !assets/mocks/*.json
 
@@ -147,6 +158,8 @@ exports/
 # ------------------------------------------------------------------------------
 # Ephemeral multi-agent bus & AST codebase map (local Orca shared path)
 .ai-bus/
+# Also as a link: on Windows .ai-bus is a junction to a folder that holds a database dump
+.ai-bus
 
 # Environment & local secrets
 .env.local
@@ -166,3 +179,4 @@ apps/web/playwright-report/
 
 # Agent worktrees
 .claude/worktrees/
+.claude/settings.local.json
