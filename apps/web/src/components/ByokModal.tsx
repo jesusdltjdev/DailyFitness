@@ -1,4 +1,5 @@
 import type { LlmProviderName } from "../api/client";
+import { useModalDialog } from "../hooks/useModalDialog";
 
 interface ByokModalProps {
   isOpen: boolean;
@@ -25,12 +26,14 @@ export function ByokModal({
   onSubmit,
   onClose,
 }: ByokModalProps) {
+  const dialogRef = useModalDialog(isOpen, onClose);
   if (!isOpen) return null;
 
   const isLocalDev = import.meta.env.DEV;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Configuración Live BYOK"

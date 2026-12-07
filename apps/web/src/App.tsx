@@ -239,7 +239,6 @@ export function App() {
         isOpen={isEvidenceOpen}
         onClose={() => setIsEvidenceOpen(false)}
         citations={prescription?.citations ?? []}
-        references={prescription?.citations.flatMap((c) => c.references) ?? []}
       />
 
       <ByokModal
