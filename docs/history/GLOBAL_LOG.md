@@ -18,6 +18,14 @@
 
 ---
 
+## [2026-12-07] — Hito: demo pública desplegada
+- **Chat / Contexto origen:** Chat principal (Claude Code).
+- **Qué se cambió:** PR #41–#66 integrados (plan y calendario, progresión, `Daily Briefing`, nivel como corredor, guardas de privacidad, atletas Demo con cifras inventadas). Demo publicada: web en https://dailyfitness-sigma.vercel.app y API en https://dailyfitness-api.vercel.app (`fra1`), con Neon solo con datos Demo.
+- **Por qué se decidió así:** Google Cloud exigía un prepago, así que `apps/api` pasa de Cloud Run a Vercel Functions (enmienda de `ADR-002`).
+- **Operación:** cada merge en `main` se despliega solo. Las migraciones y los *seeds* **no**: hay que ejecutar `scripts/setup_database.py`, que además rota la contraseña del rol de ejecución, así que después hay que actualizar `APP_DATABASE_URL` en Vercel y redesplegar la API.
+- **Archivos afectados:** `apps/api/vercel.json`, `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`, `apps/api/db/seed_*.sql`.
+- **Ideas / Pendientes:** README (describe todavía la fase móvil), fallos del generador de planes, investigación de niveles de corredor.
+
 ## [2026-12-07] — Hito: plan estructurado y pantallas del Web MVP en `main`
 - **Chat / Contexto origen:** Chat principal (Claude Code), con tareas en chats separados.
 - **Integrado (PR #30–#40):** demo sin claves, Salud (`PC_02`/`PC_08`), métricas de sueño y salud de Garmin, Nutrición (`PC_05`), historial (`PC_11`), `Pa:Hr` y recorrido (`PC_07`), perfil y estados (`PC_12`/`PC_13`), gimnasio (`PC_10`), importación de series del reloj y back-end del plan estructurado (`RF-14`).
