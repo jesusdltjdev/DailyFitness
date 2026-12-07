@@ -334,7 +334,7 @@ export function App() {
         )}
 
         {activeView === "calendario" && (
-          <PlanCalendar key={activeProfileId} userId={activeProfileId} />
+          <PlanCalendar key={activeProfileId} userId={activeProfileId} today={dashboard?.as_of} />
         )}
 
         {activeView === "salud" && (

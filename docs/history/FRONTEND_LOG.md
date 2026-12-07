@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Calendario según `PC_15`
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-calendar-pc15`
+- **Qué se cambió:** rejilla de las 4 semanas con etiquetas por disciplina, hoy resaltado, panel del día seleccionado y resumen del plan.
+- **Sin datos (no se muestra):** navegación por meses, nombre y ejercicios de cada sesión futura, distancia, horas sugeridas, constancia en semanas y «Programar actividad».
+
 ## [2026-12-07] — Coach IA y evidencia (`PC_14`)
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-coach-screen`
 - **Qué se cambió:** vista «Coach IA»: prescripción del día, métricas que la condicionan, comparación del combustible con y sin sesión y la evidencia a la vista. La demo sigue sin claves ni Modo Live; se quita la mención a BYOK del estado sin prescripción.
