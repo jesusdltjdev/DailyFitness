@@ -92,8 +92,7 @@ export function CoachCard({
 
       {hasGuardrail && !isRestMode && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-domain-strength-ink">
-          <span className="font-semibold">Guardrail deportivo activo:</span>{" "}
-          {GUARDRAIL_NOTICE}
+          <span className="font-semibold">Guardrail deportivo activo:</span> {GUARDRAIL_NOTICE}
         </div>
       )}
 
