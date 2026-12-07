@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-07] — Semana 1: andamiaje del monorepo, CI y migración inicial
+- **Chat / Contexto origen:** Claude Code (rama `feat/week-1-scaffolding`)
+- **Qué se cambió:**
+  - `apps/api` (FastAPI, `/health`, `StrictModel`), `apps/web` (esqueleto con aviso Art. 50), `tools/codegen`, `compose.yaml`, CI y plantilla de PR.
+  - `001_initial_schema.sql` extraída literalmente de `03-DATABASE_SCHEMA_RLS.md` y verificada con `DB-01..DB-08`.
+- **Por qué se decidió así:**
+  - El generador OpenAPI queda aislado con TypeScript 6 porque TypeScript 7.0 no incluye la API del compilador.
+- **Ideas / Pendientes para futuros chats:**
+  - Aclarar `DB-01` en la especificación: `UPDATE`/`DELETE` sobre filas Demo afectan a 0 filas en lugar de devolver `42501`.
+  - Unificar la ruta de tokens: la documentación cita `tokens/`, el archivo está en `assets/design-tokens/`.
+
 ## [2026-11-25] — Definición de `.env.example` y límites de servicios/RLS en `01-ARCHITECTURE.md`
 - **Chat / Contexto origen:** Arquitectura / Release Management (rama `docs/hito-0-architecture-foundation`)
 - **Qué se cambió:**
