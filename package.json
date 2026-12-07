@@ -2,5 +2,10 @@
   "name": "dailyfitness",
   "private": true,
   "packageManager": "pnpm@10.34.9",
-  "engines": { "node": ">=22.18.0" }
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@neon/config": "^1.14.18"
+  }
 }

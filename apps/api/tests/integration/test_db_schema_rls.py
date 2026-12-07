@@ -11,6 +11,8 @@ import psycopg
 import pytest
 from psycopg import errors
 
+from app.db.session import require_rls_role
+
 OWNER_URL = os.environ.get("DATABASE_OWNER_URL")
 if not OWNER_URL and os.environ.get("CI"):
     raise RuntimeError("DATABASE_OWNER_URL is required in CI")
@@ -170,3 +172,11 @@ def test_db08_personal_profile_can_persist_locally(conn: psycopg.Connection) -> 
         (PERSONAL,),
     )
     assert prescription.rowcount == 1
+
+
+def test_the_api_refuses_a_login_that_bypasses_rls() -> None:
+    with psycopg.connect(OWNER_URL) as conn:
+        with pytest.raises(errors.InsufficientPrivilege):
+            require_rls_role(conn)
+        conn.execute("SET ROLE dailyfitness_app")
+        require_rls_role(conn)

@@ -25,7 +25,7 @@ from app.schemas.health import HealthResponse
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    database_url = app.state.settings.database_url.get_secret_value()
+    database_url = app.state.settings.runtime_database_url
     app.state.pool = create_pool(database_url) if database_url else None
     if app.state.pool:
         # Do not block start-up on a suspended database.

@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Conexión con Neon
+- **Chat / Contexto origen:** Claude Code, chat principal (rama `feat/neon-database`)
+- **Qué se cambió:**
+  - Proyecto Neon en Fráncfort, `neon.ts` y `@neon/config`. Las cadenas de conexión viven en `.env.local` (fuera de git).
+  - `scripts/setup_database.py`: migraciones, datos demo **sin el perfil personal** y *login* del rol `dailyfitness_app`; guarda `APP_DATABASE_URL`.
+  - La API prefiere `APP_DATABASE_URL` y rechaza cualquier *login* que se salte RLS (el propietario de Neon lo hace).
+- **Uso:** `uv run --env-file ../../.env.local python scripts/setup_database.py` (repetible; no rota la contraseña). En Cloud Run, el secreto es la URL del rol `dailyfitness_app`.
+- **Pendientes:** Neon creó PostgreSQL 18 y la arquitectura fija 17: decidir.
+
 ## [2026-12-07] — Auditoría de privacidad: barrido de rutas del perfil personal
 - **Chat / Contexto origen:** Claude Code (rama `test/personal-profile-privacy-sweep`)
 - **Qué se cambió:** `tests/integration/test_personal_profile_privacy.py` siembra filas *canario* en `personal-garmin` (entreno con detalle de carrera, series, biometría, nutrición, prescripción y plan) y pide **todas** las rutas con `user_id` (en la ruta o en el cuerpo), leídas del propio OpenAPI, con la configuración desplegada y con todos los *flags* activados por error en producción. La respuesta debe ser idéntica a la de un perfil inexistente y no contener el canario. Una ruta nueva entra sola en el barrido; si necesita una muestra que falta, la prueba falla. Comprobado que falla si `personal_profile_enabled` deja de exigir `APP_ENV=local`.
