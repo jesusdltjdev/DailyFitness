@@ -18,6 +18,7 @@ import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
+import { NutritionView } from "./features/nutrition/NutritionView";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
@@ -209,6 +210,7 @@ export function App() {
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
+              {activeView === "nutricion" && "Nutrición"}
             </h1>
             <p className="text-sm text-text-secondary">
               Perfil activo:{" "}
@@ -259,6 +261,18 @@ export function App() {
                 onOpenEvidence={() => setIsEvidenceOpen(true)}
               />
             }
+          />
+        )}
+
+        {activeView === "nutricion" && dashboard && activePlan && (
+          <NutritionView
+            dashboard={dashboard}
+            activePlan={activePlan}
+            sessionTitle={prescription?.session_title ?? null}
+            isRestMode={isRestMode}
+            isRecalculating={isRecalculating}
+            onPostpone={() => void handlePostponeOrRestore("total_rest")}
+            onRestore={() => void handlePostponeOrRestore("planned_workout")}
           />
         )}
 

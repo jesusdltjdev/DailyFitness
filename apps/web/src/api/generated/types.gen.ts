@@ -160,6 +160,20 @@ export type Dashboard = {
 };
 
 /**
+ * DayBalance
+ */
+export type DayBalance = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Balance Kcal
+     */
+    balance_kcal: number;
+};
+
+/**
  * DayEntry
  */
 export type DayEntry = {
@@ -643,6 +657,10 @@ export type NutritionBudget = {
      * Weekly Bank Net Kcal
      */
     weekly_bank_net_kcal: number;
+    /**
+     * Week Balance
+     */
+    week_balance: Array<DayBalance>;
 };
 
 /**

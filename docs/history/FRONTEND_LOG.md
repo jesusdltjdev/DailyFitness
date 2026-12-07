@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Pantalla Nutrición (`PC_05`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-nutrition`
+- **Qué se cambió:** vista «Nutrición»: presupuesto de hoy (base, entreno, banco), macros, combustible de entreno, balance semanal y descanso reversible (`CU-05`). La API añade `nutrition.week_balance` (mismo cálculo que el banco semanal).
+- **Archivos afectados:** `apps/web/src/features/nutrition/`, `features/summary/{format.ts,NutritionCard.tsx}`, `App.tsx`, `components/Sidebar.tsx`, `apps/api/app/{schemas,services}/dashboard.py`, `openapi.json`
+- **Pendientes:** del `PC_05` faltan umbrales de color de la barra, peso y etapa (historial, % graso, masa magra), registrar peso y configurar meta.
+
 ## [2026-12-07] — Demo pública sin claves ni Modo Live
 - **Chat / Contexto origen:** Claude Code — rama `feat/demo-without-byok`
 - **Qué se cambió:** el selector Demo/Live y el modal de claves solo existen con `VITE_ENABLE_LIVE_COACH=true` (apagado por defecto). La API responde `403` a `prescribe` si Live no está habilitado (por defecto, solo con `APP_ENV=local`). `compose` lo activa y usa el modelo local de Ollama, sin clave (sin razonamiento y con 120 s de espera).
