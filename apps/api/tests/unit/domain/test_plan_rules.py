@@ -46,6 +46,10 @@ def test_each_spacing_rule(week: list[str], expected: str) -> None:
 
 def test_the_deload_week_allows_one_intensity_day() -> None:
     assert codes(WEEK * 4) == ["INTENSITY_DAYS"]
+    assert spacing_violations(WEEK * 4, FREE) == [
+        "INTENSITY_DAYS: week 4 allows at most 1 quality_run or interval_run "
+        "(it has tuesday quality_run, friday interval_run)"
+    ]
 
 
 def test_days_fixed_by_history_are_not_blamed_on_the_plan() -> None:

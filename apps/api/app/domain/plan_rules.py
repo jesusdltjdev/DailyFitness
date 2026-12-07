@@ -52,15 +52,26 @@ def week_volume_factors(acwr_status: str) -> tuple[float, float, float, float]:
     return WEEK_VOLUME_FACTORS.get(acwr_status, DEFAULT_WEEK_VOLUME_FACTORS)
 
 
+def _named(kinds: list[str], wanted: frozenset[str]) -> str:
+    return ", ".join(f"{WEEKDAYS[i]} {kind}" for i, kind in enumerate(kinds) if kind in wanted)
+
+
 def _week_violations(week: int, kinds: list[str]) -> list[str]:
+    """Each message names the offending days, so the model can fix them in its repair."""
     cap = MAX_INTENSITY_DAYS_DELOAD if week == DELOAD_WEEK_INDEX else MAX_INTENSITY_DAYS
+    label = f"week {week + 1}"
     violations = []
     if sum(kind in INTENSITY_KINDS for kind in kinds) > cap:
-        violations.append(f"INTENSITY_DAYS: week {week + 1} allows at most {cap}")
+        found = _named(kinds, INTENSITY_KINDS)
+        violations.append(
+            f"INTENSITY_DAYS: {label} allows at most {cap} quality_run or interval_run "
+            f"(it has {found})"
+        )
     if kinds.count("long_run") > MAX_LONG_RUNS:
-        violations.append(f"LONG_RUNS: week {week + 1} allows at most {MAX_LONG_RUNS}")
+        found = _named(kinds, frozenset({"long_run"}))
+        violations.append(f"LONG_RUNS: {label} allows at most {MAX_LONG_RUNS} (it has {found})")
     if kinds.count("rest") < MIN_REST_DAYS:
-        violations.append(f"REST_DAYS: week {week + 1} needs at least {MIN_REST_DAYS}")
+        violations.append(f"REST_DAYS: {label} needs at least {MIN_REST_DAYS} rest day")
     return violations
 
 

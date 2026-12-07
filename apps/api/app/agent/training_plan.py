@@ -88,8 +88,10 @@ Hard rules:
 - Never put two hard days (quality_run, interval_run, long_run) in a row, also across \
 weeks (sunday then monday) and right after a fixed hard day. If \
 plan_request.day_before_start_hard is true, week 1 monday cannot be hard either.
-- Per week: at most 2 quality_run or interval_run days (1 in week 4), at most 1 long_run \
-and at least 1 rest day.
+- Weeks 1-3: at most 2 quality_run or interval_run days, at most 1 long_run and at least \
+1 rest day.
+- Week 4 is the deload: at most 1 quality_run or interval_run in total, at most 1 long_run \
+and at least 1 rest day. Do not copy an earlier week into week 4 unchanged.
 - Respect the safety decision for the first days and the load state for the whole block.
 - Do not write durations, loads or calories: the app computes them.
 - Ground the plan in the evidence; never write chunk_ids anywhere except cited_chunk_ids."""

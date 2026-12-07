@@ -7,12 +7,14 @@
 
 ## [2026-12-07] — Plan de 4 semanas con el modelo local y espaciado en el cambio historial/plan (`RF-14`)
 - **Chat / Contexto origen:** Claude Code (rama `fix/plan-local-model-and-spacing`)
-- **Causa:** el modelo local (`qwen3.5-9b-coach`) devolvía 27 valores en la lista plana de 28 días: el esquema rechazaba los dos borradores y `demo-optimo` y `demo-doble` salían del *fallback*. Además, el plan anotado para hoy en `demo-optimo` (calidad) seguía a la tirada larga del día anterior.
+- **Causa:** el modelo local (`qwen3.5-9b-coach`) devolvía 27 valores en la lista plana de 28 días: el esquema rechazaba los dos borradores y `demo-optimo` y `demo-doble` salían del *fallback*. Además, en la semilla de `demo-optimo` la sesión de calidad de hoy (fijada por el documento 02) seguía a una tirada larga el día anterior.
 - **Qué se cambió:**
   - Respuesta del modelo en 4 semanas con un campo por día (`PlanReply`), con `minItems`/`maxItems` en el esquema; los avisos nombran semana y día y los borradores rechazados se registran con los códigos de regla.
-  - `app/domain/plan_rules.py`: regla con el día anterior al plan (`hard_before_start`), `keeps_logged_today` y `drop_hard_days` (el *fallback* solo convierte los días duros que incumplen una regla). Sin cambios en límites de seguridad, cargas, pulsaciones, fechas ni progresión.
-  - *Snapshots* Demo regenerados con `qwen3.5-9b-coach` en Ollama: los tres planes son del modelo (`demo-optimo` tras una reparación), ninguno del *fallback*. Hoy `demo-optimo` descansa tras la tirada larga y `demo-doble` mantiene la doble sesión.
-- **Pendientes:** limitaciones abiertas en el documento 10, §10 (calidad del plan con el modelo de 9B, seguridad sin regla en el plan, plan guardado que no se actualiza).
+  - `app/domain/plan_rules.py`: regla con el día anterior al plan (`hard_before_start`), `keeps_logged_today`, `drop_hard_days` (el *fallback* solo convierte los días duros que incumplen una regla) y avisos que nombran los días culpables. *Prompt* con la regla de la semana de descarga aparte. Sin cambios en límites de seguridad, cargas, pulsaciones, fechas ni progresión.
+  - Semilla `demo-optimo`: el jueves pasa a rodaje de 55 min y el viernes a tracción de 80 min, con la misma carga `sRPE` diaria que antes; los KPI del documento 02 (`ACWR 1,05`, `2.820 kcal`, *Fitness Score* 88) no cambian.
+  - *Snapshots* Demo regenerados con `qwen3.5-9b-coach` en Ollama: los tres planes son del modelo, aceptados al primer borrador; ninguno del *fallback*.
+  - E2E `CU-05`: la precondición pasa a «sesión activa». `demo-doble` sale hoy como `modify_intensity` (aviso de *guardrail*) también con el código de `main`: es deriva del modelo tras cambios del *prompt* diario posteriores a los *snapshots* anteriores, no del plan.
+- **Pendientes:** limitaciones abiertas en el documento 10, §10 (calidad del plan con el modelo de 9B, seguridad sin regla en el plan, plan guardado que no se actualiza) y `EVAL-05` (`demo-doble` espera `maintain_plan`).
 
 ## [2026-12-07] — Perfil personal: la semilla pública solo lleva datos inventados
 - **Chat / Contexto origen:** Claude Code, chat principal (rama `fix/personal-profile-placeholder`)

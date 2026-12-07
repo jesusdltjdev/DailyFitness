@@ -122,11 +122,11 @@ Se dejan fuera a propósito: `baseline_window_days` (lo cubre `history_days`), `
 
 ## 10. Limitaciones conocidas
 
-Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, y *fallback* que convertía días duros que no incumplían nada.
+Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. Los tres planes Demo son ahora salida del modelo local.
 
 Abiertas:
 
-* **Calidad del plan con el modelo local.** `qwen3.5-9b-coach` tiende a repetir en las semanas 2-4 el patrón de la semana 1 del historial. Cumple las reglas, pero la periodización es pobre (por ejemplo, `demo-fatiga` mantiene series y dobles sesiones cada semana con la carga reducida solo por el factor semanal). Falta compararlo con un proveedor alojado.
+* **Calidad del plan con el modelo local.** `qwen3.5-9b-coach` tiende a repetir en las semanas 2-4 el patrón de la semana 1 del historial y apenas corrige en la reparación (con dos días de intensidad en la semana 1 los copiaba a la descarga dos veces seguidas). Cumple las reglas, pero la periodización es pobre: `demo-fatiga` mantiene series y dobles sesiones cada semana, con la carga reducida solo por el factor semanal. Falta compararlo con un proveedor alojado.
 * **La decisión de seguridad no la comprueba ninguna regla del plan.** Llega al modelo en el *prompt*; la sesión de hoy sí la recortan los *guardrails* del Coach, pero el calendario puede mostrar un día duro con veto activo.
 * **El plan guardado no se actualiza.** Los días que pasan después de generarlo no se sustituyen por lo grabado hasta generar otro plan, y `personal-garmin` aún no puede generarlo desde la app (no hay pantalla).
 * **Plan anotado para hoy.** Si se descarta por la regla de días duros, el plan decide hoy sin preferencia por lo anotado (el modelo local ignoraba la indicación).
