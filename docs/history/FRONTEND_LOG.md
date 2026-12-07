@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Daily Briefing (`PC_06`)
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-daily-briefing`
+- **Qué se cambió:** vista «Daily Briefing» en 6 pasos (resumen del día, sueño, VHR, estado de entreno, decisión del Coach y nutrición) solo con el *dashboard* y la prescripción ya cargados.
+- **Sin datos (no se muestra):** nombre del atleta, tiempo, hora de sincronización, agenda de Google Calendar, variación frente a ayer, racha de semanas, ventana horaria sugerida, hipnograma y predisposición.
+
 ## [2026-12-07] — Progresión de entrenamiento (`PC_04`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-training-progression`
 - **Qué se cambió:** «Entreno» tiene pestañas «Plan» (contenido anterior) y «Progresión»: volumen semanal de carrera (6 semanas), carga (ACWR, aguda, crónica, sRPE de fuerza, monotonía) y fuerza por grupo muscular (e1RM, 30 días frente a los 30 anteriores, series de 7 días). Gráficas con Recharts (carga diferida). API de solo lectura `GET /api/v1/users/{id}/progression`, cálculos en `app/domain/progression.py`.

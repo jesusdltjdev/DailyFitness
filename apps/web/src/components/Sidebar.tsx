@@ -2,6 +2,7 @@ import type { ProfileSummary } from "../api/client";
 
 export type NavView =
   | "resumen"
+  | "briefing"
   | "salud"
   | "entreno"
   | "calendario"
@@ -38,6 +39,7 @@ const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: stri
   {
     title: "Explorar",
     items: [
+      { id: "briefing", label: "Daily Briefing" },
       { id: "historial", label: "Historial" },
       { id: "gimnasio", label: "Gimnasio en vivo" },
     ],

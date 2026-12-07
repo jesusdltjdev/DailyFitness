@@ -19,6 +19,7 @@ import { DemoNotice } from "./components/DemoNotice";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { StateNotice } from "./components/StateNotice";
+import { BriefingView } from "./features/briefing/BriefingView";
 import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
 import { HistoryView } from "./features/history/HistoryView";
@@ -206,6 +207,20 @@ export function App() {
     overridePlan ??
     (dashboard ? (isRestMode ? dashboard.nutrition.rest : dashboard.nutrition.planned) : null);
 
+  const coachCard = (
+    <CoachCard
+      prescription={prescription}
+      isLoading={isLoadingPrescription}
+      isRestMode={isRestMode}
+      isAccepted={isAccepted}
+      isRecalculating={isRecalculating}
+      onAccept={() => setIsAccepted(true)}
+      onPostpone={() => void handlePostponeOrRestore("total_rest")}
+      onRestore={() => void handlePostponeOrRestore("planned_workout")}
+      onOpenEvidence={() => setIsEvidenceOpen(true)}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-surface-canvas text-text-primary lg:flex">
       <Sidebar
@@ -233,6 +248,7 @@ export function App() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
               {activeView === "resumen" && "Resumen"}
+              {activeView === "briefing" && "Daily Briefing"}
               {activeView === "salud" && "Salud"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
@@ -262,25 +278,27 @@ export function App() {
           </div>
         )}
 
-        {["resumen", "entreno", "nutricion"].includes(activeView) && !dashboard && !loadError && (
-          <div className="mb-6">
-            {hasNoData ? (
-              <StateNotice kind="empty" message="Todavía no hay datos para este perfil.">
-                {!isDemoProfile && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveView("perfil")}
-                    className="mt-3 rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Conectar Garmin
-                  </button>
-                )}
-              </StateNotice>
-            ) : (
-              <StateNotice kind="loading" message="Cargando tus métricas…" />
-            )}
-          </div>
-        )}
+        {["resumen", "briefing", "entreno", "nutricion"].includes(activeView) &&
+          !dashboard &&
+          !loadError && (
+            <div className="mb-6">
+              {hasNoData ? (
+                <StateNotice kind="empty" message="Todavía no hay datos para este perfil.">
+                  {!isDemoProfile && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveView("perfil")}
+                      className="mt-3 rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Conectar Garmin
+                    </button>
+                  )}
+                </StateNotice>
+              ) : (
+                <StateNotice kind="loading" message="Cargando tus métricas…" />
+              )}
+            </div>
+          )}
 
         {activeView === "perfil" && (
           <ProfileView key={activeProfileId} userId={activeProfileId} sync={garminSync} />
@@ -327,19 +345,19 @@ export function App() {
             activePlan={activePlan}
             prescription={prescription}
             isRestMode={isRestMode}
-            coach={
-              <CoachCard
-                prescription={prescription}
-                isLoading={isLoadingPrescription}
-                isRestMode={isRestMode}
-                isAccepted={isAccepted}
-                isRecalculating={isRecalculating}
-                onAccept={() => setIsAccepted(true)}
-                onPostpone={() => void handlePostponeOrRestore("total_rest")}
-                onRestore={() => void handlePostponeOrRestore("planned_workout")}
-                onOpenEvidence={() => setIsEvidenceOpen(true)}
-              />
-            }
+            coach={coachCard}
+          />
+        )}
+
+        {activeView === "briefing" && dashboard && activePlan && (
+          <BriefingView
+            key={activeProfileId}
+            dashboard={dashboard}
+            activePlan={activePlan}
+            prescription={prescription}
+            isRestMode={isRestMode}
+            coach={coachCard}
+            onClose={() => setActiveView("resumen")}
           />
         )}
 
