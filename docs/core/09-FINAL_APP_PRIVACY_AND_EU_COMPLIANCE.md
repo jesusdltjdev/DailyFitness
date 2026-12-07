@@ -34,10 +34,12 @@ Lista cerrada, comprobada por `test_provider_receives_only_the_allowed_athlete_f
 
 | Grupo | Campos | Para qué |
 | :--- | :--- | :--- |
-| Sesión prevista | tipo, duración de carrera, bloques | Punto de partida |
+| Sesión prevista | tipo, duración de carrera, sesión tipo (pasos y ejercicios del catálogo) | Punto de partida |
 | Seguridad | avisos, zona y RPE máximos, reducción de volumen, consejo de acudir a un sanitario | Límites obligatorios |
-| Métricas | días de historial, estado y desviación de VFC, cambio de FC en reposo, sueño (hoy y 3 días), ACWR, monotonía, último RPE, valoración, deriva Pa:Hr, *fitness score* | Ajustar intensidad |
-| Nutrición | objetivos de kcal, carbohidratos y proteína, rangos pre e intra, carbohidratos ingeridos por kg | Pauta del día |
+| Métricas | días de historial; VFC (estado, desviación hoy y a 7 días, `LnRMSSD` de hoy, media y CV a 7 días, línea base y bandas SWC); cambio de FC en reposo; sueño (hoy, 3 días y deuda a 7 días); carga (`TRIMP`, `sRPE` de hoy y de fuerza a 7 días, `EWMA` 7 y 28, ACWR y su estado, monotonía, *strain*, interferencia); último RPE y valoración; carrera (deriva Pa:Hr y su estado, `EF`, ritmo medio); *fitness score* | Ajustar intensidad y volumen |
+| Zonas de FC | método, FC máxima y de reposo usadas, límites en ppm de Z1-Z5 | Elegir zonas de los pasos |
+| Fuerza | `e1RM` por ejercicio del catálogo; por grupo muscular, progreso relativo, series fraccionales y tonelaje de 7 días | Elegir ejercicios y series |
+| Nutrición | objetivos de kcal, carbohidratos, proteína y grasa, rangos pre, intra y post, proteína post, carbohidratos ingeridos por kg | Pauta del día |
 | Evidencia | fragmentos del corpus propio | Fundamentar (no son datos del usuario) |
 
 Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y la información al usuario.

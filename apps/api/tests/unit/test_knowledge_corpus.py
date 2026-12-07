@@ -43,5 +43,7 @@ def test_templates_match_the_documented_catalog() -> None:
         "reds_energy_floor_guard": {"recovery_nutrition"},
         "cold_start_calibration": {"running", "strength", "recovery_nutrition"},
         "planned_rest_adherence": {"recovery_nutrition", "hybrid"},
+        "strength_progression_dosing": {"strength"},
+        "training_block_periodization": {"running", "hybrid", "strength"},
     }
     assert all(t.query.startswith("query: ") for t in TEMPLATES)

@@ -1,13 +1,15 @@
 """Coach graph contracts: the numeric context in, the validated prescription out (CU-03)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.domain.models import (
+    GroupStrengthProgression,
     HRVRecoveryResult,
+    HRZonesResult,
     HybridLoadResult,
     MuscleGroup,
     NutritionPlanResult,
@@ -15,6 +17,7 @@ from app.domain.models import (
     SafetyFlag,
 )
 from app.schemas.base import StrictModel
+from app.schemas.strength import ExerciseId
 
 type PlanVariant = Literal["planned_workout", "total_rest"]
 type SourceMode = Literal["precalculated", "live_byok"]
@@ -32,6 +35,19 @@ type PlannedSessionKind = Literal[
     "strength",
     "double_run_strength",
 ]
+# What is served today: a planned kind, or mobility when the plan is replaced by it.
+type SessionKind = Literal[
+    "rest",
+    "easy_run",
+    "quality_run",
+    "interval_run",
+    "long_run",
+    "strength",
+    "double_run_strength",
+    "mobility",
+]
+type RunStepType = Literal["warmup", "work", "recovery", "steady", "cooldown"]
+type SessionPart = Literal["strength", "running", "mobility"]
 
 AI_DISCLAIMER = "Generado por IA · Orientación deportiva, no consejo médico"
 
@@ -69,7 +85,12 @@ class CoachContext:
     sleep_3d_avg: float | None
     last_session_rpe: int | None
     post_session_rating: int | None
+    hr_zones: HRZonesResult
     intake_today: DayIntake | None = None
+    strength: tuple[GroupStrengthProgression, ...] = ()
+    # Best Epley e1RM per catalog exercise over the lookback window.
+    e1rm_kg: dict[str, float] = field(default_factory=dict)
+    run_speed_m_per_min: float | None = None
 
     @property
     def session(self) -> PlannedSession:
@@ -93,6 +114,8 @@ class RetrievedChunk:
 
 
 class WorkoutBlock(StrictModel):
+    """Coarse summary of the session for the timeline bars. Derived from `training_session`."""
+
     block_type: Literal["warmup", "main", "cooldown", "strength", "mobility"]
     discipline: Literal["running", "strength", "mobility"]
     duration_min: int = Field(ge=1, le=240)
@@ -101,16 +124,95 @@ class WorkoutBlock(StrictModel):
     muscle_groups: list[MuscleGroup]
 
 
-class CoachDraft(StrictModel):
-    """What the LLM may decide. Everything numeric around it stays deterministic."""
+class DraftRunStep(StrictModel):
+    """One run step as the LLM may choose it: a duration or a distance, never both."""
+
+    step_type: RunStepType
+    duration_s: int | None = Field(ge=30, le=14400)
+    distance_m: int | None = Field(ge=100, le=42195)
+    zone: BlockZone
+    target_rpe: int = Field(ge=1, le=10)
+
+    @model_validator(mode="after")
+    def one_measure(self) -> Self:
+        if (self.duration_s is None) == (self.distance_m is None):
+            raise ValueError("set exactly one of duration_s and distance_m")
+        return self
+
+
+class DraftRunSegment(StrictModel):
+    """Steps run in order, `repeat_count` times (1 for a plain step)."""
+
+    repeat_count: int = Field(ge=1, le=20)
+    steps: list[DraftRunStep] = Field(min_length=1, max_length=4)
+
+
+class DraftExercise(StrictModel):
+    """One catalog exercise. The catalog is checked by the output guardrails."""
+
+    exercise_id: str = Field(min_length=2, max_length=48)
+    approach_sets: int = Field(ge=0, le=4)
+    sets: int = Field(ge=1, le=8)
+    reps_min: int = Field(ge=1, le=20)
+    reps_max: int = Field(ge=1, le=20)
+    target_rpe: int = Field(ge=1, le=10)
+    rest_s: int = Field(ge=30, le=300)
+
+    @model_validator(mode="after")
+    def ordered_reps(self) -> Self:
+        if self.reps_min > self.reps_max:
+            raise ValueError("reps_min must be <= reps_max")
+        return self
+
+
+class SessionContent(StrictModel):
+    """The executable part of a session, before the deterministic figures are added."""
+
+    run_segments: list[DraftRunSegment] = Field(max_length=8)
+    strength_exercises: list[DraftExercise] = Field(max_length=10)
+    mobility_min: int = Field(ge=0, le=60)
+
+
+class CoachDraft(SessionContent):
+    """What the LLM may decide. Every figure around it stays deterministic."""
 
     decision_status: DecisionStatus
-    discipline: PrescriptionDiscipline
+    session_kind: SessionKind
     session_title: str = Field(min_length=3, max_length=160)
-    target_intensity: str = Field(min_length=2, max_length=120)
-    workout_blocks: list[WorkoutBlock] = Field(max_length=8)
     coach_rationale: str = Field(min_length=10, max_length=1000)
     cited_chunk_ids: list[str] = Field(min_length=1, max_length=5)
+
+
+class RunStep(DraftRunStep):
+    # Heart rate band of `zone` for this athlete (Karvonen, or %HRmax without resting HR).
+    hr_min_bpm: int = Field(ge=40, le=230)
+    hr_max_bpm: int = Field(ge=40, le=230)
+
+
+class RunSegment(DraftRunSegment):
+    steps: list[RunStep] = Field(min_length=1, max_length=4)
+
+
+class StrengthExercise(DraftExercise):
+    exercise_id: ExerciseId
+    # From the athlete's own e1RM at reps_max and target_rpe; null without history.
+    load_kg: float | None = Field(ge=0, le=600)
+
+
+class TrainingSession(SessionContent):
+    """RF-14: the session the app builds and runs. No screen parses `coach_rationale`."""
+
+    session_date: date
+    discipline: PrescriptionDiscipline
+    session_kind: SessionKind
+    title: str = Field(min_length=3, max_length=160)
+    decision_status: DecisionStatus
+    safety_flags: list[SafetyFlag]
+    # Execution order of the non-empty parts below.
+    parts: list[SessionPart]
+    duration_min: int = Field(ge=0, le=480)
+    run_segments: list[RunSegment] = Field(max_length=8)
+    strength_exercises: list[StrengthExercise] = Field(max_length=10)
 
 
 class Reference(StrictModel):
@@ -169,6 +271,7 @@ class DailyPrescription(StrictModel):
     max_allowed_zone: ZoneCeiling
     safety_flags: list[SafetyFlag]
     workout_blocks: list[WorkoutBlock]
+    training_session: TrainingSession
     nutrition_snapshot: NutritionSnapshot
     physiology_snapshot: PhysiologySnapshot
     citations: list[Citation] = Field(min_length=1)

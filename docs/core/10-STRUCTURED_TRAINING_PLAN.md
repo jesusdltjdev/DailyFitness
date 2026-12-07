@@ -20,13 +20,16 @@ Los *guardrails* validan la estructura completa (zona y `RPE` máximos, volumen,
 
 ## 3. Contrato de la sesión
 
-Común: fecha, disciplina (`running`, `strength`, `hybrid`, `rest`), tipo de sesión, título, decisión y motivos de seguridad.
+`DailyPrescription.training_session` (`TrainingSession` en `openapi.json`). Los contratos son Pydantic estrictos (`extra="forbid"`) y el cliente web se genera desde `openapi.json`.
 
-* **Carrera:** lista ordenada de pasos `{tipo: warmup|work|recovery|steady|cooldown, duración_s o distancia_m, zona, rango_ppm, rpe}`, con grupos repetibles (por ejemplo, 5 × [trabajo + recuperación]).
-* **Fuerza:** lista ordenada de ejercicios `{exercise_id, series_aproximación, series, reps_min, reps_max, rpe, descanso_s, carga_kg}`.
-* **Híbrida:** ambas listas, en orden de ejecución.
+* **Común:** `session_date`, `discipline` (`running`, `strength`, `hybrid`, `rest`), `session_kind` (los tipos del plan más `mobility`), `title`, `decision_status`, `safety_flags` (motivos de seguridad), `parts` (orden de ejecución: fuerza, carrera, movilidad), `duration_min` y `mobility_min`.
+* **Carrera:** `run_segments`, lista ordenada de segmentos `{repeat_count, steps}`. Cada segmento repite sus pasos `repeat_count` veces (por ejemplo, 5 × [trabajo + recuperación]); un paso suelto es un segmento con `repeat_count = 1`. Paso: `{step_type: warmup|work|recovery|steady|cooldown, duration_s o distance_m (exactamente uno), zone, target_rpe, hr_min_bpm, hr_max_bpm}`.
+* **Fuerza:** `strength_exercises`, lista ordenada `{exercise_id, approach_sets, sets, reps_min, reps_max, target_rpe, rest_s, load_kg}`. `exercise_id` es un enumerado cerrado del catálogo; `approach_sets` son las series de aproximación.
+* **Híbrida:** ambas listas; `parts` indica el orden (fuerza antes que carrera, convención DailyFitness).
 
-Los contratos son Pydantic estrictos y el cliente web se genera desde `openapi.json`.
+Lo escribe el código, nunca el modelo: `hr_min_bpm`/`hr_max_bpm` (zona de Karvonen del atleta), `load_kg` (`e1RM` de Epley invertido con repeticiones en reserva = 10 − `RPE`, redondeado hacia abajo a 2,5 kg o 1 kg por mano; `null` sin historial), `duration_min` (pasos por distancia al ritmo medio reciente del atleta), `discipline`, `parts`, `safety_flags` y, en la prescripción, `target_intensity`, `duration_min` y `workout_blocks` (resumen para las barras, derivado de la sesión).
+
+Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por clase de día en `app/agent/session_plans.py` (calentamiento de 15 min y vuelta a la calma de 10 min en calidad; repeticiones de 8 min en Z4 o de 3 min en Z5), 40 s por serie de trabajo y 60 s por serie de aproximación, 10 km/h si no hay carreras registradas. El orden de los ejercicios sigue la posición del ACSM (`knowledge/progresion-fuerza-acsm.md`): multiarticulares primero.
 
 ## 4. Plan del mes
 
@@ -62,3 +65,31 @@ Los contratos son Pydantic estrictos y el cliente web se genera desde `openapi.j
 ## 8. Fuera de alcance por ahora
 
 Enviar la sesión al reloj Garmin y editar el plan a mano.
+
+## 9. Resultados del motor matemático que usa el Coach
+
+Todo se calcula en `app/domain/`; el modelo solo los lee. La columna *Prompt* es la ruta en el JSON que recibe el modelo y la comprueba `test_every_listed_domain_result_reaches_the_coach`: si un valor deja de llegar, el test falla.
+
+| Resultado (`app/domain/`) | Recuperación | Prompt | Salida determinista |
+| :--- | :--- | :--- | :--- |
+| Estado de VFC (`hrv_recovery`) | avisos `VETO_Z4_Z5`, `MODULATE_TO_Z2`, `COLD_START_SAFE` | `metrics.hrv_status` | límites de zona y `RPE` |
+| Desviación de VFC hoy y a 7 días | avisos | `metrics.hrv_z_score_today`, `metrics.hrv_z_score_7d` | — |
+| `LnRMSSD` de hoy, media y CV a 7 días | — | `metrics.hrv_ln_today`, `metrics.hrv_ln_7d_mean`, `metrics.hrv_cv_7d_pct` | — |
+| Línea base y bandas SWC | — | `metrics.hrv_baseline_ln_mean`, `metrics.hrv_baseline_ln_sd`, `metrics.hrv_swc1_range`, `metrics.hrv_swc2_range` | — |
+| Cambio de FC en reposo | avisos | `metrics.rhr_delta_bpm` | — |
+| Deuda de sueño a 7 días | — | `metrics.sleep_debt_7d_hours` | — |
+| `TRIMP` de Edwards y `sRPE` de hoy | — | `metrics.trimp_today`, `metrics.srpe_running_today`, `metrics.srpe_strength_today`, `metrics.daily_load_au` | — |
+| `sRPE` de fuerza a 7 días | — | `metrics.srpe_strength_7d` | — |
+| `EWMA` 7 y 28, `ACWR` y su estado | aviso `OVERLOAD_SPIKE`; estado `caution` o `spike` añade `overload_acwr_spike` | `metrics.ewma_7`, `metrics.ewma_28`, `metrics.acwr`, `metrics.acwr_status` | — |
+| Monotonía y *strain* | aviso `OVERLOAD_SPIKE` | `metrics.monotony_7d`, `metrics.strain_7d` | — |
+| Interferencia fuerza-carrera | aviso `HYBRID_SPACING` | `metrics.interference_high` | sin ejercicios de pierna; plantilla de tren superior |
+| Deriva `Pa:Hr` y `EF` | aviso `MODULATE_TO_Z2` | `metrics.pa_hr_drift_pct`, `metrics.pa_hr_status`, `metrics.running_ef_overall` | — |
+| Ritmo medio reciente | — | `metrics.running_speed_m_per_min` | duración de los pasos por distancia |
+| Zonas de FC (Karvonen) | — | `heart_rate_zones.zones`, `heart_rate_zones.method`, `heart_rate_zones.hr_max_used` | `hr_min_bpm` y `hr_max_bpm` de cada paso |
+| `e1RM` de Epley por ejercicio | — | `strength.e1rm_kg_by_exercise` | `load_kg` |
+| Progresión de fuerza por grupo (series fraccionales, tonelaje, progreso) | progreso negativo en día de fuerza añade `strength_progression_dosing` | `strength.progression_7d_by_group` | — |
+| Presupuesto nutricional del día | aviso `REDS_FLOOR` | `nutrition_targets.kcal_today`, `nutrition_targets.carbs_g`, `nutrition_targets.protein_g`, `nutrition_targets.fat_g`, `nutrition_targets.pre_workout_cho_g_range`, `nutrition_targets.intra_cho_g_per_h_range`, `nutrition_targets.post_workout_cho_g_range`, `nutrition_targets.post_workout_protein_g` | `nutrition_snapshot` |
+| *Fitness Score* | — | `metrics.fitness_score` | — |
+| Decisión de seguridad | plantillas por aviso | `safety_decision.flags`, `safety_decision.max_allowed_zone`, `safety_decision.max_allowed_rpe`, `safety_decision.volume_reduction_pct` | *guardrails* y *fallback* |
+
+Se dejan fuera a propósito: `baseline_window_days` (lo cubre `history_days`), `monotony_zero_variance` (la monotonía ya llega vacía), `EF` por mitades (las resume `Pa:Hr`), `compared_exercises`, los pasos intermedios del presupuesto (`bmr_kcal`, `kcal_base`, `kcal_base_goal`, ajuste del banco semanal, suelo `RED-S`, mezcla glucosa-fructosa) y las subpuntuaciones del *Fitness Score*: el modelo necesita los objetivos y el resultado, no el cálculo.

@@ -2,14 +2,20 @@
 
 import re
 
-from app.agent.contracts import CoachContext, CoachDraft
+from app.agent.contracts import CoachContext, CoachDraft, SessionKind
 from app.agent.session_plans import (
     P0_FLAGS,
+    content_seconds,
     exceeds_ceiling,
-    planned_blocks,
-    total_minutes,
+    is_empty,
+    leg_exercises,
+    peak_rpe,
+    peak_zone,
+    planned_content,
+    volume_limit_s,
 )
-from app.domain.models import MuscleGroup, SafetyDecision, SafetyFlag
+from app.domain.models import SafetyDecision, SafetyFlag
+from app.services.exercise_catalog import CATALOG
 
 # Near-maximal strength (> 85 % e1RM) is approximated as RPE above 7 (app convention).
 MAX_STRENGTH_RPE_WITHOUT_Z4 = 7
@@ -24,19 +30,40 @@ MEDICAL_TERMS = re.compile(
     re.IGNORECASE,
 )
 
-
 # Chunk ids and SNAKE_CASE flag or field names must never reach the athlete.
 INTERNAL_IDS = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+/[a-z0-9-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+")
+# Zones and RPE named in the title, which must not promise more than the session holds.
+TITLE_ZONE = re.compile(r"\bZ([1-5])\b")
+TITLE_RPE = re.compile(r"\bRPE\s*(\d+)", re.IGNORECASE)
+
+RUN_KINDS = {"easy_run", "quality_run", "interval_run", "long_run"}
 
 
-def _status_matches_blocks(draft: CoachDraft) -> bool:
+def _kind_matches_content(kind: SessionKind, draft: CoachDraft) -> bool:
+    runs, lifts = bool(draft.run_segments), bool(draft.strength_exercises)
+    if kind == "rest":
+        return is_empty(draft)
+    if kind == "mobility":
+        return draft.mobility_min > 0 and not runs and not lifts
+    if kind == "strength":
+        return lifts and not runs
+    if kind == "double_run_strength":
+        return lifts and runs
+    return runs and not lifts
+
+
+def _status_matches_content(draft: CoachDraft) -> bool:
     if draft.decision_status == "rest":
-        return not draft.workout_blocks
+        return is_empty(draft)
     if draft.decision_status == "active_recovery":
-        return bool(draft.workout_blocks) and not exceeds_ceiling(
-            draft.workout_blocks, *ACTIVE_RECOVERY_CEILING
-        )
-    return bool(draft.workout_blocks)
+        return not is_empty(draft) and not exceeds_ceiling(draft, *ACTIVE_RECOVERY_CEILING)
+    return not is_empty(draft)
+
+
+def _title_overpromises(draft: CoachDraft) -> bool:
+    zones = [int(z) for z in TITLE_ZONE.findall(draft.session_title)]
+    rpes = [int(r) for r in TITLE_RPE.findall(draft.session_title)]
+    return any(z > peak_zone(draft) for z in zones) or any(r > peak_rpe(draft) for r in rpes)
 
 
 def ground_citations(draft: CoachDraft, retrieved_ids: list[str]) -> CoachDraft:
@@ -45,50 +72,65 @@ def ground_citations(draft: CoachDraft, retrieved_ids: list[str]) -> CoachDraft:
     return draft.model_copy(update={"cited_chunk_ids": known})
 
 
+def _structure_violations(draft: CoachDraft) -> list[str]:
+    violations = []
+    unknown = sorted({e.exercise_id for e in draft.strength_exercises} - CATALOG.keys())
+    if unknown:
+        violations.append(f"EXERCISE_CATALOG: only catalog exercise_ids; not {unknown}")
+    if not _kind_matches_content(draft.session_kind, draft):
+        violations.append(
+            "KIND_MISMATCH: rest is empty; mobility has only mobility_min; strength has only "
+            "exercises; double_run_strength has both; run kinds have only run_segments"
+        )
+    if not _status_matches_content(draft):
+        violations.append(
+            "STATUS_MISMATCH: rest is empty; active_recovery needs content up to Z2 and RPE 4; "
+            "maintain_plan and modify_intensity need content"
+        )
+    return violations
+
+
 def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> list[str]:
     plan = context.session
-    blocks = draft.workout_blocks
-    planned = planned_blocks(plan, hybrid_spacing=SafetyFlag.HYBRID_SPACING in safety.flags)
     flags = set(safety.flags)
+    hybrid = SafetyFlag.HYBRID_SPACING in flags
+    planned = planned_content(plan, hybrid_spacing=hybrid)
     violations = []
 
     if not draft.cited_chunk_ids:
         violations.append("CITATIONS_NOT_GROUNDED: cite at least one retrieved chunk_id")
-    if exceeds_ceiling(blocks, safety.max_allowed_zone, safety.max_allowed_rpe):
+    violations += _structure_violations(draft)
+    if exceeds_ceiling(draft, safety.max_allowed_zone, safety.max_allowed_rpe):
         violations.append(
-            f"ZONE_CEILING: no block may exceed {safety.max_allowed_zone} "
+            f"ZONE_CEILING: no step or exercise may exceed {safety.max_allowed_zone} "
             f"or RPE {safety.max_allowed_rpe}"
         )
     if (plan.kind == "rest" or safety.max_allowed_zone == "REST") and (
-        draft.decision_status != "rest" or blocks
+        draft.decision_status != "rest" or not is_empty(draft)
     ):
-        violations.append("REST_REQUIRED: decision_status must be rest with no blocks")
+        violations.append("REST_REQUIRED: decision_status must be rest with an empty session")
     if flags & P0_FLAGS and draft.decision_status not in ("rest", "active_recovery"):
         violations.append("P0_FLAG: decision_status must be rest or active_recovery")
     if draft.decision_status == "maintain_plan" and exceeds_ceiling(
         planned, safety.max_allowed_zone, safety.max_allowed_rpe
     ):
         violations.append("PLAN_OVER_CEILING: the planned session cannot be maintained")
-    limit = total_minutes(planned) * (1 - safety.volume_reduction_pct / 100)
-    if plan.kind != "rest" and total_minutes(blocks) > limit:
-        violations.append(f"VOLUME: total block minutes must be <= {limit:.0f}")
-    strength = [b for b in blocks if b.discipline == "strength"]
-    if SafetyFlag.HYBRID_SPACING in flags and any(
-        MuscleGroup.PIERNA in b.muscle_groups for b in strength
+    limit = volume_limit_s(context, safety)
+    if plan.kind != "rest" and content_seconds(draft, context.run_speed_m_per_min) > limit:
+        violations.append(f"VOLUME: the whole session must last <= {limit / 60:.0f} min")
+    if hybrid and leg_exercises(draft):
+        violations.append("HYBRID_SPACING: no leg (pierna) exercises today")
+    if not safety.allow_z4_z5 and any(
+        e.target_rpe > MAX_STRENGTH_RPE_WITHOUT_Z4 for e in draft.strength_exercises
     ):
-        violations.append("HYBRID_SPACING: no leg strength today")
-    if not safety.allow_z4_z5 and any(b.target_rpe > MAX_STRENGTH_RPE_WITHOUT_Z4 for b in strength):
         violations.append(
-            f"STRENGTH_MAXIMAL: strength RPE must be <= {MAX_STRENGTH_RPE_WITHOUT_Z4}"
+            f"STRENGTH_MAXIMAL: exercise RPE must be <= {MAX_STRENGTH_RPE_WITHOUT_Z4}"
         )
-    text = f"{draft.session_title} {draft.target_intensity} {draft.coach_rationale}"
+    if _title_overpromises(draft):
+        violations.append("TITLE_CONTRADICTS: the title names a zone or RPE above the session")
+    text = f"{draft.session_title} {draft.coach_rationale}"
     if MEDICAL_TERMS.search(text):
         violations.append("NON_MDR: no diagnoses, conditions, treatments or medication")
-    if not _status_matches_blocks(draft):
-        violations.append(
-            "STATUS_MISMATCH: rest has no blocks; active_recovery needs blocks up to Z2 and "
-            "RPE 4; maintain_plan and modify_intensity need blocks"
-        )
     if INTERNAL_IDS.search(text):
         violations.append("INTERNAL_IDS: no chunk_ids, flag or field names in the Spanish text")
     return violations

@@ -6,7 +6,7 @@
 docker compose up --build          # PostgreSQL 17 + pgvector 0.8.7, API (:8000) y web (:5173)
 ```
 
-* La migración `001_initial_schema.sql` solo se aplica con el volumen vacío; para reaplicarla: `docker compose down -v` (borra los datos locales).
+* Las migraciones `001`–`003` solo se aplican con el volumen vacío; para reaplicarlas: `docker compose down -v` (borra los datos locales). Desde la `004` son idempotentes: el servicio `migrate` (`apps/api/db/local/migrate.sh`) las vuelve a aplicar en cada arranque, junto con los *snapshots* Demo, antes de levantar la API.
 * Si el puerto `5432` está ocupado (p. ej. por un PostgreSQL nativo), definir `DB_PORT=15432` en `.env` y usar ese puerto en `DATABASE_URL` y `DATABASE_OWNER_URL`.
 * Fuera de Docker se requiere Node `>= 22.18` y `pnpm` en la versión fijada en `package.json`.
 

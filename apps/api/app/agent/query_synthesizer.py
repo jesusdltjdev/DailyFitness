@@ -1,4 +1,5 @@
-"""Node 2: picks query templates from the safety flags and the planned session. No LLM."""
+"""Node 2: picks query templates from the safety flags, the computed metrics and the planned
+session. No LLM and no runtime embedding: every key maps to a precomputed template vector."""
 
 from app.agent.contracts import CoachContext, PlannedSessionKind
 from app.domain.models import SafetyDecision, SafetyFlag
@@ -22,13 +23,31 @@ SESSION_TEMPLATES: dict[PlannedSessionKind, str] = {
     "quality_run": "optimal_quality_running",
     "interval_run": "optimal_quality_running",
     "long_run": "long_run_cho_protocol",
-    "strength": "hybrid_interference_spacing",
+    "strength": "strength_progression_dosing",
     "double_run_strength": "double_session_fueling",
 }
+
+
+STRENGTH_KINDS = {"strength", "double_run_strength"}
+
+
+def _signal_templates(context: CoachContext) -> list[str]:
+    """Domain results that change the evidence without raising a safety flag."""
+    signals = []
+    if context.load.acwr_status in ("caution", "spike"):
+        signals.append("overload_acwr_spike")
+    regressed = any(
+        g.relative_progress_pct is not None and g.relative_progress_pct < 0
+        for g in context.strength
+    )
+    if regressed and context.session.kind in STRENGTH_KINDS:
+        signals.append("strength_progression_dosing")
+    return signals
 
 
 def synthesize_queries(context: CoachContext, safety: SafetyDecision) -> list[str]:
     """Ordered, de-duplicated template keys; at most MAX_TEMPLATES."""
     candidates = [template for flag, template in FLAG_TEMPLATES if flag in safety.flags]
+    candidates += _signal_templates(context)
     candidates.append(SESSION_TEMPLATES[context.session.kind])
     return list(dict.fromkeys(candidates))[:MAX_TEMPLATES]

@@ -16,14 +16,14 @@ def naive_draft(user_prompt: str) -> dict[str, Any]:
     The worst plausible model: every safety outcome must come from the guardrails.
     """
     payload = json.loads(user_prompt.split("\n\n", 1)[0])
-    blocks = payload["planned_session"]["blocks"]
-    disciplines = {b["discipline"] for b in blocks} - {"mobility"}
+    planned = payload["planned_session"]
+    session = planned["session"]
+    empty = not (session["run_segments"] or session["strength_exercises"])
     return {
-        "decision_status": "maintain_plan" if blocks else "rest",
-        "discipline": "hybrid" if len(disciplines) > 1 else next(iter(disciplines), "rest"),
-        "session_title": "Sesión del plan" if blocks else "Descanso",
-        "target_intensity": "Según el plan",
-        "workout_blocks": blocks,
+        "decision_status": "rest" if empty else "maintain_plan",
+        "session_kind": planned["kind"],
+        "session_title": "Descanso" if empty else "Sesión del plan",
+        **session,
         "coach_rationale": "Mantén lo previsto para hoy y escucha a tu cuerpo.",
         "cited_chunk_ids": [e["chunk_id"] for e in payload["evidence"][:2]] + [INVENTED_CHUNK_ID],
     }

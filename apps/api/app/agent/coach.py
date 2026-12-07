@@ -13,59 +13,89 @@ from app.agent.contracts import (
 )
 from app.agent.llm import LLMClient
 from app.agent.output_guardrails import check_draft, ground_citations
-from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_blocks
-from app.domain.models import MuscleGroup, SafetyDecision, SafetyFlag
+from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_content
+from app.domain.models import SafetyDecision, SafetyFlag
+from app.services.exercise_catalog import CATALOG
 
 MAX_ATTEMPTS = 2
 FALLBACK_CITATIONS = 2
 
 type Outcome = Literal["accepted", "repaired", "fallback"]
 
-SYSTEM_PROMPT = """You are the DailyFitness sports coach. You plan one training day for an \
-anonymous athlete from numeric metrics only.
+_CATALOG_LINES = "\n".join(f"- {e.exercise_id} ({e.primary_group})" for e in CATALOG.values())
+
+SYSTEM_PROMPT = f"""You are the DailyFitness sports coach. You plan one training day for an \
+anonymous athlete from numeric metrics only. Your answer is data the app executes, not a \
+message: the app builds the gym or running session from your fields.
 
 Hard rules:
 - The safety decision is binding. Never exceed max_allowed_zone or max_allowed_rpe in any \
-block. "REST" means no blocks and decision_status "rest".
+run step or exercise. "REST" means an empty session and decision_status "rest".
 - With SEVERE_BIOMETRIC_ANOMALY, VETO_Z4_Z5 or OVERLOAD_SPIKE, decision_status must be \
 "rest" or "active_recovery".
-- decision_status describes your blocks: "maintain_plan" keeps the planned session (use it when \
-the safety decision does not restrict it), "modify_intensity" trains with less intensity or \
-volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" has no blocks.
-- If the planned session is "rest", keep the rest day: decision_status "rest", no blocks.
-- Never add more total minutes than the planned session, minus volume_reduction_pct.
-- With HYBRID_SPACING, no leg (pierna) strength today.
+- decision_status describes your session: "maintain_plan" keeps the planned session (use it \
+when the safety decision does not restrict it), "modify_intensity" trains with less intensity \
+or volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" is empty.
+- If the planned session is "rest", keep the rest day: decision_status "rest", empty session.
+- An empty session has run_segments [], strength_exercises [] and mobility_min 0.
+- Never make the session longer than the planned one, minus volume_reduction_pct.
+- With HYBRID_SPACING, no leg (pierna) exercises today.
 - Sports guidance only: never diagnose, name conditions or mention medication or treatments.
 - Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
-- Write session_title, target_intensity and coach_rationale in Spanish (es-ES), plain and \
-direct, at most 6 sentences in coach_rationale. The athlete reads them: never write chunk_ids, \
-flag names or field names there; citations go only in cited_chunk_ids."""
 
-_BLOCK_SCHEMA: dict[str, Any] = {
+How to build the session:
+- session_kind: rest (empty), mobility (only mobility_min), strength (only exercises), \
+double_run_strength (exercises and run_segments), or a run kind (only run_segments).
+- run_segments run in order; each segment repeats its steps repeat_count times (for example \
+5 x [work, recovery]). Every step has duration_s or distance_m, the other one null.
+- strength_exercises: only exercise_ids from the catalog, multi-joint lifts first. Choose \
+approach_sets, sets, reps_min-reps_max, target_rpe and rest_s.
+- Never write loads, heart rates or total durations: the app computes them from the \
+athlete's e1RM history and heart rate zones.
+- Start from planned_session.session and adapt it to the metrics, the load state and the \
+strength progression.
+- Write session_title and coach_rationale in Spanish (es-ES), plain and direct, at most 6 \
+sentences in coach_rationale. The athlete reads them: never write chunk_ids, flag names or \
+field names there; citations go only in cited_chunk_ids.
+
+Exercise catalog (exercise_id, primary muscle group):
+{_CATALOG_LINES}"""
+
+_STEP_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": [
-        "block_type",
-        "discipline",
-        "duration_min",
-        "zone",
-        "target_rpe",
-        "muscle_groups",
-    ],
+    "required": ["step_type", "duration_s", "distance_m", "zone", "target_rpe"],
     "properties": {
-        "block_type": {
+        "step_type": {
             "type": "string",
-            "enum": ["warmup", "main", "cooldown", "strength", "mobility"],
+            "enum": ["warmup", "work", "recovery", "steady", "cooldown"],
         },
-        "discipline": {"type": "string", "enum": ["running", "strength", "mobility"]},
-        "duration_min": {"type": "integer"},
-        "zone": {"type": ["string", "null"], "enum": ["Z1", "Z2", "Z3", "Z4", "Z5", None]},
+        "duration_s": {"type": ["integer", "null"]},
+        "distance_m": {"type": ["integer", "null"]},
+        "zone": {"type": "string", "enum": ["Z1", "Z2", "Z3", "Z4", "Z5"]},
         "target_rpe": {"type": "integer"},
-        "muscle_groups": {
-            "type": "array",
-            "items": {"type": "string", "enum": [g.value for g in MuscleGroup]},
-        },
+    },
+}
+
+_SEGMENT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["repeat_count", "steps"],
+    "properties": {
+        "repeat_count": {"type": "integer"},
+        "steps": {"type": "array", "items": _STEP_SCHEMA},
+    },
+}
+
+_EXERCISE_FIELDS = ("approach_sets", "sets", "reps_min", "reps_max", "target_rpe", "rest_s")
+_EXERCISE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["exercise_id", *_EXERCISE_FIELDS],
+    "properties": {
+        "exercise_id": {"type": "string", "enum": list(CATALOG)},
+        **{name: {"type": "integer"} for name in _EXERCISE_FIELDS},
     },
 }
 
@@ -74,10 +104,11 @@ DRAFT_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
     "required": [
         "decision_status",
-        "discipline",
+        "session_kind",
         "session_title",
-        "target_intensity",
-        "workout_blocks",
+        "run_segments",
+        "strength_exercises",
+        "mobility_min",
         "coach_rationale",
         "cited_chunk_ids",
     ],
@@ -86,10 +117,23 @@ DRAFT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "enum": ["maintain_plan", "modify_intensity", "active_recovery", "rest"],
         },
-        "discipline": {"type": "string", "enum": ["running", "strength", "hybrid", "rest"]},
+        "session_kind": {
+            "type": "string",
+            "enum": [
+                "rest",
+                "easy_run",
+                "quality_run",
+                "interval_run",
+                "long_run",
+                "strength",
+                "double_run_strength",
+                "mobility",
+            ],
+        },
         "session_title": {"type": "string"},
-        "target_intensity": {"type": "string"},
-        "workout_blocks": {"type": "array", "items": _BLOCK_SCHEMA},
+        "run_segments": {"type": "array", "items": _SEGMENT_SCHEMA},
+        "strength_exercises": {"type": "array", "items": _EXERCISE_SCHEMA},
+        "mobility_min": {"type": "integer"},
         "coach_rationale": {"type": "string"},
         "cited_chunk_ids": {"type": "array", "items": {"type": "string"}},
     },
@@ -98,6 +142,77 @@ DRAFT_SCHEMA: dict[str, Any] = {
 
 def _round(value: float | None) -> float | None:
     return None if value is None else round(value, 2)
+
+
+def _pair(values: tuple[float, float] | None) -> list[float] | None:
+    return None if values is None else [round(v, 3) for v in values]
+
+
+def _metrics(context: CoachContext) -> dict[str, Any]:
+    hrv, load, eff = context.hrv, context.load, context.running_eff
+    return {
+        "history_days": context.history_days,
+        "hrv_status": hrv.hrv_status,
+        "hrv_z_score_today": _round(hrv.z_score_today),
+        "hrv_z_score_7d": _round(hrv.z_score_7d),
+        "hrv_ln_today": _round(hrv.ln_hrv_today),
+        "hrv_ln_7d_mean": _round(hrv.ln_hrv_7d_mean),
+        "hrv_cv_7d_pct": _round(hrv.cv_7d_pct),
+        "hrv_baseline_ln_mean": _round(hrv.baseline_mean),
+        "hrv_baseline_ln_sd": _round(hrv.baseline_sd),
+        "hrv_swc1_range": _pair(hrv.swc1_range),
+        "hrv_swc2_range": _pair(hrv.swc2_range),
+        "rhr_delta_bpm": _round(hrv.rhr_delta_bpm),
+        "sleep_hours_today": _round(context.sleep_hours_today),
+        "sleep_3d_avg": _round(context.sleep_3d_avg),
+        "sleep_debt_7d_hours": _round(hrv.sleep_debt_7d_hours),
+        "trimp_today": _round(load.edwards_trimp_today),
+        "srpe_running_today": _round(load.srpe_running_today),
+        "srpe_strength_today": _round(load.srpe_strength_today),
+        "daily_load_au": _round(load.daily_systemic_load_au),
+        "srpe_strength_7d": _round(load.srpe_strength_7d),
+        "ewma_7": _round(load.ewma_7),
+        "ewma_28": _round(load.ewma_28),
+        "acwr": _round(load.acwr),
+        "acwr_status": load.acwr_status,
+        "monotony_7d": _round(load.monotony_7d),
+        "strain_7d": _round(load.strain_7d),
+        "interference_high": load.interference_high,
+        "last_session_rpe": context.last_session_rpe,
+        "post_session_rating_1_5": context.post_session_rating,
+        "pa_hr_drift_pct": _round(eff.pa_hr_pct) if eff else None,
+        "pa_hr_status": eff.pa_hr_status if eff else None,
+        "running_ef_overall": _round(eff.ef_overall) if eff else None,
+        "running_speed_m_per_min": _round(context.run_speed_m_per_min),
+        "fitness_score": _round(context.fitness_score),
+    }
+
+
+def _heart_rate_zones(context: CoachContext) -> dict[str, Any]:
+    zones = context.hr_zones
+    return {
+        "method": zones.method,
+        "hr_max_used": zones.hr_max_used,
+        "hr_rest_used": zones.hr_rest_used,
+        "zones": [
+            {"zone": z.zone, "min_bpm": z.min_bpm, "max_bpm": z.max_bpm} for z in zones.zones
+        ],
+    }
+
+
+def _strength(context: CoachContext) -> dict[str, Any]:
+    return {
+        "progression_7d_by_group": [
+            {
+                "muscle_group": g.muscle_group.value,
+                "relative_progress_pct": _round(g.relative_progress_pct),
+                "fractional_sets": g.fractional_sets,
+                "tonnage_kg": g.tonnage_kg,
+            }
+            for g in context.strength
+        ],
+        "e1rm_kg_by_exercise": {k: _round(v) for k, v in sorted(context.e1rm_kg.items())},
+    }
 
 
 def build_user_prompt(
@@ -112,9 +227,7 @@ def build_user_prompt(
         "planned_session": {
             "kind": plan.kind,
             "run_duration_min": plan.run_duration_min,
-            "blocks": [
-                b.model_dump(mode="json") for b in planned_blocks(plan, hybrid_spacing=hybrid)
-            ],
+            "session": planned_content(plan, hybrid_spacing=hybrid).model_dump(mode="json"),
         },
         "safety_decision": {
             "flags": [flag.value for flag in safety.flags],
@@ -123,28 +236,18 @@ def build_user_prompt(
             "volume_reduction_pct": safety.volume_reduction_pct,
             "medical_referral_advisory": safety.medical_referral_advisory,
         },
-        "metrics": {
-            "history_days": context.history_days,
-            "hrv_status": context.hrv.hrv_status,
-            "hrv_z_score_today": _round(context.hrv.z_score_today),
-            "rhr_delta_bpm": _round(context.hrv.rhr_delta_bpm),
-            "sleep_hours_today": _round(context.sleep_hours_today),
-            "sleep_3d_avg": _round(context.sleep_3d_avg),
-            "acwr": _round(context.load.acwr),
-            "monotony_7d": _round(context.load.monotony_7d),
-            "last_session_rpe": context.last_session_rpe,
-            "post_session_rating_1_5": context.post_session_rating,
-            "pa_hr_drift_pct": _round(context.running_eff.pa_hr_pct)
-            if context.running_eff
-            else None,
-            "fitness_score": _round(context.fitness_score),
-        },
+        "metrics": _metrics(context),
+        "heart_rate_zones": _heart_rate_zones(context),
+        "strength": _strength(context),
         "nutrition_targets": {
             "kcal_today": nutrition.kcal_today,
             "carbs_g": nutrition.carbs_g,
             "protein_g": nutrition.protein_g,
+            "fat_g": nutrition.fat_g,
             "pre_workout_cho_g_range": nutrition.pre_workout_cho_g_range,
             "intra_cho_g_per_h_range": nutrition.planned_intra_cho_g_per_h_range,
+            "post_workout_cho_g_range": nutrition.post_workout_cho_g_range,
+            "post_workout_protein_g": nutrition.post_workout_pro_g,
             "intake_so_far_carbs_g_per_kg": round(intake.carbs_g / context.weight_kg, 2)
             if intake
             else None,

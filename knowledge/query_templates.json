@@ -28,5 +28,11 @@
    "lexical_query": "calibración or histórico or gradual or principiantes"},
   {"template_key": "planned_rest_adherence", "target_domains": ["recovery_nutrition", "hybrid"],
    "query_text": "Día de descanso planificado: papel del descanso, el sueño y la nutrición en la adaptación al entrenamiento.",
-   "lexical_query": "descanso or adaptación or sueño or recuperación"}
+   "lexical_query": "descanso or adaptación or sueño or recuperación"},
+  {"template_key": "strength_progression_dosing", "target_domains": ["strength"],
+   "query_text": "Sesión de fuerza: orden de los ejercicios, series, repeticiones y esfuerzo, y cuándo subir la carga según la progresión reciente.",
+   "lexical_query": "series or repeticiones or carga or progresión or volumen"},
+  {"template_key": "training_block_periodization", "target_domains": ["running", "hybrid", "strength"],
+   "query_text": "Planificar varias semanas: reparto entre sesiones suaves y de calidad, progresión de la carga y semana de descarga.",
+   "lexical_query": "polarizado or carga or descarga or progresión or semanas"}
 ]

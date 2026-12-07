@@ -31,6 +31,7 @@ from app.domain.models import (
 from app.domain.nutrition_engine import compute_dynamic_nutrition
 from app.domain.running_efficiency import compute_running_efficiency
 from app.domain.safety_guardrails import evaluate_safety_guardrails
+from app.domain.session_targets import best_e1rm_by_exercise, recent_run_speed
 from app.domain.strength_progression import compute_strength_progression
 from app.domain.training_load import compute_hybrid_load
 from app.schemas.dashboard import (
@@ -223,32 +224,46 @@ def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:
     )
 
 
+def _strength_sets(window: _Window, start: date, end: date) -> tuple[StrengthSetInput, ...]:
+    return tuple(
+        StrengthSetInput(
+            exercise_id=s.exercise_id,
+            primary_group=MuscleGroup(s.primary_group),
+            secondary_groups=tuple(MuscleGroup(group) for group in s.secondary_groups),
+            weight_kg=s.weight_kg,
+            reps=s.reps,
+            load_convention=s.load_convention,
+            is_bilateral_pair=s.is_bilateral_pair,
+            is_warmup=s.is_warmup,
+        )
+        for s in window.history.strength_sets
+        if start <= s.workout_date < end
+    )
+
+
 def _strength(window: _Window) -> list[GroupStrengthProgression]:
     """Compares the last 7 days against the 7 before them."""
     current_start = window.today - timedelta(days=6)
     baseline_start = current_start - timedelta(days=7)
-
-    def sets(start: date, end: date) -> tuple[StrengthSetInput, ...]:
-        return tuple(
-            StrengthSetInput(
-                exercise_id=s.exercise_id,
-                primary_group=MuscleGroup(s.primary_group),
-                secondary_groups=tuple(MuscleGroup(group) for group in s.secondary_groups),
-                weight_kg=s.weight_kg,
-                reps=s.reps,
-                load_convention=s.load_convention,
-                is_bilateral_pair=s.is_bilateral_pair,
-                is_warmup=s.is_warmup,
-            )
-            for s in window.history.strength_sets
-            if start <= s.workout_date < end
-        )
-
     progression = compute_strength_progression(
-        baseline_sets=sets(baseline_start, current_start),
-        current_sets=sets(current_start, window.today + timedelta(days=1)),
+        baseline_sets=_strength_sets(window, baseline_start, current_start),
+        current_sets=_strength_sets(window, current_start, window.today + timedelta(days=1)),
     )
     return list(progression.values())
+
+
+def _e1rm(window: _Window) -> dict[str, float]:
+    """Best e1RM per exercise over the whole lookback window."""
+    return best_e1rm_by_exercise(
+        _strength_sets(window, window.first_day, window.today + timedelta(days=1))
+    )
+
+
+def _run_speed(history: AthleteHistory) -> float | None:
+    runs = [w for w in history.workouts if w.discipline == "running" and w.distance_m]
+    return recent_run_speed(
+        tuple(w.distance_m or 0.0 for w in runs), tuple(w.duration_min for w in runs)
+    )
 
 
 def _fitness(
@@ -353,9 +368,13 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
         sleep_3d_avg=recent.sleep_3d_avg,
         last_session_rpe=recent.last_session_rpe,
         post_session_rating=recent.post_session_rating,
+        hr_zones=hr_zones(history),
         intake_today=DayIntake(log.intake_kcal, log.protein_g, log.carbs_g, log.fat_g)
         if log
         else None,
+        strength=tuple(_strength(window)),
+        e1rm_kg=_e1rm(window),
+        run_speed_m_per_min=_run_speed(history),
     )
 
 

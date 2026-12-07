@@ -826,6 +826,9 @@
             "type": "array",
             "title": "Workout Blocks"
           },
+          "training_session": {
+            "$ref": "#/components/schemas/TrainingSession"
+          },
           "nutrition_snapshot": {
             "$ref": "#/components/schemas/NutritionSnapshot"
           },
@@ -888,6 +891,7 @@
           "max_allowed_zone",
           "safety_flags",
           "workout_blocks",
+          "training_session",
           "nutrition_snapshot",
           "physiology_snapshot",
           "citations",
@@ -3176,6 +3180,32 @@
         "title": "RunSample",
         "description": "One watch record. `timer_s` is the running time, without pauses."
       },
+      "RunSegment": {
+        "properties": {
+          "repeat_count": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Repeat Count"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RunStep"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repeat_count",
+          "steps"
+        ],
+        "title": "RunSegment"
+      },
       "RunSplit": {
         "properties": {
           "distance_m": {
@@ -3206,6 +3236,82 @@
           "hr_avg_bpm"
         ],
         "title": "RunSplit"
+      },
+      "RunStep": {
+        "properties": {
+          "step_type": {
+            "$ref": "#/components/schemas/RunStepType"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 14400.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 42195.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/BlockZone"
+          },
+          "target_rpe": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Target Rpe"
+          },
+          "hr_min_bpm": {
+            "type": "integer",
+            "maximum": 230.0,
+            "minimum": 40.0,
+            "title": "Hr Min Bpm"
+          },
+          "hr_max_bpm": {
+            "type": "integer",
+            "maximum": 230.0,
+            "minimum": 40.0,
+            "title": "Hr Max Bpm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "step_type",
+          "duration_s",
+          "distance_m",
+          "zone",
+          "target_rpe",
+          "hr_min_bpm",
+          "hr_max_bpm"
+        ],
+        "title": "RunStep"
+      },
+      "RunStepType": {
+        "type": "string",
+        "enum": [
+          "warmup",
+          "work",
+          "recovery",
+          "steady",
+          "cooldown"
+        ]
       },
       "RunSummary": {
         "properties": {
@@ -3487,6 +3593,27 @@
         ],
         "title": "SafetyFlag"
       },
+      "SessionKind": {
+        "type": "string",
+        "enum": [
+          "rest",
+          "easy_run",
+          "quality_run",
+          "interval_run",
+          "long_run",
+          "strength",
+          "double_run_strength",
+          "mobility"
+        ]
+      },
+      "SessionPart": {
+        "type": "string",
+        "enum": [
+          "strength",
+          "running",
+          "mobility"
+        ]
+      },
       "SkippedWorkouts": {
         "properties": {
           "running_without_speed_cv": {
@@ -3549,6 +3676,92 @@
           "is_warmup"
         ],
         "title": "StoredSet"
+      },
+      "StrengthExercise": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "enum": [
+              "bench_press",
+              "incline_dumbbell_press",
+              "overhead_press",
+              "lateral_raise",
+              "dip",
+              "barbell_row",
+              "lat_pulldown",
+              "pull_up",
+              "back_squat",
+              "romanian_deadlift",
+              "leg_press",
+              "walking_lunge",
+              "dumbbell_curl",
+              "triceps_pushdown"
+            ],
+            "title": "Exercise Id"
+          },
+          "approach_sets": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Approach Sets"
+          },
+          "sets": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Sets"
+          },
+          "reps_min": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Reps Min"
+          },
+          "reps_max": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Reps Max"
+          },
+          "target_rpe": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Target Rpe"
+          },
+          "rest_s": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Rest S"
+          },
+          "load_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "approach_sets",
+          "sets",
+          "reps_min",
+          "reps_max",
+          "target_rpe",
+          "rest_s",
+          "load_kg"
+        ],
+        "title": "StrengthExercise"
       },
       "StrengthSession": {
         "properties": {
@@ -3679,6 +3892,89 @@
           "sets"
         ],
         "title": "StrengthSessionRequest"
+      },
+      "TrainingSession": {
+        "properties": {
+          "run_segments": {
+            "items": {
+              "$ref": "#/components/schemas/RunSegment"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Run Segments"
+          },
+          "strength_exercises": {
+            "items": {
+              "$ref": "#/components/schemas/StrengthExercise"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Strength Exercises"
+          },
+          "mobility_min": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Mobility Min"
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/PrescriptionDiscipline"
+          },
+          "session_kind": {
+            "$ref": "#/components/schemas/SessionKind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Title"
+          },
+          "decision_status": {
+            "$ref": "#/components/schemas/DecisionStatus"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "title": "Safety Flags"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionPart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 0.0,
+            "title": "Duration Min"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_segments",
+          "strength_exercises",
+          "mobility_min",
+          "session_date",
+          "discipline",
+          "session_kind",
+          "title",
+          "decision_status",
+          "safety_flags",
+          "parts",
+          "duration_min"
+        ],
+        "title": "TrainingSession",
+        "description": "RF-14: the session the app builds and runs. No screen parses `coach_rationale`."
       },
       "ValidationError": {
         "properties": {
@@ -3873,7 +4169,8 @@
           "target_rpe",
           "muscle_groups"
         ],
-        "title": "WorkoutBlock"
+        "title": "WorkoutBlock",
+        "description": "Coarse summary of the session for the timeline bars. Derived from `training_session`."
       },
       "WorkoutEntry": {
         "properties": {
