@@ -11,8 +11,10 @@ from app.db.history import fetch_history, fetch_users
 from app.db.session import rls_transaction
 from app.schemas.biometrics import BiometricsOverview
 from app.schemas.dashboard import Dashboard, ProfileList, ProfileSummary
+from app.schemas.profile import ProfileDetail
 from app.services.biometrics import build_biometrics, trend_start
 from app.services.dashboard import build_dashboard
+from app.services.profile import build_profile
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 
@@ -81,3 +83,18 @@ def get_biometrics(user_id: UserId, pool: Pool, settings: AppSettings) -> Biomet
         nights = fetch_nights(conn, user_id, since)
         sessions = fetch_session_dates(conn, user_id, min(since, as_of.replace(day=1)))
     return build_biometrics(history, nights, sessions)
+
+
+@router.get(
+    "/{user_id}/profile",
+    operation_id="getProfile",
+    responses={404: {"description": "Unknown or hidden profile"}},
+)
+def get_profile(user_id: UserId, pool: Pool, settings: AppSettings) -> ProfileDetail:
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        history = fetch_history(conn, user_id)
+    if history is None:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+    return build_profile(history)

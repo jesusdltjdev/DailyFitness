@@ -191,3 +191,17 @@ def test_biometrics_returns_30_nights_ending_on_the_dashboard_day(
 
 def test_biometrics_hides_the_personal_profile(client: TestClient) -> None:
     assert client.get("/api/v1/users/unknown-user/biometrics").status_code == 404
+
+
+@pytest.mark.parametrize("user_id", DEMOS)
+def test_profile_serves_the_same_zones_as_the_dashboard(client: TestClient, user_id: str) -> None:
+    response = client.get(f"/api/v1/users/{user_id}/profile")
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["is_demo"] is True
+    assert body["hr_zones"] == dashboard(client, user_id)["hr_zones"]
+
+
+def test_profile_of_the_hidden_personal_user_is_404(client: TestClient) -> None:
+    assert client.get("/api/v1/users/personal-garmin/profile").status_code == 404

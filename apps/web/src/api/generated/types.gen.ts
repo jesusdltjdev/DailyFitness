@@ -972,6 +972,59 @@ export type PrescribeRequest = {
 export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
 
 /**
+ * ProfileDetail
+ *
+ * Stored profile parameters (read-only) plus the zones derived from them.
+ */
+export type ProfileDetail = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Display Label
+     */
+    display_label: string;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    /**
+     * Age Years
+     */
+    age_years: number;
+    /**
+     * Sex
+     */
+    sex: 'male' | 'female';
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Height Cm
+     */
+    height_cm: number;
+    /**
+     * Target Sleep Hours
+     */
+    target_sleep_hours: number;
+    /**
+     * Protein G Per Kg
+     */
+    protein_g_per_kg: number;
+    /**
+     * Goal Delta Kcal
+     */
+    goal_delta_kcal: number;
+    /**
+     * Last Data Date
+     */
+    last_data_date: string | null;
+    hr_zones: HrZonesResult;
+};
+
+/**
  * ProfileList
  */
 export type ProfileList = {
@@ -1630,6 +1683,40 @@ export type GetBiometricsResponses = {
 };
 
 export type GetBiometricsResponse = GetBiometricsResponses[keyof GetBiometricsResponses];
+
+export type GetProfileData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/profile';
+};
+
+export type GetProfileErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
+
+export type GetProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileDetail;
+};
+
+export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;

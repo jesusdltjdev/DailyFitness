@@ -24,6 +24,15 @@ export function SummaryView({
 
   return (
     <div className="grid gap-5 xl:grid-cols-6">
+      {dashboard?.hrv.hrv_status === "calibrating" && (
+        <p
+          role="status"
+          className="rounded-[22px] bg-surface-card p-5 text-sm text-text-secondary xl:col-span-6"
+        >
+          <span className="font-semibold text-domain-running-ink">Calibrando tu perfil.</span> Aún
+          no hay noches suficientes para fijar tu banda basal de VHR.
+        </p>
+      )}
       {dashboard && (
         <div className="grid xl:col-span-3">
           <FitnessCard fitness={dashboard.fitness} />

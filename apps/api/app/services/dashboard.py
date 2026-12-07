@@ -18,6 +18,7 @@ from app.domain.models import (
     GroupStrengthProgression,
     HRVMetricType,
     HRVRecoveryResult,
+    HRZonesResult,
     HybridLoadResult,
     MuscleGroup,
     NutritionPlanResult,
@@ -358,6 +359,18 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
     )
 
 
+def hr_zones(history: AthleteHistory) -> HRZonesResult:
+    """Karvonen with the last 7 nights of resting HR; %HRmax when there is none."""
+    user = history.user
+    recent_hr = [b.hr_rest_bpm for b in history.biometrics[-7:] if b.hr_rest_bpm is not None]
+    return compute_hr_zones(
+        age_years=user.age_years,
+        sex=Sex(user.sex),
+        hr_max=user.hr_max,
+        hr_rest_7d_mean=fmean(recent_hr) if recent_hr else None,
+    )
+
+
 def build_dashboard(history: AthleteHistory) -> Dashboard:
     """`history` must hold at least one night of biometrics."""
     window = _window(history)
@@ -365,7 +378,6 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
     hrv, load, budget = _hrv(window), _load(window), _budget(window)
     efficiency = _running_efficiency(window)
     recent = _recent(history)
-    recent_hr = [b.hr_rest_bpm for b in history.biometrics[-7:] if b.hr_rest_bpm is not None]
     safety = evaluate_safety_guardrails(
         history_days=len(history.biometrics),
         hrv=hrv,
@@ -391,12 +403,7 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
         load=load,
         safety=safety,
         nutrition=budget,
-        hr_zones=compute_hr_zones(
-            age_years=user.age_years,
-            sex=Sex(user.sex),
-            hr_max=user.hr_max,
-            hr_rest_7d_mean=fmean(recent_hr) if recent_hr else None,
-        ),
+        hr_zones=hr_zones(history),
         running_efficiency=efficiency,
         strength=_strength(window),
     )

@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useState } from "react";
+import { getProfile, type ProfileDetail } from "../../api/client";
+import { StateNotice } from "../../components/StateNotice";
+import { Card } from "../summary/Card";
+import { ConnectionsCard } from "./ConnectionsCard";
+import type { GarminSync } from "./useGarminSync";
+
+type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: ProfileDetail };
+
+const HR_MAX_SOURCES: Record<ProfileDetail["hr_zones"]["hr_max_source"], string> = {
+  observed: "registrada",
+  tanaka_estimated: "estimada por edad (Tanaka)",
+  gulati_estimated: "estimada por edad (Gulati)",
+};
+
+const ZONE_BARS: Record<string, string> = {
+  Z1: "bg-text-muted",
+  Z2: "bg-domain-running",
+  Z3: "bg-domain-nutrition-ink",
+  Z4: "bg-domain-strength-ink",
+  Z5: "bg-macro-protein",
+};
+
+const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+const bpm = (value: number) => Math.round(value);
+
+/** PC_12, read-only: nothing here can be saved yet, so nothing is editable. */
+export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync }) {
+  const [state, setState] = useState<State>({ status: "loading" });
+
+  const load = useCallback(
+    async (isStale: () => boolean = () => false) => {
+      try {
+        const { data } = await getProfile({ path: { user_id: userId } });
+        if (!isStale()) setState(data ? { status: "ready", data } : { status: "error" });
+      } catch {
+        if (!isStale()) setState({ status: "error" });
+      }
+    },
+    [userId],
+  );
+
+  // Reload after a sync: it can change the maximum heart rate and the last data date.
+  const syncStatus = sync.state.status;
+  useEffect(() => {
+    if (syncStatus === "running") return;
+    let cancelled = false;
+    void load(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [load, syncStatus]);
+
+  if (state.status === "loading") {
+    return <StateNotice kind="loading" message="Cargando el perfil…" />;
+  }
+  if (state.status === "error") {
+    return (
+      <StateNotice
+        kind="error"
+        message="No se pudo cargar el perfil."
+        onRetry={() => {
+          setState({ status: "loading" });
+          void load();
+        }}
+      />
+    );
+  }
+
+  const { data } = state;
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <div className="xl:col-span-2">
+        <ConnectionsCard isDemo={data.is_demo} lastDataDate={data.last_data_date} sync={sync} />
+      </div>
+      <ProfileCard profile={data} />
+      <ZonesCard zones={data.hr_zones} />
+      <PrivacyCard isDemo={data.is_demo} />
+    </div>
+  );
+}
+
+function ProfileCard({ profile }: { profile: ProfileDetail }) {
+  const goal = profile.goal_delta_kcal;
+  const rows: Array<[string, string]> = [
+    ["Edad", `${profile.age_years} años`],
+    ["Sexo", profile.sex === "male" ? "Hombre" : "Mujer"],
+    ["Peso", `${number.format(profile.weight_kg)} kg`],
+    ["Altura", `${number.format(profile.height_cm)} cm`],
+    ["Objetivo de sueño", `${number.format(profile.target_sleep_hours)} h`],
+    ["Proteína objetivo", `${number.format(profile.protein_g_per_kg)} g/kg`],
+    ["Ajuste energético diario", `${goal > 0 ? "+" : ""}${goal} kcal`],
+  ];
+  return (
+    <Card
+      title="Datos del perfil"
+      aside={profile.is_demo ? "Demo · solo lectura" : "Perfil personal local"}
+    >
+      <p className="mb-2 text-lg font-semibold">{profile.display_label}</p>
+      <dl className="divide-y divide-border-hairline text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 py-2">
+            <dt className="text-text-secondary">{label}</dt>
+            <dd className="tabular-nums font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-text-muted">Estos datos no se pueden editar desde la app.</p>
+    </Card>
+  );
+}
+
+function ZonesCard({ zones }: { zones: ProfileDetail["hr_zones"] }) {
+  const method =
+    zones.method === "karvonen_hrr" && zones.hr_rest_used != null
+      ? `Karvonen con FC en reposo de ${bpm(zones.hr_rest_used)} lpm`
+      : "porcentaje de la FC máxima";
+  return (
+    <Card title="Zonas de frecuencia cardiaca">
+      <p className="mb-2 text-sm text-text-secondary">
+        FC máx. {bpm(zones.hr_max_used)} lpm, {HR_MAX_SOURCES[zones.hr_max_source]} · {method}
+      </p>
+      <ul className="divide-y divide-border-hairline text-sm">
+        {zones.zones.map((zone) => (
+          <li key={zone.zone} className="flex items-center gap-3 py-2.5">
+            <span aria-hidden="true" className={`h-2 w-8 rounded-full ${ZONE_BARS[zone.zone]}`} />
+            <span className="font-semibold">{zone.zone}</span>
+            <span className="tabular-nums ml-auto">
+              {bpm(zone.min_bpm)} – {bpm(zone.max_bpm)} lpm
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function PrivacyCard({ isDemo }: { isDemo: boolean }) {
+  return (
+    <Card title="Privacidad" className="xl:col-span-2">
+      <ul className="list-disc space-y-1.5 pl-5 text-sm text-text-secondary">
+        {isDemo ? (
+          <li>Los datos de este perfil son sintéticos y no pertenecen a ninguna persona.</li>
+        ) : (
+          <>
+            <li>
+              Los datos sincronizados se guardan en la base de datos de esta instalación local.
+            </li>
+            <li>
+              Al pedir una sesión en modo Live se envían métricas de salud, sin nombre ni
+              identificadores, al modelo elegido. Siguen siendo datos personales. Las rutas GPS no
+              se envían a la IA.
+            </li>
+          </>
+        )}
+        <li>
+          El contenido del Coach lo genera una IA. Es orientación deportiva, no consejo médico.
+        </li>
+      </ul>
+    </Card>
+  );
+}

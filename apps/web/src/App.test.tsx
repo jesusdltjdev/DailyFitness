@@ -27,6 +27,15 @@ const PRESCRIPTION = {
 };
 
 describe("App (Web MVP)", () => {
+  it("shows a first-use state, not a connection error, for a profile without data", async () => {
+    vi.stubGlobal("fetch", async () => json(404, { detail: "PROFILE_HAS_NO_DATA" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    render(<App />);
+
+    expect(await screen.findByText("Todavía no hay datos para este perfil.")).toBeDefined();
+    expect(screen.queryByText(/No se pudo conectar/)).toBeNull();
+  });
+
   it("renders DailyFitness shell, demo profiles, and Art. 50 EU AI Act notice", () => {
     render(<App />);
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type BiometricsOverview, type Dashboard, getBiometrics } from "../../api/client";
+import { StateNotice } from "../../components/StateNotice";
 import { ConsistencyCalendar, HrvTrendCard, RestingHrCard, SleepTrendCard } from "./cards";
 
 const RANGES = [7, 14, 30] as const;
@@ -42,11 +43,7 @@ export function HealthView({
       empty: "Todavía no hay noches registradas para este perfil.",
       error: "No se pudieron cargar los datos de salud.",
     }[state.status];
-    return (
-      <p role="status" className="rounded-[22px] bg-surface-card p-5 text-sm text-text-secondary">
-        {message}
-      </p>
-    );
+    return <StateNotice kind={state.status} message={message} />;
   }
 
   const { data } = state;
