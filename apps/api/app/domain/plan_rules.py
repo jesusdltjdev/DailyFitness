@@ -81,7 +81,7 @@ def spacing_violations(kinds: list[str], fixed: list[bool]) -> list[str]:
 
 def planned_run_minutes(base_minutes: float, factor: float) -> float:
     """Base minutes scaled by the week factor, to the nearest 5 minutes."""
-    return float(max(5, round(base_minutes * factor / 5) * 5))
+    return max(5.0, round_half_up(base_minutes * factor / 5, 0) * 5)
 
 
 def fueling_profile(kind: str, run_minutes: float) -> FuelingProfile:

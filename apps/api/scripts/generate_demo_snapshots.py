@@ -1,4 +1,5 @@
-"""Runs the real coach graph on D0 of each demo profile and writes the precalculated snapshots.
+"""Runs the real coach graph on D0 of each demo profile and writes the precalculated snapshots:
+the 4-week plan (RF-14) first, then today's prescription for each variant.
 
 Needs the knowledge base ingested with real embeddings and a BYOK key. The key is read
 from SNAPSHOT_LLM_API_KEY (put it in .env yourself) and is never printed or written.
@@ -24,11 +25,15 @@ from app.agent.contracts import DailyPrescription, PlanVariant  # noqa: E402
 from app.agent.graph import prescribe  # noqa: E402
 from app.agent.llm import build_llm_client  # noqa: E402
 from app.agent.retriever import sql_retriever  # noqa: E402
+from app.agent.training_plan import generate_training_plan  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.db.history import fetch_history  # noqa: E402
 from app.db.prescriptions import UPSERT, prescription_params  # noqa: E402
 from app.db.session import bind_rls_context  # noqa: E402
+from app.db.training_plans import UPSERT as PLAN_UPSERT  # noqa: E402
+from app.db.training_plans import plan_params  # noqa: E402
 from app.services.dashboard import build_coach_context  # noqa: E402
+from app.services.training_plan import build_plan_inputs  # noqa: E402
 
 OUTPUT = API_ROOT / "db" / "seed_demo_prescriptions.sql"
 DEMOS = ("demo-optimo", "demo-fatiga", "demo-doble")
@@ -44,6 +49,15 @@ def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_ke
         history = fetch_history(conn, user_id)
         if history is None or not history.biometrics:
             sys.exit(f"{user_id} has no data: load db/seed_base.sql first.")
+        plan = generate_training_plan(
+            build_plan_inputs(history), retrieve=retrieve, llm=llm, source_mode="precalculated"
+        )
+        print(f"{user_id} plan: {plan.outcome}")
+        params = plan_params(user_id, plan.plan)
+        statements.append(render_sql(conn, PLAN_UPSERT, params))
+        # Stored inside this rolled-back transaction so today's context reads the plan.
+        conn.execute(PLAN_UPSERT, params)
+        history = fetch_history(conn, user_id)
         for variant in VARIANTS:
             run = prescribe(
                 build_coach_context(history, variant),
@@ -61,8 +75,11 @@ def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_ke
 
 
 def render(conn: psycopg.Connection, user_id: str, prescription: DailyPrescription) -> str:
-    sql = ClientCursor(conn).mogrify(UPSERT, prescription_params(user_id, prescription))
-    return sql.strip() + ";\n"
+    return render_sql(conn, UPSERT, prescription_params(user_id, prescription))
+
+
+def render_sql(conn: psycopg.Connection, query: str, params: dict[str, object]) -> str:
+    return ClientCursor(conn).mogrify(query, params).strip() + ";\n"
 
 
 def main() -> None:

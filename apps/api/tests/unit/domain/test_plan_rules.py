@@ -1,0 +1,115 @@
+import pytest
+
+from app.domain.plan_rules import (
+    fueling_profile,
+    kcal_per_minute,
+    planned_run_minutes,
+    recorded_session_kind,
+    session_kcal,
+    spacing_violations,
+    week_volume_factors,
+)
+
+WEEK = ["strength", "quality_run", "easy_run", "rest", "interval_run", "easy_run", "long_run"]
+FREE = [False] * 28
+
+
+def codes(kinds: list[str], fixed: list[bool] = FREE) -> list[str]:
+    return [v.split(":")[0] for v in spacing_violations(kinds, fixed)]
+
+
+def test_a_polarized_month_passes() -> None:
+    deload = ["strength", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"]
+    assert codes(WEEK * 3 + deload) == []
+
+
+@pytest.mark.parametrize(
+    ("week", "expected"),
+    [
+        (["quality_run", "long_run", "rest", "easy_run", "easy_run", "rest", "rest"], "HARD_DAYS"),
+        (
+            ["quality_run", "rest", "interval_run", "rest", "quality_run", "rest", "easy_run"],
+            "INTENSITY_DAYS",
+        ),
+        (["long_run", "rest", "long_run", "rest", "easy_run", "rest", "easy_run"], "LONG_RUNS"),
+        (["easy_run"] * 7, "REST_DAYS"),
+    ],
+)
+def test_each_spacing_rule(week: list[str], expected: str) -> None:
+    found = codes(week * 4)
+    assert any(code.startswith(expected) for code in found), found
+
+
+def test_the_deload_week_allows_one_intensity_day() -> None:
+    assert codes(WEEK * 4) == ["INTENSITY_DAYS"]
+
+
+def test_days_fixed_by_history_are_not_blamed_on_the_plan() -> None:
+    history = [
+        "quality_run",
+        "interval_run",
+        "long_run",
+        "easy_run",
+        "easy_run",
+        "easy_run",
+        "strength",
+    ]
+    fixed = [True] * 7 + [False] * 21
+    deload = ["rest", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"]
+    assert codes(history + ["rest", *WEEK[1:]] + WEEK + deload, fixed) == []
+    # A free hard day right after a fixed hard day still counts.
+    assert codes(history[:6] + ["long_run"] + ["quality_run", *WEEK[1:]] + WEEK + deload, fixed)[
+        0
+    ] == ("HARD_DAYS_IN_A_ROW")
+
+
+def test_a_plan_has_28_days() -> None:
+    with pytest.raises(ValueError):
+        spacing_violations(WEEK, [False] * 7)
+
+
+def test_progression_and_rounding() -> None:
+    assert week_volume_factors("optimal") == (1.0, 1.05, 1.1, 0.7)
+    assert week_volume_factors("spike")[0] < week_volume_factors("caution")[0] < 1.0
+    assert planned_run_minutes(75, 0.7) == 55.0  # 52.5 rounds half up to 55
+    assert planned_run_minutes(2, 1.0) == 5.0
+
+
+@pytest.mark.parametrize(
+    ("kind", "minutes", "profile"),
+    [
+        ("rest", 0, "rest"),
+        ("easy_run", 40, "strength_or_easy_run"),
+        ("strength", 0, "strength_or_easy_run"),
+        ("quality_run", 50, "high_intensity_or_double"),
+        ("double_run_strength", 30, "high_intensity_or_double"),
+        ("long_run", 90, "moderate_endurance"),
+        ("long_run", 160, "long_run_over_150m"),
+    ],
+)
+def test_fueling_profile(kind: str, minutes: float, profile: str) -> None:
+    assert fueling_profile(kind, minutes) == profile
+
+
+def test_energy_cost() -> None:
+    assert kcal_per_minute((500.0, 300.0), (50.0, 30.0), 6.0) == 10.0
+    assert kcal_per_minute((), (), 6.0) == 6.0
+    assert session_kcal(30, 45, 10.0, 6.0) == 570.0
+
+
+@pytest.mark.parametrize(
+    ("run", "strength", "interval", "kind"),
+    [
+        (0, False, False, "rest"),
+        (0, True, False, "strength"),
+        (30, True, False, "double_run_strength"),
+        (40, False, True, "interval_run"),
+        (40, False, False, "easy_run"),
+        (80, False, False, "long_run"),
+    ],
+)
+def test_recorded_session_kind(run: float, strength: bool, interval: bool, kind: str) -> None:
+    assert (
+        recorded_session_kind(run_minutes=run, has_strength=strength, has_interval_run=interval)
+        == kind
+    )
