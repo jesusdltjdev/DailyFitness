@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from app.db.garmin import WorkoutRecord
-from app.domain.run_detail import RunDetail
+from app.domain.run_detail import HalfSplits, RunDetail
 from app.garmin.payloads import Activity, DailySleep, HeartRateZones, Steps
 
 # The health endpoints and the activity list name no device model.
@@ -132,6 +132,7 @@ def workout(
     rpe: int | None,
     speed_cv: float | None = None,
     run_detail: RunDetail | None = None,
+    half_splits: HalfSplits | None = None,
 ) -> WorkoutRecord:
     """`activity` must be storable (see `is_storable`)."""
     minutes = zone_minutes(activity)
@@ -151,6 +152,7 @@ def workout(
         zone_minutes=minutes,
         speed_cv=speed_cv,
         run_detail=run_detail,
+        half_splits=half_splits,
         source_device=manufacturer[:80] if len(manufacturer) >= 2 else SOURCE_FALLBACK,
     )
 

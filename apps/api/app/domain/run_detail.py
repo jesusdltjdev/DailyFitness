@@ -6,6 +6,8 @@ SPLIT_M = 1000.0
 MAX_SERIES_POINTS = 600
 # A shorter tail after the last full kilometre is GPS noise, not a split.
 MIN_PARTIAL_SPLIT_M = 50.0
+# Doc 02 §2.2 excludes the first 5-10 minutes of warm-up from the Pa:Hr halves.
+WARMUP_S = 600.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +73,49 @@ def compute_splits(samples: list[RunSample]) -> list[RunSplit]:
     if remainder_m >= MIN_PARTIAL_SPLIT_M:
         splits.append(_split(remainder_m, previous_s - start_s, heart_rates))
     return splits
+
+
+@dataclass(frozen=True, slots=True)
+class HalfSplits:
+    """The run after the warm-up, cut in two halves of equal running time."""
+
+    half1_distance_m: float
+    half1_duration_min: float
+    half1_hr_avg: float
+    half2_distance_m: float
+    half2_duration_min: float
+    half2_hr_avg: float
+
+
+def _distance_at(samples: list[RunSample], timer_s: float) -> float:
+    """Interpolated between the two records around `timer_s`."""
+    previous_s = previous_m = 0.0
+    for sample in samples:
+        if sample.timer_s >= timer_s:
+            span = sample.timer_s - previous_s
+            share = (timer_s - previous_s) / span if span > 0 else 1.0
+            return previous_m + share * (sample.distance_m - previous_m)
+        previous_s, previous_m = sample.timer_s, sample.distance_m
+    return previous_m
+
+
+def compute_half_splits(samples: list[RunSample]) -> HalfSplits | None:
+    """None when nothing follows the warm-up or a half lacks distance or heart rate."""
+    if not samples or samples[-1].timer_s <= WARMUP_S:
+        return None
+    end_s = samples[-1].timer_s
+    middle_s = (WARMUP_S + end_s) / 2
+    halves: list[float] = []
+    for start_s, stop_s in ((WARMUP_S, middle_s), (middle_s, end_s)):
+        heart_rates = [
+            s.hr_bpm for s in samples if s.hr_bpm is not None and start_s < s.timer_s <= stop_s
+        ]
+        distance_m = round(_distance_at(samples, stop_s) - _distance_at(samples, start_s), 1)
+        duration_min = round((stop_s - start_s) / 60, 2)
+        if not heart_rates or distance_m <= 0 or duration_min <= 0:
+            return None
+        halves += [distance_m, duration_min, round(sum(heart_rates) / len(heart_rates), 1)]
+    return HalfSplits(*halves)
 
 
 def downsample(samples: list[RunSample]) -> list[RunSample]:

@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException
 from app.api.users import AppSettings, Pool, UserId
 from app.db.runs import fetch_run, fetch_runs
 from app.db.session import rls_transaction
+from app.domain.models import RunningEfficiencyInput
+from app.domain.running_efficiency import compute_running_efficiency
 from app.schemas.runs import Run, RunList, RunSummary
 
 router = APIRouter(prefix="/api/v1/users/{user_id}/runs", tags=["runs"])
@@ -34,4 +36,15 @@ def get_run(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) ->
     if row is None:
         raise HTTPException(404, "RUN_NOT_FOUND")
     detail = row.pop("run_detail")
-    return Run(summary=RunSummary(**row), detail=detail)
+    recorded = {key: row.pop(key) for key in ("is_interval", "primary_zone", "speed_cv")}
+    halves = row.pop("half_splits") or {}
+    efficiency = compute_running_efficiency(
+        RunningEfficiencyInput(
+            duration_min=row["duration_min"],
+            distance_m=row["distance_m"],
+            hr_avg=row["hr_avg_bpm"],
+            **recorded,
+            **halves,
+        )
+    )
+    return Run(summary=RunSummary(**row), efficiency=efficiency, detail=detail)

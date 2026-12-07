@@ -1152,6 +1152,7 @@ export type Reference = {
  */
 export type Run = {
     summary: RunSummary;
+    efficiency: RunningEfficiencyResult;
     detail: RunDetail | null;
 };
 

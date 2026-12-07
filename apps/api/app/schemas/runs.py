@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
+from app.domain.models import RunningEfficiencyResult
 from app.domain.run_detail import RunDetail
 from app.schemas.base import StrictModel
 
@@ -26,5 +27,6 @@ class RunList(StrictModel):
 
 class Run(StrictModel):
     summary: RunSummary
+    efficiency: RunningEfficiencyResult
     # None when the run was not synced from a watch recording.
     detail: RunDetail | None

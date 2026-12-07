@@ -48,7 +48,7 @@ export function SummaryView({
             <SessionCard prescription={prescription} isRestMode={isRestMode} />
           </div>
           <div className="grid xl:col-span-2">
-            <LastActivityCard workouts={dashboard.workouts} />
+            <LastActivityCard userId={dashboard.profile.user_id} workouts={dashboard.workouts} />
           </div>
           <NutritionCard
             className="xl:col-span-4"

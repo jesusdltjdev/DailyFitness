@@ -3010,6 +3010,9 @@
           "summary": {
             "$ref": "#/components/schemas/RunSummary"
           },
+          "efficiency": {
+            "$ref": "#/components/schemas/RunningEfficiencyResult"
+          },
           "detail": {
             "anyOf": [
               {
@@ -3025,6 +3028,7 @@
         "type": "object",
         "required": [
           "summary",
+          "efficiency",
           "detail"
         ],
         "title": "Run"

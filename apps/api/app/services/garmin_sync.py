@@ -14,7 +14,7 @@ from app.db.garmin import (
     upsert_workouts,
 )
 from app.db.session import rls_transaction
-from app.domain.run_detail import build_run_detail
+from app.domain.run_detail import build_run_detail, compute_half_splits
 from app.domain.running_efficiency import compute_speed_cv
 from app.garmin import mapping
 from app.garmin.client import GarminClient
@@ -79,7 +79,7 @@ def _workout(
     if rpe is None and kind != "strength":
         skipped.without_rpe += 1
         return None
-    speed_cv = detail_of_run = None
+    speed_cv = detail_of_run = halves = None
     if running:
         recorded = read_run(client.activity_file(activity.activityId))
         speed_cv = compute_speed_cv(recorded.speeds)
@@ -87,7 +87,8 @@ def _workout(
             skipped.running_without_speed_cv += 1
             return None
         detail_of_run = build_run_detail(recorded.samples, recorded.totals)
-    return mapping.workout(activity, kind, rpe, speed_cv, detail_of_run)
+        halves = compute_half_splits(recorded.samples)
+    return mapping.workout(activity, kind, rpe, speed_cv, detail_of_run, halves)
 
 
 def _workouts(
