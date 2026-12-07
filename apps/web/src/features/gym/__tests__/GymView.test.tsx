@@ -56,6 +56,42 @@ async function logOneSet() {
   fireEvent.click(screen.getByRole("button", { name: "Hecho, serie 1" }));
 }
 
+const PLAN = [
+  {
+    exercise_id: "dumbbell_curl" as const,
+    approach_sets: 1,
+    sets: 2,
+    reps_min: 8,
+    reps_max: 12,
+    target_rpe: 8,
+    rest_s: 120,
+    load_kg: null,
+  },
+];
+
+describe("pre-fill from today's plan", () => {
+  const gym = () => <GymView userId="u" isDemo={false} onSaved={() => {}} plan={PLAN} />;
+
+  it("opens with the prescribed sets and empty loads", async () => {
+    stubApi();
+    render(gym());
+    const reps = await screen.findByLabelText("Repeticiones, serie 3");
+    expect((reps as HTMLInputElement).value).toBe("8");
+    expect((screen.getByLabelText("Peso, serie 3") as HTMLInputElement).value).toBe("");
+  });
+
+  it("never overwrites a session in progress", async () => {
+    stubApi();
+    const first = render(<GymView userId="u" isDemo={false} onSaved={() => {}} />);
+    await logOneSet();
+    first.unmount();
+    render(gym());
+    await screen.findByText(/Ya hay una sesión en curso/);
+    expect((screen.getByLabelText("Peso, serie 1") as HTMLInputElement).value).toBe("12.5");
+    expect(screen.queryByLabelText("Peso, serie 2")).toBeNull();
+  });
+});
+
 const finishButton = () =>
   screen.getByRole("button", { name: "Finalizar sesión" }) as HTMLButtonElement;
 

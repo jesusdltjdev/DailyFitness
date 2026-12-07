@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-07] — Sesión de hoy estructurada en Entreno (`RF-14`)
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-structured-session`
+- **Qué se cambió:** Entreno muestra la sesión de hoy desde `training_session` (series de carrera con FC, ejercicios de fuerza, movilidad). «Empezar» precarga Gimnasio en vivo (cargas vacías si no hay dato) sin pisar una sesión en curso.
+
 ## [2026-12-07] — Perfil y conexiones (`PC_12`) y estados del sistema (`PC_13`)
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-profile`
 - **Qué se cambió:** vista «Perfil y conexiones» de solo lectura (datos y zonas de FC desde `GET /api/v1/users/{id}/profile`, calculadas en `app/domain`), sincronización Garmin solo en el perfil personal con progreso y errores, y estados compartidos de carga, vacío, error y calibración. Aviso de primera visita en perfiles Demo (art. 50 y límite no médico). Un perfil sin datos ya no se muestra como error de conexión.

@@ -10,6 +10,7 @@ import {
   type ProfileSummary,
   prescribeLive,
   recalculateNutrition,
+  type StrengthExercise,
 } from "./api/client";
 import { BentoViews } from "./components/BentoViews";
 import { ByokModal } from "./components/ByokModal";
@@ -27,6 +28,7 @@ import { useGarminSync } from "./features/profile/useGarminSync";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
+import { TodaySession } from "./features/training/TodaySession";
 
 const API_UNREACHABLE =
   "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.";
@@ -58,6 +60,8 @@ export function App() {
   // The run picked in the history, opened by the run screen.
   const [openRunId, setOpenRunId] = useState<string | undefined>();
   const [mode, setMode] = useState<AppMode>("demo");
+  const [gymPlan, setGymPlan] = useState<StrengthExercise[] | null>(null);
+  const clearGymPlan = useCallback(() => setGymPlan(null), []);
 
   // RAM-only BYOK state (RNF-03: never persisted to storage or cookies)
   const [byokProvider, setByokProvider] = useState<LlmProviderName>("local_openai_compatible");
@@ -285,6 +289,8 @@ export function App() {
             key={activeProfileId}
             userId={activeProfileId}
             isDemo={isDemoProfile}
+            plan={gymPlan}
+            onPlanHandled={clearGymPlan}
             onSaved={() => void loadProfileData(activeProfileId)}
           />
         </div>
@@ -343,7 +349,18 @@ export function App() {
         )}
 
         {activeView === "entreno" && dashboard && activePlan && (
-          <BentoViews dashboard={dashboard} activePlan={activePlan} isRestMode={isRestMode} />
+          <>
+            {prescription?.training_session && !isRestMode && (
+              <TodaySession
+                session={prescription.training_session}
+                onStartStrength={(exercises) => {
+                  setGymPlan(exercises);
+                  setActiveView("gimnasio");
+                }}
+              />
+            )}
+            <BentoViews dashboard={dashboard} activePlan={activePlan} isRestMode={isRestMode} />
+          </>
         )}
       </main>
 
