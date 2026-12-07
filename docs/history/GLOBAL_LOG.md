@@ -18,6 +18,12 @@
 
 ---
 
+## [2026-12-07] — Hito: plan estructurado y pantallas del Web MVP en `main`
+- **Chat / Contexto origen:** Chat principal (Claude Code), con tareas en chats separados.
+- **Integrado (PR #30–#40):** demo sin claves, Salud (`PC_02`/`PC_08`), métricas de sueño y salud de Garmin, Nutrición (`PC_05`), historial (`PC_11`), `Pa:Hr` y recorrido (`PC_07`), perfil y estados (`PC_12`/`PC_13`), gimnasio (`PC_10`), importación de series del reloj y back-end del plan estructurado (`RF-14`).
+- **Pendientes:** pantallas de plan y calendario (`PC_03`/`PC_15`), progresión (`PC_04`), precarga del gimnasio desde el plan, `Daily Briefing` (`PC_06`), `PC_14`, revisión de que ningún dato personal llegue a la demo, README y despliegue.
+- **A revisar:** los planes Demo de `demo-optimo` y `demo-doble` salieron del *fallback* determinista, no del modelo.
+
 ## [2026-12-07] — Chat principal: conciliación, `RF-14` y orden de trabajo
 - **Chat / Contexto origen:** Chat principal (Claude Code) — rama `docs/main-chat-reconciliation`.
 - **Integrado desde el hito anterior (PR #14–#28):** *snapshots* Demo con modelo local, sincronización Garmin y carreras con GPS, `from_fallback`, registro de gimnasio (`RF-13`), Resumen como `PC_01`, privacidad de la app final y `ADR-003`.
