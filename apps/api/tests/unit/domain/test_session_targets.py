@@ -41,8 +41,8 @@ def test_best_e1rm_skips_warmups_and_sets_over_ten_reps() -> None:
         (6, 7, "total_load", 75.0),
         # Same figure on a 1 kg dumbbell step: 76.0.
         (6, 7, "per_hand", 76.0),
-        # RPE 10 is the Epley load itself: 100 / (1 + 1/30) = 96.8 -> 95.0.
-        (1, 10, "total_load", 95.0),
+        # 1 rep at RPE 10 (0 RIR) matches the exact 1-rep Epley guard: e1RM(w, 1) = w.
+        (1, 10, "total_load", 100.0),
     ],
 )
 def test_target_load_inverts_epley_at_the_reps_in_reserve(

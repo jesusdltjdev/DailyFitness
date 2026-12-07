@@ -42,7 +42,7 @@ def target_load_kg(
     require_range("rpe", rpe, 1, 10)
     require_positive(reps=reps)
     reps_to_failure = reps + (10 - rpe)
-    raw = e1rm_kg / (1.0 + reps_to_failure / 30.0)
+    raw = e1rm_kg if reps_to_failure == 1 else e1rm_kg / (1.0 + reps_to_failure / 30.0)
     step = LOAD_STEP_KG[load_convention]
     return round_half_up(floor(raw / step) * step, 1)
 
