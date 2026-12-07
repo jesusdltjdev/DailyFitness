@@ -4,6 +4,7 @@ export const AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo 
 
 interface CoachCardProps {
   prescription: DailyPrescription | null;
+  isLoading: boolean;
   isRestMode: boolean;
   isAccepted: boolean;
   isRecalculating: boolean;
@@ -22,6 +23,7 @@ const DECISION_LABELS: Record<DailyPrescription["decision_status"], string> = {
 
 export function CoachCard({
   prescription,
+  isLoading,
   isRestMode,
   isAccepted,
   isRecalculating,
@@ -33,7 +35,11 @@ export function CoachCard({
   if (!prescription) {
     return (
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-6 shadow-xs">
-        <p className="text-sm text-text-secondary">Cargando prescripción del Coach IA...</p>
+        <p className="text-sm text-text-secondary">
+          {isLoading
+            ? "Cargando prescripción del Coach IA..."
+            : "Este perfil no tiene una prescripción precalculada. Usa el modo Live (BYOK) para generarla."}
+        </p>
         <p className="mt-3 text-xs text-text-muted">{AI_NOTICE}</p>
       </section>
     );

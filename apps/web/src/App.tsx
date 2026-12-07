@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type DailyPrescription,
   type Dashboard,
@@ -16,6 +16,9 @@ import { ByokModal } from "./components/ByokModal";
 import { CoachCard } from "./components/CoachCard";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
+
+const API_UNREACHABLE =
+  "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.";
 
 const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
   {
@@ -57,6 +60,10 @@ export function App() {
   const [isEvidenceOpen, setIsEvidenceOpen] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [isLoadingPrescription, setIsLoadingPrescription] = useState<boolean>(true);
+  // Responses that arrive after a profile switch belong to another athlete: drop them.
+  const activeProfileRef = useRef(activeProfileId);
+
   useEffect(() => {
     let cancelled = false;
     listProfiles()
@@ -77,6 +84,10 @@ export function App() {
   }, []);
 
   const loadProfileData = useCallback(async (userId: string) => {
+    activeProfileRef.current = userId;
+    setDashboard(null);
+    setPrescription(null);
+    setIsLoadingPrescription(true);
     setLoadError(null);
     setIsRestMode(false);
     setIsAccepted(false);
@@ -87,16 +98,18 @@ export function App() {
         getDashboard({ path: { user_id: userId } }),
         getPrescription({ path: { user_id: userId } }),
       ]);
+      if (activeProfileRef.current !== userId) return;
+      // The generated client resolves with `error` instead of throwing.
       if (dashRes.data) {
         setDashboard(dashRes.data);
+      } else {
+        setLoadError(API_UNREACHABLE);
       }
-      if (prescRes.data) {
-        setPrescription(prescRes.data);
-      }
+      setPrescription(prescRes.data ?? null);
     } catch {
-      setLoadError(
-        "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.",
-      );
+      if (activeProfileRef.current === userId) setLoadError(API_UNREACHABLE);
+    } finally {
+      if (activeProfileRef.current === userId) setIsLoadingPrescription(false);
     }
   }, []);
 
@@ -118,7 +131,7 @@ export function App() {
       const res = await recalculateNutrition({
         body: { user_id: activeProfileId, plan_variant: targetVariant },
       });
-      if (res.data) {
+      if (res.data && activeProfileRef.current === activeProfileId) {
         setOverridePlan(res.data.nutrition);
         setIsRestMode(targetVariant === "total_rest");
         if (targetVariant === "total_rest") {
@@ -141,6 +154,7 @@ export function App() {
         },
         body: { user_id: activeProfileId },
       });
+      if (activeProfileRef.current !== activeProfileId) return;
       if (res.data) {
         setPrescription(res.data);
         setIsRestMode(false);
@@ -200,6 +214,7 @@ export function App() {
         <div className="space-y-6">
           <CoachCard
             prescription={prescription}
+            isLoading={isLoadingPrescription}
             isRestMode={isRestMode}
             isAccepted={isAccepted}
             isRecalculating={isRecalculating}

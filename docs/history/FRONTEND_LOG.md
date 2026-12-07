@@ -5,6 +5,13 @@
 
 ---
 
+## [2026-12-07] — Corrección: prescripción de otro perfil al cambiar de atleta
+- **Chat / Contexto origen:** Claude (smoke test full-stack tras el PR #11) — rama `fix/web-stale-prescription`
+- **Qué se cambió:**
+  - Al cambiar de perfil se vacían dashboard y prescripción, y se descartan las respuestas tardías de otro perfil.
+  - Sin snapshot (404) la tarjeta del Coach lo indica en lugar de mostrar «Cargando» indefinidamente; un fallo del dashboard muestra el error de conexión.
+- **Archivos afectados:** `apps/web/src/App.tsx`, `App.test.tsx`, `components/CoachCard.tsx`
+
 ## [2026-12-07] — Implementación Web MVP Apple Light Mode (`apps/web`)
 - **Chat / Contexto origen:** Frontend Lead (Gemini / Antigravity) — rama `feat/web-mvp-apple-ui`
 - **Qué se cambió:**
