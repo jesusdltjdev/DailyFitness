@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-07] — Entreno sin tarjetas de nutrición
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-entreno-cleanup`
+- **Qué se cambió:** se eliminan las tarjetas antiguas de «Entreno» (calorías y carbohidratos ya están en «Nutrición»; la ACWR, en «Progresión») y se añade el estado vacío cuando no hay sesión.
+
 ## [2026-12-07] — Calendario según `PC_15`
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-calendar-pc15`
 - **Qué se cambió:** rejilla de las 4 semanas con etiquetas por disciplina, hoy resaltado, panel del día seleccionado y resumen del plan.
