@@ -54,7 +54,7 @@ export function CoachCard({
         <p className="text-sm text-text-secondary">
           {isLoading
             ? "Cargando prescripción del Coach IA..."
-            : "Este perfil no tiene una prescripción precalculada. Usa el modo Live (BYOK) para generarla."}
+            : "Este perfil no tiene una prescripción precalculada."}
         </p>
         <p className="mt-3 text-xs text-text-muted">{AI_NOTICE}</p>
       </section>
