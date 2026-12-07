@@ -302,6 +302,33 @@ class PlanDraft(StrictModel):
     cited_chunk_ids: list[str] = Field(min_length=1, max_length=5)
 
 
+class PlanReplyWeek(StrictModel):
+    """One week of the model's reply, one named field per day: a small model cannot miscount
+    a week the way it miscounts a flat list of 28 days."""
+
+    monday: PlannedSessionKind
+    tuesday: PlannedSessionKind
+    wednesday: PlannedSessionKind
+    thursday: PlannedSessionKind
+    friday: PlannedSessionKind
+    saturday: PlannedSessionKind
+    sunday: PlannedSessionKind
+
+
+class PlanReply(StrictModel):
+    """The model's answer for the month; code flattens it into a `PlanDraft`."""
+
+    week_focus: list[ModelWeekFocus] = Field(min_length=3, max_length=3)
+    weeks: list[PlanReplyWeek] = Field(min_length=4, max_length=4)
+    cited_chunk_ids: list[str] = Field(min_length=1, max_length=5)
+
+    def to_draft(self) -> PlanDraft:
+        days = [kind for week in self.weeks for kind in week.model_dump().values()]
+        return PlanDraft(
+            week_focus=self.week_focus, day_kinds=days, cited_chunk_ids=self.cited_chunk_ids
+        )
+
+
 class PlanDay(StrictModel):
     plan_date: date
     session_kind: PlannedSessionKind

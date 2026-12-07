@@ -22,7 +22,8 @@ for (const profile of ["demo-optimo", "demo-doble"]) {
     const title = coach.getByRole("heading", { level: 2 });
     await expect(page.getByText(`Perfil activo: ${profile}`)).toBeVisible();
     await expect(coach.getByRole("button", { name: "Posponer / Descanso" })).toBeVisible();
-    await expect(coach.getByText(/Guardrail/)).toHaveCount(0);
+    // CU-05 precondition: an active session. The Coach may still adapt it (demo-doble).
+    await expect(title).not.toHaveText(REST_TITLE);
     const plannedTitle = (await title.textContent()) ?? "";
     const plannedFuel = (await fuelCard(page).textContent()) ?? "";
 

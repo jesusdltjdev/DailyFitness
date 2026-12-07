@@ -1,8 +1,12 @@
 import pytest
 
 from app.domain.plan_rules import (
+    HARD_KINDS,
+    day_label,
+    drop_hard_days,
     fueling_profile,
     kcal_per_minute,
+    keeps_logged_today,
     planned_run_minutes,
     recorded_session_kind,
     session_kcal,
@@ -42,6 +46,10 @@ def test_each_spacing_rule(week: list[str], expected: str) -> None:
 
 def test_the_deload_week_allows_one_intensity_day() -> None:
     assert codes(WEEK * 4) == ["INTENSITY_DAYS"]
+    assert spacing_violations(WEEK * 4, FREE) == [
+        "INTENSITY_DAYS: week 4 allows at most 1 quality_run or interval_run "
+        "(it has tuesday quality_run, friday interval_run)"
+    ]
 
 
 def test_days_fixed_by_history_are_not_blamed_on_the_plan() -> None:
@@ -61,6 +69,72 @@ def test_days_fixed_by_history_are_not_blamed_on_the_plan() -> None:
     assert codes(history[:6] + ["long_run"] + ["quality_run", *WEEK[1:]] + WEEK + deload, fixed)[
         0
     ] == ("HARD_DAYS_IN_A_ROW")
+
+
+def test_a_hard_day_before_the_plan_blocks_a_hard_first_day() -> None:
+    deload = ["strength", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"]
+    month = ["long_run", "rest", *WEEK[1:6]] + WEEK + WEEK + deload
+    month[6] = "rest"  # one long run in week 1
+    assert codes(month) == []
+    found = spacing_violations(month, FREE, hard_before_start=True)
+    assert found == ["HARD_DAYS_IN_A_ROW: the day before week 1 monday and week 1 monday"]
+    # A first day fixed by history is not blamed on the plan.
+    assert spacing_violations(month, [True] + FREE[1:], hard_before_start=True) == []
+
+
+def test_violations_name_week_and_weekday() -> None:
+    assert (day_label(0), day_label(10), day_label(27)) == (
+        "week 1 monday",
+        "week 2 thursday",
+        "week 4 sunday",
+    )
+    month = ["quality_run", "long_run", *(["rest"] * 26)]
+    assert spacing_violations(month, FREE)[0] == (
+        "HARD_DAYS_IN_A_ROW: week 1 monday and week 1 tuesday"
+    )
+
+
+def test_drop_hard_days_only_changes_free_days_that_break_a_rule() -> None:
+    deload = ["strength", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"]
+    history = ["strength", "interval_run", "strength", "strength", "long_run"]
+    template = [
+        "strength",
+        "quality_run",
+        "easy_run",
+        "double_run_strength",
+        "rest",
+        "long_run",
+        "rest",
+    ]
+    month = history + template[5:] + template * 2 + deload
+    fixed = [True] * 5 + [False] * 23
+
+    repaired = drop_hard_days(month, fixed)
+    # Saturday's long run follows Friday's long run from history: only it becomes easy.
+    assert repaired[5] == "easy_run"
+    assert repaired[:5] == history and repaired[7:] == month[7:]
+    assert spacing_violations(repaired, fixed) == []
+    # With the day before the plan hard, the first free hard day is dropped too.
+    free_start = ["quality_run", *month[1:]]
+    first = drop_hard_days(free_start, FREE, hard_before_start=True)
+    assert first[0] not in HARD_KINDS
+    assert spacing_violations(first, FREE, hard_before_start=True) == []
+    # A valid month is left untouched.
+    assert drop_hard_days(WEEK * 3 + deload, FREE) == WEEK * 3 + deload
+
+
+@pytest.mark.parametrize(
+    ("logged", "yesterday", "kept"),
+    [
+        ("quality_run", "long_run", False),
+        ("long_run", "interval_run", False),
+        ("quality_run", "easy_run", True),
+        ("double_run_strength", "long_run", True),
+        ("rest", "long_run", True),
+    ],
+)
+def test_keeps_logged_today(logged: str, yesterday: str, kept: bool) -> None:
+    assert keeps_logged_today(logged, yesterday) is kept
 
 
 def test_a_plan_has_28_days() -> None:

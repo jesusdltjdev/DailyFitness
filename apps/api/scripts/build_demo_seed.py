@@ -133,8 +133,10 @@ SCENARIOS = (
             Session(9, "push", 60, 7),
             Session(10, "intervals", 50, 8),
             Session(11, "legs", 60, 7),
-            Session(12, "pull", 55, 6),
-            Session(13, "long_run", 80, 6),
+            # No hard day right before today's quality run (RF-14 spacing). Same daily sRPE
+            # load as a pull day then a long run, so the D0 metrics of the spec do not move.
+            Session(12, "easy_run", 55, 6),
+            Session(13, "pull", 80, 6),
         ),
         bank_offsets_kcal=(40.0, -30.0, 25.0, -50.0, 17.5),
         today_fueling="high_intensity_or_double",

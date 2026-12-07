@@ -44,18 +44,20 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 * `weeks`: 4 × `PlanWeek` {`week_index`, `focus` (`aerobic_base` | `threshold` | `intervals` | `strength` | `mixed` | `deload`), `volume_factor`, `days`: 7 × `PlanDay`}.
 * `PlanDay`: `plan_date`, `session_kind`, `discipline`, `is_hard`, `run_duration_min`, `planned_workout_kcal`, `fueling_profile`, `from_history`.
 
-**Reparto modelo/código.** El modelo (`PlanDraft`) solo devuelve `week_focus` de las semanas 1-3, `day_kinds` (28 valores del enumerado de sesiones planificadas) y `cited_chunk_ids`. La semana 4 es siempre de descarga y la fija el código. El código calcula fechas, minutos de carrera (base × factor semanal, redondeado a 5 min), kilocalorías (ritmo propio de kcal/min de las sesiones registradas; 10 y 6 kcal/min si no hay historial), perfil de recarga e `is_hard`. Los días ya pasados del mes (`from_history`) salen del registro de nutrición o de las sesiones grabadas y el modelo no puede cambiarlos (`FIXED_DAYS`).
+**Reparto modelo/código.** El modelo solo devuelve `week_focus` de las semanas 1-3, `weeks` (4 semanas con un campo por día, de `monday` a `sunday`, del enumerado de sesiones planificadas) y `cited_chunk_ids`; el código lo aplana en `PlanDraft` (28 días). La semana 4 es siempre de descarga y la fija el código. Una lista plana de 28 valores no sirve: el modelo local de 9B devolvía 27 y todos los borradores caían al *fallback*. El código calcula fechas, minutos de carrera (base × factor semanal, redondeado a 5 min), kilocalorías (ritmo propio de kcal/min de las sesiones registradas; 10 y 6 kcal/min si no hay historial), perfil de recarga e `is_hard`. Los días ya pasados del mes (`from_history`) salen del registro de nutrición o de las sesiones grabadas y el modelo no puede cambiarlos (`FIXED_DAYS`). Hoy queda fijo si ya hay una sesión grabada, o por el plan anotado en el registro de nutrición salvo que sea un día duro justo después de otro (`keeps_logged_today`); en ese caso hoy lo decide el plan.
 
 **Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación y, si no, plan determinista que cumple las reglas):
 
-* `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga).
+* `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga), también entre el último día del historial y el primero del plan y, si el plan empieza hoy (lunes), con el domingo anterior (`hard_before_start`).
 * `INTENSITY_DAYS`: más de 2 días de intensidad por semana (1 en la descarga).
 * `LONG_RUNS`: más de 1 tirada larga por semana. `REST_DAYS`: menos de 1 descanso por semana.
 * `CITATIONS_NOT_GROUNDED` y `FIXED_DAYS`. Los pares formados solo por días del historial no cuentan.
+* Los avisos nombran la semana y el día (`week 2 friday`), como la respuesta del modelo. Cada borrador rechazado se registra en el log con los códigos de regla, sin datos personales.
+* El *fallback* parte de la semana tipo y convierte en carrera suave solo los días duros libres cuya conversión elimina una regla incumplida (`drop_hard_days`).
 
 Progresión semanal: 1,0 / 1,05 / 1,1 / 0,7; con `ACWR` en precaución 0,9 / 1,0 / 1,05 / 0,7 y en pico 0,8 / 0,9 / 1,0 / 0,7. Base: distribución polarizada (`knowledge/intensidad-polarizada-ensayo.md`), progresión gradual (`knowledge/gestion-carga-coi.md`) y descarga que recorta volumen manteniendo intensidad (`knowledge/puesta-a-punto-tapering.md`). Las cifras exactas, el umbral de 75 min para contar una carrera grabada como tirada larga y la semana tipo del *fallback* son convenciones DailyFitness.
 
-El *prompt* del plan contiene `plan_request` {`start_date`, `today_index`, `fixed_days`}, `safety_decision`, `metrics`, `strength` y `evidence`: solo números y enumerados, sin identificadores (bloqueado por test). La recuperación usa `training_block_periodization` y, como mucho, una plantilla de la bandera de seguridad.
+El *prompt* del plan contiene `plan_request` {`start_date`, `today` y `fixed_days` como semana y día, `day_before_start_hard`}, `safety_decision`, `metrics`, `strength` y `evidence`: solo números y enumerados, sin identificadores (bloqueado por test). La recuperación usa `training_block_periodization` y, como mucho, una plantilla de la bandera de seguridad.
 
 **Endpoints**
 
@@ -117,3 +119,14 @@ Todo se calcula en `app/domain/`; el modelo solo los lee. La columna *Prompt* es
 | Decisión de seguridad | plantillas por aviso | `safety_decision.flags`, `safety_decision.max_allowed_zone`, `safety_decision.max_allowed_rpe`, `safety_decision.volume_reduction_pct` | *guardrails* y *fallback* |
 
 Se dejan fuera a propósito: `baseline_window_days` (lo cubre `history_days`), `monotony_zero_variance` (la monotonía ya llega vacía), `EF` por mitades (las resume `Pa:Hr`), `compared_exercises`, los pasos intermedios del presupuesto (`bmr_kcal`, `kcal_base`, `kcal_base_goal`, ajuste del banco semanal, suelo `RED-S`, mezcla glucosa-fructosa) y las subpuntuaciones del *Fitness Score*: el modelo necesita los objetivos y el resultado, no el cálculo.
+
+## 10. Limitaciones conocidas
+
+Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. Los tres planes Demo son ahora salida del modelo local.
+
+Abiertas:
+
+* **Calidad del plan con el modelo local.** `qwen3.5-9b-coach` tiende a repetir en las semanas 2-4 el patrón de la semana 1 del historial y apenas corrige en la reparación (con dos días de intensidad en la semana 1 los copiaba a la descarga dos veces seguidas). Cumple las reglas, pero la periodización es pobre: `demo-fatiga` mantiene series y dobles sesiones cada semana, con la carga reducida solo por el factor semanal. Falta compararlo con un proveedor alojado.
+* **La decisión de seguridad no la comprueba ninguna regla del plan.** Llega al modelo en el *prompt*; la sesión de hoy sí la recortan los *guardrails* del Coach, pero el calendario puede mostrar un día duro con veto activo.
+* **El plan guardado no se actualiza.** Los días que pasan después de generarlo no se sustituyen por lo grabado hasta generar otro plan, y `personal-garmin` aún no puede generarlo desde la app (no hay pantalla).
+* **Plan anotado para hoy.** Si se descarta por la regla de días duros, el plan decide hoy sin preferencia por lo anotado (el modelo local ignoraba la indicación).
