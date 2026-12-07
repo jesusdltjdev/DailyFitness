@@ -11,6 +11,13 @@
 - **Qué se cambió:** el día de fuerza usa la plantilla de tren superior bajo `HYBRID_SPACING`, como ya hacía el día doble, con el título «Fuerza de tren superior». El test nuevo fallaba antes con `HYBRID_SPACING` solo y junto a `MODULATE_TO_Z2`.
 - **Archivos afectados:** `apps/api/app/agent/session_plans.py`, `apps/api/tests/unit/test_coach_agent.py`, `docs/history/BACKEND_LOG.md`
 
+## [2026-12-07] — La semilla Demo borra el historial que ya no contiene
+- **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/demo-seed-stale-rows`
+- **Causa:** `db/seed_base.sql` solo hacía *upsert*. Tras cambiar el historial de `demo-optimo` (#51), una base sembrada antes conservaba los entrenamientos sustituidos (`demo-optimo-long_run-d13`, `demo-optimo-pull-d12`) junto a los nuevos y volvían los días duros seguidos.
+- **Qué se cambió:** `scripts/build_demo_seed.py` genera, para cada uno de los 3 perfiles Demo (y solo para ellos), `DELETE` de los entrenamientos, series, biometría y registros de nutrición que la semilla ya no contiene. Las series de un entrenamiento borrado se van en cascada. Volver a aplicar la semilla deja la base igual que una siembra limpia; las filas personales no se tocan (test de integración).
+- **Pendiente:** `seed_demo_prescriptions.sql` (planes y prescripciones Demo) sigue siendo solo *upsert*.
+- **Archivos afectados:** `apps/api/scripts/build_demo_seed.py`, `apps/api/db/seed_base.sql`, `apps/api/tests/integration/test_demo_seed.py`, `docs/history/BACKEND_LOG.md`
+
 ## [2026-12-07] — Plan de 4 semanas con el modelo local y espaciado en el cambio historial/plan (`RF-14`)
 - **Chat / Contexto origen:** Claude Code (rama `fix/plan-local-model-and-spacing`)
 - **Causa:** el modelo local (`qwen3.5-9b-coach`) devolvía 27 valores en la lista plana de 28 días: el esquema rechazaba los dos borradores y `demo-optimo` y `demo-doble` salían del *fallback*. Además, en la semilla de `demo-optimo` la sesión de calidad de hoy (fijada por el documento 02) seguía a una tirada larga el día anterior.
