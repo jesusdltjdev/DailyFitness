@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Sesión del día como datos ejecutables (`RF-14`, parte 1)
+- **Chat / Contexto origen:** Claude Code (rama `feat/rf-14-session-contract`)
+- **Qué se cambió:**
+  - `DailyPrescription.training_session`: pasos de carrera con grupos repetibles y pulsaciones, ejercicios del catálogo con series, repeticiones, `RPE`, descanso y `load_kg`. El modelo elige solo con enumerados cerrados; pulsaciones, cargas (`e1RM` propio) y duraciones salen de `app/domain/session_targets.py`.
+  - *Guardrails* nuevos (`EXERCISE_CATALOG`, `KIND_MISMATCH`, `TITLE_CONTRADICTS`) y *fallback* con la misma estructura. `target_intensity` y `workout_blocks` pasan a derivarse de la sesión.
+  - El Coach recibe todos los resultados del motor matemático (documento 10, §9, con test que lo comprueba); plantillas `strength_progression_dosing` y `training_block_periodization`.
+  - Migración aditiva e idempotente `006` (`training_session` y tabla `training_plans`) y servicio `migrate` de compose para volúmenes ya creados. *Snapshots* Demo regenerados con `qwen3.5-9b-coach` en Ollama.
+- **Pendientes:** plan de 4 semanas (parte 2). Volver a ingerir `knowledge/` (`scripts/ingest_knowledge.py`) en bases ya creadas para tener las plantillas nuevas.
+
 ## [2026-12-07] — `Pa:Hr` en carreras sincronizadas y pendientes de `PC_07`
 - **Chat / Contexto origen:** Claude Code (rama `feat/run-detail-leftovers`)
 - **Qué se cambió:** la sincronización guarda `half_splits` (se excluyen 10 min de calentamiento, el máximo del rango del doc 02, y se divide el resto en dos mitades de igual tiempo); `GET .../runs/{id}` devuelve `efficiency` (`Pa:Hr`); el detalle lo muestra y «Última actividad» dibuja el recorrido. Sin migraciones.
@@ -13,7 +22,7 @@
 
 ## [2026-12-07] — Métricas de Garmin para Salud
 - **Chat / Contexto origen:** Claude Code (rama `feat/garmin-health-metrics`)
-- **Qué se cambió:** migración `007` (**los volúmenes existentes deben aplicarla a mano**), sincronización de puntuación, fases y horarios de sueño, constantes nocturnas, pasos y edad *fitness*; semilla Demo y `GET .../biometrics` ampliados. Solo visualización.
+- **Qué se cambió:** migración `007` (idempotente desde `RF-14`: el servicio `migrate` la aplica a los volúmenes existentes), sincronización de puntuación, fases y horarios de sueño, constantes nocturnas, pasos y edad *fitness*; semilla Demo y `GET .../biometrics` ampliados. Solo visualización.
 - **No disponibles:** hipnograma, predisposición y temperatura cutánea.
 
 ## [2026-12-07] — Arquitectura de la app final (`ADR-003`)

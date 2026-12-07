@@ -17,6 +17,7 @@ services:
       - ./apps/api/db/migrations/003_planned_session_kind.sql:/docker-entrypoint-initdb.d/003_planned_session_kind.sql:ro
       - ./apps/api/db/migrations/004_prescription_from_fallback.sql:/docker-entrypoint-initdb.d/004_prescription_from_fallback.sql:ro
       - ./apps/api/db/migrations/005_run_detail.sql:/docker-entrypoint-initdb.d/005_run_detail.sql:ro
+      - ./apps/api/db/migrations/006_training_plan.sql:/docker-entrypoint-initdb.d/006_training_plan.sql:ro
       - ./apps/api/db/migrations/007_health_display_metrics.sql:/docker-entrypoint-initdb.d/007_health_display_metrics.sql:ro
       - ./apps/api/db/local/002_local_app_login.sh:/docker-entrypoint-initdb.d/010_local_app_login.sh:ro
       - ./apps/api/db/seed_base.sql:/docker-entrypoint-initdb.d/020_seed_base.sql:ro
@@ -26,6 +27,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Applies migrations 004+ and the demo snapshots to volumes created before them.
+  migrate:
+    image: pgvector/pgvector:0.8.7-pg17
+    entrypoint: ["sh", "/db/local/migrate.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: dailyfitness_owner
+      PGPASSWORD: ${DB_OWNER_PASSWORD:-local_owner_only}
+      PGDATABASE: dailyfitness
+      PGOPTIONS: "-c client_min_messages=warning"
+    volumes:
+      - ./apps/api/db:/db:ro
+    depends_on:
+      db:
+        condition: service_healthy
 
   api:
     build: ./apps/api
@@ -51,8 +68,8 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:

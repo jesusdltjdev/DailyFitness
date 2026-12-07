@@ -81,6 +81,28 @@ def test_demo_live_run_is_guarded_grounded_and_ephemeral(
     assert "demo-fatiga" not in fake_llm.prompts[0]
 
 
+def test_total_rest_live_run_is_an_empty_session_without_writes(
+    client: TestClient, fake_llm: FakeLLM
+) -> None:
+    """CU-05 under RF-14: no steps, no exercises, the rest budget and 0 writes."""
+    before = stored_rows()
+    response = client.post(
+        "/api/v1/coach/prescribe",
+        json={"user_id": "demo-optimo", "plan_variant": "total_rest"},
+        headers=HEADERS,
+    )
+    rest = DailyPrescription.model_validate(response.json())
+    planned = client.post(
+        "/api/v1/coach/prescribe", json={"user_id": "demo-optimo"}, headers=HEADERS
+    ).json()
+
+    session = rest.training_session
+    assert (session.session_kind, session.parts, session.duration_min) == ("rest", [], 0)
+    assert not session.run_segments and not session.strength_exercises
+    assert rest.nutrition_snapshot.kcal_today < planned["nutrition_snapshot"]["kcal_today"]
+    assert stored_rows() == before
+
+
 def test_optimal_profile_keeps_its_quality_session(client: TestClient, fake_llm: FakeLLM) -> None:
     response = client.post(
         "/api/v1/coach/prescribe", json={"user_id": "demo-optimo"}, headers=HEADERS
@@ -89,6 +111,9 @@ def test_optimal_profile_keeps_its_quality_session(client: TestClient, fake_llm:
     assert body["decision_status"] == "maintain_plan"
     assert {block["zone"] for block in body["workout_blocks"]} >= {"Z4"}
     assert body["template_keys"] == ["optimal_quality_running"]
+    work = body["training_session"]["run_segments"][1]
+    assert work["repeat_count"] > 1 and work["steps"][0]["zone"] == "Z4"
+    assert all(step["hr_min_bpm"] < step["hr_max_bpm"] for step in work["steps"])
 
 
 @pytest.mark.parametrize(

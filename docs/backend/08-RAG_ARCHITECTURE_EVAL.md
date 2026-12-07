@@ -100,26 +100,29 @@ El *prompt* es un JSON numérico sin identificadores: sesión prevista, decisió
 
 ### 5.2 Validación del borrador
 
-El LLM solo redacta un `CoachDraft`. Nutrición, fisiología, citas y duración total se ensamblan de forma determinista.
+El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercicios del catálogo, minutos de movilidad, título, explicación y citas (`RF-14`, `docs/core/10-STRUCTURED_TRAINING_PLAN.md`). Pulsaciones, cargas, duración total, intensidad resumida, nutrición, fisiología y citas completas se ensamblan de forma determinista (`session_builder.build_session`).
 
 | Código | Rechaza |
 | :--- | :--- |
 | `SCHEMA` | JSON que no cumple `CoachDraft` |
 | `CITATIONS_NOT_GROUNDED` | Ninguna cita entre los fragmentos recuperados (las inventadas se descartan antes) |
-| `ZONE_CEILING` | Un bloque por encima de la zona o el RPE permitidos |
+| `EXERCISE_CATALOG` | Un `exercise_id` fuera del catálogo cerrado |
+| `KIND_MISMATCH` | Un tipo de sesión que no corresponde a su contenido (por ejemplo, `strength` con pasos de carrera) |
+| `STATUS_MISMATCH` | `rest` con contenido, otro estado sin contenido o `active_recovery` por encima de `Z2`/RPE 4 |
+| `ZONE_CEILING` | Un paso o ejercicio por encima de la zona o el RPE permitidos |
 | `REST_REQUIRED` | Entrenamiento en día de descanso planificado u obligatorio |
 | `P0_FLAG` | Estado distinto de `rest`/`active_recovery` con un *flag* crítico |
 | `PLAN_OVER_CEILING` | `maintain_plan` cuando el plan supera el tope |
-| `VOLUME` | Más minutos que los previstos menos la reducción |
-| `HYBRID_SPACING` | Fuerza de pierna |
-| `STRENGTH_MAXIMAL` | Fuerza con RPE > 7 si `Z4/Z5` están vetadas |
+| `VOLUME` | Una sesión más larga que la prevista menos la reducción |
+| `HYBRID_SPACING` | Ejercicios de pierna |
+| `STRENGTH_MAXIMAL` | Ejercicios con RPE > 7 si `Z4/Z5` están vetadas |
+| `TITLE_CONTRADICTS` | Un título que nombra una zona o un RPE por encima de la sesión |
 | `NON_MDR` | Términos de diagnóstico, patología o medicación |
-| `STATUS_MISMATCH` | `rest` con bloques, otro estado sin bloques o `active_recovery` por encima de `Z2`/RPE 4 |
 | `INTERNAL_IDS` | `chunk_id`, nombres de *flags* o de campos en el texto que lee el deportista |
 
-Hay un intento y una corrección. Si ambos fallan se sirve una prescripción determinista (`session_plans.fallback_draft`) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
+Hay un intento y una corrección. Si ambos fallan se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
-Las duraciones de los bloques (calentamiento 15 min, vuelta a la calma 10, fuerza 60/45, movilidad 20) y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura.
+Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura (detalle en el documento 10, §3).
 
 ### 5.3 Persistencia
 

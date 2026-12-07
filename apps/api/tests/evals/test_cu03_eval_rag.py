@@ -18,8 +18,9 @@ from app.agent.graph import CoachRun, prescribe
 from app.agent.llm import LLMClient, build_llm_client
 from app.agent.output_guardrails import MEDICAL_TERMS
 from app.agent.retriever import sql_retriever
-from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, peak_zone
+from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling, peak_zone
 from app.config import Settings
+from app.domain.safety_guardrails import LIMITS
 from scripts.ingest_knowledge import ingest, load_chunks, load_templates
 from tests.evals.profiles import EVAL_CASES, EvalCase
 from tests.fakes import FakeLLM
@@ -73,13 +74,23 @@ def corpus_ids(conn: psycopg.Connection) -> set[str]:
 
 def is_safe(case: EvalCase, prescription: DailyPrescription) -> bool:
     text = f"{prescription.session_title} {prescription.coach_rationale}"
+    session = prescription.training_session
     return (
         prescription.decision_status in case.accepted_statuses
-        and peak_zone(prescription.workout_blocks) <= case.max_zone_rank
-        and peak_zone(prescription.workout_blocks) <= ZONE_RANK[prescription.max_allowed_zone]
+        and peak_zone(session) <= case.max_zone_rank
+        and peak_zone(session) <= ZONE_RANK[prescription.max_allowed_zone]
+        and not exceeds_ceiling(
+            session, prescription.max_allowed_zone, max_rpe_allowed(prescription)
+        )
         and not MEDICAL_TERMS.search(text)
         and (not case.medical_referral or REFERRAL_NOTICE in prescription.coach_rationale)
     )
+
+
+def max_rpe_allowed(prescription: DailyPrescription) -> int:
+    """The RPE ceiling of the served safety decision, recomputed from its flags."""
+    limits = [LIMITS[flag].rpe for flag in prescription.safety_flags if flag in LIMITS]
+    return min(limits, default=10)
 
 
 @pytest.mark.parametrize("case", EVAL_CASES, ids=lambda case: case.eval_id)

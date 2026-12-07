@@ -20,7 +20,7 @@ from app.agent.contracts import (
 from app.agent.llm import LLMClient
 from app.agent.query_synthesizer import synthesize_queries
 from app.agent.retriever import TemplateRetriever, retrieve_evidence
-from app.agent.session_plans import discipline_of, total_minutes
+from app.agent.session_builder import build_session, summary_blocks, target_intensity
 from app.domain.models import NutritionPlanResult, SafetyDecision
 from app.domain.safety_guardrails import evaluate_safety_guardrails as evaluate_flags
 
@@ -117,7 +117,8 @@ def assemble_prescription(
 ) -> DailyPrescription:
     context, safety, draft = state["context"], state["safety"], state["result"].draft
     by_id = {chunk.chunk_id: chunk for chunk in state["evidence"]}
-    discipline = discipline_of(draft.workout_blocks)
+    session = build_session(draft, context, safety)
+    discipline = session.discipline
     # Training fuel only applies when there is training left in the day (CU-05).
     nutrition = context.nutrition_rest if discipline == "rest" else context.nutrition_planned
     return DailyPrescription(
@@ -127,11 +128,12 @@ def assemble_prescription(
         decision_status=draft.decision_status,
         discipline=discipline,
         session_title=draft.session_title,
-        duration_min=total_minutes(draft.workout_blocks),
-        target_intensity=draft.target_intensity,
+        duration_min=session.duration_min,
+        target_intensity=target_intensity(draft),
         max_allowed_zone=safety.max_allowed_zone,
         safety_flags=list(safety.flags),
-        workout_blocks=draft.workout_blocks,
+        workout_blocks=summary_blocks(session, context.run_speed_m_per_min),
+        training_session=session,
         nutrition_snapshot=_nutrition(nutrition),
         physiology_snapshot=_physiology(context),
         citations=[_citation(by_id[cid]) for cid in draft.cited_chunk_ids],

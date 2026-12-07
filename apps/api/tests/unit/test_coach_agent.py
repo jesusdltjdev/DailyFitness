@@ -19,9 +19,9 @@ from app.agent.llm import (
 from app.agent.output_guardrails import check_draft
 from app.agent.query_synthesizer import synthesize_queries
 from app.agent.retriever import MAX_CHUNKS, retrieve_evidence
-from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_blocks
+from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_content
 from app.config import Settings
-from app.domain.models import SafetyDecision, SafetyFlag
+from app.domain.models import GroupStrengthProgression, MuscleGroup, SafetyDecision, SafetyFlag
 from tests.evals.profiles import EVAL_CASES
 from tests.fakes import INVENTED_CHUNK_ID, FakeLLM, naive_draft
 
@@ -86,7 +86,8 @@ def draft(context: CoachContext, **changes: Any) -> CoachDraft:
         (
             "EVAL-03",
             (SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, SafetyFlag.VETO_Z4_Z5),
-            ["veto_critical_hrv_sleep", "optimal_quality_running"],
+            # ACWR 1.30 is in caution: load evidence comes before the planned session.
+            ["veto_critical_hrv_sleep", "overload_acwr_spike"],
         ),
     ],
 )
@@ -94,6 +95,22 @@ def test_query_synthesizer_orders_flags_before_the_plan(
     eval_id: str, flags: tuple[SafetyFlag, ...], expected: list[str]
 ) -> None:
     assert synthesize_queries(CASES[eval_id], safety(*flags)) == expected
+
+
+def test_computed_values_without_a_flag_still_steer_retrieval() -> None:
+    caution = replace(CASES["EVAL-04"].load, acwr=1.4, acwr_status="caution")
+    assert synthesize_queries(replace(CASES["EVAL-04"], load=caution), safety()) == [
+        "overload_acwr_spike",
+        "optimal_quality_running",
+    ]
+    strength = replace(CASES["EVAL-04"], planned=PlannedSession("strength"))
+    assert synthesize_queries(strength, safety()) == ["strength_progression_dosing"]
+    regressed = GroupStrengthProgression(MuscleGroup.PIERNA, -4.0, 6.0, 2400.0, 1)
+    double = replace(CASES["EVAL-05"], strength=(regressed,))
+    assert synthesize_queries(double, safety()) == [
+        "strength_progression_dosing",
+        "double_session_fueling",
+    ]
 
 
 def test_total_rest_variant_drops_the_planned_session() -> None:
@@ -146,10 +163,10 @@ def test_fallback_always_passes_its_own_guardrails() -> None:
         (
             "EVAL-04",
             safety(SafetyFlag.OVERLOAD_SPIKE, zone="Z2", rpe=6, cut=20),
-            {"workout_blocks": []},
+            {"run_segments": []},
             "P0_FLAG",
         ),
-        ("EVAL-04", safety(zone="Z3", rpe=7), {"workout_blocks": []}, "PLAN_OVER_CEILING"),
+        ("EVAL-04", safety(zone="Z3", rpe=7), {"run_segments": []}, "PLAN_OVER_CEILING"),
         ("EVAL-04", safety(cut=20), {}, "VOLUME"),
         (
             "EVAL-04",
@@ -175,21 +192,24 @@ def test_output_guardrails_reject_unsafe_drafts(
 
 
 @pytest.mark.parametrize(
-    ("changes", "violation"),
+    ("changes", "expected"),
     [
-        ({"decision_status": "active_recovery"}, "STATUS_MISMATCH"),
-        ({"decision_status": "rest"}, "STATUS_MISMATCH"),
-        ({"workout_blocks": []}, "STATUS_MISMATCH"),
-        ({"coach_rationale": "Cumple HYBRID_SPACING en la sesión de hoy."}, "INTERNAL_IDS"),
-        ({"coach_rationale": "Descansa bien [sueno-adultos/cuanto-dormir]."}, "INTERNAL_IDS"),
+        ({"decision_status": "active_recovery"}, ["STATUS_MISMATCH"]),
+        ({"decision_status": "rest"}, ["STATUS_MISMATCH"]),
+        ({"run_segments": []}, ["KIND_MISMATCH", "STATUS_MISMATCH"]),
+        ({"session_kind": "strength"}, ["KIND_MISMATCH"]),
+        ({"session_title": "Series en Z5"}, ["TITLE_CONTRADICTS"]),
+        ({"session_title": "Series a RPE 9"}, ["TITLE_CONTRADICTS"]),
+        ({"coach_rationale": "Cumple HYBRID_SPACING en la sesión de hoy."}, ["INTERNAL_IDS"]),
+        ({"coach_rationale": "Descansa bien [sueno-adultos/cuanto-dormir]."}, ["INTERNAL_IDS"]),
     ],
 )
-def test_status_must_match_blocks_and_text_hides_internals(
-    changes: dict[str, Any], violation: str
+def test_structure_must_be_coherent_and_text_hides_internals(
+    changes: dict[str, Any], expected: list[str]
 ) -> None:
     context = CASES["EVAL-04"]  # quality run: Z4, RPE 8
     violations = check_draft(draft(context, **changes), context, safety())
-    assert [v.split(":")[0] for v in violations] == [violation]
+    assert [v.split(":")[0] for v in violations] == expected
 
 
 def test_units_with_slashes_are_not_internal_ids() -> None:
@@ -207,12 +227,14 @@ def test_fallback_for_a_short_session_respects_the_volume_limit() -> None:
 
 def test_no_leg_strength_under_hybrid_spacing_nor_maximal_strength_under_veto() -> None:
     context = CASES["EVAL-05"]
-    legs = planned_blocks(context.planned)  # all muscle groups, RPE 7
-    heavy = [b.model_copy(update={"target_rpe": 9}) for b in legs]
+    legs = planned_content(context.planned).strength_exercises  # squat first, RPE 7
+    heavy = [e.model_copy(update={"target_rpe": 9}) for e in legs]
     spacing = check_draft(
-        draft(context, workout_blocks=legs), context, safety(SafetyFlag.HYBRID_SPACING)
+        draft(context, strength_exercises=legs), context, safety(SafetyFlag.HYBRID_SPACING)
     )
-    maximal = check_draft(draft(context, workout_blocks=heavy), context, safety(zone="Z3", rpe=9))
+    maximal = check_draft(
+        draft(context, strength_exercises=heavy), context, safety(zone="Z3", rpe=9)
+    )
     assert any(v.startswith("HYBRID_SPACING") for v in spacing)
     assert any(v.startswith("STRENGTH_MAXIMAL") for v in maximal)
 
@@ -254,8 +276,10 @@ def test_severe_anomaly_always_carries_the_referral_notice() -> None:
         answer = naive_draft(prompt)
         return answer | {
             "decision_status": "rest",
-            "discipline": "rest",
-            "workout_blocks": [],
+            "session_kind": "rest",
+            "run_segments": [],
+            "strength_exercises": [],
+            "mobility_min": 0,
             "cited_chunk_ids": ["doc/a"],
         }
 
@@ -289,13 +313,7 @@ def test_prompt_is_numeric_and_identifier_free() -> None:
     llm = FakeLLM()
     prescribe(CASES["EVAL-04"], retrieve=retriever, llm=llm, source_mode="live_byok")
     payload = json.loads(llm.prompts[0])
-    assert set(payload) == {
-        "planned_session",
-        "safety_decision",
-        "metrics",
-        "nutrition_targets",
-        "evidence",
-    }
+    assert set(payload) == {*SENT_TO_PROVIDER, "evidence"}
     assert "user_id" not in llm.prompts[0] and "demo-" not in llm.prompts[0]
 
 
@@ -352,7 +370,7 @@ def test_provider_allowlist() -> None:
 # A new field must be needed for the next session and documented in
 # docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md section 3.
 SENT_TO_PROVIDER = {
-    "planned_session": {"kind", "run_duration_min", "blocks"},
+    "planned_session": {"kind", "run_duration_min", "session"},
     "safety_decision": {
         "flags",
         "max_allowed_zone",
@@ -364,22 +382,49 @@ SENT_TO_PROVIDER = {
         "history_days",
         "hrv_status",
         "hrv_z_score_today",
+        "hrv_z_score_7d",
+        "hrv_ln_today",
+        "hrv_ln_7d_mean",
+        "hrv_cv_7d_pct",
+        "hrv_baseline_ln_mean",
+        "hrv_baseline_ln_sd",
+        "hrv_swc1_range",
+        "hrv_swc2_range",
         "rhr_delta_bpm",
         "sleep_hours_today",
         "sleep_3d_avg",
+        "sleep_debt_7d_hours",
+        "trimp_today",
+        "srpe_running_today",
+        "srpe_strength_today",
+        "daily_load_au",
+        "srpe_strength_7d",
+        "ewma_7",
+        "ewma_28",
         "acwr",
+        "acwr_status",
         "monotony_7d",
+        "strain_7d",
+        "interference_high",
         "last_session_rpe",
         "post_session_rating_1_5",
         "pa_hr_drift_pct",
+        "pa_hr_status",
+        "running_ef_overall",
+        "running_speed_m_per_min",
         "fitness_score",
     },
+    "heart_rate_zones": {"method", "hr_max_used", "hr_rest_used", "zones"},
+    "strength": {"progression_7d_by_group", "e1rm_kg_by_exercise"},
     "nutrition_targets": {
         "kcal_today",
         "carbs_g",
         "protein_g",
+        "fat_g",
         "pre_workout_cho_g_range",
         "intra_cho_g_per_h_range",
+        "post_workout_cho_g_range",
+        "post_workout_protein_g",
         "intake_so_far_carbs_g_per_kg",
     },
 }

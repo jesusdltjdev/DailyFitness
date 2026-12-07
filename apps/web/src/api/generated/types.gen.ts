@@ -96,6 +96,7 @@ export type DailyPrescription = {
      * Workout Blocks
      */
     workout_blocks: Array<WorkoutBlock>;
+    training_session: TrainingSession;
     nutrition_snapshot: NutritionSnapshot;
     physiology_snapshot: PhysiologySnapshot;
     /**
@@ -1226,6 +1227,20 @@ export type RunSample = {
 };
 
 /**
+ * RunSegment
+ */
+export type RunSegment = {
+    /**
+     * Repeat Count
+     */
+    repeat_count: number;
+    /**
+     * Steps
+     */
+    steps: Array<RunStep>;
+};
+
+/**
  * RunSplit
  */
 export type RunSplit = {
@@ -1242,6 +1257,36 @@ export type RunSplit = {
      */
     hr_avg_bpm: number | null;
 };
+
+/**
+ * RunStep
+ */
+export type RunStep = {
+    step_type: RunStepType;
+    /**
+     * Duration S
+     */
+    duration_s: number | null;
+    /**
+     * Distance M
+     */
+    distance_m: number | null;
+    zone: BlockZone;
+    /**
+     * Target Rpe
+     */
+    target_rpe: number;
+    /**
+     * Hr Min Bpm
+     */
+    hr_min_bpm: number;
+    /**
+     * Hr Max Bpm
+     */
+    hr_max_bpm: number;
+};
+
+export type RunStepType = 'warmup' | 'work' | 'recovery' | 'steady' | 'cooldown';
 
 /**
  * RunSummary
@@ -1386,6 +1431,10 @@ export type SafetyDecision = {
  */
 export type SafetyFlag = 'SEVERE_BIOMETRIC_ANOMALY' | 'VETO_Z4_Z5' | 'OVERLOAD_SPIKE' | 'MODULATE_TO_Z2' | 'COLD_START_SAFE' | 'HYBRID_SPACING' | 'REDS_FLOOR';
 
+export type SessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength' | 'mobility';
+
+export type SessionPart = 'strength' | 'running' | 'mobility';
+
 /**
  * SkippedWorkouts
  */
@@ -1430,6 +1479,44 @@ export type StoredSet = {
      * Is Warmup
      */
     is_warmup: boolean;
+};
+
+/**
+ * StrengthExercise
+ */
+export type StrengthExercise = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: 'bench_press' | 'incline_dumbbell_press' | 'overhead_press' | 'lateral_raise' | 'dip' | 'barbell_row' | 'lat_pulldown' | 'pull_up' | 'back_squat' | 'romanian_deadlift' | 'leg_press' | 'walking_lunge' | 'dumbbell_curl' | 'triceps_pushdown';
+    /**
+     * Approach Sets
+     */
+    approach_sets: number;
+    /**
+     * Sets
+     */
+    sets: number;
+    /**
+     * Reps Min
+     */
+    reps_min: number;
+    /**
+     * Reps Max
+     */
+    reps_max: number;
+    /**
+     * Target Rpe
+     */
+    target_rpe: number;
+    /**
+     * Rest S
+     */
+    rest_s: number;
+    /**
+     * Load Kg
+     */
+    load_kg: number | null;
 };
 
 /**
@@ -1504,6 +1591,49 @@ export type StrengthSessionRequest = {
      * Sets
      */
     sets: Array<LoggedSet>;
+};
+
+/**
+ * TrainingSession
+ *
+ * RF-14: the session the app builds and runs. No screen parses `coach_rationale`.
+ */
+export type TrainingSession = {
+    /**
+     * Run Segments
+     */
+    run_segments: Array<RunSegment>;
+    /**
+     * Strength Exercises
+     */
+    strength_exercises: Array<StrengthExercise>;
+    /**
+     * Mobility Min
+     */
+    mobility_min: number;
+    /**
+     * Session Date
+     */
+    session_date: string;
+    discipline: PrescriptionDiscipline;
+    session_kind: SessionKind;
+    /**
+     * Title
+     */
+    title: string;
+    decision_status: DecisionStatus;
+    /**
+     * Safety Flags
+     */
+    safety_flags: Array<SafetyFlag>;
+    /**
+     * Parts
+     */
+    parts: Array<SessionPart>;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
 };
 
 /**
@@ -1586,6 +1716,8 @@ export type WeekSummary = {
 
 /**
  * WorkoutBlock
+ *
+ * Coarse summary of the session for the timeline bars. Derived from `training_session`.
  */
 export type WorkoutBlock = {
     /**

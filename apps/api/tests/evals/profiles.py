@@ -14,6 +14,7 @@ from app.agent.contracts import (
     PlannedSession,
     PlannedSessionKind,
 )
+from app.domain.hr_zones import compute_hr_zones
 from app.domain.models import (
     HRVMetricType,
     HRVRecoveryResult,
@@ -25,6 +26,7 @@ from app.domain.nutrition_engine import compute_dynamic_nutrition
 
 AS_OF = date(2026, 12, 5)
 WEIGHT_KG = 72.0
+HR_ZONES = compute_hr_zones(age_years=30, sex=Sex.MALE, hr_max=None, hr_rest_7d_mean=50.0)
 
 FUELING = {
     "rest": ("rest", 0.0),
@@ -134,6 +136,7 @@ def _context(
         sleep_3d_avg=sleep,
         last_session_rpe=rpe,
         post_session_rating=rating,
+        hr_zones=HR_ZONES,
         intake_today=intake,
     )
 

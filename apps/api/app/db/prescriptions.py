@@ -9,6 +9,7 @@ from app.agent.contracts import DailyPrescription, PlanVariant
 JSON_COLUMNS = (
     "safety_flags",
     "workout_blocks",
+    "training_session",
     "nutrition_snapshot",
     "physiology_snapshot",
     "citations",
@@ -46,11 +47,13 @@ ON CONFLICT (user_id, prescription_date, plan_variant, source_mode) DO UPDATE SE
 {", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS if c not in ("plan_variant", "source_mode"))}
 """
 
-# The latest day first; on the same day a live run wins over the snapshot.
+# The latest day first; on the same day a live run wins over the snapshot. Rows stored
+# before RF-14 have no executable session and are never served.
 LATEST = f"""
 SELECT {", ".join(f"{c}::text" if c in CASTS else c for c in COLUMNS)}
 FROM daily_prescriptions
 WHERE user_id = %s AND plan_variant = %s::prescription_variant
+  AND training_session IS NOT NULL
 ORDER BY prescription_date DESC, daily_prescriptions.source_mode = 'live_byok' DESC
 LIMIT 1
 """
