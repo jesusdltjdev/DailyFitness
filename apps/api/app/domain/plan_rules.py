@@ -96,6 +96,12 @@ def spacing_violations(
     return violations
 
 
+def keeps_logged_today(logged_kind: str, yesterday_kind: str) -> bool:
+    """A plan logged for today stays fixed unless it is a hard day right after a hard day;
+    then the planner decides today under the spacing rules."""
+    return not (logged_kind in HARD_KINDS and yesterday_kind in HARD_KINDS)
+
+
 def drop_hard_days(
     kinds: list[str], fixed: list[bool], *, hard_before_start: bool = False
 ) -> list[str]:

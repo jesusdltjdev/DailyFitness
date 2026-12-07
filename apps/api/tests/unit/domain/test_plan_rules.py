@@ -6,6 +6,7 @@ from app.domain.plan_rules import (
     drop_hard_days,
     fueling_profile,
     kcal_per_minute,
+    keeps_logged_today,
     planned_run_minutes,
     recorded_session_kind,
     session_kcal,
@@ -116,6 +117,20 @@ def test_drop_hard_days_only_changes_free_days_that_break_a_rule() -> None:
     assert spacing_violations(first, FREE, hard_before_start=True) == []
     # A valid month is left untouched.
     assert drop_hard_days(WEEK * 3 + deload, FREE) == WEEK * 3 + deload
+
+
+@pytest.mark.parametrize(
+    ("logged", "yesterday", "kept"),
+    [
+        ("quality_run", "long_run", False),
+        ("long_run", "interval_run", False),
+        ("quality_run", "easy_run", True),
+        ("double_run_strength", "long_run", True),
+        ("rest", "long_run", True),
+    ],
+)
+def test_keeps_logged_today(logged: str, yesterday: str, kept: bool) -> None:
+    assert keeps_logged_today(logged, yesterday) is kept
 
 
 def test_a_plan_has_28_days() -> None:

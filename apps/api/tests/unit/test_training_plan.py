@@ -176,14 +176,16 @@ def nutrition_log(days_ago: int, kind: str) -> NutritionRow:
     return NutritionRow(TODAY - timedelta(days=days_ago), 2500, 130, 300, 70, "rest", 0, 0, kind)
 
 
-def test_today_is_planned_unless_a_session_is_already_recorded() -> None:
-    # Friday's long run is history; today's logged quality run is a plan, not history.
+def test_a_logged_hard_today_after_a_hard_yesterday_is_left_to_the_planner() -> None:
+    # Friday's long run is history; today's logged quality run would be a second hard day.
     logs = [nutrition_log(1, "long_run"), nutrition_log(0, "quality_run")]
     planned = replace(history(list(range(13, -1, -1))), nutrition=logs)
     inputs = build_plan_inputs(planned)
 
     assert inputs.fixed[TODAY - timedelta(days=1)].kind == "long_run"
     assert TODAY not in inputs.fixed
+    easy_before = replace(planned, nutrition=[nutrition_log(1, "easy_run"), logs[1]])
+    assert build_plan_inputs(easy_before).fixed[TODAY].kind == "quality_run"
     recorded = replace(planned, workouts=[session(0, discipline="running", minutes=40)])
     assert build_plan_inputs(recorded).fixed[TODAY].kind == "easy_run"
 
