@@ -13,6 +13,7 @@ from app.domain.models import (
     HybridLoadResult,
     MuscleGroup,
     NutritionPlanResult,
+    RunnerLevel,
     RunningEfficiencyResult,
     SafetyFlag,
 )
@@ -92,6 +93,8 @@ class CoachContext:
     # Best Epley e1RM per catalog exercise over the lookback window.
     e1rm_kg: dict[str, float] = field(default_factory=dict)
     run_speed_m_per_min: float | None = None
+    # Chosen in Perfil. "beginner" turns the heart-rate drift guardrail off.
+    runner_level: RunnerLevel = "experienced"
 
     @property
     def session(self) -> PlannedSession:

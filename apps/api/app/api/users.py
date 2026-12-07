@@ -1,4 +1,4 @@
-"""Read-only profile and dashboard endpoints (CU-01)."""
+"""Profile and dashboard endpoints (CU-01). Only the runner level can be written."""
 
 from typing import Annotated
 
@@ -8,10 +8,12 @@ from psycopg_pool import ConnectionPool
 from app.config import Settings
 from app.db.biometrics import fetch_nights, fetch_session_dates
 from app.db.history import fetch_history, fetch_users
+from app.db.profile import save_runner_level
 from app.db.session import rls_transaction
+from app.db.strength import fetch_is_demo
 from app.schemas.biometrics import BiometricsOverview
 from app.schemas.dashboard import Dashboard, ProfileList, ProfileSummary
-from app.schemas.profile import ProfileDetail
+from app.schemas.profile import ProfileDetail, RunnerLevelRequest
 from app.services.biometrics import build_biometrics, trend_start
 from app.services.dashboard import build_dashboard
 from app.services.profile import build_profile
@@ -98,3 +100,26 @@ def get_profile(user_id: UserId, pool: Pool, settings: AppSettings) -> ProfileDe
     if history is None:
         raise HTTPException(404, "PROFILE_NOT_FOUND")
     return build_profile(history)
+
+
+@router.put(
+    "/{user_id}/runner-level",
+    operation_id="setRunnerLevel",
+    status_code=204,
+    responses={
+        403: {"description": "Demo profiles are read-only"},
+        404: {"description": "Unknown or hidden profile"},
+    },
+)
+def set_runner_level(
+    user_id: UserId, body: RunnerLevelRequest, pool: Pool, settings: AppSettings
+) -> None:
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        is_demo = fetch_is_demo(conn, user_id)
+        if is_demo is None:
+            raise HTTPException(404, "PROFILE_NOT_FOUND")
+        if is_demo:
+            raise HTTPException(403, "DEMO_READ_ONLY")
+        save_runner_level(conn, user_id, body.runner_level)

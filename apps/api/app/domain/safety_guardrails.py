@@ -7,6 +7,7 @@ from app.domain.models import (
     HRVRecoveryResult,
     HybridLoadResult,
     NutritionPlanResult,
+    RunnerLevel,
     RunningEfficiencyResult,
     SafetyDecision,
     SafetyFlag,
@@ -56,11 +57,17 @@ def evaluate_safety_guardrails(
     sleep_3d_avg: float | None,
     last_session_rpe: int | None,
     post_session_rating: int | None = None,
+    runner_level: RunnerLevel = "experienced",
 ) -> SafetyDecision:
     # `sleep_3d_avg` is part of the contract, but its clause in the spec is already
     # covered by the unconditional "slept under 5 h" veto.
     critical = hrv.hrv_status == "suppressed_critical"
-    drift = running_eff is not None and _above(running_eff.pa_hr_pct, 8.0)
+    # User decision 2026-12-07: heart-rate drift never limits a beginner runner.
+    drift = (
+        runner_level == "experienced"
+        and running_eff is not None
+        and _above(running_eff.pa_hr_pct, 8.0)
+    )
 
     severe = critical and (
         _at_least(hrv.rhr_delta_bpm, 12.0)

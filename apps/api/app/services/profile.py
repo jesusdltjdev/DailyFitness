@@ -16,6 +16,7 @@ def build_profile(history: AthleteHistory) -> ProfileDetail:
         target_sleep_hours=user.target_sleep_hours,
         protein_g_per_kg=user.protein_g_per_kg,
         goal_delta_kcal=user.goal_delta_kcal,
+        runner_level=user.runner_level,
         last_data_date=history.biometrics[-1].metric_date if history.biometrics else None,
         hr_zones=hr_zones(history),
     )

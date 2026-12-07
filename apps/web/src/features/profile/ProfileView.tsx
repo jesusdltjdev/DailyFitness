@@ -3,6 +3,7 @@ import { getProfile, type ProfileDetail } from "../../api/client";
 import { StateNotice } from "../../components/StateNotice";
 import { Card } from "../summary/Card";
 import { ConnectionsCard } from "./ConnectionsCard";
+import { RunnerLevelCard } from "./RunnerLevelCard";
 import type { GarminSync } from "./useGarminSync";
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: ProfileDetail };
@@ -24,7 +25,7 @@ const ZONE_BARS: Record<string, string> = {
 const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 const bpm = (value: number) => Math.round(value);
 
-/** PC_12, read-only: nothing here can be saved yet, so nothing is editable. */
+/** PC_12. Only the runner level can be changed, and only on the personal profile. */
 export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
@@ -74,7 +75,15 @@ export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync
       <div className="xl:col-span-2">
         <ConnectionsCard isDemo={data.is_demo} lastDataDate={data.last_data_date} sync={sync} />
       </div>
-      <ProfileCard profile={data} />
+      <div className="grid content-start gap-5">
+        <ProfileCard profile={data} />
+        <RunnerLevelCard
+          userId={userId}
+          isDemo={data.is_demo}
+          level={data.runner_level}
+          onSaved={(runner_level) => setState({ status: "ready", data: { ...data, runner_level } })}
+        />
+      </div>
       <ZonesCard zones={data.hr_zones} />
       <PrivacyCard isDemo={data.is_demo} />
     </div>

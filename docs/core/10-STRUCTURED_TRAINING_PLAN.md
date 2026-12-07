@@ -109,7 +109,8 @@ Todo se calcula en `app/domain/`; el modelo solo los lee. La columna *Prompt* es
 | `EWMA` 7 y 28, `ACWR` y su estado | aviso `OVERLOAD_SPIKE`; estado `caution` o `spike` añade `overload_acwr_spike` | `metrics.ewma_7`, `metrics.ewma_28`, `metrics.acwr`, `metrics.acwr_status` | — |
 | Monotonía y *strain* | aviso `OVERLOAD_SPIKE` | `metrics.monotony_7d`, `metrics.strain_7d` | — |
 | Interferencia fuerza-carrera | aviso `HYBRID_SPACING` | `metrics.interference_high` | sin ejercicios de pierna; plantilla de tren superior |
-| Deriva `Pa:Hr` y `EF` | aviso `MODULATE_TO_Z2` | `metrics.pa_hr_drift_pct`, `metrics.pa_hr_status`, `metrics.running_ef_overall` | — |
+| Deriva `Pa:Hr` y `EF` | aviso `MODULATE_TO_Z2` (solo con nivel `experienced`) | `metrics.pa_hr_drift_pct`, `metrics.pa_hr_status`, `metrics.running_ef_overall` | — |
+| Nivel como corredor (Perfil; sin definir = `experienced`) | con `beginner` la deriva no activa avisos | `metrics.runner_level` | la deriva no limita a un principiante |
 | Ritmo medio reciente | — | `metrics.running_speed_m_per_min` | duración de los pasos por distancia |
 | Zonas de FC (Karvonen) | — | `heart_rate_zones.zones`, `heart_rate_zones.method`, `heart_rate_zones.hr_max_used` | `hr_min_bpm` y `hr_max_bpm` de cada paso |
 | `e1RM` de Epley por ejercicio | — | `strength.e1rm_kg_by_exercise` | `load_kg` |

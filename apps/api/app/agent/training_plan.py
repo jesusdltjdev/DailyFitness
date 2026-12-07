@@ -93,6 +93,8 @@ plan_request.day_before_start_hard is true, week 1 monday cannot be hard either.
 - Week 4 is the deload: at most 1 quality_run or interval_run in total, at most 1 long_run \
 and at least 1 rest day. Do not copy an earlier week into week 4 unchanged.
 - Respect the safety decision for the first days and the load state for the whole block.
+- With metrics.runner_level "beginner", heart-rate drift is expected and never a reason to \
+plan easier days.
 - Do not write durations, loads or calories: the app computes them.
 - Ground the plan in the evidence; never write chunk_ids anywhere except cited_chunk_ids."""
 

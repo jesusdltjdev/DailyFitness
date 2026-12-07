@@ -80,6 +80,17 @@ def test_tc04_drift_alert_modulates_to_z2() -> None:
     assert (decision.allow_z4_z5, decision.max_allowed_zone) == (False, "Z2")
 
 
+def test_tc17_drift_never_limits_a_beginner() -> None:
+    result = compute_running_efficiency(
+        steady_run(duration_min=55.0, speed_cv=0.05, half2_distance_m=4625.0, half2_hr_avg=145.0)
+    )
+    decision = decide(running_eff=result, runner_level="beginner")
+
+    assert (result.pa_hr_pct, result.pa_hr_status) == (10.69, "drift_alert")
+    assert decision.flags == ()
+    assert (decision.allow_z4_z5, decision.max_allowed_zone) == (True, "Z5")
+
+
 def test_tc05_intervals_are_not_applicable() -> None:
     result = compute_running_efficiency(
         steady_run(

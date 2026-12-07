@@ -46,6 +46,7 @@ BODIES: dict[str, dict[str, Any]] = {
         "sets": [LOGGED_SET],
     },
     "SessionSummaryRequest": {"sets": [LOGGED_SET]},
+    "RunnerLevelRequest": {"runner_level": "beginner"},
 }
 PATH_SAMPLES = {"run_id": str(CANARY_RUN)}
 # Live routes check the key's presence before the profile; this one is invented.
