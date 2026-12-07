@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, ListProfilesData, ListProfilesResponses } from './types.gen';
+import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -27,6 +27,23 @@ export const listProfiles = <ThrowOnError extends boolean = false>(options?: Opt
  * Get Dashboard
  */
 export const getDashboard = <ThrowOnError extends boolean = false>(options: Options<GetDashboardData, ThrowOnError>): RequestResult<GetDashboardResponses, GetDashboardErrors, ThrowOnError> => (options.client ?? client).get<GetDashboardResponses, GetDashboardErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/dashboard', ...options });
+
+/**
+ * Prescribe Live
+ */
+export const prescribeLive = <ThrowOnError extends boolean = false>(options: Options<PrescribeLiveData, ThrowOnError>): RequestResult<PrescribeLiveResponses, PrescribeLiveErrors, ThrowOnError> => (options.client ?? client).post<PrescribeLiveResponses, PrescribeLiveErrors, ThrowOnError>({
+    url: '/api/v1/coach/prescribe',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Prescription
+ */
+export const getPrescription = <ThrowOnError extends boolean = false>(options: Options<GetPrescriptionData, ThrowOnError>): RequestResult<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError> => (options.client ?? client).get<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/prescription', ...options });
 
 /**
  * Get Health

@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-07] — Coach `LangGraph` de 4 nodos y `eval-rag` (`CU-03`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-04-langgraph-coach`)
+- **Qué se cambió:**
+  - `app/agent/`: Nodo 1 `evaluate_safety_guardrails` (motor de dominio), Nodo 2 plantillas deterministas (flags por prioridad + sesión planificada, máx. 2), Nodo 3 `match_knowledge_chunks_by_template` intercalando rankings (máx. 8 fragmentos), Nodo 4 LLM + *guardrails* de salida.
+  - `POST /api/v1/coach/prescribe` (BYOK por cabeceras; Demo = 0 escrituras; `personal-garmin` local hace `UPSERT` `live_byok`) y `GET /api/v1/users/{id}/prescription` (snapshot guardado).
+  - `scripts/generate_demo_snapshots.py` genera `db/seed_demo_prescriptions.sql` (aún no generado: falta elegir proveedor).
+  - `tests/evals/test_cu03_eval_rag.py`: `EVAL-01..10` con LLM falso → Seguridad, JSON y Grounding 100 %, Hit Rate@5 10/10 (embeddings reales y de prueba).
+  - Migración `003_planned_session_kind.sql` y seed regenerado.
+- **Por qué se decidió así:**
+  - Los tres proveedores usan la API compatible con OpenAI (`/chat/completions`, `json_schema` estricto, `temperature=0`); URLs fijas en código. `seed` solo en OpenAI y local (Gemini no lo documenta en ese endpoint).
+  - Modelos configurables (`LLM_GEMINI_MODEL`, `LLM_OPENAI_MODEL`); los valores por defecto salen de las páginas de modelos de Google y OpenAI consultadas el 2026-12-07 y deben confirmarse en la primera llamada real.
+  - El LLM solo redacta; si el borrador viola un límite (zona/RPE, descanso obligatorio, P0, volumen, pierna con `HYBRID_SPACING`, términos médicos o citas inexistentes) se pide una corrección y, si vuelve a fallar, se sirve una prescripción determinista. Las citas inventadas se descartan.
+  - Los errores del proveedor (clave inválida, cuota) devuelven `502` en vez de ocultarse tras el *fallback*.
+  - Duraciones de bloques (calentamiento 15, vuelta a la calma 10, fuerza 60/45, movilidad 20 min) y "RPE > 7 ≈ > 85 % e1RM" son convenciones de la app, no cifras de la literatura.
+- **Pendientes:**
+  - Elegir proveedor y generar los snapshots Demo; cargarlos en local y en Neon.
+  - Trazas Langfuse *fail-open* (`RF-12`) y medir `RNF-02` (< 8 s p95) con un proveedor real.
+
 ## [2026-12-07] — Corpus RAG e ingesta (`CU-03`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-knowledge-ingest`)
 - **Qué se cambió:**

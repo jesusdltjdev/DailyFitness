@@ -469,6 +469,8 @@ CREATE TABLE daily_prescriptions (
 ```
 
 > **Migración `002_planned_session.sql`:** añade a `daily_nutrition_logs` las columnas `planned_workout_kcal` y `planned_run_duration_min` (`NOT NULL DEFAULT 0`). El presupuesto calórico del día las necesita antes de que exista una prescripción.
+>
+> **Migración `003_planned_session_kind.sql`:** añade `planned_session_kind` (`rest`, `easy_run`, `quality_run`, `interval_run`, `long_run`, `strength`, `double_run_strength`; `NOT NULL DEFAULT 'rest'`). El Nodo 2 elige plantillas con ella y los *guardrails* de salida comprueban si la sesión planificada supera el techo de seguridad. En `D0`: `demo-optimo` = `quality_run`, `demo-fatiga` = `rest`, `demo-doble` = `double_run_strength`.
 
 ### 3.4 Tablas del Corpus RAG (`knowledge_chunks` y `query_template_embeddings`)
 
@@ -1021,6 +1023,7 @@ El archivo se genera con `apps/api/scripts/build_demo_seed.py` y no se edita a m
 # 1. Aplicar migraciones de esquema, índices HNSW, funciones RRF y RLS (rol dailyfitness_owner)
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/001_initial_schema.sql
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/002_planned_session.sql
+psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/003_planned_session_kind.sql
 
 # 2. Ingestar los 15-25 documentos de knowledge/ + plantillas deterministas (embeddings locales 384d)
 uv run --directory apps/api --group ingest python scripts/ingest_knowledge.py
@@ -1029,7 +1032,8 @@ uv run --directory apps/api --group ingest python scripts/ingest_knowledge.py
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/seed_base.sql
 
 # 4. Generar snapshots RAG reales (planned_workout + total_rest) con LangGraph y cargarlos en BD
-uv run --directory apps/api python scripts/generate_demo_snapshots.py --out apps/api/db/seed_demo_prescriptions.sql
+#    (clave BYOK en SNAPSHOT_LLM_API_KEY dentro de .env; nunca se imprime ni se guarda)
+uv run --directory apps/api --env-file ../../.env python scripts/generate_demo_snapshots.py --provider gemini
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/seed_demo_prescriptions.sql
 ```
 

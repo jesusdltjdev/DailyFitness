@@ -72,6 +72,134 @@
         }
       }
     },
+    "/api/v1/coach/prescribe": {
+      "post": {
+        "tags": [
+          "coach"
+        ],
+        "summary": "Prescribe Live",
+        "operationId": "prescribeLive",
+        "parameters": [
+          {
+            "name": "x-llm-provider",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LLMProviderName"
+            }
+          },
+          {
+            "name": "x-llm-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Llm-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescribeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPrescription"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Provider not allowed in this environment"
+          },
+          "404": {
+            "description": "Unknown or hidden profile, or no data yet"
+          },
+          "502": {
+            "description": "The LLM provider rejected or failed the request"
+          },
+          "503": {
+            "description": "Database or knowledge base unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/prescription": {
+      "get": {
+        "tags": [
+          "coach"
+        ],
+        "summary": "Get Prescription",
+        "operationId": "getPrescription",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "plan_variant",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PlanVariant",
+              "default": "planned_workout"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPrescription"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No stored prescription for this profile and variant"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -96,6 +224,185 @@
   },
   "components": {
     "schemas": {
+      "BlockZone": {
+        "type": "string",
+        "enum": [
+          "Z1",
+          "Z2",
+          "Z3",
+          "Z4",
+          "Z5"
+        ]
+      },
+      "Citation": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "section_title": {
+            "type": "string",
+            "title": "Section Title"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "rrf_score": {
+            "type": "number",
+            "title": "Rrf Score"
+          },
+          "cosine_similarity": {
+            "type": "number",
+            "title": "Cosine Similarity"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "title": "References"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "source_title",
+          "section_title",
+          "excerpt",
+          "rrf_score",
+          "cosine_similarity",
+          "references"
+        ],
+        "title": "Citation"
+      },
+      "DailyPrescription": {
+        "properties": {
+          "prescription_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Prescription Date"
+          },
+          "plan_variant": {
+            "$ref": "#/components/schemas/PlanVariant"
+          },
+          "source_mode": {
+            "$ref": "#/components/schemas/SourceMode"
+          },
+          "decision_status": {
+            "$ref": "#/components/schemas/DecisionStatus"
+          },
+          "discipline": {
+            "$ref": "#/components/schemas/PrescriptionDiscipline"
+          },
+          "session_title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Session Title"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 480.0,
+            "minimum": 0.0,
+            "title": "Duration Min"
+          },
+          "target_intensity": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Target Intensity"
+          },
+          "max_allowed_zone": {
+            "$ref": "#/components/schemas/ZoneCeiling"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "title": "Safety Flags"
+          },
+          "workout_blocks": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutBlock"
+            },
+            "type": "array",
+            "title": "Workout Blocks"
+          },
+          "nutrition_snapshot": {
+            "$ref": "#/components/schemas/NutritionSnapshot"
+          },
+          "physiology_snapshot": {
+            "$ref": "#/components/schemas/PhysiologySnapshot"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Citations"
+          },
+          "coach_rationale": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 10,
+            "title": "Coach Rationale"
+          },
+          "ai_disclaimer": {
+            "type": "string",
+            "const": "Generado por IA \u00b7 Orientaci\u00f3n deportiva, no consejo m\u00e9dico",
+            "title": "Ai Disclaimer",
+            "default": "Generado por IA \u00b7 Orientaci\u00f3n deportiva, no consejo m\u00e9dico"
+          },
+          "llm_provider": {
+            "$ref": "#/components/schemas/LLMProviderName"
+          },
+          "llm_model": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Llm Model"
+          },
+          "template_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Template Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prescription_date",
+          "plan_variant",
+          "source_mode",
+          "decision_status",
+          "discipline",
+          "session_title",
+          "duration_min",
+          "target_intensity",
+          "max_allowed_zone",
+          "safety_flags",
+          "workout_blocks",
+          "nutrition_snapshot",
+          "physiology_snapshot",
+          "citations",
+          "coach_rationale",
+          "llm_provider",
+          "llm_model",
+          "template_keys"
+        ],
+        "title": "DailyPrescription",
+        "description": "Mirrors daily_prescriptions minus storage columns (schema doc section 3.3)."
+      },
       "Dashboard": {
         "properties": {
           "profile": {
@@ -270,6 +577,15 @@
           "nutrition"
         ],
         "title": "DayEntry"
+      },
+      "DecisionStatus": {
+        "type": "string",
+        "enum": [
+          "maintain_plan",
+          "modify_intensity",
+          "active_recovery",
+          "rest"
+        ]
       },
       "FitnessScoreResult": {
         "properties": {
@@ -811,6 +1127,14 @@
         ],
         "title": "HybridLoadResult"
       },
+      "LLMProviderName": {
+        "type": "string",
+        "enum": [
+          "gemini",
+          "openai",
+          "local_openai_compatible"
+        ]
+      },
       "MuscleGroup": {
         "type": "string",
         "enum": [
@@ -992,6 +1316,246 @@
         ],
         "title": "NutritionPlanResult"
       },
+      "NutritionSnapshot": {
+        "properties": {
+          "kcal_today": {
+            "type": "number",
+            "title": "Kcal Today"
+          },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G"
+          },
+          "carbs_g": {
+            "type": "number",
+            "title": "Carbs G"
+          },
+          "fat_g": {
+            "type": "number",
+            "title": "Fat G"
+          },
+          "pre_workout_cho_g_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pre Workout Cho G Range"
+          },
+          "planned_intra_cho_g_per_h_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Planned Intra Cho G Per H Range"
+          },
+          "post_workout_cho_g_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Post Workout Cho G Range"
+          },
+          "post_workout_pro_g": {
+            "type": "number",
+            "title": "Post Workout Pro G"
+          },
+          "reds_floor_triggered": {
+            "type": "boolean",
+            "title": "Reds Floor Triggered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kcal_today",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "pre_workout_cho_g_range",
+          "planned_intra_cho_g_per_h_range",
+          "post_workout_cho_g_range",
+          "post_workout_pro_g",
+          "reds_floor_triggered"
+        ],
+        "title": "NutritionSnapshot"
+      },
+      "PhysiologySnapshot": {
+        "properties": {
+          "fitness_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitness Score"
+          },
+          "hrv_status": {
+            "type": "string",
+            "title": "Hrv Status"
+          },
+          "z_score_today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Score Today"
+          },
+          "rhr_delta_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rhr Delta Bpm"
+          },
+          "sleep_hours_today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours Today"
+          },
+          "acwr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acwr"
+          },
+          "acwr_status": {
+            "type": "string",
+            "title": "Acwr Status"
+          },
+          "monotony_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monotony 7D"
+          },
+          "last_session_rpe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Session Rpe"
+          },
+          "post_session_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Session Rating"
+          },
+          "history_days": {
+            "type": "integer",
+            "title": "History Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fitness_score",
+          "hrv_status",
+          "z_score_today",
+          "rhr_delta_bpm",
+          "sleep_hours_today",
+          "acwr",
+          "acwr_status",
+          "monotony_7d",
+          "last_session_rpe",
+          "post_session_rating",
+          "history_days"
+        ],
+        "title": "PhysiologySnapshot"
+      },
+      "PlanVariant": {
+        "type": "string",
+        "enum": [
+          "planned_workout",
+          "total_rest"
+        ]
+      },
+      "PrescribeRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{3,48}$",
+            "title": "User Id"
+          },
+          "plan_variant": {
+            "$ref": "#/components/schemas/PlanVariant",
+            "default": "planned_workout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "PrescribeRequest",
+        "description": "Closed inputs only (RF-05): no free text reaches the graph."
+      },
+      "PrescriptionDiscipline": {
+        "type": "string",
+        "enum": [
+          "running",
+          "strength",
+          "hybrid",
+          "rest"
+        ]
+      },
       "ProfileList": {
         "properties": {
           "profiles": {
@@ -1032,6 +1596,37 @@
           "is_demo"
         ],
         "title": "ProfileSummary"
+      },
+      "Reference": {
+        "properties": {
+          "pmid": {
+            "type": "string",
+            "title": "Pmid"
+          },
+          "citation": {
+            "type": "string",
+            "title": "Citation"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pmid",
+          "citation",
+          "doi"
+        ],
+        "title": "Reference"
       },
       "RunningEfficiencyResult": {
         "properties": {
@@ -1161,6 +1756,13 @@
         ],
         "title": "SafetyFlag"
       },
+      "SourceMode": {
+        "type": "string",
+        "enum": [
+          "precalculated",
+          "live_byok"
+        ]
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1200,6 +1802,70 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkoutBlock": {
+        "properties": {
+          "block_type": {
+            "type": "string",
+            "enum": [
+              "warmup",
+              "main",
+              "cooldown",
+              "strength",
+              "mobility"
+            ],
+            "title": "Block Type"
+          },
+          "discipline": {
+            "type": "string",
+            "enum": [
+              "running",
+              "strength",
+              "mobility"
+            ],
+            "title": "Discipline"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Duration Min"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockZone"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_rpe": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Target Rpe"
+          },
+          "muscle_groups": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleGroup"
+            },
+            "type": "array",
+            "title": "Muscle Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block_type",
+          "discipline",
+          "duration_min",
+          "zone",
+          "target_rpe",
+          "muscle_groups"
+        ],
+        "title": "WorkoutBlock"
       },
       "WorkoutEntry": {
         "properties": {
@@ -1323,6 +1989,16 @@
           "source_device"
         ],
         "title": "WorkoutEntry"
+      },
+      "ZoneCeiling": {
+        "type": "string",
+        "enum": [
+          "REST",
+          "Z1",
+          "Z2",
+          "Z3",
+          "Z5"
+        ]
       }
     }
   }
