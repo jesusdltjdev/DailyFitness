@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { client } from "./api/client";
-import { AI_NOTICE } from "./components/CoachCard";
+import { client, type DailyPrescription } from "./api/client";
+import { AI_NOTICE, CoachCard, GUARDRAIL_NOTICE } from "./components/CoachCard";
 
 afterEach(() => {
   cleanup();
@@ -71,5 +71,39 @@ describe("App (Web MVP)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Borrar clave de memoria" }));
     expect(keyInput.value).toBe("");
+  });
+});
+
+describe("Guardrail banner", () => {
+  const renderCard = (overrides: Partial<DailyPrescription>) =>
+    render(
+      <CoachCard
+        prescription={{ ...(PRESCRIPTION as unknown as DailyPrescription), ...overrides }}
+        isLoading={false}
+        isRestMode={false}
+        isAccepted={false}
+        isRecalculating={false}
+        onAccept={vi.fn()}
+        onPostpone={vi.fn()}
+        onRestore={vi.fn()}
+        onOpenEvidence={vi.fn()}
+      />,
+    );
+
+  it.each<[DailyPrescription["decision_status"], DailyPrescription["safety_flags"], boolean]>([
+    ["maintain_plan", [], false],
+    ["maintain_plan", ["HYBRID_SPACING"], false],
+    ["maintain_plan", ["COLD_START_SAFE"], false],
+    ["rest", [], false],
+    ["modify_intensity", ["REDS_FLOOR"], false],
+    ["modify_intensity", ["MODULATE_TO_Z2"], true],
+    ["active_recovery", ["VETO_Z4_Z5", "OVERLOAD_SPIKE"], true],
+    ["rest", ["SEVERE_BIOMETRIC_ANOMALY"], true],
+  ])("%s with flags %j shows banner: %s", (decision_status, safety_flags, shown) => {
+    renderCard({ decision_status, safety_flags });
+
+    expect(screen.queryByText(GUARDRAIL_NOTICE) !== null).toBe(shown);
+    // The rationale appears once: the banner never repeats it.
+    expect(screen.getAllByText(PRESCRIPTION.coach_rationale, { exact: false })).toHaveLength(1);
   });
 });

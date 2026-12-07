@@ -5,6 +5,13 @@
 
 ---
 
+## [2026-12-07] — Banner de Guardrail y *smoke test* E2E de `CU-05`
+- **Chat / Contexto origen:** Claude (delegado por la sesión principal) — rama `fix/cu-05-banner-e2e`
+- **Qué se cambió:**
+  - El banner (y el color ámbar del estado) solo aparece cuando la seguridad restringe la sesión; ya no sale en `demo-doble` (`maintain_plan` + `HYBRID_SPACING`) ni repite la justificación del Coach.
+  - Añadido `apps/web/e2e/cu05-reactive-rest.spec.ts` (Playwright, Posponer / Restaurar sobre el *stack* `compose`) e integrado en el job `compose` de CI.
+- **Archivos afectados:** `apps/web/src/components/CoachCard.tsx`, `App.test.tsx`, `apps/web/e2e/`, `apps/web/playwright.config.ts`, `.github/workflows/ci.yml`
+
 ## [2026-12-07] — Corrección: prescripción de otro perfil al cambiar de atleta
 - **Chat / Contexto origen:** Claude (smoke test full-stack tras el PR #11) — rama `fix/web-stale-prescription`
 - **Qué se cambió:**

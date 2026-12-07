@@ -161,3 +161,5 @@ __pycache__/
 htmlcov/
 .coverage
 apps/web/dist/
+apps/web/test-results/
+apps/web/playwright-report/
