@@ -162,6 +162,8 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
 
   const reset = () => {
     running.current = null;
+    // Cleared here too: the storing effect runs later than the save that follows.
+    storeDraft(userId, null);
     setExercises([]);
     setSummary(null);
     setSrpe(7);
