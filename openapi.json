@@ -1711,6 +1711,28 @@
               }
             ],
             "title": "Hr Rest Range 30D Bpm"
+          },
+          "steps_total_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps Total 7D"
+          },
+          "steps_avg_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps Avg 7D"
           }
         },
         "additionalProperties": false,
@@ -1722,7 +1744,9 @@
           "hrv_band_ms",
           "hr_rest_avg_30d_bpm",
           "hr_rest_delta_bpm",
-          "hr_rest_range_30d_bpm"
+          "hr_rest_range_30d_bpm",
+          "steps_total_7d",
+          "steps_avg_7d"
         ],
         "title": "HealthTrends"
       },
@@ -2151,6 +2175,162 @@
               }
             ],
             "title": "Hr Rest Bpm"
+          },
+          "sleep_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Score"
+          },
+          "sleep_deep_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Deep Min"
+          },
+          "sleep_light_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Light Min"
+          },
+          "sleep_rem_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Rem Min"
+          },
+          "sleep_awake_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Awake Min"
+          },
+          "sleep_start_local": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Start Local"
+          },
+          "sleep_end_local": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep End Local"
+          },
+          "sleep_hr_avg_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hr Avg Bpm"
+          },
+          "sleep_respiration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Respiration"
+          },
+          "sleep_spo2_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Spo2 Pct"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "step_goal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Goal"
+          },
+          "steps_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps Distance M"
+          },
+          "fitness_age": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitness Age"
           }
         },
         "additionalProperties": false,

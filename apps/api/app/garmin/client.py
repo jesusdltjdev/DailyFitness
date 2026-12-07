@@ -15,6 +15,7 @@ from app.garmin.payloads import (
     ActivityDetail,
     DailySleep,
     DailySummaries,
+    FitnessAge,
     HeartRateZones,
     HrvSummaries,
 )
@@ -80,6 +81,10 @@ class GarminClient:
     def daily_sleep(self, day: date) -> DailySleep:
         params = {"date": day.isoformat()}
         return self._get("/sleep-service/sleep/dailySleep", DailySleep, b"{}", params)
+
+    def fitness_age(self, day: date) -> FitnessAge:
+        path = f"/fitnessage-service/fitnessage/v2/{day.isoformat()}"
+        return self._get(path, FitnessAge, b"{}")
 
     def hrv_summaries(self, start: date, end: date) -> HrvSummaries:
         path = f"/hrv-service/hrv/daily/{start.isoformat()}/{end.isoformat()}"

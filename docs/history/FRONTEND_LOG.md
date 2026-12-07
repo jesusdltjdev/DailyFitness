@@ -17,6 +17,10 @@
 - **Archivos afectados:** `apps/web/src/features/nutrition/`, `features/summary/{format.ts,NutritionCard.tsx}`, `App.tsx`, `components/Sidebar.tsx`, `apps/api/app/{schemas,services}/dashboard.py`, `openapi.json`
 - **Pendientes:** del `PC_05` faltan umbrales de color de la barra, peso y etapa (historial, % graso, masa magra), registrar peso y configurar meta.
 
+## [2026-12-07] — Salud: nuevas métricas del reloj
+- **Chat / Contexto origen:** Claude Code (rama `feat/garmin-health-metrics`)
+- **Qué se cambió:** puntuación, fases y horarios de sueño; tarjetas de pasos, constantes nocturnas y edad *fitness*, con estados vacíos.
+
 ## [2026-12-07] — Demo pública sin claves ni Modo Live
 - **Chat / Contexto origen:** Claude Code — rama `feat/demo-without-byok`
 - **Qué se cambió:** el selector Demo/Live y el modal de claves solo existen con `VITE_ENABLE_LIVE_COACH=true` (apagado por defecto). La API responde `403` a `prescribe` si Live no está habilitado (por defecto, solo con `APP_ENV=local`). `compose` lo activa y usa el modelo local de Ollama, sin clave (sin razonamiento y con 120 s de espera).

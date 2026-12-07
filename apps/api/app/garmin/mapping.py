@@ -1,10 +1,10 @@
 """Garmin payloads to storable values. A missing or out-of-range value stays None."""
 
-from datetime import UTC
+from datetime import UTC, datetime
 
 from app.db.garmin import WorkoutRecord
 from app.domain.run_detail import RunDetail
-from app.garmin.payloads import Activity, HeartRateZones
+from app.garmin.payloads import Activity, DailySleep, HeartRateZones, Steps
 
 # The health endpoints and the activity list name no device model.
 SOURCE_FALLBACK = "Garmin Personal API"
@@ -36,6 +36,49 @@ def sleep_hours(seconds: float | None) -> float | None:
     # Zero means the night was not recorded.
     recorded = within(seconds, 1, 24 * 3600)
     return None if recorded is None else round(recorded / 3600, 2)
+
+
+def whole(value: float | None, low: float, high: float) -> int | None:
+    checked = within(value, low, high)
+    return None if checked is None else round(checked)
+
+
+def _minutes(seconds: float | None) -> int | None:
+    checked = within(seconds, 0, 24 * 3600)
+    return None if checked is None else round(checked / 60)
+
+
+def _wall_clock(moment: datetime | None) -> datetime | None:
+    return None if moment is None else moment.replace(tzinfo=None)
+
+
+def sleep_details(sleep: DailySleep) -> dict[str, object]:
+    """Empty when the night itself was not recorded."""
+    if sleep_hours(sleep.sleepTimeSeconds) is None:
+        return {}
+    overall = sleep.sleepScores.overall if sleep.sleepScores else None
+    return {
+        "sleep_score": whole(overall.value if overall else None, 0, 100),
+        "sleep_deep_min": _minutes(sleep.deepSleepSeconds),
+        "sleep_light_min": _minutes(sleep.lightSleepSeconds),
+        "sleep_rem_min": _minutes(sleep.remSleepSeconds),
+        "sleep_awake_min": _minutes(sleep.awakeSleepSeconds),
+        "sleep_start_local": _wall_clock(sleep.sleepStartTimestampLocal),
+        "sleep_end_local": _wall_clock(sleep.sleepEndTimestampLocal),
+        "sleep_hr_avg_bpm": within(sleep.avgHeartRate, 25, 150),
+        "sleep_respiration": within(sleep.averageRespirationValue, 4, 60),
+        "sleep_spo2_pct": within(sleep.averageSpO2Value, 50, 100),
+    }
+
+
+def step_details(steps: Steps | None) -> dict[str, object]:
+    if steps is None:
+        return {}
+    return {
+        "steps": whole(steps.value, 0, 200_000),
+        "step_goal": whole(steps.goal, 1, 200_000),
+        "steps_distance_m": within(steps.distanceInMeters, 0, 300_000),
+    }
 
 
 def discipline(activity: Activity) -> str | None:

@@ -42,6 +42,8 @@ Lista cerrada, comprobada por `test_provider_receives_only_the_allowed_athlete_f
 
 Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y la información al usuario.
 
+**Datos que se guardan y no se envían (2026-12-07):** puntuación, fases y horarios de sueño, FC media, respiración y SpO₂ nocturnas, pasos y edad *fitness*. Son datos de salud (los horarios revelan además rutinas): entran en `PRIV-01`, `PRIV-02`, `PRIV-06` y `PRIV-07`. Se muestran tal como los da el reloj, sin rangos ni avisos clínicos (`MDR-01`).
+
 ## 4. RGPD
 
 | ID | Requisito | Base | Estado |

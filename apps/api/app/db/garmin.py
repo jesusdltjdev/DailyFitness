@@ -19,6 +19,21 @@ class BiometricRecord:
     hrv_ms: float | None
     hr_rest_bpm: float | None
     source_device: str
+    # Display only (Salud screens).
+    sleep_score: int | None = None
+    sleep_deep_min: int | None = None
+    sleep_light_min: int | None = None
+    sleep_rem_min: int | None = None
+    sleep_awake_min: int | None = None
+    sleep_start_local: datetime | None = None
+    sleep_end_local: datetime | None = None
+    sleep_hr_avg_bpm: float | None = None
+    sleep_respiration: float | None = None
+    sleep_spo2_pct: float | None = None
+    steps: int | None = None
+    step_goal: int | None = None
+    steps_distance_m: float | None = None
+    fitness_age: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,15 +56,35 @@ class WorkoutRecord:
     run_detail: RunDetail | None = None
 
 
-UPSERT_BIOMETRICS = """
+DISPLAY_COLUMNS = (
+    "sleep_score",
+    "sleep_deep_min",
+    "sleep_light_min",
+    "sleep_rem_min",
+    "sleep_awake_min",
+    "sleep_start_local",
+    "sleep_end_local",
+    "sleep_hr_avg_bpm",
+    "sleep_respiration",
+    "sleep_spo2_pct",
+    "steps",
+    "step_goal",
+    "steps_distance_m",
+    "fitness_age",
+)
+
+UPSERT_BIOMETRICS = f"""
 INSERT INTO daily_biometrics AS b
-    (user_id, metric_date, sleep_hours, hrv_ms, hrv_metric_type, hr_rest_bpm, source_device)
+    (user_id, metric_date, sleep_hours, hrv_ms, hrv_metric_type, hr_rest_bpm, source_device,
+     {", ".join(DISPLAY_COLUMNS)})
 VALUES (%(user_id)s, %(metric_date)s, %(sleep_hours)s, %(hrv_ms)s, %(hrv_metric_type)s,
-        %(hr_rest_bpm)s, %(source_device)s)
+        %(hr_rest_bpm)s, %(source_device)s,
+        {", ".join(f"%({c})s" for c in DISPLAY_COLUMNS)})
 ON CONFLICT (user_id, metric_date) DO UPDATE SET
     sleep_hours = coalesce(EXCLUDED.sleep_hours, b.sleep_hours),
     hrv_ms = coalesce(EXCLUDED.hrv_ms, b.hrv_ms),
     hr_rest_bpm = coalesce(EXCLUDED.hr_rest_bpm, b.hr_rest_bpm),
+    {", ".join(f"{c} = coalesce(EXCLUDED.{c}, b.{c})" for c in DISPLAY_COLUMNS)},
     source_device = EXCLUDED.source_device
 """
 

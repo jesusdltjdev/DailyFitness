@@ -1,6 +1,6 @@
 """Salud screen contract. Computed blocks reuse the domain result types as they are."""
 
-from datetime import date
+from datetime import date, datetime
 
 from app.domain.health_trends import HealthTrends, MonthConsistency
 from app.domain.models import HRVRecoveryResult
@@ -13,6 +13,21 @@ class NightEntry(StrictModel):
     sleep_efficiency_pct: float | None
     hrv_ms: float | None
     hr_rest_bpm: float | None
+    # Reported by the watch and shown as is.
+    sleep_score: int | None = None
+    sleep_deep_min: int | None = None
+    sleep_light_min: int | None = None
+    sleep_rem_min: int | None = None
+    sleep_awake_min: int | None = None
+    sleep_start_local: datetime | None = None
+    sleep_end_local: datetime | None = None
+    sleep_hr_avg_bpm: float | None = None
+    sleep_respiration: float | None = None
+    sleep_spo2_pct: float | None = None
+    steps: int | None = None
+    step_goal: int | None = None
+    steps_distance_m: float | None = None
+    fitness_age: float | None = None
 
 
 class BiometricsOverview(StrictModel):

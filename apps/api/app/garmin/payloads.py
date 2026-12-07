@@ -8,8 +8,31 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
+class SleepScore(BaseModel):
+    value: float | None = None
+
+
+class SleepScores(BaseModel):
+    overall: SleepScore | None = None
+
+
 class DailySleep(BaseModel):
     sleepTimeSeconds: float | None = None
+    deepSleepSeconds: float | None = None
+    lightSleepSeconds: float | None = None
+    remSleepSeconds: float | None = None
+    awakeSleepSeconds: float | None = None
+    # Epoch milliseconds already shifted to local time.
+    sleepStartTimestampLocal: datetime | None = None
+    sleepEndTimestampLocal: datetime | None = None
+    sleepScores: SleepScores | None = None
+    avgHeartRate: float | None = None
+    averageRespirationValue: float | None = None
+    averageSpO2Value: float | None = None
+
+
+class FitnessAge(BaseModel):
+    fitnessAge: float | None = None
 
 
 class HrvSummary(BaseModel):
@@ -25,9 +48,20 @@ class HeartRate(BaseModel):
     restingValue: float | None = None
 
 
+class Steps(BaseModel):
+    value: float | None = None
+    goal: float | None = None
+    distanceInMeters: float | None = None
+
+
+class Movement(BaseModel):
+    steps: Steps | None = None
+
+
 class DailySummary(BaseModel):
     calendarDate: date
     heartRate: HeartRate | None = None
+    movement: Movement | None = None
 
 
 class DailySummaries(BaseModel):

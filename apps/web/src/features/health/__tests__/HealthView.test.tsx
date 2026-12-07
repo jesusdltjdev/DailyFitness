@@ -18,6 +18,14 @@ function overview(filled: boolean): BiometricsOverview {
       sleep_efficiency_pct: null,
       hrv_ms: filled ? 60 : null,
       hr_rest_bpm: filled ? 50 : null,
+      sleep_score: filled ? 81 : null,
+      sleep_deep_min: filled ? 90 : null,
+      sleep_start_local: filled ? "2026-03-01T23:05:00" : null,
+      sleep_end_local: filled ? "2026-03-02T06:50:00" : null,
+      sleep_spo2_pct: filled ? 96 : null,
+      steps: filled ? 8000 : null,
+      step_goal: filled ? 10000 : null,
+      fitness_age: filled ? 27 : null,
     })),
     hrv: { hrv_status: filled ? "optimal" : "calibrating" } as BiometricsOverview["hrv"],
     trends: {
@@ -28,6 +36,8 @@ function overview(filled: boolean): BiometricsOverview {
       hr_rest_avg_30d_bpm: filled ? 50 : null,
       hr_rest_delta_bpm: filled ? -1 : null,
       hr_rest_range_30d_bpm: filled ? [47, 54] : null,
+      steps_total_7d: filled ? 56000 : null,
+      steps_avg_7d: filled ? 8000 : null,
     },
     consistency: {
       active_dates: filled ? ["2026-03-02"] : [],
@@ -52,6 +62,12 @@ describe("HealthView", () => {
     expect(await screen.findByRole("region", { name: "Sueño · 7 días" })).toBeDefined();
     expect(card("Variabilidad (VHR)").getByText("55–66 ms")).toBeDefined();
 
+    expect(card("Sueño · 7 días").getByText("Puntuación 81/100")).toBeDefined();
+    expect(card("Sueño · 7 días").getByText(/23:05 – 06:50/)).toBeDefined();
+    expect(card("Pasos diarios").getByText("80 %")).toBeDefined();
+    expect(card("Constantes nocturnas").getByText("96 %")).toBeDefined();
+    expect(card("Edad Fitness").getByText("27")).toBeDefined();
+
     fireEvent.click(screen.getByRole("button", { name: /análisis completo/ }));
     expect(card("VHR nocturna").getByText("72 ms")).toBeDefined();
     expect(card(/Calendario de constancia/).getByText(/1 días activos/)).toBeDefined();
@@ -66,6 +82,9 @@ describe("HealthView", () => {
     renderView();
 
     expect(await screen.findByText(/Sin registros de sueño/)).toBeDefined();
+    expect(screen.getByText(/Sin registros de pasos/)).toBeDefined();
+    expect(screen.getByText(/Sin constantes registradas/)).toBeDefined();
+    expect(screen.getByText(/no ha enviado la edad fitness/)).toBeDefined();
     expect(card("Variabilidad (VHR)").getByText("Calibrando", { selector: "dd" })).toBeDefined();
     expect(screen.getAllByText("Sin registros en este periodo.")).toHaveLength(2);
   });
