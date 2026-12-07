@@ -1,6 +1,19 @@
-import type { DailyPrescription } from "../api/client";
+import type { DailyPrescription, SafetyFlag } from "../api/client";
 
 export const AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo médico";
+export const GUARDRAIL_NOTICE =
+  "Tus métricas de recuperación o de carga han limitado la sesión de hoy por seguridad.";
+
+/** REDS_FLOOR only bounds the energy budget, never the training session. */
+const NUTRITION_ONLY_FLAGS: ReadonlySet<SafetyFlag> = new Set(["REDS_FLOOR"]);
+
+/** True only when a safety flag changed the session; a kept plan is not restricted. */
+function isRestrictedBySafety({ decision_status, safety_flags }: DailyPrescription): boolean {
+  return (
+    decision_status !== "maintain_plan" &&
+    safety_flags.some((flag) => !NUTRITION_ONLY_FLAGS.has(flag))
+  );
+}
 
 interface CoachCardProps {
   prescription: DailyPrescription | null;
@@ -45,8 +58,7 @@ export function CoachCard({
     );
   }
 
-  const hasGuardrail =
-    prescription.safety_flags.length > 0 || prescription.decision_status !== "maintain_plan";
+  const hasGuardrail = isRestrictedBySafety(prescription);
 
   return (
     <section
@@ -81,7 +93,7 @@ export function CoachCard({
       {hasGuardrail && !isRestMode && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-domain-strength-ink">
           <span className="font-semibold">Guardrail clínico/deportivo activo:</span>{" "}
-          {prescription.coach_rationale}
+          {GUARDRAIL_NOTICE}
         </div>
       )}
 

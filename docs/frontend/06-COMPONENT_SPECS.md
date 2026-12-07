@@ -45,7 +45,7 @@ En `apps/web/src/index.css` se definen los tokens semánticos mediante `@theme i
 
 2. **Tarjeta del Coach IA (`PC_14_Coach_IA_BYOK_Evidencia`):**
    - Micro-etiqueta permanente **Art. 50 EU AI Act**: *«Generado por IA · Orientación deportiva, no consejo médico»*.
-   - Indicador de *Guardrail* activo cuando aplica veto determinista (`decision_status`).
+   - Indicador de *Guardrail* activo solo cuando la seguridad ha restringido la sesión: `decision_status` distinto de `maintain_plan` y algún `safety_flags` que afecte al entrenamiento (`REDS_FLOOR` es solo nutricional). Usa un texto fijo, sin repetir `coach_rationale`.
    - Botón **«Ver evidencia utilizada»** (`CU-04`) que abre el cajón lateral (*Evidence Drawer*) con los chunks recuperados de `pgvector` (`chunk_id`, fuente y puntuación).
    - Botones de decisión **«Aceptar sesión»** y **«Posponer / Descanso»** (`CU-05`), más **«Restaurar sesión»** cuando el día está en modo descanso *stateless*.
 
