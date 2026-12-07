@@ -123,6 +123,26 @@ def test_drop_hard_days_only_changes_free_days_that_break_a_rule() -> None:
     assert drop_hard_days(WEEK * 3 + deload, FREE) == WEEK * 3 + deload
 
 
+def test_week_caps_only_fail_on_free_days_over_history() -> None:
+    # Week 1 history already holds two long runs and two interval days (the cap).
+    history = ["long_run", "interval_run", "long_run", "interval_run", "rest"]
+    template = ["strength", "quality_run", "easy_run", "double_run_strength", "rest", "long_run"]
+    deload = ["strength", "strength", "easy_run", "rest", "easy_run", "long_run", "rest"]
+    month = [*history, "long_run", "interval_run", *[*template, "rest"] * 2, *deload]
+    fixed = [True] * 5 + [False] * 23
+
+    # Each free day over a cap fails, even while history alone already breaks it.
+    violations = spacing_violations(month, fixed)
+    assert any(v.startswith("LONG_RUNS: week 1") for v in violations)
+    assert any(v.startswith("INTENSITY_DAYS: week 1") for v in violations)
+    # No further long run or interval day is added on top of the history.
+    repaired = drop_hard_days(month, fixed)
+    assert repaired[5:7] == ["easy_run", "easy_run"]
+    assert repaired[:5] == history and repaired[7:] == month[7:]
+    # History alone over the cap is no violation: no model draft could fix it.
+    assert spacing_violations(repaired, fixed) == []
+
+
 @pytest.mark.parametrize(
     ("logged", "yesterday", "kept"),
     [
