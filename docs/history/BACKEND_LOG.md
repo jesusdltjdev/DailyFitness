@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — El fallback de un día de fuerza respeta `HYBRID_SPACING`
+- **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/api-strength-fallback-hybrid-spacing`
+- **Causa:** con interferencia alta (`HYBRID_SPACING`) los *guardrails* prohíben ejercicios de pierna, pero en un día planificado de fuerza el *fallback* servía la plantilla de cuerpo completo (sentadilla y peso muerto rumano), y el *fallback* no se vuelve a comprobar.
+- **Qué se cambió:** el día de fuerza usa la plantilla de tren superior bajo `HYBRID_SPACING`, como ya hacía el día doble, con el título «Fuerza de tren superior». El test nuevo fallaba antes con `HYBRID_SPACING` solo y junto a `MODULATE_TO_Z2`.
+- **Archivos afectados:** `apps/api/app/agent/session_plans.py`, `apps/api/tests/unit/test_coach_agent.py`, `docs/history/BACKEND_LOG.md`
+
 ## [2026-12-07] — La semilla Demo borra el historial que ya no contiene
 - **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/demo-seed-stale-rows`
 - **Causa:** `db/seed_base.sql` solo hacía *upsert*. Tras cambiar el historial de `demo-optimo` (#51), una base sembrada antes conservaba los entrenamientos sustituidos (`demo-optimo-long_run-d13`, `demo-optimo-pull-d12`) junto a los nuevos y volvían los días duros seguidos.

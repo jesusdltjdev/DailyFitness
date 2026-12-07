@@ -155,6 +155,23 @@ def test_fallback_always_passes_its_own_guardrails() -> None:
 
 
 @pytest.mark.parametrize(
+    "decision",
+    [
+        safety(SafetyFlag.HYBRID_SPACING),
+        safety(SafetyFlag.HYBRID_SPACING, SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20),
+    ],
+)
+def test_strength_day_fallback_skips_legs_under_hybrid_spacing(decision: SafetyDecision) -> None:
+    context = replace(CASES["EVAL-04"], planned=PlannedSession("strength"))
+
+    fallback = fallback_draft(context, decision, ["doc/a"])
+
+    assert fallback.strength_exercises
+    assert "cuerpo completo" not in fallback.session_title
+    assert check_draft(fallback, context, decision) == []
+
+
+@pytest.mark.parametrize(
     ("eval_id", "decision", "changes", "violation"),
     [
         ("EVAL-04", safety(), {"cited_chunk_ids": []}, "CITATIONS_NOT_GROUNDED"),
