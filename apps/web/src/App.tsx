@@ -17,6 +17,8 @@ import { CoachCard } from "./components/CoachCard";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { GymView } from "./features/gym/GymView";
+import { formatDay } from "./features/summary/format";
+import { SummaryView } from "./features/summary/SummaryView";
 
 const API_UNREACHABLE =
   "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.";
@@ -195,7 +197,7 @@ export function App() {
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
-              {activeView === "resumen" && "Resumen diario"}
+              {activeView === "resumen" && "Resumen"}
               {activeView === "salud" && "Salud y Biometría"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
@@ -203,6 +205,7 @@ export function App() {
             <p className="text-sm text-text-secondary">
               Perfil activo:{" "}
               <span className="font-semibold text-text-primary">{activeProfileId}</span>
+              {dashboard && ` · Datos del ${formatDay(dashboard.as_of)}`}
             </p>
           </div>
         </header>
@@ -223,28 +226,36 @@ export function App() {
           />
         </div>
 
-        <div hidden={activeView === "gimnasio"} className="space-y-6">
-          <CoachCard
+        {activeView === "resumen" && (
+          <SummaryView
+            dashboard={dashboard}
+            activePlan={activePlan}
             prescription={prescription}
-            isLoading={isLoadingPrescription}
             isRestMode={isRestMode}
-            isAccepted={isAccepted}
-            isRecalculating={isRecalculating}
-            onAccept={() => setIsAccepted(true)}
-            onPostpone={() => void handlePostponeOrRestore("total_rest")}
-            onRestore={() => void handlePostponeOrRestore("planned_workout")}
-            onOpenEvidence={() => setIsEvidenceOpen(true)}
+            coach={
+              <CoachCard
+                prescription={prescription}
+                isLoading={isLoadingPrescription}
+                isRestMode={isRestMode}
+                isAccepted={isAccepted}
+                isRecalculating={isRecalculating}
+                onAccept={() => setIsAccepted(true)}
+                onPostpone={() => void handlePostponeOrRestore("total_rest")}
+                onRestore={() => void handlePostponeOrRestore("planned_workout")}
+                onOpenEvidence={() => setIsEvidenceOpen(true)}
+              />
+            }
           />
+        )}
 
-          {dashboard && activePlan && (
-            <BentoViews
-              activeView={activeView}
-              dashboard={dashboard}
-              activePlan={activePlan}
-              isRestMode={isRestMode}
-            />
-          )}
-        </div>
+        {(activeView === "salud" || activeView === "entreno") && dashboard && activePlan && (
+          <BentoViews
+            activeView={activeView}
+            dashboard={dashboard}
+            activePlan={activePlan}
+            isRestMode={isRestMode}
+          />
+        )}
       </main>
 
       <EvidenceDrawer

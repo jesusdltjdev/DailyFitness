@@ -1,8 +1,7 @@
 import type { Dashboard, NutritionPlanResult } from "../api/client";
-import type { NavView } from "./Sidebar";
 
 interface BentoViewsProps {
-  activeView: NavView;
+  activeView: "salud" | "entreno";
   dashboard: Dashboard;
   activePlan: NutritionPlanResult;
   isRestMode: boolean;
@@ -34,7 +33,7 @@ function MetricCard({
 }
 
 export function BentoViews({ activeView, dashboard, activePlan, isRestMode }: BentoViewsProps) {
-  const { fitness, hrv, load, days } = dashboard;
+  const { hrv, load, days } = dashboard;
   const latestDay = days[days.length - 1];
 
   if (activeView === "salud") {
@@ -109,62 +108,33 @@ export function BentoViews({ activeView, dashboard, activePlan, isRestMode }: Be
     );
   }
 
-  if (activeView === "entreno") {
-    return (
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard
-          label="EWMA ACWR (7:28)"
-          value={load.acwr != null ? load.acwr.toFixed(2) : "—"}
-          accentClass={
-            load.acwr != null && load.acwr > 1.5 ? "text-domain-hr" : "text-domain-running-ink"
-          }
-          subtitle={`Carga aguda: ${load.ewma_7 != null ? Math.round(load.ewma_7) : "—"} · Crónica: ${load.ewma_28 != null ? Math.round(load.ewma_28) : "—"}`}
-        />
-        <MetricCard
-          label="Presupuesto calórico"
-          value={Math.round(activePlan.kcal_today)}
-          unit="kcal"
-          accentClass="text-domain-nutrition-ink"
-          subtitle={
-            isRestMode
-              ? "Recalculado para Día de descanso"
-              : `Base + entreno (${Math.round(activePlan.protein_g)}g P · ${Math.round(activePlan.carbs_g)}g CH)`
-          }
-        />
-        <MetricCard
-          label="Carbohidratos objetivo"
-          value={Math.round(activePlan.carbs_g)}
-          unit="g"
-          accentClass="text-macro-carbs"
-          subtitle={`Proteína: ${Math.round(activePlan.protein_g)} g · Grasas: ${Math.round(activePlan.fat_g)} g`}
-        />
-      </div>
-    );
-  }
-
-  // Default: "resumen" (PC_01_Resumen)
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <MetricCard
-        label="Fitness Score"
-        value={fitness.fitness_score != null ? Math.round(fitness.fitness_score) : "—"}
-        unit="/ 100"
-        accentClass="text-domain-running-ink"
-        subtitle="30% Descanso · 30% Nutrición · 40% Actividad"
+        label="EWMA ACWR (7:28)"
+        value={load.acwr != null ? load.acwr.toFixed(2) : "—"}
+        accentClass={
+          load.acwr != null && load.acwr > 1.5 ? "text-domain-hr" : "text-domain-running-ink"
+        }
+        subtitle={`Carga aguda: ${load.ewma_7 != null ? Math.round(load.ewma_7) : "—"} · Crónica: ${load.ewma_28 != null ? Math.round(load.ewma_28) : "—"}`}
       />
       <MetricCard
-        label="Disponibilidad VHR"
-        value={hrv.ln_hrv_today != null ? hrv.ln_hrv_today.toFixed(2) : "—"}
-        unit="ln(ms)"
-        accentClass="text-domain-sleep"
-        subtitle={`ACWR actual: ${load.acwr != null ? load.acwr.toFixed(2) : "—"}`}
-      />
-      <MetricCard
-        label="Combustible del día"
+        label="Presupuesto calórico"
         value={Math.round(activePlan.kcal_today)}
         unit="kcal"
         accentClass="text-domain-nutrition-ink"
-        subtitle={`${Math.round(activePlan.carbs_g)} g CH · ${Math.round(activePlan.protein_g)} g P · ${Math.round(activePlan.fat_g)} g G`}
+        subtitle={
+          isRestMode
+            ? "Recalculado para Día de descanso"
+            : `Base + entreno (${Math.round(activePlan.protein_g)}g P · ${Math.round(activePlan.carbs_g)}g CH)`
+        }
+      />
+      <MetricCard
+        label="Carbohidratos objetivo"
+        value={Math.round(activePlan.carbs_g)}
+        unit="g"
+        accentClass="text-macro-carbs"
+        subtitle={`Proteína: ${Math.round(activePlan.protein_g)} g · Grasas: ${Math.round(activePlan.fat_g)} g`}
       />
     </div>
   );

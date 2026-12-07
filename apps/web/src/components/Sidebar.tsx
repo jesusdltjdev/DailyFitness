@@ -14,11 +14,17 @@ interface SidebarProps {
   hasByokKey: boolean;
 }
 
-const NAV_ITEMS: Array<{ id: NavView; label: string; subtitle: string }> = [
-  { id: "resumen", label: "Resumen", subtitle: "Fitness Score y Coach" },
-  { id: "salud", label: "Salud y Biometría", subtitle: "Sueño, VHR y FC" },
-  { id: "entreno", label: "Entreno y Nutrición", subtitle: "Carga ACWR y Macros" },
-  { id: "gimnasio", label: "Gimnasio en vivo", subtitle: "Series, peso y sRPE" },
+// Only screens that exist are listed; each new one joins its group.
+const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: string }> }> = [
+  {
+    title: "Principal",
+    items: [
+      { id: "resumen", label: "Resumen" },
+      { id: "salud", label: "Salud" },
+      { id: "entreno", label: "Entreno" },
+    ],
+  },
+  { title: "Explorar", items: [{ id: "gimnasio", label: "Gimnasio en vivo" }] },
 ];
 
 export function Sidebar({
@@ -32,44 +38,43 @@ export function Sidebar({
   hasByokKey,
 }: SidebarProps) {
   return (
-    <aside className="w-full shrink-0 border-b border-border-hairline bg-surface-card p-5 lg:min-h-screen lg:w-64 lg:border-r lg:border-b-0">
-      <div className="mb-6">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-domain-running-ink text-sm font-bold text-white"
-          >
-            DF
-          </span>
-          <div>
-            <p className="text-base font-semibold tracking-tight text-text-primary">DailyFitness</p>
-            <p className="text-xs text-text-muted">Web MVP · Light Mode</p>
-          </div>
-        </div>
+    <aside className="flex w-full shrink-0 flex-col border-b border-border-hairline bg-surface-card p-4 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <div className="mb-6 flex items-center gap-2.5 px-2">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-text-primary text-sm font-bold text-white"
+        >
+          DF
+        </span>
+        <p className="text-lg font-semibold tracking-tight text-text-primary">DailyFitness</p>
       </div>
 
-      <nav aria-label="Navegación principal" className="mb-6 space-y-1.5">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectView(item.id)}
-              className={`w-full rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
-                isActive
-                  ? "bg-surface-subtle text-domain-running-ink"
-                  : "text-text-primary hover:bg-surface-subtle/60"
-              }`}
-            >
-              <span className="block text-sm font-semibold">{item.label}</span>
-              <span className="block text-xs text-text-secondary">{item.subtitle}</span>
-            </button>
-          );
-        })}
+      <nav aria-label="Navegación principal" className="mb-6 space-y-5">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title}>
+            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-text-muted">
+              {group.title}
+            </p>
+            {group.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={activeView === item.id ? "page" : undefined}
+                onClick={() => onSelectView(item.id)}
+                className={`mb-1 block w-full rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
+                  activeView === item.id
+                    ? "bg-domain-running/10 font-semibold text-domain-running-ink"
+                    : "text-text-primary hover:bg-surface-subtle"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        ))}
       </nav>
 
-      <div className="mb-6 border-t border-border-hairline pt-5">
+      <div className="mt-auto mb-5 border-t border-border-hairline pt-5">
         <label
           htmlFor="profile-selector"
           className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted"

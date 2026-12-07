@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Barra lateral y Resumen como `PC_01`
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-summary-shell`
+- **Qué se cambió:** barra lateral agrupada y Resumen en rejilla (Fitness Score, Coach, constancia semanal, entrenamiento, última actividad, nutrición, sueño y VHR). Solo datos reales: sin calendario, mapa, fases de sueño ni Cardio/SNC. El Coach ya solo aparece en Resumen.
+- **Archivos afectados:** `apps/web/src/features/summary/`, `App.tsx`, `components/{Sidebar,CoachCard,BentoViews}.tsx`, `apps/web/e2e/`
+- **Pendientes:** mapa de la última actividad (`PC_07`); iconos del diseño; enlaces a pantallas aún sin construir.
+
 ## [2026-12-07] — Gimnasio en vivo (`PC_10`, `RF-13`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-gym-live`
 - **Qué se cambió:** vista «Gimnasio en vivo»: ejercicios de catálogo, peso/reps, calentamiento, descanso de 90 s, `sRPE`, duración y guardado (solo perfil personal; Demo no guarda). `compose` pasa `VITE_ENABLE_PERSONAL_PROFILE`.
