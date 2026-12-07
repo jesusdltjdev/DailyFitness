@@ -7,6 +7,8 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.schemas.strength import LoggedSet
+from app.services import garmin_sync
 from tests.integration.test_rf03_garmin_sync import (
     OWNER_URL,
     PERSONAL,
@@ -132,3 +134,18 @@ def test_a_demo_profile_gets_a_summary(client: TestClient) -> None:  # noqa: F81
 
     assert response.status_code == 200
     assert response.json()["effective_sets"] == 1
+
+
+def test_watch_sets_are_imported_once_and_the_app_log_replaces_them(
+    client: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    watch = (LoggedSet(exercise_id="back_squat", weight_kg=60, reps=5),) * 2
+    monkeypatch.setattr(garmin_sync, "read_strength_sets", lambda _: watch)
+
+    client.post(SYNC, json={})
+    client.post(SYNC, json={})
+    assert [row[3] for row in stored()] == [2]
+
+    client.post(URL, json=session())
+    assert [row[3] for row in stored()] == [1]

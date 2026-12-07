@@ -20,7 +20,7 @@ class FitRun:
     totals: RunTotals = field(default_factory=RunTotals)
 
 
-def _fit_bytes(archive: bytes) -> bytes | None:
+def fit_bytes(archive: bytes) -> bytes | None:
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as files:
             member = next(
@@ -104,7 +104,7 @@ def _totals(session: dict) -> RunTotals:
 
 def read_run(archive: bytes) -> FitRun:
     """Empty when the file cannot be fully read."""
-    content = _fit_bytes(archive)
+    content = fit_bytes(archive)
     if content is None:
         return FitRun()
     messages, errors = Decoder(Stream.from_byte_array(bytearray(content))).read()

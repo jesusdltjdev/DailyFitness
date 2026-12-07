@@ -20,6 +20,7 @@ from app.garmin import mapping
 from app.garmin.client import GarminClient
 from app.garmin.fit import read_run
 from app.garmin.payloads import Activity
+from app.garmin.strength_sets import read_strength_sets
 from app.schemas.garmin import GarminSyncResult, SkippedWorkouts
 
 PERSONAL_USER_ID = "personal-garmin"
@@ -88,7 +89,11 @@ def _workout(
             return None
         detail_of_run = build_run_detail(recorded.samples, recorded.totals)
         halves = compute_half_splits(recorded.samples)
-    return mapping.workout(activity, kind, rpe, speed_cv, detail_of_run, halves)
+    record = mapping.workout(activity, kind, rpe, speed_cv, detail_of_run, halves)
+    if kind == "strength" and rpe is not None:
+        sets = read_strength_sets(client.activity_file(activity.activityId))
+        record = replace(record, strength_sets=sets)
+    return record
 
 
 def _workouts(

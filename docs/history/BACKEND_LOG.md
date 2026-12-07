@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Series de fuerza del reloj (`RF-13`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/garmin-strength-sets`)
+- **Qué se cambió:** los FIT de fuerza traen mensajes `set` (comprobado). La sincronización importa en sesiones solo de reloj las series con equivalencia exacta en el catálogo; no repite, y el registro de la app las sustituye. Sin migraciones.
+- **Pendientes:** sesiones sin RPE siguen sin guardarse; el peso de mancuernas se toma como «por mano».
+
 ## [2026-12-07] — Sesión del día como datos ejecutables (`RF-14`, parte 1)
 - **Chat / Contexto origen:** Claude Code (rama `feat/rf-14-session-contract`)
 - **Qué se cambió:**

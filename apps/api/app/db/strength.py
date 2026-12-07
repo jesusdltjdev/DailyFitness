@@ -1,5 +1,6 @@
 """Gym sessions logged in the app. RLS limits writes to the personal profile."""
 
+from collections.abc import Iterable
 from datetime import timedelta
 
 from psycopg import Connection
@@ -7,7 +8,7 @@ from psycopg.rows import dict_row
 
 from app.domain.models import MuscleGroup, StrengthSetInput
 from app.domain.strength_records import DatedSet
-from app.schemas.strength import StrengthSessionRequest
+from app.schemas.strength import LoggedSet, StrengthSessionRequest
 from app.services.exercise_catalog import CATALOG
 
 SOURCE_APP = "DailyFitness Web"
@@ -98,13 +99,21 @@ def save_session(conn: Connection, user_id: str, session: StrengthSessionRequest
     )
     if row is None:  # A concurrent request saved it first.
         return
+    # What the app logged replaces any sets imported from the watch recording.
+    conn.execute("DELETE FROM strength_sets WHERE workout_id = %s", (row[0],))
+    insert_sets(conn, row[0], user_id, session.sets)
+
+
+def insert_sets(
+    conn: Connection, workout_id: object, user_id: str, logged_sets: Iterable[LoggedSet]
+) -> None:
     sets = []
-    for order, logged in enumerate(session.sets, start=1):
+    for order, logged in enumerate(logged_sets, start=1):
         exercise = CATALOG[logged.exercise_id]
         sets.append(
             logged.model_dump()
             | {
-                "workout_id": row[0],
+                "workout_id": workout_id,
                 "user_id": user_id,
                 "set_order": order,
                 "primary_group": exercise.primary_group,
