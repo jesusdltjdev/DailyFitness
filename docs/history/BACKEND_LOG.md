@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — La respuesta indica el *fallback*
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-fallback-flag`)
+- **Qué se cambió:** campo `from_fallback` en `DailyPrescription` y migración aditiva `004`.
+- **Pendientes:** aplicar `004` a bases ya creadas (compose solo ejecuta las migraciones con el volumen vacío); mostrarlo en la web.
+
 ## [2026-12-07] — Sincronización local con Garmin Personal API (`RF-03`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/rf-03-garmin-sync`)
 - **Qué se cambió:** `POST /api/v1/garmin/sync` (solo con el perfil personal local), `app/garmin/`, UPSERT en `daily_biometrics`, `workouts` y `users.hr_max`, sin migraciones. Contrato en `docs/backend/05-HEALTH_SYNC_CONTRACTS.md`.

@@ -179,3 +179,5 @@ class DailyPrescription(StrictModel):
     llm_provider: LLMProviderName
     llm_model: str = Field(min_length=2, max_length=100)
     template_keys: list[str]
+    # True when both LLM drafts were rejected and the deterministic session is served.
+    from_fallback: bool = False
