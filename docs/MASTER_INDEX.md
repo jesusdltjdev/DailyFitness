@@ -1,6 +1,6 @@
 # Índice Maestro de Documentación — DailyFitness
 
-**Última actualización:** 2026-12-06  
+**Última actualización:** 2026-12-07  
 **Alcance activo:** Web MVP (`React 19 + Vite 8 + TS 7` · `Python 3.14 + FastAPI + LangGraph` · `Neon Free UE pgvector HNSW`)  
 **Alcance móvil futuro:** Coexiste por fases bajo `ADR-001` (Expo / React Native).
 
@@ -8,7 +8,7 @@
 
 ## Protocolo Obligatorio de *Lazy Context Loading* y Economía de Tokens
 
-Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**, **ChatGPT / Codex** y los **2 workers locales**):
+Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**, **Claude / Claude Code** y los **2 workers locales Bonsai 2.5**):
 
 1. **Primer paso obligatorio:** Leer únicamente `AGENTS.md`, este `docs/MASTER_INDEX.md` y el mapa AST de código `.ai-bus/CODEBASE_MAP.md` (cuando exista código en `apps/`).
 2. **Carga selectiva:** Abrir exclusivamente los 2–4 documentos de la fila correspondiente a la tarea actual y el log de su área (`FRONTEND_LOG.md`, `BACKEND_LOG.md` o `DESIGN_LOG.md`), además de los 2–3 archivos fuente exactos a modificar.
@@ -27,7 +27,8 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para Gemini, ChatGPT y 2 workers locales: Orca, `.ai-bus/`, *Session Relay*, *Cross-Review* autónomo, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-06 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
+| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para **Claude (Claude Code)**, **Gemini (Antigravity)** y 2 workers locales (Bonsai 2.5): división flexible de dominio, Orca, `.ai-bus/`, *Session Relay*, *Cross-Review* autónomo, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-07 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
+| `CLAUDE.md` | Infra/Agentes | Puntero mínimo (`@AGENTS.md`) para cargar automáticamente las reglas de gobernanza en Claude Code. | Activo | 2026-12-07 | Cargado automáticamente por Claude Code al abrir el repositorio. |
 | `docs/MASTER_INDEX.md` | Core | Índice maestro de documentación, mapa de dependencias y reglas de *Lazy Context Loading*. | Activo | 2026-12-06 | **Siempre**, como primer paso de cualquier chat o tarea. |
 | `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-06 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
 | `README.md` | Core | Portada pública del repositorio orientada a portfolio técnico (arquitectura, stack, casos de uso, evals RAG y arranque Docker). | Activo | 2026-12-06 | Al cerrar hitos, añadir capturas/métricas `eval-rag` o actualizar setup. |

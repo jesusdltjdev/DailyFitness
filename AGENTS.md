@@ -1,11 +1,15 @@
 # AGENTS.md — DailyFitness Governance (Web MVP)
 Read `docs/MASTER_INDEX.md` and `.ai-bus/CODEBASE_MAP.md` (if present) first. Never load unrelated docs or full files you do not need to edit.
 
-## 1. Agent Roles & Orca Orchestration
-- **Lead Peers (Equal, Full Read/Write):** Gemini (Antigravity) & ChatGPT (Codex). No hierarchy; both implement, review, and manage Git/GitHub PRs end-to-end.
-- **Local Workers (2 parallel slots max):** Restricted strictly to unit/UI tests, fixtures, `knowledge/` formatting, `docs/history/` logs, and refreshing `.ai-bus/CODEBASE_MAP.md`. Never alter architecture, SQL/RLS, or complex app logic.
+## 1. Agent Roles, Preferred Split & Orca Orchestration
+- **Lead Peers (Equal, Full Read/Write, No Hierarchy):** **Claude (Claude Code)** & **Gemini (Antigravity)**. Both can be invoked by the user for any task and manage implementation, review, and Git/GitHub PRs end-to-end.
+- **Preferred Domain Split (Soft Guideline — Not Rigid):**
+  - **Claude (Claude Code)** *(Sonnet 5.5 default; Opus 5.5 only for hard bugs/guardrails)*: Default lead for `apps/api/` (FastAPI, Pydantic, `app/domain/`, Neon SQL/RLS, `pgvector` HNSW+RRF, LangGraph, OpenAPI export) and Infra (`compose.yaml`, GitHub Actions CI).
+  - **Gemini (Antigravity)** *(Neon `high` default; Hydrogen for quick S-sized UI tweaks)*: Default lead for `apps/web/` (React 19, Vite 8, TS 7, Tailwind v4, 32 W3C tokens, Recharts, Evidence Drawer), Penpot MCP (`03_Web_MVP_Desktop`), and Spanish UX/spec alignment.
+  - **Cross-Boundary Awareness:** Either peer may edit any area when requested by the user, knowing the opposite peer is its primary owner. Before crossing boundaries, check `.ai-bus/SCRATCHPAD.md` and `.ai-bus/CODEBASE_MAP.md`, respect locked contracts (`openapi.json`, `tokens/dailyfitness.tokens.json`), leave a 1-line note in `.ai-bus/SCRATCHPAD.md`, and let the **opposite peer** perform mandatory Cross-Review (`Author ≠ Merger`).
+- **Local Workers (2 parallel slots max — Bonsai 2.5 27B):** Restricted strictly to unit/UI tests, fixtures, `knowledge/` formatting, `docs/history/` logs, and refreshing `.ai-bus/CODEBASE_MAP.md`. Never alter architecture, SQL/RLS, or complex app logic.
 - **Fire-and-Forget Delegation:** Leads commit code + write a ≤30-line spec (with `Case | Input | Expected` table) in `.ai-bus/inbox/` and open a local Orca tab without waiting. Max depth = 1 (workers never spawn agents). Workers claim tasks by moving `inbox/` -> `working/`, finish to `done/`, and stop to `alerts/` if a test exposes a source bug.
-- **Session Relay & Async Bus (`.ai-bus/`, gitignored):** On milestone or high context usage, write a ≤20-line English handoff to `.ai-bus/next-prompt.md` and spawn a fresh Orca session of the same lead model (halt to `alerts/` after 2 consecutive failures). Use `.ai-bus/SCRATCHPAD.md` (≤40 lines) and `pulse.jsonl` for lightweight async notes.
+- **Session Relay & Async Bus (`.ai-bus/`, gitignored):** On milestone or high context usage, write a ≤20-line English handoff to `.ai-bus/next-prompt.md` and spawn a fresh Orca session of the same lead model (halt to `alerts/` after 2 consecutive failures; keep Antigravity interactive/user-driven). Use `.ai-bus/SCRATCHPAD.md` (≤40 lines) and `pulse.jsonl` for lightweight async notes.
 - **Token Economy (AST Codebase Map):** Refresh `.ai-bus/CODEBASE_MAP.md` after merging structural PRs via `npx --yes repomix --compress --include "apps/api/app/**/*.py,apps/web/src/**/*.{ts,tsx}" --ignore "**/__tests__/**,**/*.test.*,**/generated/**" --output .ai-bus/CODEBASE_MAP.md`.
 
 ## 2. Locked Architecture & Clean Code
