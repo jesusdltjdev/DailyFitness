@@ -461,6 +461,37 @@ def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
     return rows
 
 
+def _in_list(values: list[object]) -> str:
+    return ", ".join(literal(value) for value in values)
+
+
+def stale_rows_sql(scenario: Scenario) -> str:
+    """Removes this demo's history that the seed no longer contains, so a re-run matches a
+    fresh seed. Scoped to one demo user id; the sets of a removed workout go by cascade."""
+    if not scenario.user_id.startswith("demo-"):
+        raise ValueError(f"not a demo profile: {scenario.user_id}")
+    user = literal(scenario.user_id)
+    workouts = [external_id(scenario, session) for session in scenario.sessions]
+    sets = [
+        f"({literal(row['workout_id'])}, {row['set_order']})"
+        for session in scenario.sessions
+        if session.kind in STRENGTH
+        for row in strength_set_rows(scenario, session)
+    ]
+    days = [day_date(day) for day in range(1, DAYS + 1)]
+    return (
+        f"DELETE FROM workouts WHERE user_id = {user}\n"
+        f"    AND (external_activity_id IS NULL"
+        f" OR external_activity_id NOT IN ({_in_list(workouts)}));\n"
+        f"DELETE FROM strength_sets WHERE user_id = {user}\n"
+        f"    AND (workout_id, set_order) NOT IN ({', '.join(sets)});\n"
+        f"DELETE FROM daily_biometrics WHERE user_id = {user}\n"
+        f"    AND metric_date NOT IN ({_in_list(days)});\n"
+        f"DELETE FROM daily_nutrition_logs WHERE user_id = {user}\n"
+        f"    AND log_date NOT IN ({_in_list(days)});\n"
+    )
+
+
 def personal_user_sql() -> str:
     # Invented placeholder: this repository is public. Real values go in the gitignored
     # db/local/personal_profile.local.sql (applied by db/local/migrate.sh).
@@ -486,6 +517,7 @@ def build_sql() -> str:
             ("user_id", "is_demo", "is_personal"),
         ),
         personal_user_sql(),
+        *(stale_rows_sql(s) for s in SCENARIOS),
         upsert(
             "daily_biometrics",
             [row for s in SCENARIOS for row in biometric_rows(s)],
