@@ -3,7 +3,7 @@
 **Estado:** describe el código a 2026-12-07 (`a61c6a1`).  
 **Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
 
-> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM, identificadores de modelo y recepción de trazas en Langfuse. Todas las cifras de este documento se obtuvieron en local con un LLM falso (§7).
+> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Todas las cifras de este documento se obtuvieron en local con un LLM falso (§7).
 
 ## 1. Visión general
 
@@ -114,6 +114,8 @@ El LLM solo redacta un `CoachDraft`. Nutrición, fisiología, citas y duración 
 | `HYBRID_SPACING` | Fuerza de pierna |
 | `STRENGTH_MAXIMAL` | Fuerza con RPE > 7 si `Z4/Z5` están vetadas |
 | `NON_MDR` | Términos de diagnóstico, patología o medicación |
+| `STATUS_MISMATCH` | `rest` con bloques, otro estado sin bloques o `active_recovery` por encima de `Z2`/RPE 4 |
+| `INTERNAL_IDS` | `chunk_id`, nombres de *flags* o de campos en el texto que lee el deportista |
 
 Hay un intento y una corrección. Si ambos fallan se sirve una prescripción determinista (`session_plans.fallback_draft`) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`.
 
@@ -121,7 +123,15 @@ Las duraciones de los bloques (calentamiento 15 min, vuelta a la calma 10, fuerz
 
 ### 5.3 Persistencia
 
-Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local) guarda el resultado como `live_byok`. `GET /api/v1/users/{id}/prescription` lee lo guardado; los *snapshots* Demo (`db/seed_demo_prescriptions.sql`) **aún no se han generado**, por lo que para ellos responde `404`.
+Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local) guarda el resultado como `live_byok`. `GET /api/v1/users/{id}/prescription` lee lo guardado.
+
+### 5.4 *Snapshots* Demo
+
+`db/seed_demo_prescriptions.sql` (3 perfiles × 2 variantes) se generó el 2026-12-07 con un modelo local, `qwen3.5:9b` sobre Ollama (contexto 16384) en una RTX 5070. Compose lo carga al crear el volumen.
+
+* 5 borradores aceptados y 1 corregido (`demo-doble`); ningún *fallback*.
+* Entre 40 y 146 s por prescripción. El script se ejecutó con el *timeout* ampliado a 400 s: con los 25 s de la aplicación, la llamada agota el tiempo. No sirve para `RNF-02`.
+* Una primera generación pasó los *guardrails* con estados incoherentes e identificadores internos en el texto; de ahí `STATUS_MISMATCH` e `INTERNAL_IDS`.
 
 ## 6. Trazas Langfuse (`RF-12`)
 
@@ -187,8 +197,6 @@ Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p5
 
 ## 8. Limitaciones conocidas del código
 
-* Fuera de un descanso planificado u obligatorio, no se rechaza un borrador con `decision_status: "rest"` que incluya bloques. Los bloques siguen sujetos a los topes de zona, RPE y volumen.
-* El *fallback* no se vuelve a validar. Su rodaje suave tiene un mínimo de 30 min, que puede superar el tope de volumen si la sesión prevista era muy corta.
 * La respuesta de la API no indica si la prescripción procede del LLM o del *fallback*; `llm_provider` y `llm_model` se rellenan igual.
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
 * La prohibición de inventar cifras en la explicación solo está en el *prompt*. El filtro `NON_MDR` es una lista de términos.
@@ -199,6 +207,6 @@ Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p5
 | Tarea | Necesita |
 | :--- | :--- |
 | `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
-| Generar y cargar los *snapshots* Demo | `SNAPSHOT_LLM_API_KEY` en `.env` |
+| Cargar los *snapshots* Demo en Neon | Despliegue |
 | Verificar una traza real | Claves de Langfuse |
 | Ingesta del corpus en Neon | Despliegue |

@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — *Snapshots* Demo con modelo local y dos *guardrails* nuevos
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-demo-snapshots`)
+- **Qué se cambió:** `db/seed_demo_prescriptions.sql` (`qwen3.5:9b` en Ollama, decisión del usuario de usar IA local), cargado por compose; *guardrails* `STATUS_MISMATCH` e `INTERNAL_IDS`; el *fallback* respeta el tope de volumen.
+- **Pendientes:** la respuesta de la API sigue sin indicar si hubo *fallback*; cargar los *snapshots* en Neon.
+
 ## [2026-12-07] — Documento de arquitectura RAG y evaluación
 - **Chat / Contexto origen:** Claude Code (rama `docs/rag-architecture-eval`)
 - **Qué se cambió:** `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` a partir del código y de `eval-rag` ejecutado en local (LLM falso).

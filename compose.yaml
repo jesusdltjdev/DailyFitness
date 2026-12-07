@@ -17,6 +17,7 @@ services:
       - ./apps/api/db/migrations/003_planned_session_kind.sql:/docker-entrypoint-initdb.d/003_planned_session_kind.sql:ro
       - ./apps/api/db/local/002_local_app_login.sh:/docker-entrypoint-initdb.d/010_local_app_login.sh:ro
       - ./apps/api/db/seed_base.sql:/docker-entrypoint-initdb.d/020_seed_base.sql:ro
+      - ./apps/api/db/seed_demo_prescriptions.sql:/docker-entrypoint-initdb.d/030_seed_demo_prescriptions.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dailyfitness_owner", "-d", "dailyfitness"]
       interval: 5s
