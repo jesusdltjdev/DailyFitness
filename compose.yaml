@@ -51,6 +51,7 @@ services:
       dockerfile: apps/web/Dockerfile
     environment:
       VITE_API_BASE_URL: http://localhost:8000
+      VITE_ENABLE_PERSONAL_PROFILE: ${ENABLE_PERSONAL_PROFILE:-false}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

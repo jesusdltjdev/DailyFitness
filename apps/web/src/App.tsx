@@ -16,6 +16,7 @@ import { ByokModal } from "./components/ByokModal";
 import { CoachCard } from "./components/CoachCard";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
+import { GymView } from "./features/gym/GymView";
 
 const API_UNREACHABLE =
   "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.";
@@ -197,6 +198,7 @@ export function App() {
               {activeView === "resumen" && "Resumen diario"}
               {activeView === "salud" && "Salud y Biometría"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
+              {activeView === "gimnasio" && "Gimnasio en vivo"}
             </h1>
             <p className="text-sm text-text-secondary">
               Perfil activo:{" "}
@@ -211,7 +213,17 @@ export function App() {
           </div>
         )}
 
-        <div className="space-y-6">
+        {/* Stays mounted so changing view does not lose the session in progress. */}
+        <div hidden={activeView !== "gimnasio"}>
+          <GymView
+            key={activeProfileId}
+            userId={activeProfileId}
+            isDemo={profiles.find((p) => p.user_id === activeProfileId)?.is_demo ?? true}
+            onSaved={() => void loadProfileData(activeProfileId)}
+          />
+        </div>
+
+        <div hidden={activeView === "gimnasio"} className="space-y-6">
           <CoachCard
             prescription={prescription}
             isLoading={isLoadingPrescription}
