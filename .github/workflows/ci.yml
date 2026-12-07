@@ -90,6 +90,8 @@ jobs:
 
   compose:
     runs-on: ubuntu-latest
+    env:
+      ENABLE_LIVE_COACH: "false"
     steps:
       - uses: actions/checkout@v7
       - run: docker compose config --quiet

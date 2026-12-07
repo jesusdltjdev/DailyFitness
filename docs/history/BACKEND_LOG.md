@@ -14,6 +14,11 @@
 - **Uso:** `uv run --env-file ../../.env.local python scripts/setup_database.py` (repetible; no rota la contraseña). En Cloud Run, el secreto es la URL del rol `dailyfitness_app`.
 - **Pendientes:** Neon creó PostgreSQL 18 y la arquitectura fija 17: decidir.
 
+## [2026-12-07] — Auditoría de privacidad: barrido de rutas del perfil personal
+- **Chat / Contexto origen:** Claude Code (rama `test/personal-profile-privacy-sweep`)
+- **Qué se cambió:** `tests/integration/test_personal_profile_privacy.py` siembra filas *canario* en `personal-garmin` (entreno con detalle de carrera, series, biometría, nutrición, prescripción y plan) y pide **todas** las rutas con `user_id` (en la ruta o en el cuerpo), leídas del propio OpenAPI, con la configuración desplegada y con todos los *flags* activados por error en producción. La respuesta debe ser idéntica a la de un perfil inexistente y no contener el canario. Una ruta nueva entra sola en el barrido; si necesita una muestra que falta, la prueba falla. Comprobado que falla si `personal_profile_enabled` deja de exigir `APP_ENV=local`.
+- **Resultado de la auditoría en tiempo de ejecución:** con la configuración por defecto (y con `ENABLE_PERSONAL_PROFILE`/`ENABLE_LIVE_COACH` activados en producción) ninguna ruta devuelve datos personales; Live/BYOK responden 403, `garmin/sync` no existe, la Demo es de solo lectura y CORS rechaza orígenes ajenos.
+
 ## [2026-12-07] — Auditoría de privacidad: subidas de *build*/despliegue y guardia en CI
 - **Chat / Contexto origen:** Claude Code (rama `fix/privacy-deploy-guard`)
 - **Qué se cambió:**

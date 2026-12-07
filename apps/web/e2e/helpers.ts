@@ -1,0 +1,81 @@
+import { expect, type Page } from "@playwright/test";
+
+export interface MainViewSpec {
+  nav: string;
+  heading: string;
+}
+
+export const MAIN_VIEWS: readonly MainViewSpec[] = [
+  { nav: "Resumen", heading: "Resumen" },
+  { nav: "Salud", heading: "Salud" },
+  { nav: "Entreno", heading: "Entrenamiento" },
+  { nav: "Calendario", heading: "Calendario del plan" },
+  { nav: "Carreras", heading: "Carreras" },
+  { nav: "Nutrición", heading: "Nutrición" },
+  { nav: "Daily Briefing", heading: "Daily Briefing" },
+  { nav: "Historial", heading: "Historial y resumen semanal" },
+  { nav: "Gimnasio en vivo", heading: "Gimnasio en vivo" },
+  { nav: "Coach IA", heading: "Coach IA y evidencia" },
+  { nav: "Perfil y conexiones", heading: "Perfil y conexiones" },
+];
+
+export function trackErrors(page: Page) {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      consoleErrors.push(msg.text());
+    }
+  });
+
+  return {
+    assertNoErrors() {
+      expect(pageErrors, "unexpected uncaught page errors").toEqual([]);
+      expect(consoleErrors, "unexpected console.error messages").toEqual([]);
+    },
+  };
+}
+
+export async function ensureMenuOpen(page: Page) {
+  const menuToggle = page.getByRole("button", { name: "Menú", exact: true });
+  if (await menuToggle.isVisible()) {
+    const expanded = await menuToggle.getAttribute("aria-expanded");
+    if (expanded !== "true") {
+      await menuToggle.click();
+    }
+  }
+}
+
+export async function selectProfile(page: Page, profileId: string) {
+  await ensureMenuOpen(page);
+  await page.getByLabel("Perfil fisiológico").selectOption(profileId);
+  await expect(page.getByText(`Perfil activo: ${profileId}`)).toBeVisible();
+  // Wait for dashboard data date to appear so async dashboard loading has settled.
+  await expect(page.getByText(/Datos del /)).toBeVisible();
+}
+
+export async function openView(page: Page, navLabel: string, expectedHeading: string) {
+  const menuToggle = page.getByRole("button", { name: "Menú", exact: true });
+  const isMobileMenu = await menuToggle.isVisible();
+  if (isMobileMenu && (await menuToggle.getAttribute("aria-expanded")) !== "true") {
+    await menuToggle.click();
+  }
+  const nav = page.getByRole("navigation", { name: "Navegación principal" });
+  const button = nav.getByRole("button", { name: navLabel, exact: true });
+  await button.click();
+  if (isMobileMenu) {
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+  } else {
+    await expect(button).toHaveAttribute("aria-current", "page");
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(expectedHeading);
+}
+
+/** Waits until any transient "Cargando…" notice inside `<main>` is gone. */
+export async function waitForViewReady(page: Page) {
+  await expect(page.locator("main").getByText(/^Cargando/)).toHaveCount(0);
+}

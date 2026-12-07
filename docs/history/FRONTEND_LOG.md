@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Pruebas E2E de navegador para los flujos principales
+- **Chat / Contexto origen:** Gemini / Antigravity (worker) — rama `test/web-e2e-main-flows`
+- **Qué se cambió:** ampliada la suite Playwright (`apps/web/e2e/`) sobre perfiles Demo para cubrir la apertura de todas las vistas principales sin errores de página ni consola, Daily Briefing en 6 pasos, sesión estructurada de hoy en Entreno, «Empezar» precargando Gimnasio en vivo sin pisar una sesión en curso, persistencia de sesión de gimnasio tras recarga y descarte, calendario del plan de 4 semanas, renderizado de Historial, Salud, Nutrición, Progresión, Perfil y Carreras (datos o estado vacío claro), ausencia de selector Live y entrada de claves API en modo demo, pase en ancho móvil (`390 px`) sin desbordamiento horizontal y acceso básico por teclado a navegación y cajón de evidencia. El job `compose` de CI ejecuta la suite con `ENABLE_LIVE_COACH=false`.
+- **Archivos afectados:** `apps/web/e2e/{helpers.ts,navigation-and-demo.spec.ts,training-and-gym.spec.ts,data-views.spec.ts}`, `.github/workflows/ci.yml`, `docs/infra/07-TESTING_AND_CI.md`, `docs/history/FRONTEND_LOG.md`
+
 ## [2026-12-07] — Revisión visual con los perfiles Demo
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-visual-polish`
 - **Qué se cambió:** en el móvil el menú se pliega tras «Menú»; calendario más compacto; miles separados en los pasos; título de la sesión de hoy sin repetición.
