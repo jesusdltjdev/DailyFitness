@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-07] — Implementación Web MVP Apple Light Mode (`apps/web`)
+- **Chat / Contexto origen:** Frontend Lead (Gemini / Antigravity) — rama `feat/web-mvp-apple-ui`
+- **Qué se cambió:**
+  - Creado `docs/frontend/06-COMPONENT_SPECS.md` mapeando los 32 tokens W3C DTCG a `@theme inline` en `apps/web/src/index.css`.
+  - Implementada la arquitectura Apple Light Mode (`#F2F2F7` canvas, `#FFFFFF` tarjetas Bento `rounded-[22px]`, `tabular-nums`, copia `es-ES`): `Sidebar.tsx`, `CoachCard.tsx`, `EvidenceDrawer.tsx`, `ByokModal.tsx`, `BentoViews.tsx` y `App.tsx`.
+  - Conectado el cliente tipado `@hey-api/openapi-ts` (`apps/web/src/api/client.ts`) para `listProfiles`, `getDashboard`, `getPrescription`, `recalculateNutrition` (`CU-05`) y `prescribeLive` (`BYOK` solo en RAM).
+- **Archivos afectados:**
+  - `docs/frontend/06-COMPONENT_SPECS.md`
+  - `apps/web/src/index.css`, `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`
+  - `apps/web/src/api/client.ts`, `apps/web/src/components/{Sidebar,CoachCard,EvidenceDrawer,ByokModal,BentoViews}.tsx`
+  - `docs/history/FRONTEND_LOG.md`
+
 ## [2026-11-25] — Ruta canónica y saneamiento de `04-UI_UX_GUIDELINES.md`
 - **Chat / Contexto origen:** Arquitectura / Release Management (arranque validado)
 - **Qué se cambió:**
