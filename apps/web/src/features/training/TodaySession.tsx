@@ -46,7 +46,10 @@ export function TodaySession({ session, onStartStrength }: TodaySessionProps) {
       className="mb-4 rounded-[22px] border border-border-hairline bg-surface-card p-6"
     >
       <h2 id="today-session" className="text-lg font-semibold">
-        Sesión de hoy: {session.title}
+        <span className="block text-xs font-semibold uppercase text-text-secondary">
+          Sesión de hoy
+        </span>
+        {session.title}
       </h2>
       <p className="text-sm text-text-secondary">{session.duration_min} min</p>
 

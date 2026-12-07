@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Revisión visual con los perfiles Demo
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-visual-polish`
+- **Qué se cambió:** en el móvil el menú se pliega tras «Menú»; calendario más compacto; miles separados en los pasos; título de la sesión de hoy sin repetición.
+- **Verificado:** capturas de todas las vistas a 1440 y 375 px, sin desbordamiento horizontal, controles sin nombre ni errores de consola.
+
 ## [2026-12-07] — Entreno sin tarjetas de nutrición
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-entreno-cleanup`
 - **Qué se cambió:** se eliminan las tarjetas antiguas de «Entreno» (calorías y carbohidratos ya están en «Nutrición»; la ACWR, en «Progresión») y se añade el estado vacío cuando no hay sesión.
