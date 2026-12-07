@@ -174,3 +174,20 @@ def test_reading_dashboards_changes_no_rows(client: TestClient) -> None:
             dashboard(client, user_id)
 
         assert connection.execute(query).fetchone() == before
+
+
+@pytest.mark.parametrize("user_id", DEMOS)
+def test_biometrics_returns_30_nights_ending_on_the_dashboard_day(
+    client: TestClient, user_id: str
+) -> None:
+    body = client.get(f"/api/v1/users/{user_id}/biometrics").json()
+    summary = dashboard(client, user_id)
+
+    assert len(body["nights"]) == 30
+    assert body["nights"][-1]["date"] == body["as_of"] == summary["as_of"]
+    assert body["hrv"] == summary["hrv"]
+    assert body["consistency"]["sessions"] >= len(body["consistency"]["active_dates"])
+
+
+def test_biometrics_hides_the_personal_profile(client: TestClient) -> None:
+    assert client.get("/api/v1/users/unknown-user/biometrics").status_code == 404

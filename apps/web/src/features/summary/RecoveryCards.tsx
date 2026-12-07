@@ -2,7 +2,10 @@ import type { Dashboard } from "../../api/client";
 import { Card } from "./Card";
 import { formatSleep } from "./format";
 
-const HRV_STATUS: Record<Dashboard["hrv"]["hrv_status"], { label: string; className: string }> = {
+export const HRV_STATUS: Record<
+  Dashboard["hrv"]["hrv_status"],
+  { label: string; className: string }
+> = {
   calibrating: { label: "Calibrando", className: "text-text-secondary" },
   optimal: { label: "Equilibrado", className: "text-domain-nutrition-ink" },
   suppressed_moderate: { label: "Algo bajo", className: "text-domain-strength-ink" },

@@ -388,3 +388,8 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
         running_efficiency=efficiency,
         strength=_strength(window),
     )
+
+
+def hrv_recovery(history: AthleteHistory) -> HRVRecoveryResult:
+    """`history` must hold at least one night of biometrics."""
+    return _hrv(_window(history))

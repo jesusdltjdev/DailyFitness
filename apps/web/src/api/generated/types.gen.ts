@@ -4,6 +4,27 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * BiometricsOverview
+ */
+export type BiometricsOverview = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Target Sleep Hours
+     */
+    target_sleep_hours: number;
+    /**
+     * Nights
+     */
+    nights: Array<NightEntry>;
+    hrv: HrvRecoveryResult;
+    trends: HealthTrends;
+    consistency: MonthConsistency;
+};
+
 export type BlockZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
 /**
@@ -442,6 +463,46 @@ export type HealthResponse = {
 };
 
 /**
+ * HealthTrends
+ */
+export type HealthTrends = {
+    /**
+     * Sleep Avg 7D Hours
+     */
+    sleep_avg_7d_hours: number | null;
+    /**
+     * Hrv Avg 7D Ms
+     */
+    hrv_avg_7d_ms: number | null;
+    /**
+     * Hrv Peak 30D Ms
+     */
+    hrv_peak_30d_ms: number | null;
+    /**
+     * Hrv Band Ms
+     */
+    hrv_band_ms: [
+        number,
+        number
+    ] | null;
+    /**
+     * Hr Rest Avg 30D Bpm
+     */
+    hr_rest_avg_30d_bpm: number | null;
+    /**
+     * Hr Rest Delta Bpm
+     */
+    hr_rest_delta_bpm: number | null;
+    /**
+     * Hr Rest Range 30D Bpm
+     */
+    hr_rest_range_30d_bpm: [
+        number,
+        number
+    ] | null;
+};
+
+/**
  * HybridLoadResult
  */
 export type HybridLoadResult = {
@@ -524,9 +585,53 @@ export type LoggedSet = {
 };
 
 /**
+ * MonthConsistency
+ */
+export type MonthConsistency = {
+    /**
+     * Active Dates
+     */
+    active_dates: Array<string>;
+    /**
+     * Sessions
+     */
+    sessions: number;
+    /**
+     * Active Days Per Week
+     */
+    active_days_per_week: number;
+};
+
+/**
  * MuscleGroup
  */
 export type MuscleGroup = 'pecho_hombro' | 'espalda' | 'pierna' | 'brazos_core';
+
+/**
+ * NightEntry
+ */
+export type NightEntry = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Sleep Hours
+     */
+    sleep_hours: number | null;
+    /**
+     * Sleep Efficiency Pct
+     */
+    sleep_efficiency_pct: number | null;
+    /**
+     * Hrv Ms
+     */
+    hrv_ms: number | null;
+    /**
+     * Hr Rest Bpm
+     */
+    hr_rest_bpm: number | null;
+};
 
 /**
  * NutritionBudget
@@ -1346,6 +1451,40 @@ export type GetDashboardResponses = {
 };
 
 export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type GetBiometricsData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/biometrics';
+};
+
+export type GetBiometricsErrors = {
+    /**
+     * Unknown or hidden profile, or no data yet
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBiometricsError = GetBiometricsErrors[keyof GetBiometricsErrors];
+
+export type GetBiometricsResponses = {
+    /**
+     * Successful Response
+     */
+    200: BiometricsOverview;
+};
+
+export type GetBiometricsResponse = GetBiometricsResponses[keyof GetBiometricsResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;
