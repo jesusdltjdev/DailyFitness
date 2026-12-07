@@ -5,6 +5,20 @@
 
 ---
 
+## [2026-12-07] — Motor determinista `app/domain/` (`CU-02`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-02-domain-math`)
+- **Qué se cambió:**
+  - Implementados los 9 módulos de `02-DOMAIN_MATH_ENGINE.md` con pruebas `TC-01..TC-16`.
+- **Discrepancias de la especificación (pendientes de corregir en el documento):**
+  - `TC-09`: `sRPE 9` activa también `VETO_Z4_Z5`; se aplica el límite más estricto (`Z1`, no `Z2`).
+  - `TC-10`: la media 7D de `4.02` es incompatible con la línea base `4.20 ± 0.10`; no se verifica esa cifra.
+  - `TC-13`: sin redondeo intermedio, los carbohidratos son `402.9 g` (la tabla indica `402.8 g`).
+- **Decisiones donde la especificación no fija valor:**
+  - `max_allowed_rpe`: `0` en `REST`, `3` en `VETO_Z4_Z5`, `6` en `MODULATE_TO_Z2`.
+  - Reducción de volumen: `20 %` en `MODULATE_TO_Z2` y `OVERLOAD_SPIKE`.
+  - `COLD_START_SAFE` se emite si falta cualquiera: historial de 7 días, `ACWR` o línea base HRV (§3).
+  - El tonelaje se atribuye solo al grupo muscular principal; las bases de `0 kg` no se comparan.
+
 ## [2026-12-07] — Semana 1: andamiaje del monorepo, CI y migración inicial
 - **Chat / Contexto origen:** Claude Code (rama `feat/week-1-scaffolding`)
 - **Qué se cambió:**
