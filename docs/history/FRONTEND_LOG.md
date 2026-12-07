@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Gimnasio en vivo (`PC_10`, `RF-13`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-gym-live`
+- **Qué se cambió:** vista «Gimnasio en vivo»: ejercicios de catálogo, peso/reps, calentamiento, descanso de 90 s, `sRPE`, duración y guardado (solo perfil personal; Demo no guarda). `compose` pasa `VITE_ENABLE_PERSONAL_PROFILE`.
+- **Archivos afectados:** `apps/web/src/features/gym/`, `App.tsx`, `components/Sidebar.tsx`, `compose.yaml`
+- **Pendientes:** del `PC_10` faltan récords, mapa muscular, superseries y sustituir ejercicio. La sesión en curso se pierde al recargar la página. Quedan por adaptar al diseño los tableros `PC_01`–`PC_09` y `PC_11`–`PC_15`.
+
 ## [2026-12-07] — Evidence Drawer: prueba `CU-04`, referencias únicas y teclado
 - **Chat / Contexto origen:** Claude — rama `fix/web-evidence-drawer-a11y`
 - **Qué se cambió:** prueba Vitest de `CU-04`; cada referencia aparece una sola vez; el cajón y el modal BYOK toman el foco, lo retienen con Tab, se cierran con Escape y lo devuelven al botón de origen (`RNF-10`).

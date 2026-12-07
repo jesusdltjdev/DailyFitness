@@ -1,6 +1,6 @@
 import type { ProfileSummary } from "../api/client";
 
-export type NavView = "resumen" | "salud" | "entreno";
+export type NavView = "resumen" | "salud" | "entreno" | "gimnasio";
 export type AppMode = "demo" | "live";
 
 interface SidebarProps {
@@ -18,6 +18,7 @@ const NAV_ITEMS: Array<{ id: NavView; label: string; subtitle: string }> = [
   { id: "resumen", label: "Resumen", subtitle: "Fitness Score y Coach" },
   { id: "salud", label: "Salud y Biometría", subtitle: "Sueño, VHR y FC" },
   { id: "entreno", label: "Entreno y Nutrición", subtitle: "Carga ACWR y Macros" },
+  { id: "gimnasio", label: "Gimnasio en vivo", subtitle: "Series, peso y sRPE" },
 ];
 
 export function Sidebar({
