@@ -1,19 +1,27 @@
 """Coach prescriptions (CU-03): stored snapshots and live BYOK runs of the graph."""
 
+import time
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from psycopg_pool import ConnectionPool
 from pydantic import Field
 
-from app.agent.contracts import DailyPrescription, LLMProviderName, PlanVariant, RetrievedChunk
-from app.agent.graph import NoEvidenceError, prescribe
-from app.agent.llm import LLMError, ProviderNotAllowedError, build_llm_client
+from app.agent.contracts import (
+    CoachContext,
+    DailyPrescription,
+    LLMProviderName,
+    PlanVariant,
+    RetrievedChunk,
+)
+from app.agent.graph import CoachRun, NoEvidenceError, prescribe
+from app.agent.llm import LLMClient, LLMError, ProviderNotAllowedError, build_llm_client
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.api.users import AppSettings, Pool, UserId
 from app.db.history import fetch_history
 from app.db.prescriptions import fetch_latest_prescription, upsert_prescription
 from app.db.session import rls_transaction
+from app.observability import CoachTrace, LangfuseTracer
 from app.schemas.base import StrictModel
 from app.services.dashboard import build_coach_context
 
@@ -37,6 +45,44 @@ def pooled_retriever(pool: ConnectionPool) -> TemplateRetriever:
     return retrieve
 
 
+def get_tracer(request: Request) -> LangfuseTracer | None:
+    return request.app.state.tracer
+
+
+Tracer = Annotated[LangfuseTracer | None, Depends(get_tracer)]
+
+
+def traced_run(
+    context: CoachContext,
+    retrieve: TemplateRetriever,
+    llm: LLMClient,
+    tracer: LangfuseTracer | None,
+) -> CoachRun:
+    """Runs the live graph and traces it, whether it succeeds or fails (RF-12)."""
+    start_ns = time.time_ns()
+    run: CoachRun | None = None
+    try:
+        run = prescribe(context, retrieve=retrieve, llm=llm, source_mode="live_byok")
+        return run
+    finally:
+        if tracer:
+            tracer.record(
+                CoachTrace(
+                    start_ns=start_ns,
+                    end_ns=time.time_ns(),
+                    provider=llm.provider,
+                    model=llm.model,
+                    outcome=run.result.outcome if run else "error",
+                    plan_variant=context.plan_variant,
+                    usage=dict(llm.usage),
+                    template_keys=run.template_keys if run else [],
+                    chunk_ids=[c.chunk_id for c in run.evidence] if run else [],
+                    # Codes only: the detail after ":" can quote the model's draft.
+                    violation_codes=[v.split(":")[0] for v in run.result.violations] if run else [],
+                )
+            )
+
+
 @router.post(
     "/api/v1/coach/prescribe",
     operation_id="prescribeLive",
@@ -51,6 +97,7 @@ def prescribe_live(
     body: PrescribeRequest,
     pool: Pool,
     settings: AppSettings,
+    tracer: Tracer,
     x_llm_provider: Annotated[LLMProviderName, Header()],
     # Never validated beyond presence, so a 422 can never echo it back.
     x_llm_api_key: Annotated[str, Header()] = "",
@@ -70,7 +117,10 @@ def prescribe_live(
 
     context = build_coach_context(history, body.plan_variant)
     try:
-        run = prescribe(context, retrieve=pooled_retriever(pool), llm=llm, source_mode="live_byok")
+        # Only demo runs are traced: nothing about personal-garmin is sent to Langfuse.
+        run = traced_run(
+            context, pooled_retriever(pool), llm, tracer if history.user.is_demo else None
+        )
     except LLMError as error:
         raise HTTPException(502, str(error)) from None
     except NoEvidenceError:

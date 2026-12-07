@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses } from './types.gen';
+import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -44,6 +44,18 @@ export const prescribeLive = <ThrowOnError extends boolean = false>(options: Opt
  * Get Prescription
  */
 export const getPrescription = <ThrowOnError extends boolean = false>(options: Options<GetPrescriptionData, ThrowOnError>): RequestResult<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError> => (options.client ?? client).get<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/prescription', ...options });
+
+/**
+ * Recalculate
+ */
+export const recalculateNutrition = <ThrowOnError extends boolean = false>(options: Options<RecalculateNutritionData, ThrowOnError>): RequestResult<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError> => (options.client ?? client).post<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError>({
+    url: '/api/v1/nutrition/recalculate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Get Health

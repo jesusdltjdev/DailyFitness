@@ -27,6 +27,8 @@ class LLMError(RuntimeError):
 class LLMClient(Protocol):
     provider: LLMProviderName
     model: str
+    # Tokens spent so far, as reported by the provider (RF-12).
+    usage: dict[str, int]
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str: ...
 
@@ -43,6 +45,7 @@ class OpenAICompatibleClient:
     api_key: str = field(repr=False)
     send_seed: bool = True
     transport: httpx.BaseTransport | None = field(default=None, repr=False)
+    usage: dict[str, int] = field(default_factory=dict)
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
         body: dict[str, Any] = {
@@ -71,9 +74,18 @@ class OpenAICompatibleClient:
         if response.status_code != 200:
             raise LLMError(f"LLM_HTTP_{response.status_code}")
         try:
-            return response.json()["choices"][0]["message"]["content"]
-        except ValueError, KeyError, IndexError, TypeError:
+            payload = response.json()
+            self._count_tokens(payload.get("usage"))
+            return payload["choices"][0]["message"]["content"]
+        except ValueError, KeyError, IndexError, TypeError, AttributeError:
             raise LLMError("LLM_MALFORMED_RESPONSE") from None
+
+    def _count_tokens(self, reported: Any) -> None:
+        if not isinstance(reported, dict):
+            return
+        for name, key in (("input", "prompt_tokens"), ("output", "completion_tokens")):
+            if isinstance(tokens := reported.get(key), int):
+                self.usage[name] = self.usage.get(name, 0) + tokens
 
 
 def build_llm_client(
