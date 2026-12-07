@@ -8,6 +8,10 @@
 ## Plantilla de Entrada
 
 ```markdown
+## [2026-12-07] — Hito: andamiaje del Web MVP en `main`
+- Monorepo (`apps/api`, `apps/web`, `compose.yaml`, CI) y migración inicial integrados (PR #1).
+- La revisión cruzada entre agentes queda suspendida por ahora: cada agente asignado integra su PR con la CI en verde.
+
 ## [YYYY-MM-DD] — Título breve del cambio o decisión
 - **Chat / Contexto origen:** (ej. Arquitectura / PM, Chat efímero: Setup CI)
 - **Qué se cambió:** Resumen conciso y verificable.

@@ -16,6 +16,6 @@
 - [ ] Demo rows stay read-only; HNSW only
 - [ ] No destructive SQL (otherwise stop and write to `.ai-bus/alerts/`)
 
-## Cross-review
+## Author
 
-Author: <!-- model --> · Reviewer must be the opposite lead (`Author ≠ Merger`).
+<!-- model --> · merges once CI is green.

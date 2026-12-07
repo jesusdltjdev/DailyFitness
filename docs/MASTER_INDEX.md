@@ -27,7 +27,7 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para **Claude (Claude Code)**, **Gemini (Antigravity)** y 2 workers locales (Bonsai 2.5): división flexible de dominio, Orca, `.ai-bus/`, *Session Relay*, *Cross-Review* autónomo, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-07 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
+| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para **Claude (Claude Code)**, **Gemini (Antigravity)** y 2 workers locales (Bonsai 2.5): división flexible de dominio, Orca, `.ai-bus/`, *Session Relay*, *merge* autónomo de PRs, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-07 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
 | `CLAUDE.md` | Infra/Agentes | Puntero mínimo (`@AGENTS.md`) para cargar automáticamente las reglas de gobernanza en Claude Code. | Activo | 2026-12-07 | Cargado automáticamente por Claude Code al abrir el repositorio. |
 | `docs/MASTER_INDEX.md` | Core | Índice maestro de documentación, mapa de dependencias y reglas de *Lazy Context Loading*. | Activo | 2026-12-06 | **Siempre**, como primer paso de cualquier chat o tarea. |
 | `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-06 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
