@@ -7,11 +7,13 @@ import {
   listStrengthSessions,
   logStrengthSession,
   type SessionSummaryResult,
+  type StrengthExercise,
   type StrengthSession,
   summarizeStrengthSession,
 } from "../../api/client";
 import { newExercise, newSet, replaceExercise, restsAfter, supersetLabels } from "./draft";
 import { ExerciseTable } from "./ExerciseTable";
+import { fromPlan } from "./fromPlan";
 import { SummaryPanel } from "./SummaryPanel";
 import {
   clock,
@@ -31,6 +33,9 @@ interface GymViewProps {
   userId: string;
   isDemo: boolean;
   onSaved: () => void;
+  /** Today's prescribed strength work, asked to start from Entreno. */
+  plan?: StrengthExercise[] | null;
+  onPlanHandled?: () => void;
 }
 
 interface Running {
@@ -39,7 +44,7 @@ interface Running {
 }
 
 /** Mount with `key={userId}`: the draft belongs to one athlete. */
-export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
+export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymViewProps) {
   const [catalog, setCatalog] = useState<ExerciseInfo[]>([]);
   const [history, setHistory] = useState<StrengthSession[]>([]);
   const [past, setPast] = useState<ExerciseHistoryItem[]>([]);
@@ -91,6 +96,20 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
       running.current && { ...running.current, exercises, srpe, minutes, restUntil },
     );
   }, [isRestored, userId, exercises, srpe, minutes, restUntil]);
+
+  useEffect(() => {
+    if (!plan || !isRestored) return;
+    if (running.current) {
+      setMessage("Ya hay una sesión en curso: termínala o descártala para empezar la de hoy.");
+    } else {
+      running.current = { sessionId: crypto.randomUUID(), startedAt: new Date() };
+      setNow(Date.now());
+      setSummary(null);
+      setExercises(fromPlan(plan, catalog));
+      setMessage(null);
+    }
+    onPlanHandled?.();
+  }, [plan, isRestored, catalog, onPlanHandled]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
