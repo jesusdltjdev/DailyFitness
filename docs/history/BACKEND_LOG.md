@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Documentación alineada con el motor
+- **Chat / Contexto origen:** Claude Code (rama `docs/align-spec-with-engine`)
+- **Qué se cambió:**
+  - Decisión del usuario: los carbohidratos Demo son los del motor (`462`, `517` y `252 g`).
+  - Corregidos en las especificaciones los pendientes registrados abajo (`TC-09`, `TC-10`, `TC-13`, `DB-01`), las condiciones de guardrails, `EVAL-04`, la plantilla del seed y las convenciones de día.
+
 ## [2026-12-07] — API de lectura del dashboard (`CU-01`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-01-dashboard-api`)
 - **Qué se cambió:**

@@ -71,7 +71,7 @@ def test_tc13_training_day_and_postponed_day() -> None:
     assert (training.bmr_kcal, training.kcal_base) == (1717.5, 2146.9)
     assert (training.kcal_base_goal, training.weekly_bank_adj_kcal) == (1846.9, 277.0)
     assert (training.kcal_today, training.protein_g, training.fat_g) == (2623.9, 135.0, 52.5)
-    # The table says 402.8, which comes from rounding kcal_today before this step.
+    # Unrounded kcal_today feeds this step.
     assert training.carbs_g == 402.9
     assert (rest.kcal_today, rest.carbs_g) == (2123.9, 262.5)
     assert rest.planned_intra_cho_g_per_h_range == (0.0, 0.0)
