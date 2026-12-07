@@ -3,7 +3,7 @@
 **Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07.  
 **Requisitos relacionados:** `RF-03`, `RF-05`, `RNF-04`.
 
-> **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos (25 con sueño y VFC, 26 con pulso en reposo), 2 días sin datos y `hr_max` actualizado. No se guardó ningún entrenamiento: 5 carreras sin `speed_cv` y 2 sesiones sin RPE. Solo se revisaron recuentos, no valores. La escala de RPE y el mapeo de entrenamientos siguen sin comprobarse con datos reales.
+> **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos y 4 entrenamientos guardados. Las 5 carreras permitieron calcular `speed_cv`; 3 sesiones quedaron fuera por no tener RPE. Los 4 RPE presentes encajan en la escala de decenas. Solo se revisaron códigos, nombres de campo y recuentos, no valores.
 
 ## 1. Disponibilidad y configuración
 
@@ -52,6 +52,7 @@ Rutas tomadas de [`garmin/connect-personal-api-python`](https://github.com/garmi
 | `GET /usersummary-service/v2/dailysummaries` | `data[].heartRate.restingValue` | `daily_biometrics.hr_rest_bpm` |
 | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `startTimeLocal`, `startTimeGMT`, `duration`, `distance`, `calories`, `averageHR`, `maxHR`, `hrTimeInZone_1..5`, `manufacturer` | `workouts` (`external_activity_id = garmin:<id>`) |
 | `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` |
+| `GET /download-service/files/activity/{id}` (solo carreras) | `enhanced_speed` (o `speed`) de cada registro del FIT | `workouts.speed_cv` |
 | `GET /biometric-service/heartRateZones/v2` | `maxHeartRateUsed` (`sport = DEFAULT`) | `users.hr_max` |
 
 Reglas:
@@ -59,6 +60,7 @@ Reglas:
 * **Nada se inventa.** Un valor ausente o fuera del rango del esquema queda `NULL`. `sleep_efficiency_pct` siempre queda `NULL`.
 * **UPSERT idempotente**, sin borrados. Un valor que Garmin deja de enviar no borra el ya guardado.
 * `workouts.session_adherence_pct` e `is_interval` toman el valor por defecto del esquema (`100` y `false`).
+* **`speed_cv`:** se calcula según `docs/core/02-DOMAIN_MATH_ENGINE.md` §2.2. El ZIP se procesa en memoria con `garmin-fit-sdk` y no se guarda.
 * `zone_minutes` exige las cinco zonas; `primary_zone` es la zona con más minutos.
 * `users.hr_max` solo se actualiza si está entre 120 y 230 y respeta `hr_max - hr_rest >= 40`.
 * **`source_device`:** en `workouts` se conserva `manufacturer`; si falta, y en biometría, se guarda `Garmin Personal API`. Estos endpoints no indican el modelo del reloj.
@@ -69,17 +71,19 @@ Tipos de actividad admitidos: `strength_training` (`strength`); `yoga`, `pilates
 
 | Contador | Motivo |
 | :--- | :--- |
-| `running_without_speed_cv` | **Ninguna carrera se guarda.** El esquema exige `speed_cv` en `running` y la API no lo ofrece en estos endpoints. Resolverlo requiere cambiar la restricción o calcularlo a partir del archivo FIT. |
+| `running_without_speed_cv` | Del archivo FIT de la carrera no se puede obtener `speed_cv` (ilegible, menos de 2 muestras, sin movimiento o valor mayor que 1). |
 | `without_rpe` | `workouts.srpe` es obligatorio: sin esfuerzo percibido anotado en Garmin la sesión no se guarda. |
 | `unsupported_type` | Tipo de actividad fuera de la lista anterior. |
-| `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). |
+| `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). En carreras, también si falta la distancia, la FC media o las cinco zonas. |
+
+Las carreras se guardan sin `half_splits` y con `is_interval = false`, así que no se calcula su deriva `Pa:Hr`.
 
 Tampoco se sincronizan series de fuerza (`strength_sets`), nutrición ni peso.
 
 ## 5. Pendiente de verificar con la API real
 
 1. Que `dailySleep` devuelva `sleepTimeSeconds` en el nivel raíz, como indica el Swagger.
-2. La escala de `directWorkoutRpe`. El código asume decenas (`10`–`100`) y descarta cualquier otro valor; el Swagger no la documenta.
+2. La correspondencia exacta de `directWorkoutRpe`. Los valores reales encajan en decenas (`10`–`100`), pero no se han contrastado con lo anotado en Garmin Connect.
 3. Los valores de `typeKey`, que el Swagger no enumera.
 4. El formato de `startTimeGMT` / `startTimeLocal` y el valor de `manufacturer`.
 5. `restingValue`: según el Swagger, si no hay FC en reposo contiene el mínimo del día.

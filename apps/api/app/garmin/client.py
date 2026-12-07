@@ -110,5 +110,9 @@ class GarminClient:
     def activity_detail(self, activity_id: int) -> ActivityDetail:
         return self._get(f"/activity-service/activity/{activity_id}", ActivityDetail, b"{}")
 
+    def activity_file(self, activity_id: int) -> bytes:
+        """ZIP with the original FIT file."""
+        return self._send("GET", f"/download-service/files/activity/{activity_id}").content
+
     def heart_rate_zones(self) -> list[HeartRateZones]:
         return self._get("/biometric-service/heartRateZones/v2", list[HeartRateZones], b"[]")

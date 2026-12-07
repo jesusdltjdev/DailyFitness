@@ -76,7 +76,15 @@ def is_storable(activity: Activity) -> bool:
     )
 
 
-def workout(activity: Activity, kind: str, rpe: int) -> WorkoutRecord:
+def has_running_fields(activity: Activity) -> bool:
+    """What the schema requires of a run, besides speed_cv."""
+    record = workout(activity, "running", rpe=1)
+    return None not in (record.distance_m, record.hr_avg_bpm, record.primary_zone)
+
+
+def workout(
+    activity: Activity, kind: str, rpe: int, speed_cv: float | None = None
+) -> WorkoutRecord:
     """`activity` must be storable (see `is_storable`)."""
     minutes = zone_minutes(activity)
     manufacturer = (activity.manufacturer or "").strip()
@@ -93,6 +101,7 @@ def workout(activity: Activity, kind: str, rpe: int) -> WorkoutRecord:
         hr_max_bpm=within(activity.maxHR, 50, 240),
         primary_zone=primary_zone(minutes),
         zone_minutes=minutes,
+        speed_cv=speed_cv,
         source_device=manufacturer[:80] if len(manufacturer) >= 2 else SOURCE_FALLBACK,
     )
 

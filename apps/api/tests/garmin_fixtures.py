@@ -1,8 +1,11 @@
 """Invented Garmin payloads served through httpx.MockTransport. No real data."""
 
+import io
+import zipfile
 from datetime import date, timedelta
 
 import httpx
+from garmin_fit_sdk import Encoder, Profile
 
 from app.garmin.client import TOKEN_PATH
 
@@ -19,6 +22,23 @@ def activity(activity_id: int, type_key: str, day: date, **extra: object) -> dic
         "duration": 3600.0,
         "ignoredField": "x",
     } | extra
+
+
+def fit_zip(speeds: list[float]) -> bytes:
+    encoder = Encoder()
+    encoder.write_mesg({"mesg_num": Profile["mesg_num"]["FILE_ID"], "type": "activity"})
+    for second, speed in enumerate(speeds):
+        encoder.write_mesg(
+            {
+                "mesg_num": Profile["mesg_num"]["RECORD"],
+                "timestamp": 1_000_000_000 + second,
+                "enhanced_speed": speed,
+            }
+        )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as files:
+        files.writestr("1_ACTIVITY.fit", bytes(encoder.close()))
+    return buffer.getvalue()
 
 
 class FakeGarmin:
@@ -41,6 +61,7 @@ class FakeGarmin:
         ]
         self.rpe = {1: 70}
         self.hr_max = 188
+        self.speeds: list[float] = [2.0, 4.0]
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self._handle)
@@ -52,6 +73,8 @@ class FakeGarmin:
             return httpx.Response(self.status, text="upstream body that must not leak")
         if path == TOKEN_PATH:
             return httpx.Response(200, text=f"{BEARER}\n")
+        if path.startswith("/download-service/files/activity/"):
+            return httpx.Response(200, content=fit_zip(self.speeds))
         return httpx.Response(200, json=self._payload(request))
 
     def _payload(self, request: httpx.Request) -> object:

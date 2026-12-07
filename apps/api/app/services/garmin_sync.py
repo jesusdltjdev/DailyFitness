@@ -14,8 +14,11 @@ from app.db.garmin import (
     upsert_workouts,
 )
 from app.db.session import rls_transaction
+from app.domain.running_efficiency import compute_speed_cv
 from app.garmin import mapping
 from app.garmin.client import GarminClient
+from app.garmin.fit import record_speeds
+from app.garmin.payloads import Activity
 from app.schemas.garmin import GarminSyncResult, SkippedWorkouts
 
 PERSONAL_USER_ID = "personal-garmin"
@@ -55,6 +58,28 @@ def _biometrics(client: GarminClient, start: date, end: date) -> list[BiometricR
     return records
 
 
+def _workout(
+    client: GarminClient, activity: Activity, kind: str, skipped: SkippedWorkouts
+) -> WorkoutRecord | None:
+    """None when the session cannot be stored; the reason is counted in `skipped`."""
+    running = kind == "running"
+    if not mapping.is_storable(activity) or (running and not mapping.has_running_fields(activity)):
+        skipped.incomplete_data += 1
+        return None
+    detail = client.activity_detail(activity.activityId)
+    rpe = mapping.session_rpe(detail.summaryDTO.directWorkoutRpe)
+    if rpe is None:
+        skipped.without_rpe += 1
+        return None
+    speed_cv = None
+    if running:
+        speed_cv = compute_speed_cv(record_speeds(client.activity_file(activity.activityId)))
+        if speed_cv is None:
+            skipped.running_without_speed_cv += 1
+            return None
+    return mapping.workout(activity, kind, rpe, speed_cv)
+
+
 def _workouts(
     client: GarminClient, start: date, end: date
 ) -> tuple[list[WorkoutRecord], SkippedWorkouts]:
@@ -64,18 +89,8 @@ def _workouts(
         kind = mapping.discipline(activity)
         if kind is None:
             skipped.unsupported_type += 1
-        elif kind == "running":
-            # The schema requires speed_cv for runs and Garmin does not report it.
-            skipped.running_without_speed_cv += 1
-        elif not mapping.is_storable(activity):
-            skipped.incomplete_data += 1
-        else:
-            detail = client.activity_detail(activity.activityId)
-            rpe = mapping.session_rpe(detail.summaryDTO.directWorkoutRpe)
-            if rpe is None:
-                skipped.without_rpe += 1
-            else:
-                records.append(mapping.workout(activity, kind, rpe))
+        elif record := _workout(client, activity, kind, skipped):
+            records.append(record)
     return records, skipped
 
 
