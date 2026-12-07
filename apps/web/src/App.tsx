@@ -28,6 +28,7 @@ import { useGarminSync } from "./features/profile/useGarminSync";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
+import { PlanCalendar } from "./features/training/PlanCalendar";
 import { TodaySession } from "./features/training/TodaySession";
 
 const API_UNREACHABLE =
@@ -234,6 +235,7 @@ export function App() {
               {activeView === "salud" && "Salud"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
+              {activeView === "calendario" && "Calendario del plan"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
               {activeView === "historial" && "Historial y resumen semanal"}
               {activeView === "nutricion" && "Nutrición"}
@@ -308,6 +310,10 @@ export function App() {
               setActiveView("carreras");
             }}
           />
+        )}
+
+        {activeView === "calendario" && (
+          <PlanCalendar key={activeProfileId} userId={activeProfileId} />
         )}
 
         {activeView === "salud" && (

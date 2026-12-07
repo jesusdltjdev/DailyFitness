@@ -4,6 +4,7 @@ export type NavView =
   | "resumen"
   | "salud"
   | "entreno"
+  | "calendario"
   | "carreras"
   | "gimnasio"
   | "nutricion"
@@ -29,6 +30,7 @@ const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: stri
       { id: "resumen", label: "Resumen" },
       { id: "salud", label: "Salud" },
       { id: "entreno", label: "Entreno" },
+      { id: "calendario", label: "Calendario" },
       { id: "carreras", label: "Carreras" },
       { id: "nutricion", label: "Nutrición" },
     ],
