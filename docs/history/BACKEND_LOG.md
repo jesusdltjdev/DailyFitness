@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Auditoría de privacidad: subidas de *build*/despliegue y guardia en CI
+- **Chat / Contexto origen:** Claude Code (rama `fix/privacy-deploy-guard`)
+- **Qué se cambió:**
+  - `.dockerignore` (raíz y `apps/api`) pasan a lista de permitidos: el contexto de *build* solo lleva lo que copian los `Dockerfile`. Antes el de la web enviaba todo el repositorio local (`docs/`, `.agents/`, `apps/api` con cualquier fichero local).
+  - `apps/api/.gcloudignore` nuevo: `gcloud run deploy --source apps/api` subiría sin él todos los ficheros locales de `apps/api`, `.env` incluido.
+  - `.gitignore`: volcados (`*.dump`, `*.backup`, `*.sql.gz`…), cachés de sesión de Garmin, `.ai-bus` también como enlace y `.claude/settings.local.json`.
+  - `tools/privacy-guard.sh` y *job* `privacy` en CI.
+- **Pendientes:** ver la auditoría en el informe de la tarea (correo del autor en los *commits*; datos del perfil personal en `seed_base.sql`).
+
 ## [2026-12-07] — Series de fuerza del reloj (`RF-13`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/garmin-strength-sets`)
 - **Qué se cambió:** los FIT de fuerza traen mensajes `set` (comprobado). La sincronización importa en sesiones solo de reloj las series con equivalencia exacta en el catálogo; no repite, y el registro de la app las sustituye. Sin migraciones.

@@ -1,0 +1,13 @@
+# Upload list for `gcloud run deploy --source apps/api` (Cloud Build). Allowlist: only the
+# Dockerfile and what the image copies leave this machine. Without this file gcloud would
+# upload every local file in apps/api, .env included.
+*
+!.gcloudignore
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!app/
+!app/**
+**/__pycache__/
+**/.env*

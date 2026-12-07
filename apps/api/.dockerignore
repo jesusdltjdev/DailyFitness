@@ -1,6 +1,8 @@
-**/node_modules
-**/dist
-**/.venv
+# Build context of apps/api/Dockerfile. Allowlist: only what the image copies is sent,
+# so local .env files, coverage data, tests or dumps never reach the daemon.
+*
+!pyproject.toml
+!uv.lock
+!app
 **/__pycache__
 **/.env*
-.git
