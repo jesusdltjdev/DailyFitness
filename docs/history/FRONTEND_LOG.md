@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Historial y resumen semanal (`PC_11`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-history`
+- **Qué se cambió:** vista «Historial»: sesiones recientes con filtro Todo/Carrera/Gimnasio, acceso al detalle de cada carrera y resumen de la semana (sesiones, distancia, carga, sueño y días con sesión). API aditiva de solo lectura `GET /api/v1/users/{id}/history` (sin migraciones), totales en `app/domain/history.py`.
+- **Sin datos en la API (no se muestra):** nombres de sesión, récords, Fitness Score semanal, meta de distancia, balance calórico, racha de semanas, «Lectura de la semana» y compartir. Se omite el buscador de texto del diseño (`RF-05`).
+- **Pendientes:** se listan como máximo las 200 sesiones más recientes.
+
 ## [2026-12-07] — Pantalla Nutrición (`PC_05`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-nutrition`
 - **Qué se cambió:** vista «Nutrición»: presupuesto de hoy (base, entreno, banco), macros, combustible de entreno, balance semanal y descanso reversible (`CU-05`). La API añade `nutrition.week_balance` (mismo cálculo que el banco semanal).

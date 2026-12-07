@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetRunData, GetRunErrors, GetRunResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetRunData, GetRunErrors, GetRunResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -93,6 +93,11 @@ export const listRuns = <ThrowOnError extends boolean = false>(options: Options<
  * Get Run
  */
 export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/runs/{run_id}', ...options });
+
+/**
+ * Get History
+ */
+export const getHistory = <ThrowOnError extends boolean = false>(options: Options<GetHistoryData, ThrowOnError>): RequestResult<GetHistoryResponses, GetHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetHistoryResponses, GetHistoryErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/history', ...options });
 
 /**
  * Sync

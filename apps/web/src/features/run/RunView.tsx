@@ -5,7 +5,7 @@ import { formatKm, RunDetailView } from "./RunDetailView";
 
 const LOAD_ERROR = "No se pudieron cargar las carreras.";
 
-export function RunView({ userId }: { userId: string }) {
+export function RunView({ userId, initialRunId }: { userId: string; initialRunId?: string }) {
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -18,13 +18,13 @@ export function RunView({ userId }: { userId: string }) {
         if (cancelled) return;
         if (!data) return setFailed(true);
         setRuns(data.runs);
-        setRunId(data.runs[0]?.run_id ?? null);
+        setRunId(initialRunId ?? data.runs[0]?.run_id ?? null);
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, initialRunId]);
 
   useEffect(() => {
     if (!runId) return;

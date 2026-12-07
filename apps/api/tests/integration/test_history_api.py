@@ -1,0 +1,29 @@
+"""History endpoint against the seeded demo data, as the runtime role."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.integration.test_rf03_garmin_sync import (
+    OWNER_URL,
+    client,  # noqa: F401  (fixture)
+    fake,  # noqa: F401  (fixture)
+    seeded,  # noqa: F401  (fixture)
+)
+
+pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
+
+
+def test_demo_history_lists_sessions_and_totals_its_week(client: TestClient) -> None:  # noqa: F811
+    body = client.get("/api/v1/users/demo-optimo/history").json()
+
+    starts = [a["started_at"] for a in body["activities"]]
+    assert starts == sorted(starts, reverse=True)
+    week = body["week"]
+    in_week = [a for a in body["activities"] if week["start"] <= a["date"] <= week["end"]]
+    assert week["sessions"] == len(in_week)
+    assert week["training_load_au"] == pytest.approx(sum(a["load_au"] for a in in_week))
+    assert any(a["tonnage_kg"] for a in body["activities"])
+
+
+def test_unknown_profile_is_not_found(client: TestClient) -> None:  # noqa: F811
+    assert client.get("/api/v1/users/nobody-here/history").status_code == 404

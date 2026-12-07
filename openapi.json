@@ -509,6 +509,52 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/history": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "Get History",
+        "operationId": "getHistory",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/garmin/sync": {
       "post": {
         "tags": [
@@ -1679,6 +1725,170 @@
           "hr_rest_range_30d_bpm"
         ],
         "title": "HealthTrends"
+      },
+      "History": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "month_sessions": {
+            "type": "integer",
+            "title": "Month Sessions"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryActivity"
+            },
+            "type": "array",
+            "title": "Activities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "month_sessions",
+          "week",
+          "activities"
+        ],
+        "title": "History"
+      },
+      "HistoryActivity": {
+        "properties": {
+          "workout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workout Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "discipline": {
+            "type": "string",
+            "enum": [
+              "running",
+              "strength",
+              "mobility",
+              "other_cardio"
+            ],
+            "title": "Discipline"
+          },
+          "duration_min": {
+            "type": "number",
+            "title": "Duration Min"
+          },
+          "srpe": {
+            "type": "integer",
+            "title": "Srpe"
+          },
+          "load_au": {
+            "type": "number",
+            "title": "Load Au"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "pace_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace S Per Km"
+          },
+          "hr_avg_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Avg Bpm"
+          },
+          "tonnage_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tonnage Kg"
+          },
+          "working_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Sets"
+          },
+          "source_device": {
+            "type": "string",
+            "title": "Source Device"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "workout_id",
+          "date",
+          "started_at",
+          "discipline",
+          "duration_min",
+          "srpe",
+          "load_au",
+          "distance_m",
+          "pace_s_per_km",
+          "hr_avg_bpm",
+          "tonnage_kg",
+          "working_sets",
+          "source_device"
+        ],
+        "title": "HistoryActivity"
       },
       "HybridLoadResult": {
         "properties": {
@@ -3198,6 +3408,97 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WeekSummary": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "running_sessions": {
+            "type": "integer",
+            "title": "Running Sessions"
+          },
+          "strength_sessions": {
+            "type": "integer",
+            "title": "Strength Sessions"
+          },
+          "other_sessions": {
+            "type": "integer",
+            "title": "Other Sessions"
+          },
+          "running_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Distance M"
+          },
+          "training_load_au": {
+            "type": "number",
+            "title": "Training Load Au"
+          },
+          "active_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Active Dates"
+          },
+          "sleep_avg_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Avg Hours"
+          },
+          "sleep_efficiency_avg_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Efficiency Avg Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "sessions",
+          "running_sessions",
+          "strength_sessions",
+          "other_sessions",
+          "running_distance_m",
+          "training_load_au",
+          "active_dates",
+          "sleep_avg_hours",
+          "sleep_efficiency_avg_pct"
+        ],
+        "title": "WeekSummary"
       },
       "WorkoutBlock": {
         "properties": {

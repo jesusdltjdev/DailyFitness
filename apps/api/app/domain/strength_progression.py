@@ -66,3 +66,9 @@ def compute_strength_progression(
     baseline = tuple(item for item in baseline_sets if not item.is_warmup)
     current = tuple(item for item in current_sets if not item.is_warmup)
     return {group: _group_progression(group, baseline, current) for group in MuscleGroup}
+
+
+def compute_session_volume(sets: tuple[StrengthSetInput, ...]) -> tuple[float, int]:
+    """(tonnage in kg, working sets) of one session; warm-ups count in neither."""
+    working = [item for item in sets if not item.is_warmup]
+    return round_half_up(float(sum(map(_tonnage, working))), 1), len(working)

@@ -1,0 +1,130 @@
+import { useState } from "react";
+import type { HistoryActivity } from "../../api/client";
+import { formatKm } from "../run/RunDetailView";
+import { Card } from "../summary/Card";
+import { formatDay, formatInteger, formatPace } from "../summary/format";
+
+const PAGE = 10;
+
+const FILTERS = [
+  { id: "all", label: "Todo" },
+  { id: "running", label: "Carrera" },
+  { id: "strength", label: "Gimnasio" },
+] as const;
+
+type Filter = (typeof FILTERS)[number]["id"];
+
+const DISCIPLINE: Record<HistoryActivity["discipline"], { label: string; className: string }> = {
+  running: { label: "Carrera", className: "text-domain-running-ink" },
+  strength: { label: "Gimnasio", className: "text-domain-strength-ink" },
+  mobility: { label: "Movilidad", className: "text-text-secondary" },
+  other_cardio: { label: "Cardio", className: "text-text-secondary" },
+};
+
+const monthOf = (isoDate: string) =>
+  new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${isoDate}T00:00:00Z`),
+  );
+
+const timeOf = (startedAt: string) =>
+  new Date(startedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+/** Only the values that were recorded. */
+function figures(item: HistoryActivity): string {
+  return [
+    item.distance_m ? formatKm(item.distance_m) : null,
+    // The API pace is in seconds per kilometre.
+    item.pace_s_per_km ? formatPace(item.pace_s_per_km / 60, 1000) : null,
+    item.tonnage_kg ? `${formatInteger(item.tonnage_kg)} kg` : null,
+    `${formatInteger(item.duration_min)} min`,
+    item.working_sets
+      ? `${item.working_sets} ${item.working_sets === 1 ? "serie" : "series"}`
+      : null,
+    item.hr_avg_bpm ? `${Math.round(item.hr_avg_bpm)} lpm` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function ActivityList({
+  activities,
+  asOf,
+  monthSessions,
+  onOpenRun,
+}: {
+  activities: HistoryActivity[];
+  asOf: string;
+  monthSessions: number;
+  onOpenRun: (runId: string) => void;
+}) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [shown, setShown] = useState(PAGE);
+  const matching = activities.filter((item) => filter === "all" || item.discipline === filter);
+
+  return (
+    <Card
+      title="Actividades recientes"
+      className="xl:col-span-3"
+      aside={`${monthSessions} ${monthSessions === 1 ? "sesión" : "sesiones"} en ${monthOf(asOf)}`}
+    >
+      <fieldset className="mb-4 flex w-fit gap-1 rounded-full bg-surface-subtle p-1">
+        <legend className="sr-only">Tipo de actividad</legend>
+        {FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => {
+              setFilter(id);
+              setShown(PAGE);
+            }}
+            className={`rounded-full px-4 py-1.5 text-sm ${
+              filter === id ? "bg-surface-card font-semibold shadow-xs" : "text-text-secondary"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
+      {matching.length === 0 && (
+        <p className="text-sm text-text-secondary">No hay actividades de este tipo.</p>
+      )}
+      <ul className="space-y-3">
+        {matching.slice(0, shown).map((item) => (
+          <li key={item.workout_id} className="rounded-2xl bg-surface-subtle p-4">
+            <p className="text-xs text-text-secondary">
+              <span className={`mr-2 font-semibold ${DISCIPLINE[item.discipline].className}`}>
+                {DISCIPLINE[item.discipline].label}
+              </span>
+              {formatDay(item.date)} · {timeOf(item.started_at)} · {item.source_device}
+            </p>
+            <p className="tabular-nums mt-2 text-sm font-semibold">{figures(item)}</p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="tabular-nums rounded-full bg-surface-card px-3 py-1 text-xs font-semibold">
+                Carga {formatInteger(item.load_au)} · sRPE {item.srpe}
+              </span>
+              {item.discipline === "running" && (
+                <button
+                  type="button"
+                  onClick={() => onOpenRun(item.workout_id)}
+                  className="text-sm font-semibold text-domain-running-ink"
+                >
+                  Ver carrera ›
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {matching.length > shown && (
+        <button
+          type="button"
+          onClick={() => setShown(shown + PAGE)}
+          className="mt-4 w-full text-sm font-semibold text-domain-running-ink"
+        >
+          Cargar sesiones anteriores
+        </button>
+      )}
+    </Card>
+  );
+}
