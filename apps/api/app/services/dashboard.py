@@ -8,7 +8,13 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from statistics import fmean
 
-from app.agent.contracts import CoachContext, DayIntake, PlannedSession, PlanVariant
+from app.agent.contracts import (
+    CoachContext,
+    DayIntake,
+    PlannedSession,
+    PlannedSessionKind,
+    PlanVariant,
+)
 from app.db.history import AthleteHistory, NutritionRow, WorkoutRow
 from app.domain.fitness_score import compute_fitness_score
 from app.domain.hr_zones import compute_hr_zones
@@ -169,19 +175,48 @@ def _week_balance(window: _Window) -> list[tuple[date, float]]:
     ]
 
 
+@dataclass(frozen=True)
+class _PlannedDay:
+    kind: PlannedSessionKind
+    run_minutes: float
+    workout_kcal: float
+    fueling: str
+
+
+def _planned_day(window: _Window) -> _PlannedDay | None:
+    """Today's planned session: the 4-week plan first (RF-14), then the nutrition log."""
+    plan = next((d for d in window.history.plan_days if d.plan_date == window.today), None)
+    if plan is not None:
+        return _PlannedDay(
+            plan.session_kind,
+            plan.run_duration_min,
+            plan.planned_workout_kcal,
+            plan.fueling_profile,
+        )
+    log = window.nutrition(window.today)
+    if log is None:
+        return None
+    return _PlannedDay(
+        log.planned_session_kind,
+        log.planned_run_duration_min,
+        log.planned_workout_kcal,
+        log.planned_day_fueling_profile,
+    )
+
+
 def _budget(window: _Window) -> NutritionBudget:
     week = _week_balance(window)
     bank = -sum(balance for _, balance in week)
     rest = _plan(window, kcal_workout=0, fueling="rest", run_minutes=0, bank=bank)
-    log = window.nutrition(window.today)
+    day = _planned_day(window)
     planned = (
         rest
-        if log is None
+        if day is None
         else _plan(
             window,
-            kcal_workout=log.planned_workout_kcal,
-            fueling=log.planned_day_fueling_profile,
-            run_minutes=log.planned_run_duration_min,
+            kcal_workout=day.workout_kcal,
+            fueling=day.fueling,
+            run_minutes=day.run_minutes,
             bank=bank,
         )
     )
@@ -349,13 +384,12 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
     window = _window(history)
     hrv, load, budget = _hrv(window), _load(window), _budget(window)
     log = window.nutrition(window.today)
+    day = _planned_day(window)
     recent = _recent(history)
     return CoachContext(
         as_of=window.today,
         plan_variant=plan_variant,
-        planned=PlannedSession(log.planned_session_kind, log.planned_run_duration_min)
-        if log
-        else PlannedSession("rest"),
+        planned=PlannedSession(day.kind, day.run_minutes) if day else PlannedSession("rest"),
         weight_kg=history.user.weight_kg,
         history_days=len(history.biometrics),
         hrv=hrv,

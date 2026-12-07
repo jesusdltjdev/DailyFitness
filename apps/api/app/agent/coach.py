@@ -148,7 +148,7 @@ def _pair(values: tuple[float, float] | None) -> list[float] | None:
     return None if values is None else [round(v, 3) for v in values]
 
 
-def _metrics(context: CoachContext) -> dict[str, Any]:
+def metrics_payload(context: CoachContext) -> dict[str, Any]:
     hrv, load, eff = context.hrv, context.load, context.running_eff
     return {
         "history_days": context.history_days,
@@ -200,7 +200,7 @@ def _heart_rate_zones(context: CoachContext) -> dict[str, Any]:
     }
 
 
-def _strength(context: CoachContext) -> dict[str, Any]:
+def strength_payload(context: CoachContext) -> dict[str, Any]:
     return {
         "progression_7d_by_group": [
             {
@@ -236,9 +236,9 @@ def build_user_prompt(
             "volume_reduction_pct": safety.volume_reduction_pct,
             "medical_referral_advisory": safety.medical_referral_advisory,
         },
-        "metrics": _metrics(context),
+        "metrics": metrics_payload(context),
         "heart_rate_zones": _heart_rate_zones(context),
-        "strength": _strength(context),
+        "strength": strength_payload(context),
         "nutrition_targets": {
             "kcal_today": nutrition.kcal_today,
             "carbs_g": nutrition.carbs_g,

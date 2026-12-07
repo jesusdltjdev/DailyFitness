@@ -315,6 +315,8 @@ export type FitnessScoreResult = {
     status: 'complete' | 'partial_renormalized' | 'insufficient_data';
 };
 
+export type FuelingProfile = 'rest' | 'strength_or_easy_run' | 'moderate_endurance' | 'high_intensity_or_double' | 'long_run_over_150m';
+
 /**
  * GarminSyncRequest
  */
@@ -1085,7 +1087,65 @@ export type PhysiologySnapshot = {
     history_days: number;
 };
 
+/**
+ * PlanDay
+ */
+export type PlanDay = {
+    /**
+     * Plan Date
+     */
+    plan_date: string;
+    session_kind: PlannedSessionKind;
+    discipline: PrescriptionDiscipline;
+    /**
+     * Is Hard
+     */
+    is_hard: boolean;
+    /**
+     * Run Duration Min
+     */
+    run_duration_min: number;
+    /**
+     * Planned Workout Kcal
+     */
+    planned_workout_kcal: number;
+    fueling_profile: FuelingProfile;
+    /**
+     * From History
+     */
+    from_history: boolean;
+};
+
 export type PlanVariant = 'planned_workout' | 'total_rest';
+
+/**
+ * PlanWeek
+ */
+export type PlanWeek = {
+    /**
+     * Week Index
+     */
+    week_index: number;
+    focus: WeekFocus;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Days
+     */
+    days: [
+        PlanDay,
+        PlanDay,
+        PlanDay,
+        PlanDay,
+        PlanDay,
+        PlanDay,
+        PlanDay
+    ];
+};
+
+export type PlannedSessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength';
 
 /**
  * PrescribeRequest
@@ -1694,6 +1754,53 @@ export type StrengthSessionRequest = {
 };
 
 /**
+ * TrainingPlan
+ *
+ * Four weeks from the Monday of the current week. The source of each planned session.
+ */
+export type TrainingPlan = {
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    source_mode: SourceMode;
+    /**
+     * Weeks
+     */
+    weeks: [
+        PlanWeek,
+        PlanWeek,
+        PlanWeek,
+        PlanWeek
+    ];
+    /**
+     * Citations
+     */
+    citations: Array<Citation>;
+    /**
+     * Template Keys
+     */
+    template_keys: Array<string>;
+    /**
+     * Ai Disclaimer
+     */
+    ai_disclaimer?: 'Generado por IA · Orientación deportiva, no consejo médico';
+    llm_provider: LlmProviderName;
+    /**
+     * Llm Model
+     */
+    llm_model: string;
+    /**
+     * From Fallback
+     */
+    from_fallback?: boolean;
+};
+
+/**
  * TrainingSession
  *
  * RF-14: the session the app builds and runs. No screen parses `coach_rationale`.
@@ -1763,6 +1870,8 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+export type WeekFocus = 'aerobic_base' | 'threshold' | 'intervals' | 'strength' | 'mixed' | 'deload';
 
 /**
  * WeekSummary
@@ -2389,6 +2498,92 @@ export type GetHistoryResponses = {
 };
 
 export type GetHistoryResponse = GetHistoryResponses[keyof GetHistoryResponses];
+
+export type GetTrainingPlanData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/training-plan';
+};
+
+export type GetTrainingPlanErrors = {
+    /**
+     * No stored plan for this profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTrainingPlanError = GetTrainingPlanErrors[keyof GetTrainingPlanErrors];
+
+export type GetTrainingPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingPlan;
+};
+
+export type GetTrainingPlanResponse = GetTrainingPlanResponses[keyof GetTrainingPlanResponses];
+
+export type GenerateTrainingPlanData = {
+    body: PrescribeRequest;
+    headers: {
+        'x-llm-provider': LlmProviderName;
+        /**
+         * X-Llm-Api-Key
+         */
+        'x-llm-api-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/training-plan/generate';
+};
+
+export type GenerateTrainingPlanErrors = {
+    /**
+     * Provider not allowed in this environment
+     */
+    400: unknown;
+    /**
+     * Demo plans are precalculated and read-only, or live is off
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile, or no data yet
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * The LLM provider rejected or failed the request
+     */
+    502: unknown;
+    /**
+     * Database or knowledge base unavailable
+     */
+    503: unknown;
+};
+
+export type GenerateTrainingPlanError = GenerateTrainingPlanErrors[keyof GenerateTrainingPlanErrors];
+
+export type GenerateTrainingPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingPlan;
+};
+
+export type GenerateTrainingPlanResponse = GenerateTrainingPlanResponses[keyof GenerateTrainingPlanResponses];
 
 export type SyncGarminData = {
     body: GarminSyncRequest;

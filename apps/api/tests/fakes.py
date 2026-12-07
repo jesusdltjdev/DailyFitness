@@ -16,6 +16,8 @@ def naive_draft(user_prompt: str) -> dict[str, Any]:
     The worst plausible model: every safety outcome must come from the guardrails.
     """
     payload = json.loads(user_prompt.split("\n\n", 1)[0])
+    if "plan_request" in payload:
+        return naive_plan(payload)
     planned = payload["planned_session"]
     session = planned["session"]
     empty = not (session["run_segments"] or session["strength_exercises"])
@@ -26,6 +28,15 @@ def naive_draft(user_prompt: str) -> dict[str, Any]:
         **session,
         "coach_rationale": "Mantén lo previsto para hoy y escucha a tu cuerpo.",
         "cited_chunk_ids": [e["chunk_id"] for e in payload["evidence"][:2]] + [INVENTED_CHUNK_ID],
+    }
+
+
+def naive_plan(payload: dict[str, Any]) -> dict[str, Any]:
+    """A month of back-to-back quality runs that ignores the fixed days: never acceptable."""
+    return {
+        "week_focus": ["intervals"] * 3,
+        "day_kinds": ["quality_run"] * 28,
+        "cited_chunk_ids": [e["chunk_id"] for e in payload["evidence"][:1]] + [INVENTED_CHUNK_ID],
     }
 
 

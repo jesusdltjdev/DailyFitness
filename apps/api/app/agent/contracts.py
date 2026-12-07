@@ -16,6 +16,7 @@ from app.domain.models import (
     RunningEfficiencyResult,
     SafetyFlag,
 )
+from app.domain.plan_rules import FuelingProfile
 from app.schemas.base import StrictModel
 from app.schemas.strength import ExerciseId
 
@@ -283,4 +284,57 @@ class DailyPrescription(StrictModel):
     llm_model: str = Field(min_length=2, max_length=100)
     template_keys: list[str]
     # True when both LLM drafts were rejected and the deterministic session is served.
+    from_fallback: bool = False
+
+
+# --- 4-week plan (RF-14, docs/core/10-STRUCTURED_TRAINING_PLAN.md section 4) -----------
+
+type ModelWeekFocus = Literal["aerobic_base", "threshold", "intervals", "strength", "mixed"]
+# The 4th week is always the deload, set by code.
+type WeekFocus = Literal["aerobic_base", "threshold", "intervals", "strength", "mixed", "deload"]
+
+
+class PlanDraft(StrictModel):
+    """What the LLM may decide for the month: closed options only."""
+
+    week_focus: list[ModelWeekFocus] = Field(min_length=3, max_length=3)
+    day_kinds: list[PlannedSessionKind] = Field(min_length=28, max_length=28)
+    cited_chunk_ids: list[str] = Field(min_length=1, max_length=5)
+
+
+class PlanDay(StrictModel):
+    plan_date: date
+    session_kind: PlannedSessionKind
+    discipline: PrescriptionDiscipline
+    # Quality, interval or long run: the days the spacing rules apply to.
+    is_hard: bool
+    run_duration_min: float = Field(ge=0, le=600)
+    planned_workout_kcal: float = Field(ge=0, le=6000)
+    fueling_profile: FuelingProfile
+    # Fixed by history (a logged plan or recorded sessions), not proposed by the model.
+    from_history: bool
+
+
+class PlanWeek(StrictModel):
+    week_index: int = Field(ge=1, le=4)
+    focus: WeekFocus
+    # Run volume of the week against the base session (deterministic progression).
+    volume_factor: float = Field(gt=0, le=2)
+    days: list[PlanDay] = Field(min_length=7, max_length=7)
+
+
+class TrainingPlan(StrictModel):
+    """Four weeks from the Monday of the current week. The source of each planned session."""
+
+    start_date: date
+    end_date: date
+    source_mode: SourceMode
+    weeks: list[PlanWeek] = Field(min_length=4, max_length=4)
+    citations: list[Citation] = Field(min_length=1)
+    template_keys: list[str]
+    ai_disclaimer: Literal["Generado por IA · Orientación deportiva, no consejo médico"] = (
+        AI_DISCLAIMER
+    )
+    llm_provider: LLMProviderName
+    llm_model: str = Field(min_length=2, max_length=100)
     from_fallback: bool = False

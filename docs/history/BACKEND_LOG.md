@@ -10,6 +10,14 @@
 - **Qué se cambió:** los FIT de fuerza traen mensajes `set` (comprobado). La sincronización importa en sesiones solo de reloj las series con equivalencia exacta en el catálogo; no repite, y el registro de la app las sustituye. Sin migraciones.
 - **Pendientes:** sesiones sin RPE siguen sin guardarse; el peso de mancuernas se toma como «por mano».
 
+## [2026-12-07] — Plan de 4 semanas (`RF-14`, parte 2)
+- **Chat / Contexto origen:** Claude Code (rama `feat/rf-14-training-plan`)
+- **Qué se cambió:**
+  - `TrainingPlan` (4 semanas × 7 días): el modelo elige tipo de sesión y enfoque con enumerados cerrados; el código pone fechas, minutos, kilocalorías, perfil de recarga y descarga en la semana 4, y comprueba el espaciado (`app/domain/plan_rules.py`). Borrador + 1 reparación y, si no, plan determinista.
+  - Los días ya pasados salen del historial y no se pueden cambiar. El plan es ahora la fuente de la sesión planificada de hoy (nutrición y Coach).
+  - Tabla `training_plans` (migración `006`), `GET /api/v1/users/{user_id}/training-plan` y `POST /api/v1/training-plan/generate` (Demo: 403). *Snapshots* Demo con plan regenerados con `qwen3.5-9b-coach` en Ollama.
+- **Pendientes:** generar el plan de `personal-garmin` desde la app (aún no hay pantalla).
+
 ## [2026-12-07] — Sesión del día como datos ejecutables (`RF-14`, parte 1)
 - **Chat / Contexto origen:** Claude Code (rama `feat/rf-14-session-contract`)
 - **Qué se cambió:**

@@ -1,6 +1,6 @@
 """Typed reads of one athlete's recent history. RLS decides what is visible."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from psycopg import Connection
@@ -85,6 +85,17 @@ class NutritionRow:
 
 
 @dataclass(frozen=True, slots=True)
+class PlanDayRow:
+    """One day of the latest 4-week plan (RF-14): the source of the planned session."""
+
+    plan_date: date
+    session_kind: str
+    run_duration_min: float
+    planned_workout_kcal: float
+    fueling_profile: str
+
+
+@dataclass(frozen=True, slots=True)
 class AthleteHistory:
     """Rows are chronological and cover the lookback window ending on the latest night."""
 
@@ -93,6 +104,7 @@ class AthleteHistory:
     workouts: list[WorkoutRow]
     strength_sets: list[StrengthSetRow]
     nutrition: list[NutritionRow]
+    plan_days: list[PlanDayRow] = field(default_factory=list)
 
 
 USER_COLUMNS = """
@@ -145,6 +157,26 @@ ORDER BY log_date
 """
 
 
+# Days of the latest plan that started on or before the latest night (a live plan wins).
+PLAN_DAYS = f"""
+SELECT (d->>'plan_date')::date AS plan_date, d->>'session_kind' AS session_kind,
+       (d->>'run_duration_min')::float8 AS run_duration_min,
+       (d->>'planned_workout_kcal')::float8 AS planned_workout_kcal,
+       d->>'fueling_profile' AS fueling_profile
+FROM (
+    SELECT weeks FROM training_plans
+    WHERE user_id = %(user_id)s
+      AND start_date <= (SELECT max(metric_date) FROM daily_biometrics WHERE user_id = %(user_id)s)
+    ORDER BY start_date DESC, source_mode = 'live_byok' DESC
+    LIMIT 1
+) AS plan
+CROSS JOIN LATERAL jsonb_array_elements(plan.weeks) AS w
+CROSS JOIN LATERAL jsonb_array_elements(w->'days') AS d
+WHERE {_window("(d->>'plan_date')::date")}
+ORDER BY plan_date
+"""
+
+
 def fetch_users(conn: Connection) -> list[UserRow]:
     with conn.cursor(row_factory=class_row(UserRow)) as cursor:
         return cursor.execute(f"SELECT {USER_COLUMNS} FROM users ORDER BY user_id").fetchall()
@@ -158,14 +190,17 @@ def fetch_history(conn: Connection, user_id: str) -> AthleteHistory | None:
         (WorkoutRow, WORKOUTS),
         (StrengthSetRow, STRENGTH_SETS),
         (NutritionRow, NUTRITION),
+        (PlanDayRow, PLAN_DAYS),
     )
-    # One round trip for the five reads (RNF-01).
+    # One round trip for the six reads (RNF-01).
     with conn.pipeline():
         cursors = [
             conn.cursor(row_factory=class_row(row)).execute(query, {"user_id": user_id})
             for row, query in queries
         ]
-    users, biometrics, workouts, strength_sets, nutrition = (c.fetchall() for c in cursors)
+    users, biometrics, workouts, strength_sets, nutrition, plan_days = (
+        c.fetchall() for c in cursors
+    )
     if not users:
         return None
-    return AthleteHistory(users[0], biometrics, workouts, strength_sets, nutrition)
+    return AthleteHistory(users[0], biometrics, workouts, strength_sets, nutrition, plan_days)

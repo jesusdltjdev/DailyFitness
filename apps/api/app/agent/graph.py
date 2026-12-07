@@ -70,7 +70,7 @@ def _excerpt(text: str) -> str:
     return text[:EXCERPT_CHARS].rsplit(" ", 1)[0] + "…"
 
 
-def _citation(chunk: RetrievedChunk) -> Citation:
+def citation_of(chunk: RetrievedChunk) -> Citation:
     return Citation(
         chunk_id=chunk.chunk_id,
         source_title=chunk.source_title,
@@ -136,7 +136,7 @@ def assemble_prescription(
         training_session=session,
         nutrition_snapshot=_nutrition(nutrition),
         physiology_snapshot=_physiology(context),
-        citations=[_citation(by_id[cid]) for cid in draft.cited_chunk_ids],
+        citations=[citation_of(by_id[cid]) for cid in draft.cited_chunk_ids],
         coach_rationale=draft.coach_rationale,
         llm_provider=llm.provider,
         llm_model=llm.model,
