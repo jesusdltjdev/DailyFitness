@@ -13,4 +13,8 @@ for file in /db/migrations/*.sql; do
 done
 psql -v ON_ERROR_STOP=1 --quiet --file /db/seed_base.sql
 psql -v ON_ERROR_STOP=1 --quiet --file /db/seed_demo_prescriptions.sql
+# Optional, gitignored: the real figures of the personal profile (the seed holds placeholders).
+if [ -f /db/local/personal_profile.local.sql ]; then
+  psql -v ON_ERROR_STOP=1 --quiet --file /db/local/personal_profile.local.sql
+fi
 echo "migrate: schema and demo snapshots up to date"

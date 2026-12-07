@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Perfil personal: la semilla pública solo lleva datos inventados
+- **Chat / Contexto origen:** Claude Code, chat principal (rama `fix/personal-profile-placeholder`)
+- **Qué se cambió:** la fila `personal-garmin` de `build_demo_seed.py` / `seed_base.sql` usa valores inventados. Los reales van en `db/local/personal_profile.local.sql` (ignorado por git), que `migrate.sh` aplica si existe.
+- **Pendientes:** el historial de git conserva los valores anteriores; reescribirlo requiere permiso expreso.
+
 ## [2026-12-07] — Conexión con Neon
 - **Chat / Contexto origen:** Claude Code, chat principal (rama `feat/neon-database`)
 - **Qué se cambió:**
@@ -12,7 +17,7 @@
   - `scripts/setup_database.py`: migraciones, datos demo **sin el perfil personal** y *login* del rol `dailyfitness_app`; guarda `APP_DATABASE_URL`.
   - La API prefiere `APP_DATABASE_URL` y rechaza cualquier *login* que se salte RLS (el propietario de Neon lo hace).
 - **Uso:** `uv run --env-file ../../.env.local python scripts/setup_database.py` (repetible; no rota la contraseña). En Cloud Run, el secreto es la URL del rol `dailyfitness_app`.
-- **Pendientes:** Neon creó PostgreSQL 18 y la arquitectura fija 17: decidir.
+- **Actualización:** el proyecto inicial (PostgreSQL 18) se sustituyó por uno en **PostgreSQL 17** (`pgvector` 0.8.7), como fija la arquitectura. Neon se opera con la CLI y sesión de navegador, sin claves de API.
 
 ## [2026-12-07] — Auditoría de privacidad: barrido de rutas del perfil personal
 - **Chat / Contexto origen:** Claude Code (rama `test/personal-profile-privacy-sweep`)
