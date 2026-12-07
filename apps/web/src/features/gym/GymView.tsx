@@ -1,25 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type ExerciseHistoryItem,
   type ExerciseInfo,
+  listExerciseHistory,
   listExercises,
   listStrengthSessions,
   logStrengthSession,
+  type SessionSummaryResult,
   type StrengthSession,
+  summarizeStrengthSession,
 } from "../../api/client";
+import { newExercise, newSet, replaceExercise, restsAfter, supersetLabels } from "./draft";
 import { ExerciseTable } from "./ExerciseTable";
+import { SummaryPanel } from "./SummaryPanel";
 import {
   clock,
   completedSets,
   type DraftExercise,
   type DraftSet,
   localIso,
-  previousSets,
   volumeKg,
 } from "./session";
+import { loadDraft, storeDraft } from "./storage";
 
 export const DEMO_NOTICE =
   "Perfil Demo de solo lectura: puedes probar el registro, pero no se guarda.";
-const REST_SECONDS = 90;
 const CARD = "rounded-[22px] bg-surface-card p-6";
 
 interface GymViewProps {
@@ -33,18 +38,13 @@ interface Running {
   startedAt: Date;
 }
 
-const newSet = (from?: Pick<DraftSet, "weight" | "reps">): DraftSet => ({
-  key: crypto.randomUUID(),
-  weight: from?.weight ?? "",
-  reps: from?.reps ?? "",
-  isWarmup: false,
-  isDone: false,
-});
-
 /** Mount with `key={userId}`: the draft belongs to one athlete. */
 export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
   const [catalog, setCatalog] = useState<ExerciseInfo[]>([]);
   const [history, setHistory] = useState<StrengthSession[]>([]);
+  const [past, setPast] = useState<ExerciseHistoryItem[]>([]);
+  const [summary, setSummary] = useState<SessionSummaryResult | null>(null);
+  const [isRestored, setIsRestored] = useState(false);
   const [exercises, setExercises] = useState<DraftExercise[]>([]);
   const [srpe, setSrpe] = useState(7);
   const [minutes, setMinutes] = useState("");
@@ -55,42 +55,79 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
   const running = useRef<Running | null>(null);
 
   const loadHistory = useCallback(async () => {
-    const res = await listStrengthSessions({ path: { user_id: userId } });
-    setHistory(res.data?.sessions ?? []);
+    const [sessions, exercisesDone] = await Promise.all([
+      listStrengthSessions({ path: { user_id: userId } }),
+      listExerciseHistory({ path: { user_id: userId } }),
+    ]);
+    setHistory(sessions.data?.sessions ?? []);
+    setPast(exercisesDone.data?.exercises ?? []);
   }, [userId]);
 
   useEffect(() => {
     listExercises()
-      .then((res) => setCatalog(res.data?.exercises ?? []))
+      .then((res) => {
+        const loaded = res.data?.exercises ?? [];
+        setCatalog(loaded);
+        if (loaded.length === 0) return;
+        const draft = loadDraft(userId, loaded);
+        if (draft) {
+          running.current = { sessionId: draft.sessionId, startedAt: draft.startedAt };
+          setExercises(draft.exercises);
+          setSrpe(draft.srpe);
+          setMinutes(draft.minutes);
+          setRestUntil(draft.restUntil);
+        }
+        setIsRestored(true);
+      })
       .catch(() => setMessage("No se pudo cargar el catálogo de ejercicios."));
     loadHistory().catch(() => setHistory([]));
-  }, [loadHistory]);
+  }, [loadHistory, userId]);
+
+  // Not before restoring, or the empty first render would erase the stored session.
+  useEffect(() => {
+    if (!isRestored) return;
+    storeDraft(
+      userId,
+      running.current && { ...running.current, exercises, srpe, minutes, restUntil },
+    );
+  }, [isRestored, userId, exercises, srpe, minutes, restUntil]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
+  const previousOf = (exerciseId: string) => past.find((h) => h.exercise_id === exerciseId);
+
+  const edit = (change: (list: DraftExercise[]) => DraftExercise[]) => {
+    setSummary(null);
+    setExercises(change);
+  };
+
   const addExercise = (exerciseId: string) => {
     const info = catalog.find((e) => e.exercise_id === exerciseId);
     if (!info) return;
     running.current ??= { sessionId: crypto.randomUUID(), startedAt: new Date() };
-    const last = previousSets(history, exerciseId);
-    const sets = last.length
-      ? last.map((s) => newSet({ weight: String(s.weight_kg), reps: String(s.reps) }))
-      : [newSet()];
-    setExercises((list) => [...list, { key: crypto.randomUUID(), info, sets }]);
+    const added = newExercise(info, previousOf(exerciseId)?.last_sets ?? []);
+    edit((list) => [...list, added]);
     setMessage(null);
   };
 
+  const replace = (key: string, exerciseId: string) => {
+    const info = catalog.find((e) => e.exercise_id === exerciseId);
+    if (!info) return;
+    edit((list) => replaceExercise(list, key, info, previousOf(exerciseId)?.last_sets ?? []));
+  };
+
   const updateExercise = (key: string, change: (sets: DraftSet[]) => DraftSet[]) =>
-    setExercises((list) => list.map((e) => (e.key === key ? { ...e, sets: change(e.sets) } : e)));
+    edit((list) => list.map((e) => (e.key === key ? { ...e, sets: change(e.sets) } : e)));
 
   const changeSet = (exerciseKey: string, setKey: string, changes: Partial<DraftSet>) => {
-    if (changes.isDone) {
+    const seconds = changes.isDone ? restsAfter(exercises, exerciseKey) : 0;
+    if (seconds > 0) {
       const startedRest = Date.now();
       setNow(startedRest);
-      setRestUntil(startedRest + REST_SECONDS * 1000);
+      setRestUntil(startedRest + seconds * 1000);
     }
     updateExercise(exerciseKey, (sets) =>
       sets.map((s) => (s.key === setKey ? { ...s, ...changes } : s)),
@@ -103,6 +140,31 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
   const rest = Math.max(0, Math.ceil((restUntil - now) / 1000));
   const done = completedSets(exercises);
   const duration = minutes === "" ? Math.max(1, Math.round(elapsed / 60)) : Number(minutes);
+
+  const reset = () => {
+    running.current = null;
+    setExercises([]);
+    setSummary(null);
+    setSrpe(7);
+    setMinutes("");
+    setRestUntil(0);
+  };
+
+  const discard = () => {
+    if (!window.confirm("¿Descartar la sesión en curso? Se perderán sus series.")) return;
+    reset();
+    setMessage("Sesión descartada.");
+  };
+
+  const review = async () => {
+    setMessage(null);
+    const res = await summarizeStrengthSession({
+      path: { user_id: userId },
+      body: { sets: done },
+    }).catch(() => null);
+    if (res?.data) setSummary(res.data);
+    else setMessage("No se pudo calcular el resumen. Puedes volver a intentarlo.");
+  };
 
   const finish = async () => {
     if (!running.current) return;
@@ -120,10 +182,7 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
         },
       });
       if (!res.response?.ok) throw new Error();
-      running.current = null;
-      setExercises([]);
-      setMinutes("");
-      setRestUntil(0);
+      reset();
       setMessage("Sesión guardada.");
       await loadHistory();
       onSaved();
@@ -133,6 +192,10 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
       setIsSaving(false);
     }
   };
+
+  const labels = supersetLabels(exercises);
+  const nameOf = (id: string) => catalog.find((e) => e.exercise_id === id)?.name ?? id;
+  const canSave = !isDemo && !isSaving && done.length > 0 && duration >= 1 && duration <= 600;
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_24rem]">
@@ -169,14 +232,23 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
           </div>
         )}
 
-        {exercises.map((exercise) => (
+        {exercises.map((exercise, index) => (
           <ExerciseTable
             key={exercise.key}
             exercise={exercise}
-            previous={previousSets(history, exercise.info.exercise_id)}
+            history={previousOf(exercise.info.exercise_id)}
+            catalog={catalog}
+            supersetLabel={labels.get(exercise.key)}
+            canSuperset={index > 0}
+            onReplace={(exerciseId) => replace(exercise.key, exerciseId)}
+            onToggleSuperset={() =>
+              edit((list) =>
+                list.map((e) => (e.key === exercise.key ? { ...e, inSuperset: !e.inSuperset } : e)),
+              )
+            }
             onChangeSet={(setKey, changes) => changeSet(exercise.key, setKey, changes)}
             onAddSet={() => updateExercise(exercise.key, (s) => [...s, newSet(s.at(-1))])}
-            onRemove={() => setExercises((list) => list.filter((e) => e.key !== exercise.key))}
+            onRemove={() => edit((list) => list.filter((e) => e.key !== exercise.key))}
           />
         ))}
 
@@ -222,15 +294,27 @@ export function GymView({ userId, isDemo, onSaved }: GymViewProps) {
             className="mt-1 block w-full rounded-xl border border-border-hairline px-3 py-2 tabular-nums"
           />
         </label>
+        {summary && (
+          <SummaryPanel summary={summary} nameOf={nameOf} durationMin={duration} srpe={srpe} />
+        )}
         {isDemo && <p className="mt-4 text-sm text-text-secondary">{DEMO_NOTICE}</p>}
         <button
           type="button"
-          onClick={() => void finish()}
-          disabled={isDemo || isSaving || done.length === 0 || duration < 1 || duration > 600}
+          onClick={() => void (summary ? finish() : review())}
+          disabled={summary ? !canSave : done.length === 0}
           className="mt-4 w-full rounded-full bg-domain-running-ink py-3 font-semibold text-white disabled:opacity-40"
         >
-          {isSaving ? "Guardando…" : "Finalizar sesión"}
+          {isSaving ? "Guardando…" : summary ? "Guardar sesión" : "Finalizar sesión"}
         </button>
+        {exercises.length > 0 && (
+          <button
+            type="button"
+            onClick={discard}
+            className="mt-2 w-full text-sm text-text-secondary"
+          >
+            Descartar sesión
+          </button>
+        )}
         <p role="status" className="mt-3 text-sm text-text-secondary">
           {message}
         </p>

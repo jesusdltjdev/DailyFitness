@@ -1,15 +1,29 @@
 """Exercise catalog and gym logging. Demo profiles are read-only."""
 
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
 
 from app.api.users import AppSettings, Pool, UserId
 from app.db.session import rls_transaction
-from app.db.strength import fetch_is_demo, fetch_sessions, save_session
+from app.db.strength import fetch_is_demo, fetch_sessions, fetch_set_history, save_session
+from app.domain.models import MuscleGroup, StrengthSetInput
+from app.domain.strength_records import (
+    DatedSet,
+    compute_exercise_history,
+    compute_session_summary,
+)
 from app.schemas.strength import (
     ExerciseCatalog,
+    ExerciseHistoryItem,
+    ExerciseHistoryList,
     ExerciseInfo,
+    LoggedSet,
+    PersonalRecordItem,
+    SessionSummaryRequest,
+    SessionSummaryResult,
+    StoredSet,
     StrengthSessionList,
     StrengthSessionRequest,
 )
@@ -74,3 +88,75 @@ def log_session(
         if is_demo:
             raise HTTPException(403, "DEMO_READ_ONLY")
         save_session(conn, user_id, body)
+
+
+def _stored(item: StrengthSetInput) -> StoredSet:
+    return StoredSet(
+        exercise_id=item.exercise_id,
+        weight_kg=item.weight_kg,
+        reps=item.reps,
+        is_warmup=item.is_warmup,
+    )
+
+
+def _domain_set(logged: LoggedSet) -> StrengthSetInput:
+    exercise = CATALOG[logged.exercise_id]
+    return StrengthSetInput(
+        exercise_id=logged.exercise_id,
+        primary_group=MuscleGroup(exercise.primary_group),
+        secondary_groups=tuple(map(MuscleGroup, exercise.secondary_groups)),
+        weight_kg=logged.weight_kg,
+        reps=logged.reps,
+        load_convention=exercise.load_convention,
+        is_bilateral_pair=exercise.is_bilateral_pair,
+        is_warmup=logged.is_warmup,
+    )
+
+
+def _history(user_id: str, pool: Pool, settings: AppSettings) -> list[DatedSet]:
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        if fetch_is_demo(conn, user_id) is None:
+            raise HTTPException(404, "PROFILE_NOT_FOUND")
+        return fetch_set_history(conn, user_id)
+
+
+@router.get(
+    "/users/{user_id}/exercise-history",
+    operation_id="listExerciseHistory",
+    responses={404: {"description": "Unknown or hidden profile"}},
+)
+def exercise_history(user_id: UserId, pool: Pool, settings: AppSettings) -> ExerciseHistoryList:
+    return ExerciseHistoryList(
+        exercises=[
+            ExerciseHistoryItem(
+                exercise_id=h.exercise_id,
+                last_date=h.last_date,
+                last_sets=[_stored(s) for s in h.last_sets],
+                best_weight_kg=h.best_weight_kg,
+                best_e1rm_kg=h.best_e1rm_kg,
+            )
+            for h in compute_exercise_history(_history(user_id, pool, settings))
+        ]
+    )
+
+
+@router.post(
+    "/users/{user_id}/strength-summary",
+    operation_id="summarizeStrengthSession",
+    responses={404: {"description": "Unknown or hidden profile"}},
+)
+def session_summary(
+    user_id: UserId, body: SessionSummaryRequest, pool: Pool, settings: AppSettings
+) -> SessionSummaryResult:
+    """Stateless: compares a session not yet saved with the stored ones (Demo included)."""
+    summary = compute_session_summary(
+        history=_history(user_id, pool, settings), current=[_domain_set(s) for s in body.sets]
+    )
+    return SessionSummaryResult(
+        effective_sets=summary.effective_sets,
+        tonnage_kg=summary.tonnage_kg,
+        fractional_sets={group.value: n for group, n in summary.fractional_sets.items()},
+        records=[PersonalRecordItem(**asdict(r)) for r in summary.records],
+    )

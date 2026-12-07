@@ -1,4 +1,4 @@
-import type { ExerciseInfo, LoggedSet, StrengthSession } from "../../api/client";
+import type { ExerciseInfo, LoggedSet } from "../../api/client";
 
 export interface DraftSet {
   key: string;
@@ -12,15 +12,9 @@ export interface DraftExercise {
   key: string;
   info: ExerciseInfo;
   sets: DraftSet[];
-}
-
-/** Sets of this exercise in the most recent session that has it (newest first). */
-export function previousSets(sessions: StrengthSession[], exerciseId: string) {
-  for (const session of sessions) {
-    const sets = session.sets.filter((s) => s.exercise_id === exerciseId);
-    if (sets.length > 0) return sets;
-  }
-  return [];
+  restSeconds: number;
+  /** Done back to back with the exercise above it. */
+  inSuperset: boolean;
 }
 
 export function toLoggedSet(exerciseId: string, draft: DraftSet): LoggedSet | null {

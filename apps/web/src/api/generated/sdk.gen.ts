@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetRunData, GetRunErrors, GetRunResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetRunData, GetRunErrors, GetRunResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -82,6 +82,25 @@ export const listStrengthSessions = <ThrowOnError extends boolean = false>(optio
  */
 export const logStrengthSession = <ThrowOnError extends boolean = false>(options: Options<LogStrengthSessionData, ThrowOnError>): RequestResult<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError> => (options.client ?? client).post<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/strength-sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Exercise History
+ */
+export const listExerciseHistory = <ThrowOnError extends boolean = false>(options: Options<ListExerciseHistoryData, ThrowOnError>): RequestResult<ListExerciseHistoryResponses, ListExerciseHistoryErrors, ThrowOnError> => (options.client ?? client).get<ListExerciseHistoryResponses, ListExerciseHistoryErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/exercise-history', ...options });
+
+/**
+ * Session Summary
+ *
+ * Stateless: compares a session not yet saved with the stored ones (Demo included).
+ */
+export const summarizeStrengthSession = <ThrowOnError extends boolean = false>(options: Options<SummarizeStrengthSessionData, ThrowOnError>): RequestResult<SummarizeStrengthSessionResponses, SummarizeStrengthSessionErrors, ThrowOnError> => (options.client ?? client).post<SummarizeStrengthSessionResponses, SummarizeStrengthSessionErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/strength-summary',
     ...options,
     headers: {
         'Content-Type': 'application/json',

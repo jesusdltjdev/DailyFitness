@@ -456,6 +456,109 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/exercise-history": {
+      "get": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "Exercise History",
+        "operationId": "listExerciseHistory",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseHistoryList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/strength-summary": {
+      "post": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "Session Summary",
+        "description": "Stateless: compares a session not yet saved with the stored ones (Demo included).",
+        "operationId": "summarizeStrengthSession",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionSummaryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSummaryResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/runs": {
       "get": {
         "tags": [
@@ -1123,6 +1226,75 @@
           "exercises"
         ],
         "title": "ExerciseCatalog"
+      },
+      "ExerciseHistoryItem": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "last_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Date"
+          },
+          "last_sets": {
+            "items": {
+              "$ref": "#/components/schemas/StoredSet"
+            },
+            "type": "array",
+            "title": "Last Sets"
+          },
+          "best_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Weight Kg"
+          },
+          "best_e1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best E1Rm Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "last_date",
+          "last_sets",
+          "best_weight_kg",
+          "best_e1rm_kg"
+        ],
+        "title": "ExerciseHistoryItem"
+      },
+      "ExerciseHistoryList": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseHistoryItem"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercises"
+        ],
+        "title": "ExerciseHistoryList"
       },
       "ExerciseInfo": {
         "properties": {
@@ -2680,6 +2852,66 @@
         ],
         "title": "NutritionSnapshot"
       },
+      "PersonalRecordItem": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps"
+          },
+          "e1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E1Rm Kg"
+          },
+          "weight_gain_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Gain Kg"
+          },
+          "e1rm_gain_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "E1Rm Gain Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "weight_kg",
+          "reps",
+          "e1rm_kg",
+          "weight_gain_kg",
+          "e1rm_gain_kg"
+        ],
+        "title": "PersonalRecordItem"
+      },
       "PhysiologySnapshot": {
         "properties": {
           "fitness_score": {
@@ -3613,6 +3845,68 @@
           "running",
           "mobility"
         ]
+      },
+      "SessionSummaryRequest": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/LoggedSet"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sets"
+        ],
+        "title": "SessionSummaryRequest"
+      },
+      "SessionSummaryResult": {
+        "properties": {
+          "effective_sets": {
+            "type": "integer",
+            "title": "Effective Sets"
+          },
+          "tonnage_kg": {
+            "type": "number",
+            "title": "Tonnage Kg"
+          },
+          "fractional_sets": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "pecho_hombro",
+                "espalda",
+                "pierna",
+                "brazos_core"
+              ]
+            },
+            "type": "object",
+            "title": "Fractional Sets"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalRecordItem"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "effective_sets",
+          "tonnage_kg",
+          "fractional_sets",
+          "records"
+        ],
+        "title": "SessionSummaryResult"
       },
       "SkippedWorkouts": {
         "properties": {

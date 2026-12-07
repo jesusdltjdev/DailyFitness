@@ -60,3 +60,35 @@ class StrengthSession(StrictModel):
 
 class StrengthSessionList(StrictModel):
     sessions: list[StrengthSession]
+
+
+class ExerciseHistoryItem(StrictModel):
+    exercise_id: str
+    last_date: date
+    last_sets: list[StoredSet]
+    best_weight_kg: float | None
+    best_e1rm_kg: float | None
+
+
+class ExerciseHistoryList(StrictModel):
+    exercises: list[ExerciseHistoryItem]
+
+
+class SessionSummaryRequest(StrictModel):
+    sets: list[LoggedSet] = Field(min_length=1, max_length=80)
+
+
+class PersonalRecordItem(StrictModel):
+    exercise_id: str
+    weight_kg: float
+    reps: int
+    e1rm_kg: float | None
+    weight_gain_kg: float | None
+    e1rm_gain_kg: float | None
+
+
+class SessionSummaryResult(StrictModel):
+    effective_sets: int
+    tonnage_kg: float
+    fractional_sets: dict[MuscleGroupName, float]
+    records: list[PersonalRecordItem]

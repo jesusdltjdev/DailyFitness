@@ -222,6 +222,42 @@ export type ExerciseCatalog = {
 };
 
 /**
+ * ExerciseHistoryItem
+ */
+export type ExerciseHistoryItem = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Last Date
+     */
+    last_date: string;
+    /**
+     * Last Sets
+     */
+    last_sets: Array<StoredSet>;
+    /**
+     * Best Weight Kg
+     */
+    best_weight_kg: number | null;
+    /**
+     * Best E1Rm Kg
+     */
+    best_e1rm_kg: number | null;
+};
+
+/**
+ * ExerciseHistoryList
+ */
+export type ExerciseHistoryList = {
+    /**
+     * Exercises
+     */
+    exercises: Array<ExerciseHistoryItem>;
+};
+
+/**
  * ExerciseInfo
  */
 export type ExerciseInfo = {
@@ -970,6 +1006,36 @@ export type NutritionSnapshot = {
 };
 
 /**
+ * PersonalRecordItem
+ */
+export type PersonalRecordItem = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * E1Rm Kg
+     */
+    e1rm_kg: number | null;
+    /**
+     * Weight Gain Kg
+     */
+    weight_gain_kg: number | null;
+    /**
+     * E1Rm Gain Kg
+     */
+    e1rm_gain_kg: number | null;
+};
+
+/**
  * PhysiologySnapshot
  */
 export type PhysiologySnapshot = {
@@ -1434,6 +1500,40 @@ export type SafetyFlag = 'SEVERE_BIOMETRIC_ANOMALY' | 'VETO_Z4_Z5' | 'OVERLOAD_S
 export type SessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength' | 'mobility';
 
 export type SessionPart = 'strength' | 'running' | 'mobility';
+
+/**
+ * SessionSummaryRequest
+ */
+export type SessionSummaryRequest = {
+    /**
+     * Sets
+     */
+    sets: Array<LoggedSet>;
+};
+
+/**
+ * SessionSummaryResult
+ */
+export type SessionSummaryResult = {
+    /**
+     * Effective Sets
+     */
+    effective_sets: number;
+    /**
+     * Tonnage Kg
+     */
+    tonnage_kg: number;
+    /**
+     * Fractional Sets
+     */
+    fractional_sets: {
+        [key: string]: number;
+    };
+    /**
+     * Records
+     */
+    records: Array<PersonalRecordItem>;
+};
 
 /**
  * SkippedWorkouts
@@ -2119,6 +2219,74 @@ export type LogStrengthSessionResponses = {
 };
 
 export type LogStrengthSessionResponse = LogStrengthSessionResponses[keyof LogStrengthSessionResponses];
+
+export type ListExerciseHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/exercise-history';
+};
+
+export type ListExerciseHistoryErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListExerciseHistoryError = ListExerciseHistoryErrors[keyof ListExerciseHistoryErrors];
+
+export type ListExerciseHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseHistoryList;
+};
+
+export type ListExerciseHistoryResponse = ListExerciseHistoryResponses[keyof ListExerciseHistoryResponses];
+
+export type SummarizeStrengthSessionData = {
+    body: SessionSummaryRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/strength-summary';
+};
+
+export type SummarizeStrengthSessionErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SummarizeStrengthSessionError = SummarizeStrengthSessionErrors[keyof SummarizeStrengthSessionErrors];
+
+export type SummarizeStrengthSessionResponses = {
+    /**
+     * Successful Response
+     */
+    200: SessionSummaryResult;
+};
+
+export type SummarizeStrengthSessionResponse = SummarizeStrengthSessionResponses[keyof SummarizeStrengthSessionResponses];
 
 export type ListRunsData = {
     body?: never;
