@@ -180,3 +180,4 @@ apps/web/playwright-report/
 # Agent worktrees
 .claude/worktrees/
 .claude/settings.local.json
+.neon

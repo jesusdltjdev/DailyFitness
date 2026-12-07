@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Conexión con Neon
+- **Chat / Contexto origen:** Claude Code, chat principal (rama `feat/neon-database`)
+- **Qué se cambió:**
+  - Proyecto Neon en Fráncfort, `neon.ts` y `@neon/config`. Las cadenas de conexión viven en `.env.local` (fuera de git).
+  - `scripts/setup_database.py`: migraciones, datos demo **sin el perfil personal** y *login* del rol `dailyfitness_app`; guarda `APP_DATABASE_URL`.
+  - La API prefiere `APP_DATABASE_URL` y rechaza cualquier *login* que se salte RLS (el propietario de Neon lo hace).
+- **Uso:** `uv run --env-file ../../.env.local python scripts/setup_database.py` (repetible; no rota la contraseña). En Cloud Run, el secreto es la URL del rol `dailyfitness_app`.
+- **Pendientes:** Neon creó PostgreSQL 18 y la arquitectura fija 17: decidir.
+
 ## [2026-12-07] — Auditoría de privacidad: subidas de *build*/despliegue y guardia en CI
 - **Chat / Contexto origen:** Claude Code (rama `fix/privacy-deploy-guard`)
 - **Qué se cambió:**

@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     cors_allowed_origins: str = ""
     # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
     database_url: SecretStr = SecretStr("")
+    # Takes precedence: on Neon, DATABASE_URL (written by `neon env pull`) is the owner login.
+    app_database_url: SecretStr = SecretStr("")
     enable_personal_profile: bool = False
     # Live prescriptions. Unset means on only in local: the public demo takes no keys (RF-09).
     enable_live_coach: bool | None = None
@@ -27,6 +29,10 @@ class Settings(BaseSettings):
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: str = ""
     langfuse_secret_key: SecretStr = SecretStr("")
+
+    @property
+    def runtime_database_url(self) -> str:
+        return (self.app_database_url or self.database_url).get_secret_value()
 
     @property
     def cors_origins(self) -> list[str]:
