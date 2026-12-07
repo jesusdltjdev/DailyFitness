@@ -33,6 +33,7 @@ class WorkoutRecord:
     hr_max_bpm: float | None
     primary_zone: str | None
     zone_minutes: dict[str, float] | None
+    speed_cv: float | None
     source_device: str
 
 
@@ -52,10 +53,11 @@ UPSERT_WORKOUT = """
 INSERT INTO workouts AS w
     (user_id, external_activity_id, workout_date, started_at, discipline, duration_min, srpe,
      estimated_kcal, distance_m, hr_avg_bpm, hr_max_bpm, primary_zone, zone_minutes,
-     source_device)
+     speed_cv, source_device)
 VALUES (%(user_id)s, %(external_activity_id)s, %(workout_date)s, %(started_at)s,
         %(discipline)s, %(duration_min)s, %(srpe)s, %(estimated_kcal)s, %(distance_m)s,
-        %(hr_avg_bpm)s, %(hr_max_bpm)s, %(primary_zone)s, %(zone_minutes)s, %(source_device)s)
+        %(hr_avg_bpm)s, %(hr_max_bpm)s, %(primary_zone)s, %(zone_minutes)s,
+        %(speed_cv)s, %(source_device)s)
 ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL
 DO UPDATE SET
     workout_date = EXCLUDED.workout_date,
@@ -69,6 +71,7 @@ DO UPDATE SET
     hr_max_bpm = coalesce(EXCLUDED.hr_max_bpm, w.hr_max_bpm),
     primary_zone = coalesce(EXCLUDED.primary_zone, w.primary_zone),
     zone_minutes = coalesce(EXCLUDED.zone_minutes, w.zone_minutes),
+    speed_cv = coalesce(EXCLUDED.speed_cv, w.speed_cv),
     source_device = EXCLUDED.source_device
 """
 

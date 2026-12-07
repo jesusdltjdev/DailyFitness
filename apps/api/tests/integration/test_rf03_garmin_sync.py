@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.garmin import get_transport
-from tests.garmin_fixtures import API_KEY, FakeGarmin
+from tests.garmin_fixtures import API_KEY, FakeGarmin, activity
 from tests.integration.test_cu01_demo_metrics import OWNER_URL, SEED, client_for
 
 pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
@@ -102,3 +102,19 @@ def test_values_missing_in_a_later_sync_do_not_erase_stored_ones(
         (300,)
     ]
     assert owner_query("SELECT hr_max FROM users WHERE user_id = %s", PERSONAL) == [(188,)]
+
+
+def test_run_is_stored_with_its_speed_cv(client: TestClient, fake: FakeGarmin) -> None:
+    zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
+    fake.activities = [
+        activity(9, "running", date.today(), distance=10000.0, averageHR=140.0, **zones)
+    ]
+    fake.rpe = {9: 50}
+
+    response = client.post(URL, json={})
+
+    assert response.json()["workouts_upserted"] == 1, response.text
+    assert owner_query(
+        "SELECT discipline::text, speed_cv::float8 FROM workouts WHERE user_id = %s", PERSONAL
+    ) == [("running", 0.3333)]
+    assert client.get(f"/api/v1/users/{PERSONAL}/dashboard").status_code == 200

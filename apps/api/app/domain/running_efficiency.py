@@ -1,8 +1,13 @@
 """Efficiency Factor and aerobic decoupling (Pa:Hr) on completed runs."""
 
+from statistics import fmean, pstdev
 from typing import Literal
 
-from app.domain.models import RunningEfficiencyInput, RunningEfficiencyResult
+from app.domain.models import (
+    DomainValidationError,
+    RunningEfficiencyInput,
+    RunningEfficiencyResult,
+)
 from app.domain.numeric import require_positive, require_range, round_half_up
 
 type PaHrStatus = Literal["optimal", "moderate_drift", "drift_alert", "not_applicable"]
@@ -11,6 +16,19 @@ type PaHrStatus = Literal["optimal", "moderate_drift", "drift_alert", "not_appli
 def _efficiency(distance_m: float, duration_min: float, hr_avg: float) -> float:
     require_positive(distance_m=distance_m, duration_min=duration_min, hr_avg=hr_avg)
     return distance_m / duration_min / hr_avg
+
+
+def compute_speed_cv(speeds: list[float]) -> float | None:
+    """Population coefficient of variation of the recorded speeds.
+
+    None when it is undefined (fewer than two samples, no movement) or above 1.0.
+    """
+    if any(speed < 0 for speed in speeds):
+        raise DomainValidationError("speeds must be >= 0")
+    if len(speeds) < 2 or (mean := fmean(speeds)) == 0:
+        return None
+    speed_cv = round_half_up(pstdev(speeds, mean) / mean, 4)
+    return speed_cv if speed_cv <= 1.0 else None
 
 
 def _half_efficiencies(payload: RunningEfficiencyInput) -> tuple[float, float] | None:

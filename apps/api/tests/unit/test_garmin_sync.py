@@ -10,9 +10,10 @@ from app.api.users import get_pool
 from app.config import Settings
 from app.garmin import mapping
 from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
+from app.garmin.fit import record_speeds
 from app.main import create_app
 from app.services.garmin_sync import fetch_snapshot
-from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity
+from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity, fit_zip
 
 URL = "/api/v1/garmin/sync"
 TODAY = date(2000, 3, 15)
@@ -128,10 +129,10 @@ def test_snapshot_maps_values_and_never_invents_missing_ones() -> None:
     assert (strength.primary_zone, strength.source_device) == ("Z5", "GARMIN")
     assert strength.started_at.isoformat() == "2000-03-15T07:30:00+00:00"
     assert snapshot.skipped.model_dump() == {
-        "running_without_speed_cv": 1,
+        "running_without_speed_cv": 0,
         "without_rpe": 1,
         "unsupported_type": 1,
-        "incomplete_data": 1,
+        "incomplete_data": 2,
     }
     assert snapshot.hr_max == 188
     assert (snapshot.start, snapshot.end) == (date(2000, 3, 9), TODAY)
@@ -152,3 +153,33 @@ def test_activity_search_reads_every_page() -> None:
 )
 def test_session_rpe(raw: int | None, rpe: int | None) -> None:
     assert mapping.session_rpe(raw) == rpe
+
+
+def run_snapshot(fake: FakeGarmin):
+    zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
+    fake.activities = [activity(9, "running", TODAY, distance=10000.0, averageHR=140.0, **zones)]
+    fake.rpe = {9: 50}
+    with GarminClient(API_KEY, BASE_URL, fake.transport()) as client:
+        return fetch_snapshot(client, 7, TODAY)
+
+
+def test_run_is_stored_with_the_speed_cv_of_its_fit_file() -> None:
+    [run] = run_snapshot(FakeGarmin(TODAY)).workouts
+
+    assert (run.discipline, run.speed_cv) == ("running", 0.3333)
+
+
+@pytest.mark.parametrize("speeds", [[], [3.0], [0.0, 0.0]])
+def test_run_without_a_derivable_speed_cv_is_not_stored(speeds: list[float]) -> None:
+    fake = FakeGarmin(TODAY)
+    fake.speeds = speeds
+
+    snapshot = run_snapshot(fake)
+
+    assert snapshot.workouts == []
+    assert snapshot.skipped.running_without_speed_cv == 1
+
+
+@pytest.mark.parametrize("content", [b"", b"not a zip", fit_zip([2.0, 4.0])[:40]])
+def test_unreadable_activity_file_has_no_speeds(content: bytes) -> None:
+    assert record_speeds(content) == []

@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Las carreras de Garmin se guardan con `speed_cv`
+- **Chat / Contexto origen:** Claude Code (rama `feat/garmin-speed-cv`)
+- **Qué se cambió:** `speed_cv` calculado desde el FIT original (decisión del usuario; la restricción del esquema se mantiene). Dependencia nueva `garmin-fit-sdk`; `tests/__init__.py` porque el paquete instala su propio `tests`.
+- **Verificado en vivo (28 días, base desechable):** 4 entrenamientos guardados, 5 de 5 carreras con `speed_cv` calculable, 3 sesiones sin RPE.
+- **Pendientes:** `half_splits` e `is_interval` de las carreras sincronizadas.
+
 ## [2026-12-07] — La respuesta indica el *fallback*
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-fallback-flag`)
 - **Qué se cambió:** campo `from_fallback` en `DailyPrescription` y migración aditiva `004`.

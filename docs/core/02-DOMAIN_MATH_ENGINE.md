@@ -89,6 +89,10 @@ Módulo ejecutado exclusivamente sobre sesiones de carrera **ya finalizadas** (a
    $$\text{EF}_1 = \frac{v_1}{\text{HR}_{1}}, \qquad \text{EF}_2 = \frac{v_2}{\text{HR}_{2}}$$
    $$\text{Pa:Hr (\%)} = \frac{\text{EF}_1 - \text{EF}_2}{\text{EF}_1} \times 100$$
 
+4. **Coeficiente de variación de la velocidad (`speed_cv`, adimensional):** sobre las $n$ muestras de velocidad registradas en la sesión, con desviación estándar poblacional ($	ext{ddof}=0$):
+   $$	ext{speed\_cv} = rac{\sigma_v}{\mu_v}$$
+   Se usan todas las muestras, sin filtrar paradas ni calentamiento y sin ponderar por tiempo. No se define con $n < 2$, con $\mu_v = 0$ o si el resultado supera $1.0$.
+
 #### Criterios de validez y umbrales
 
 | Condición / Rango | Estado (`pa_hr_status`) | Interpretación y efecto en el motor |

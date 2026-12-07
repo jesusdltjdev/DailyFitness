@@ -3,7 +3,7 @@ from builders import decide
 
 from app.domain.hr_zones import compute_hr_zones
 from app.domain.models import DomainValidationError, RunningEfficiencyInput, SafetyFlag, Sex
-from app.domain.running_efficiency import compute_running_efficiency
+from app.domain.running_efficiency import compute_running_efficiency, compute_speed_cv
 
 
 def bounds(result) -> list[tuple[float, float]]:
@@ -114,3 +114,23 @@ def test_missing_halves_are_not_applicable() -> None:
 def test_zero_heart_rate_is_rejected() -> None:
     with pytest.raises(DomainValidationError):
         compute_running_efficiency(steady_run(hr_avg=0.0))
+
+
+@pytest.mark.parametrize(
+    ("speeds", "expected"),
+    [
+        ([3.0, 3.0, 3.0], 0.0),
+        ([2.0, 4.0], 0.3333),
+        ([], None),
+        ([3.0], None),
+        ([0.0, 0.0], None),
+        ([0.0, 0.0, 9.0], None),
+    ],
+)
+def test_speed_cv(speeds: list[float], expected: float | None) -> None:
+    assert compute_speed_cv(speeds) == expected
+
+
+def test_speed_cv_rejects_negative_speed() -> None:
+    with pytest.raises(DomainValidationError):
+        compute_speed_cv([3.0, -1.0])
