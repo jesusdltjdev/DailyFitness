@@ -1,17 +1,23 @@
-import type { Citation, Reference } from "../api/client";
+import type { Citation } from "../api/client";
+import { useModalDialog } from "../hooks/useModalDialog";
 
 interface EvidenceDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   citations: Citation[];
-  references: Reference[];
 }
 
-export function EvidenceDrawer({ isOpen, onClose, citations, references }: EvidenceDrawerProps) {
+export function EvidenceDrawer({ isOpen, onClose, citations }: EvidenceDrawerProps) {
+  const dialogRef = useModalDialog(isOpen, onClose);
   if (!isOpen) return null;
+  // Several chunks can cite the same paper: list each one once.
+  const references = [
+    ...new Map(citations.flatMap((c) => c.references).map((ref) => [ref.pmid, ref])).values(),
+  ];
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Evidencia científica utilizada"

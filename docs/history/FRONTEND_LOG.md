@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Evidence Drawer: prueba `CU-04`, referencias únicas y teclado
+- **Chat / Contexto origen:** Claude — rama `fix/web-evidence-drawer-a11y`
+- **Qué se cambió:** prueba Vitest de `CU-04`; cada referencia aparece una sola vez; el cajón y el modal BYOK toman el foco, lo retienen con Tab, se cierran con Escape y lo devuelven al botón de origen (`RNF-10`).
+- **Archivos afectados:** `apps/web/src/hooks/useModalDialog.ts`, `components/{EvidenceDrawer,ByokModal}.tsx`, `App.tsx`, `features/coach/__tests__/EvidenceDrawer.test.tsx`
+
 ## [2026-12-07] — Aviso de sesión de respaldo (`CU-03`)
 - **Chat / Contexto origen:** Claude — rama `feat/web-fallback-notice`
 - **Qué se cambió:** la tarjeta del Coach avisa cuando `from_fallback` es verdadero; se oculta en el día de descanso (`CU-05`).
