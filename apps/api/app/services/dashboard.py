@@ -241,11 +241,7 @@ def recalculate_nutrition(
     )
 
 
-def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:
-    steady = [w for w in window.history.workouts if w.discipline == "running" and w.half_splits]
-    if not steady:
-        return None
-    run = steady[-1]
+def _efficiency_of(run: WorkoutRow) -> RunningEfficiencyResult:
     return compute_running_efficiency(
         RunningEfficiencyInput(
             duration_min=run.duration_min,
@@ -254,9 +250,18 @@ def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:
             is_interval=run.is_interval,
             primary_zone=run.primary_zone,
             speed_cv=run.speed_cv,
-            **run.half_splits,
+            **(run.half_splits or {}),
         )
     )
+
+
+def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:
+    runs = [w for w in window.history.workouts if w.discipline == "running" and w.half_splits]
+    if not runs:
+        return None
+    evaluated = [_efficiency_of(run) for run in runs]
+    steady = [eff for eff in evaluated if eff.pa_hr_status != "not_applicable"]
+    return steady[-1] if steady else evaluated[-1]
 
 
 def _strength_sets(window: _Window, start: date, end: date) -> tuple[StrengthSetInput, ...]:

@@ -93,3 +93,46 @@ def test_dashboard_without_a_database_is_unavailable() -> None:
         response = client.get("/api/v1/users/demo-optimo/dashboard")
 
     assert (response.status_code, response.json()["detail"]) == (503, "DATABASE_UNAVAILABLE")
+
+
+def test_short_or_non_z2_synced_run_does_not_mask_steady_z2_drift_guardrail() -> None:
+    from dataclasses import replace
+
+    drifted_steady = replace(
+        session(2, minutes=60, discipline="running"),
+        distance_m=10800.0,
+        hr_avg_bpm=148.0,
+        is_interval=False,
+        primary_zone="Z2",
+        speed_cv=0.04,
+        half_splits={
+            "half1_distance_m": 4500.0,
+            "half1_duration_min": 25.0,
+            "half1_hr_avg": 140.0,
+            "half2_distance_m": 4500.0,
+            "half2_duration_min": 25.0,
+            "half2_hr_avg": 156.0,
+        },
+    )
+    later_short_jog = replace(
+        session(1, minutes=25, discipline="running"),
+        distance_m=4500.0,
+        hr_avg_bpm=132.0,
+        is_interval=False,
+        primary_zone="Z1",
+        speed_cv=0.04,
+        half_splits={
+            "half1_distance_m": 1350.0,
+            "half1_duration_min": 7.5,
+            "half1_hr_avg": 131.0,
+            "half2_distance_m": 1350.0,
+            "half2_duration_min": 7.5,
+            "half2_hr_avg": 133.0,
+        },
+    )
+
+    result = build_dashboard(history(list(range(13, -1, -1)), [drifted_steady, later_short_jog]))
+
+    assert result.running_efficiency is not None
+    assert result.running_efficiency.pa_hr_status == "drift_alert"
+    assert "MODULATE_TO_Z2" in result.safety.flags
