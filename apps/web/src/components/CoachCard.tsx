@@ -4,6 +4,9 @@ export const AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo 
 export const GUARDRAIL_NOTICE =
   "Tus métricas de recuperación o de carga han limitado la sesión de hoy por seguridad.";
 
+export const FALLBACK_NOTICE =
+  "La respuesta del modelo no superó las comprobaciones, así que esta sesión se ha generado con reglas fijas.";
+
 /** REDS_FLOOR only bounds the energy budget, never the training session. */
 const NUTRITION_ONLY_FLAGS: ReadonlySet<SafetyFlag> = new Set(["REDS_FLOOR"]);
 
@@ -93,6 +96,13 @@ export function CoachCard({
       {hasGuardrail && !isRestMode && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-domain-strength-ink">
           <span className="font-semibold">Guardrail deportivo activo:</span> {GUARDRAIL_NOTICE}
+        </div>
+      )}
+
+      {prescription.from_fallback && !isRestMode && (
+        <div className="mb-4 rounded-2xl border border-border-hairline bg-surface-subtle px-4 py-3 text-xs text-text-secondary">
+          <span className="font-semibold text-text-primary">Sesión de respaldo:</span>{" "}
+          {FALLBACK_NOTICE}
         </div>
       )}
 
