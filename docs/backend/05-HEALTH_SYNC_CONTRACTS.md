@@ -1,0 +1,89 @@
+# 05 — Contratos de sincronización de salud (`RF-03`)
+
+**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07.  
+**Requisitos relacionados:** `RF-03`, `RF-05`, `RNF-04`.
+
+> **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos (25 con sueño y VFC, 26 con pulso en reposo), 2 días sin datos y `hr_max` actualizado. No se guardó ningún entrenamiento: 5 carreras sin `speed_cv` y 2 sesiones sin RPE. Solo se revisaron recuentos, no valores. La escala de RPE y el mapeo de entrenamientos siguen sin comprobarse con datos reales.
+
+## 1. Disponibilidad y configuración
+
+El endpoint solo existe con `APP_ENV=local` y `ENABLE_PERSONAL_PROFILE=true`. En cualquier otro caso la ruta no se registra y responde `404 Not Found`. El contrato `openapi.json` sí lo incluye.
+
+| Variable | Contenido |
+| :--- | :--- |
+| `GARMIN_PERSONAL_API_TOKEN` | Clave personal creada en Garmin Connect. Se trata como secreto. |
+| `GARMIN_PERSONAL_API_BASE_URL` | Opcional. Vacía: `https://personal.connectapi.garmin.com`. |
+
+La clave se canjea con `POST /personalapitoken-service/personal-api/personal-api-key/token` (`Authorization: ApiKey …`), que devuelve un JWT en texto plano para usar como `Bearer`. El JWT no se guarda: se pide uno en cada sincronización. Ni la clave ni el JWT ni las respuestas de Garmin se registran o devuelven.
+
+## 2. Contrato HTTP
+
+`POST /api/v1/garmin/sync` con `{"days": 7 | 14 | 28}` (por defecto `14`; `{}` es válido). Cualquier otro campo se rechaza. La ventana termina hoy según la fecha del servidor (UTC en Docker).
+
+Respuesta:
+
+| Campo | Significado |
+| :--- | :--- |
+| `from_date`, `to_date` | Ventana sincronizada. |
+| `biometric_days_upserted` | Días con al menos un dato, guardados. |
+| `biometric_days_without_data` | Días sin ningún dato; no se crea fila. |
+| `workouts_upserted` | Sesiones guardadas. |
+| `workouts_skipped` | Sesiones no guardadas por motivo (§4). |
+| `hr_max_updated` | Si se actualizó la FC máxima del perfil. |
+
+| Error | Causa |
+| :--- | :--- |
+| `404 PROFILE_NOT_FOUND` | No existe la fila `personal-garmin`. |
+| `422` | Entrada fuera del conjunto cerrado. |
+| `502 GARMIN_UPSTREAM_<código>` | Garmin respondió con ese código. |
+| `502 GARMIN_UNREACHABLE` / `GARMIN_INVALID_RESPONSE` | Sin conexión o respuesta con forma inesperada. |
+| `503 GARMIN_NOT_CONFIGURED` / `DATABASE_UNAVAILABLE` | Falta la clave o la base de datos. |
+
+Si falla cualquier llamada a Garmin no se escribe nada. Las escrituras van en una sola transacción.
+
+## 3. Correspondencia de datos
+
+Rutas tomadas de [`garmin/connect-personal-api-python`](https://github.com/garmin/connect-personal-api-python) y nombres de campo de la [documentación Swagger oficial](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/).
+
+| Origen | Campo | Destino |
+| :--- | :--- | :--- |
+| `GET /sleep-service/sleep/dailySleep?date=` | `sleepTimeSeconds` | `daily_biometrics.sleep_hours` |
+| `GET /hrv-service/hrv/daily/{desde}/{hasta}` | `hrvSummaries[].lastNightAvg` | `daily_biometrics.hrv_ms` (solo si el perfil usa `rmssd`) |
+| `GET /usersummary-service/v2/dailysummaries` | `data[].heartRate.restingValue` | `daily_biometrics.hr_rest_bpm` |
+| `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `startTimeLocal`, `startTimeGMT`, `duration`, `distance`, `calories`, `averageHR`, `maxHR`, `hrTimeInZone_1..5`, `manufacturer` | `workouts` (`external_activity_id = garmin:<id>`) |
+| `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` |
+| `GET /biometric-service/heartRateZones/v2` | `maxHeartRateUsed` (`sport = DEFAULT`) | `users.hr_max` |
+
+Reglas:
+
+* **Nada se inventa.** Un valor ausente o fuera del rango del esquema queda `NULL`. `sleep_efficiency_pct` siempre queda `NULL`.
+* **UPSERT idempotente**, sin borrados. Un valor que Garmin deja de enviar no borra el ya guardado.
+* `workouts.session_adherence_pct` e `is_interval` toman el valor por defecto del esquema (`100` y `false`).
+* `zone_minutes` exige las cinco zonas; `primary_zone` es la zona con más minutos.
+* `users.hr_max` solo se actualiza si está entre 120 y 230 y respeta `hr_max - hr_rest >= 40`.
+* **`source_device`:** en `workouts` se conserva `manufacturer`; si falta, y en biometría, se guarda `Garmin Personal API`. Estos endpoints no indican el modelo del reloj.
+
+Tipos de actividad admitidos: `strength_training` (`strength`); `yoga`, `pilates`, `mobility` (`mobility`); ciclismo, natación, remo indoor, elíptica, cardio indoor, escaleras, caminar y senderismo (`other_cardio`).
+
+## 4. Limitaciones
+
+| Contador | Motivo |
+| :--- | :--- |
+| `running_without_speed_cv` | **Ninguna carrera se guarda.** El esquema exige `speed_cv` en `running` y la API no lo ofrece en estos endpoints. Resolverlo requiere cambiar la restricción o calcularlo a partir del archivo FIT. |
+| `without_rpe` | `workouts.srpe` es obligatorio: sin esfuerzo percibido anotado en Garmin la sesión no se guarda. |
+| `unsupported_type` | Tipo de actividad fuera de la lista anterior. |
+| `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). |
+
+Tampoco se sincronizan series de fuerza (`strength_sets`), nutrición ni peso.
+
+## 5. Pendiente de verificar con la API real
+
+1. Que `dailySleep` devuelva `sleepTimeSeconds` en el nivel raíz, como indica el Swagger.
+2. La escala de `directWorkoutRpe`. El código asume decenas (`10`–`100`) y descarta cualquier otro valor; el Swagger no la documenta.
+3. Los valores de `typeKey`, que el Swagger no enumera.
+4. El formato de `startTimeGMT` / `startTimeLocal` y el valor de `manufacturer`.
+5. `restingValue`: según el Swagger, si no hay FC en reposo contiene el mínimo del día.
+
+## 6. Fuera del MVP
+
+Apple Health y Google Health Connect quedan diferidos (`ADR-002`); no hay contrato implementado.

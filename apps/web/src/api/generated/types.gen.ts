@@ -204,6 +204,47 @@ export type FitnessScoreResult = {
 };
 
 /**
+ * GarminSyncRequest
+ */
+export type GarminSyncRequest = {
+    /**
+     * Days
+     */
+    days?: 7 | 14 | 28;
+};
+
+/**
+ * GarminSyncResult
+ */
+export type GarminSyncResult = {
+    /**
+     * From Date
+     */
+    from_date: string;
+    /**
+     * To Date
+     */
+    to_date: string;
+    /**
+     * Biometric Days Upserted
+     */
+    biometric_days_upserted: number;
+    /**
+     * Biometric Days Without Data
+     */
+    biometric_days_without_data: number;
+    /**
+     * Workouts Upserted
+     */
+    workouts_upserted: number;
+    workouts_skipped: SkippedWorkouts;
+    /**
+     * Hr Max Updated
+     */
+    hr_max_updated: boolean;
+};
+
+/**
  * GroupStrengthProgression
  */
 export type GroupStrengthProgression = {
@@ -792,6 +833,28 @@ export type SafetyDecision = {
  */
 export type SafetyFlag = 'SEVERE_BIOMETRIC_ANOMALY' | 'VETO_Z4_Z5' | 'OVERLOAD_SPIKE' | 'MODULATE_TO_Z2' | 'COLD_START_SAFE' | 'HYBRID_SPACING' | 'REDS_FLOOR';
 
+/**
+ * SkippedWorkouts
+ */
+export type SkippedWorkouts = {
+    /**
+     * Running Without Speed Cv
+     */
+    running_without_speed_cv?: number;
+    /**
+     * Without Rpe
+     */
+    without_rpe?: number;
+    /**
+     * Unsupported Type
+     */
+    unsupported_type?: number;
+    /**
+     * Incomplete Data
+     */
+    incomplete_data?: number;
+};
+
 export type SourceMode = 'precalculated' | 'live_byok';
 
 /**
@@ -1065,6 +1128,43 @@ export type RecalculateNutritionResponses = {
 };
 
 export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
+
+export type SyncGarminData = {
+    body: GarminSyncRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/garmin/sync';
+};
+
+export type SyncGarminErrors = {
+    /**
+     * Personal profile missing
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+    /**
+     * Garmin request failed
+     */
+    502: unknown;
+    /**
+     * Garmin token or database not configured
+     */
+    503: unknown;
+};
+
+export type SyncGarminError = SyncGarminErrors[keyof SyncGarminErrors];
+
+export type SyncGarminResponses = {
+    /**
+     * Successful Response
+     */
+    200: GarminSyncResult;
+};
+
+export type SyncGarminResponse = SyncGarminResponses[keyof SyncGarminResponses];
 
 export type GetHealthData = {
     body?: never;

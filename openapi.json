@@ -244,6 +244,56 @@
         }
       }
     },
+    "/api/v1/garmin/sync": {
+      "post": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Sync",
+        "operationId": "syncGarmin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GarminSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminSyncResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Personal profile missing"
+          },
+          "502": {
+            "description": "Garmin request failed"
+          },
+          "503": {
+            "description": "Garmin token or database not configured"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -712,6 +762,68 @@
           "status"
         ],
         "title": "FitnessScoreResult"
+      },
+      "GarminSyncRequest": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "enum": [
+              7,
+              14,
+              28
+            ],
+            "title": "Days",
+            "default": 14
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GarminSyncRequest"
+      },
+      "GarminSyncResult": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "biometric_days_upserted": {
+            "type": "integer",
+            "title": "Biometric Days Upserted"
+          },
+          "biometric_days_without_data": {
+            "type": "integer",
+            "title": "Biometric Days Without Data"
+          },
+          "workouts_upserted": {
+            "type": "integer",
+            "title": "Workouts Upserted"
+          },
+          "workouts_skipped": {
+            "$ref": "#/components/schemas/SkippedWorkouts"
+          },
+          "hr_max_updated": {
+            "type": "boolean",
+            "title": "Hr Max Updated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "biometric_days_upserted",
+          "biometric_days_without_data",
+          "workouts_upserted",
+          "workouts_skipped",
+          "hr_max_updated"
+        ],
+        "title": "GarminSyncResult"
       },
       "GroupStrengthProgression": {
         "properties": {
@@ -1842,6 +1954,33 @@
           "REDS_FLOOR"
         ],
         "title": "SafetyFlag"
+      },
+      "SkippedWorkouts": {
+        "properties": {
+          "running_without_speed_cv": {
+            "type": "integer",
+            "title": "Running Without Speed Cv",
+            "default": 0
+          },
+          "without_rpe": {
+            "type": "integer",
+            "title": "Without Rpe",
+            "default": 0
+          },
+          "unsupported_type": {
+            "type": "integer",
+            "title": "Unsupported Type",
+            "default": 0
+          },
+          "incomplete_data": {
+            "type": "integer",
+            "title": "Incomplete Data",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SkippedWorkouts"
       },
       "SourceMode": {
         "type": "string",
