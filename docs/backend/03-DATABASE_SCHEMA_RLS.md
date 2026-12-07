@@ -1023,7 +1023,7 @@ psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/001_init
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/002_planned_session.sql
 
 # 2. Ingestar los 15-25 documentos de knowledge/ + plantillas deterministas (embeddings locales 384d)
-uv run --directory apps/api python scripts/ingest_knowledge.py
+uv run --directory apps/api --group ingest python scripts/ingest_knowledge.py
 
 # 3. Sembrar los 4 usuarios y sus 14 días coherentes
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/seed_base.sql

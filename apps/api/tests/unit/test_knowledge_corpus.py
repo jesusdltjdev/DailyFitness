@@ -1,0 +1,47 @@
+"""knowledge/ is well formed and fits the schema. No model and no database needed."""
+
+import re
+
+from scripts.ingest_knowledge import load_chunks, load_templates
+
+CHUNKS = load_chunks()
+TEMPLATES = load_templates()
+DOMAINS = {"running", "strength", "hybrid", "recovery_nutrition"}
+EVIDENCE = {"consensus", "meta_analysis", "rct", "guideline"}
+
+
+def test_corpus_size_and_domain_coverage() -> None:
+    assert 15 <= len({c.source_slug for c in CHUNKS}) <= 25
+    assert {c.domain for c in CHUNKS} == DOMAINS
+
+
+def test_chunks_satisfy_schema_constraints() -> None:
+    assert len({c.chunk_id for c in CHUNKS}) == len(CHUNKS)
+    for chunk in CHUNKS:
+        assert re.fullmatch(r"[a-z0-9_/-]{4,128}", chunk.chunk_id)
+        assert chunk.evidence_level in EVIDENCE, chunk.chunk_id
+        # The upper bound keeps passages under the model's 512 token window.
+        assert 30 <= len(chunk.content) <= 1500, chunk.chunk_id
+        assert chunk.passage.startswith("passage: ")
+
+
+def test_every_chunk_cites_a_pubmed_record() -> None:
+    for chunk in CHUNKS:
+        assert chunk.references, chunk.chunk_id
+        assert all(re.fullmatch(r"\d{7,9}", ref["pmid"]) for ref in chunk.references)
+
+
+def test_templates_match_the_documented_catalog() -> None:
+    assert {t.template_key: set(t.target_domains) for t in TEMPLATES} == {
+        "veto_critical_hrv_sleep": {"recovery_nutrition", "running"},
+        "overload_acwr_spike": {"running", "strength", "hybrid"},
+        "modulate_z2_cardiac_drift": {"running", "recovery_nutrition"},
+        "hybrid_interference_spacing": {"hybrid", "strength", "running"},
+        "optimal_quality_running": {"running", "recovery_nutrition"},
+        "double_session_fueling": {"hybrid", "recovery_nutrition"},
+        "long_run_cho_protocol": {"running", "recovery_nutrition"},
+        "reds_energy_floor_guard": {"recovery_nutrition"},
+        "cold_start_calibration": {"running", "strength", "recovery_nutrition"},
+        "planned_rest_adherence": {"recovery_nutrition", "hybrid"},
+    }
+    assert all(t.query.startswith("query: ") for t in TEMPLATES)

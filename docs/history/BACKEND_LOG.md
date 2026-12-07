@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-07] — Corpus RAG e ingesta (`CU-03`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-knowledge-ingest`)
+- **Qué se cambió:**
+  - `knowledge/`: 20 documentos en español (47 fragmentos, uno por sección `##`) y `query_templates.json` con las 10 plantillas.
+  - `apps/api/scripts/ingest_knowledge.py`: embeddings `multilingual-e5-small` con ONNX (revisión fijada), en el grupo `uv` `ingest` (fuera de la imagen y de CI). Solo `UPSERT`; los fragmentos obsoletos se listan, no se borran.
+- **Por qué se decidió así:**
+  - Referencias comprobadas en PubMed; los resúmenes se basan en sus *abstracts*, no en el texto completo. Las reglas propias de la app van marcadas como tales dentro del texto.
+  - `evidence_level` solo admite cuatro valores: cada documento tiene una fuente principal de esos tipos; revisiones narrativas y estudios observacionales son referencias secundarias etiquetadas.
+  - Las `lexical_query` usan `or`: `websearch_to_tsquery` exige por defecto todos los términos.
+- **Pendientes:**
+  - Ejecutar la ingesta contra Neon al desplegar.
+
 ## [2026-12-07] — Documentación alineada con el motor
 - **Chat / Contexto origen:** Claude Code (rama `docs/align-spec-with-engine`)
 - **Qué se cambió:**
