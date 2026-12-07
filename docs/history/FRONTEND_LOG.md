@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Una sesión de gimnasio vacía ya no bloquea la de hoy
+- **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/web-gym-empty-draft-trap`
+- **Qué se cambió:** si la sesión en curso se queda sin ejercicios (p. ej. tras «Quitar» el único), deja de contar como sesión en curso y se borra del navegador. Antes «Empezar» la rechazaba con «Ya hay una sesión en curso» sin botón para descartarla, también tras recargar.
+- **Archivos afectados:** `apps/web/src/features/gym/GymView.tsx`, `apps/web/src/features/gym/__tests__/GymView.test.tsx`, `docs/history/FRONTEND_LOG.md`
+
 ## [2026-12-07] — Pruebas E2E de navegador para los flujos principales
 - **Chat / Contexto origen:** Gemini / Antigravity (worker) — rama `test/web-e2e-main-flows`
 - **Qué se cambió:** ampliada la suite Playwright (`apps/web/e2e/`) sobre perfiles Demo para cubrir la apertura de todas las vistas principales sin errores de página ni consola, Daily Briefing en 6 pasos, sesión estructurada de hoy en Entreno, «Empezar» precargando Gimnasio en vivo sin pisar una sesión en curso, persistencia de sesión de gimnasio tras recarga y descarte, calendario del plan de 4 semanas, renderizado de Historial, Salud, Nutrición, Progresión, Perfil y Carreras (datos o estado vacío claro), ausencia de selector Live y entrada de claves API en modo demo, pase en ancho móvil (`390 px`) sin desbordamiento horizontal y acceso básico por teclado a navegación y cajón de evidencia. El job `compose` de CI ejecuta la suite con `ENABLE_LIVE_COACH=false`.
