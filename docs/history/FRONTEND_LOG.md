@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Progresión de entrenamiento (`PC_04`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-training-progression`
+- **Qué se cambió:** «Entreno» tiene pestañas «Plan» (contenido anterior) y «Progresión»: volumen semanal de carrera (6 semanas), carga (ACWR, aguda, crónica, sRPE de fuerza, monotonía) y fuerza por grupo muscular (e1RM, 30 días frente a los 30 anteriores, series de 7 días). Gráficas con Recharts (carga diferida). API de solo lectura `GET /api/v1/users/{id}/progression`, cálculos en `app/domain/progression.py`.
+- **Sin datos o sin fórmula (no se muestra):** VO₂ máx (valor, categoría, tendencia, percentil), meta y kilómetros pendientes, nivel de fatiga muscular/SNC, porcentaje global de fuerza y mapa corporal.
+- **Pendientes:** la demo no tiene historial suficiente para la comparación de 30 días; se leen como máximo las 200 sesiones más recientes.
+
 ## [2026-12-07] — Calendario del plan de 4 semanas (`RF-14`)
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-plan-calendar`
 - **Qué se cambió:** vista «Calendario» desde `getTrainingPlan`: foco de cada semana, tipo de sesión por día y días exigentes; estado vacío si no hay plan. No se usó `PC_15` como referencia.

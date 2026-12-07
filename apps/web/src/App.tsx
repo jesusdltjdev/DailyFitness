@@ -25,6 +25,7 @@ import { HistoryView } from "./features/history/HistoryView";
 import { NutritionView } from "./features/nutrition/NutritionView";
 import { ProfileView } from "./features/profile/ProfileView";
 import { useGarminSync } from "./features/profile/useGarminSync";
+import { TrainingTabs } from "./features/progression/TrainingTabs";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
@@ -355,7 +356,7 @@ export function App() {
         )}
 
         {activeView === "entreno" && dashboard && activePlan && (
-          <>
+          <TrainingTabs userId={activeProfileId} load={dashboard.load}>
             {prescription?.training_session && !isRestMode && (
               <TodaySession
                 session={prescription.training_session}
@@ -366,7 +367,7 @@ export function App() {
               />
             )}
             <BentoViews dashboard={dashboard} activePlan={activePlan} isRestMode={isRestMode} />
-          </>
+          </TrainingTabs>
         )}
       </main>
 
