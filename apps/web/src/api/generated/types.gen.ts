@@ -514,6 +514,14 @@ export type HealthTrends = {
         number,
         number
     ] | null;
+    /**
+     * Steps Total 7D
+     */
+    steps_total_7d: number | null;
+    /**
+     * Steps Avg 7D
+     */
+    steps_avg_7d: number | null;
 };
 
 /**
@@ -722,6 +730,62 @@ export type NightEntry = {
      * Hr Rest Bpm
      */
     hr_rest_bpm: number | null;
+    /**
+     * Sleep Score
+     */
+    sleep_score?: number | null;
+    /**
+     * Sleep Deep Min
+     */
+    sleep_deep_min?: number | null;
+    /**
+     * Sleep Light Min
+     */
+    sleep_light_min?: number | null;
+    /**
+     * Sleep Rem Min
+     */
+    sleep_rem_min?: number | null;
+    /**
+     * Sleep Awake Min
+     */
+    sleep_awake_min?: number | null;
+    /**
+     * Sleep Start Local
+     */
+    sleep_start_local?: string | null;
+    /**
+     * Sleep End Local
+     */
+    sleep_end_local?: string | null;
+    /**
+     * Sleep Hr Avg Bpm
+     */
+    sleep_hr_avg_bpm?: number | null;
+    /**
+     * Sleep Respiration
+     */
+    sleep_respiration?: number | null;
+    /**
+     * Sleep Spo2 Pct
+     */
+    sleep_spo2_pct?: number | null;
+    /**
+     * Steps
+     */
+    steps?: number | null;
+    /**
+     * Step Goal
+     */
+    step_goal?: number | null;
+    /**
+     * Steps Distance M
+     */
+    steps_distance_m?: number | null;
+    /**
+     * Fitness Age
+     */
+    fitness_age?: number | null;
 };
 
 /**

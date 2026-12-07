@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Métricas de Garmin para Salud
+- **Chat / Contexto origen:** Claude Code (rama `feat/garmin-health-metrics`)
+- **Qué se cambió:** migración `007` (**los volúmenes existentes deben aplicarla a mano**), sincronización de puntuación, fases y horarios de sueño, constantes nocturnas, pasos y edad *fitness*; semilla Demo y `GET .../biometrics` ampliados. Solo visualización.
+- **No disponibles:** hipnograma, predisposición y temperatura cutánea.
+
 ## [2026-12-07] — Arquitectura de la app final (`ADR-003`)
 - **Chat / Contexto origen:** Claude Code (rama `docs/adr-003-mobile`)
 - **Qué se cambió:** React Native sobre el back-end actual, Mistral en la UE; `ADR-001` queda sustituido. Solo documentación.

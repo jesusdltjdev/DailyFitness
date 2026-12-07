@@ -15,6 +15,15 @@ pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not se
 
 URL = "/api/v1/garmin/sync"
 PERSONAL = "personal-garmin"
+DISPLAY_VALUES = {
+    "sleep_score": 81,
+    "sleep_deep_min": 90,
+    "sleep_start_local": "2026-01-01T23:00:00",
+    "sleep_spo2_pct": 96.0,
+    "steps": 8000,
+    "step_goal": 10000,
+    "fitness_age": 27.5,
+}
 TABLES = ("daily_biometrics", "workouts")
 
 
@@ -84,6 +93,8 @@ def test_sync_is_idempotent_and_touches_only_the_personal_profile(client: TestCl
         PERSONAL,
     ) == [("garmin:1", 7, "GARMIN")]
     assert owner_query("SELECT hr_max FROM users WHERE user_id = %s", PERSONAL) == [(188,)]
+    night = client.get(f"/api/v1/users/{PERSONAL}/biometrics").json()["nights"][-1]
+    assert {key: night[key] for key in DISPLAY_VALUES} == DISPLAY_VALUES
     assert other_profile_versions() == others_before
     assert client.get(f"/api/v1/users/{PERSONAL}/dashboard").status_code == 200
 
@@ -102,6 +113,8 @@ def test_values_missing_in_a_later_sync_do_not_erase_stored_ones(
         (300,)
     ]
     assert owner_query("SELECT hr_max FROM users WHERE user_id = %s", PERSONAL) == [(188,)]
+    night = client.get(f"/api/v1/users/{PERSONAL}/biometrics").json()["nights"][-1]
+    assert {key: night[key] for key in DISPLAY_VALUES} == DISPLAY_VALUES
 
 
 def test_run_is_stored_with_its_speed_cv(client: TestClient, fake: FakeGarmin) -> None:

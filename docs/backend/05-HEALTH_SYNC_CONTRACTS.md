@@ -50,6 +50,12 @@ Rutas tomadas de [`garmin/connect-personal-api-python`](https://github.com/garmi
 | `GET /sleep-service/sleep/dailySleep?date=` | `sleepTimeSeconds` | `daily_biometrics.sleep_hours` |
 | `GET /hrv-service/hrv/daily/{desde}/{hasta}` | `hrvSummaries[].lastNightAvg` | `daily_biometrics.hrv_ms` (solo si el perfil usa `rmssd`) |
 | `GET /usersummary-service/v2/dailysummaries` | `data[].heartRate.restingValue` | `daily_biometrics.hr_rest_bpm` |
+| `dailySleep` (misma llamada) | `sleepScores.overall.value` | `sleep_score` |
+| `dailySleep` | `deepSleepSeconds`, `lightSleepSeconds`, `remSleepSeconds`, `awakeSleepSeconds` | `sleep_{deep,light,rem,awake}_min` (en minutos) |
+| `dailySleep` | `sleepStartTimestampLocal`, `sleepEndTimestampLocal` (ms en hora local) | `sleep_start_local`, `sleep_end_local` (sin zona) |
+| `dailySleep` | `avgHeartRate`, `averageRespirationValue`, `averageSpO2Value` | `sleep_hr_avg_bpm`, `sleep_respiration`, `sleep_spo2_pct` |
+| `v2/dailysummaries` (misma llamada) | `data[].movement.steps.{value,goal,distanceInMeters}` | `steps`, `step_goal`, `steps_distance_m` |
+| `GET /fitnessage-service/fitnessage/v2/{fecha}` | `fitnessAge` | `fitness_age` |
 | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `startTimeLocal`, `startTimeGMT`, `duration`, `distance`, `calories`, `averageHR`, `maxHR`, `hrTimeInZone_1..5`, `manufacturer` | `workouts` (`external_activity_id = garmin:<id>`) |
 | `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` |
 | `GET /download-service/files/activity/{id}` (solo carreras) | `enhanced_speed` (o `speed`) de cada registro del FIT | `workouts.speed_cv` |
@@ -66,6 +72,12 @@ Reglas:
 * **`source_device`:** en `workouts` se conserva `manufacturer`; si falta, y en biometría, se guarda `Garmin Personal API`. Estos endpoints no indican el modelo del reloj.
 
 Tipos de actividad admitidos: `strength_training` (`strength`); `yoga`, `pilates`, `mobility` (`mobility`); ciclismo, natación, remo indoor, elíptica, cardio indoor, escaleras, caminar y senderismo (`other_cardio`).
+
+### Valores solo de visualización (migración `007`)
+
+Las columnas de puntuación, fases, horarios, constantes, pasos y edad *fitness* solo se muestran en Salud (`GET /api/v1/users/{id}/biometrics`). No entran en el motor determinista, el *Fitness Score*, los *guardrails* ni la IA. Solo se guardan en días con sueño, VFC o FC en reposo, para no cambiar el historial que cuenta el motor.
+
+Comprobado en vivo el 2026-12-07 (códigos, nombres de campo y recuentos). **No disponibles:** hipnograma (la respuesta no trae la secuencia de fases), predisposición para entrenar y temperatura cutánea (las rutas probadas, no incluidas en el cliente oficial, responden `404`).
 
 ## 4. Limitaciones
 

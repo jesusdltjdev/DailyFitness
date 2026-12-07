@@ -104,14 +104,37 @@ class FakeGarmin:
         path = request.url.path
         today, yesterday = self.today.isoformat(), (self.today - timedelta(days=1)).isoformat()
         if path == "/sleep-service/sleep/dailySleep":
-            return {"sleepTimeSeconds": 27000 if request.url.params["date"] == today else None}
+            if request.url.params["date"] != today:
+                return {"sleepTimeSeconds": None}
+            return {
+                "sleepTimeSeconds": 27000,
+                "deepSleepSeconds": 5400,
+                "lightSleepSeconds": 15600,
+                "remSleepSeconds": 6000,
+                "awakeSleepSeconds": 900,
+                # 2026-01-01 23:00 and 2026-01-02 06:45, as local wall clock.
+                "sleepStartTimestampLocal": 1767308400000,
+                "sleepEndTimestampLocal": 1767336300000,
+                "sleepScores": {"overall": {"value": 81}},
+                "avgHeartRate": 52.0,
+                "averageRespirationValue": 14.0,
+                "averageSpO2Value": 96.0,
+            }
+        if path.startswith("/fitnessage-service/fitnessage/v2/"):
+            return {"fitnessAge": 27.5}
         if path.startswith("/hrv-service/hrv/daily/"):
             return {"hrvSummaries": [{"calendarDate": today, "lastNightAvg": 64}]}
         if path == "/usersummary-service/v2/dailysummaries":
             resting = ((today, 48), (yesterday, 50))
             return {
                 "data": [
-                    {"calendarDate": day, "heartRate": {"restingValue": value}}
+                    {
+                        "calendarDate": day,
+                        "heartRate": {"restingValue": value},
+                        "movement": {
+                            "steps": {"value": 8000, "goal": 10000, "distanceInMeters": 6100.0}
+                        },
+                    }
                     for day, value in resting
                 ]
             }

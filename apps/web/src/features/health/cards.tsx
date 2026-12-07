@@ -2,7 +2,8 @@ import type { BiometricsOverview } from "../../api/client";
 import { Card } from "../summary/Card";
 import { formatSleep } from "../summary/format";
 import { HRV_STATUS } from "../summary/RecoveryCards";
-import { SleepChart, TrendChart } from "./charts";
+import { type Night, SleepChart, TrendChart } from "./charts";
+import { decimal } from "./format";
 
 interface RangeProps {
   data: BiometricsOverview;
@@ -10,7 +11,6 @@ interface RangeProps {
   title: string;
 }
 
-const decimal = (value: number) => value.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const signed = (value: number) => `${value > 0 ? "+" : ""}${decimal(value)}`;
 
 function Headline({ value, unit }: { value: string; unit?: string }) {
@@ -31,11 +31,49 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+const STAGES = [
+  { label: "Profundo", field: "sleep_deep_min" },
+  { label: "REM", field: "sleep_rem_min" },
+  { label: "Ligero", field: "sleep_light_min" },
+  { label: "Despierto", field: "sleep_awake_min" },
+] as const;
+
+/** Local wall-clock time as the watch recorded it. */
+const clock = (moment: string) => moment.slice(11, 16);
+
+function SleepStages({ night }: { night: Night | undefined }) {
+  if (STAGES.every(({ field }) => night?.[field] == null)) {
+    return <p className="mt-3 text-sm text-text-secondary">Sin fases de sueño de anoche.</p>;
+  }
+  return (
+    <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {STAGES.map(({ label, field }) => {
+        const minutes = night?.[field];
+        return (
+          <Stat
+            key={field}
+            label={label}
+            value={minutes == null ? "—" : formatSleep(minutes / 60)}
+          />
+        );
+      })}
+    </dl>
+  );
+}
+
 export function SleepTrendCard({ data, days, title }: RangeProps) {
   const nights = data.nights.slice(-days);
   const today = nights.at(-1);
   const average = data.trends.sleep_avg_7d_hours;
   const recorded = nights.some((n) => n.sleep_hours != null);
+  const night = [
+    today?.sleep_start_local && today.sleep_end_local
+      ? `${clock(today.sleep_start_local)} – ${clock(today.sleep_end_local)}`
+      : null,
+    today?.sleep_efficiency_pct != null
+      ? `Eficiencia ${Math.round(today.sleep_efficiency_pct)} %`
+      : null,
+  ].filter(Boolean);
 
   return (
     <Card
@@ -45,13 +83,19 @@ export function SleepTrendCard({ data, days, title }: RangeProps) {
     >
       {recorded ? (
         <>
-          <Headline value={today?.sleep_hours == null ? "—" : formatSleep(today.sleep_hours)} />
-          {today?.sleep_efficiency_pct != null && (
-            <p className="mb-3 text-sm text-text-secondary">
-              Eficiencia {Math.round(today.sleep_efficiency_pct)} %
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <Headline value={today?.sleep_hours == null ? "—" : formatSleep(today.sleep_hours)} />
+            {today?.sleep_score != null && (
+              <p className="tabular-nums rounded-full bg-surface-subtle px-4 py-1.5 text-sm font-semibold text-domain-sleep">
+                Puntuación {today.sleep_score}/100
+              </p>
+            )}
+          </div>
+          {night.length > 0 && (
+            <p className="tabular-nums mb-3 text-sm text-text-secondary">{night.join(" · ")}</p>
           )}
           <SleepChart nights={nights} target={data.target_sleep_hours} />
+          <SleepStages night={today} />
         </>
       ) : (
         <p className="text-sm text-text-secondary">Sin registros de sueño en este periodo.</p>

@@ -36,26 +36,32 @@ class GarminSnapshot:
 
 
 def _biometrics(client: GarminClient, start: date, end: date) -> list[BiometricRecord]:
-    """One record per day that has at least one value."""
+    """One record per day with sleep, HRV or resting HR.
+
+    Display-only values never create a day: the engine counts rows as history.
+    """
     summaries = client.hrv_summaries(start, end).hrvSummaries or []
     hrv = {s.calendarDate: s.lastNightAvg for s in summaries}
-    resting = {
-        s.calendarDate: s.heartRate.restingValue
-        for s in client.daily_summaries(start, end).data or []
-        if s.heartRate
-    }
+    daily = {s.calendarDate: s for s in client.daily_summaries(start, end).data or []}
     records = []
     for offset in range((end - start).days + 1):
         day = start + timedelta(days=offset)
+        sleep = client.daily_sleep(day)
+        summary = daily.get(day)
+        heart = summary.heartRate if summary else None
+        movement = summary.movement if summary else None
         record = BiometricRecord(
             metric_date=day,
-            sleep_hours=mapping.sleep_hours(client.daily_sleep(day).sleepTimeSeconds),
+            sleep_hours=mapping.sleep_hours(sleep.sleepTimeSeconds),
             hrv_ms=mapping.within(hrv.get(day), 1, 9999),
-            hr_rest_bpm=mapping.within(resting.get(day), 30, 110),
+            hr_rest_bpm=mapping.within(heart.restingValue if heart else None, 30, 110),
             source_device=mapping.SOURCE_FALLBACK,
+            **mapping.sleep_details(sleep),
+            **mapping.step_details(movement.steps if movement else None),
         )
         if (record.sleep_hours, record.hrv_ms, record.hr_rest_bpm) != (None, None, None):
-            records.append(record)
+            age = mapping.within(client.fitness_age(day).fitnessAge, 10, 100)
+            records.append(replace(record, fitness_age=age))
     return records
 
 

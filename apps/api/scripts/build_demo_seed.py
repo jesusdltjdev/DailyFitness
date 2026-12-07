@@ -9,7 +9,7 @@ Usage: uv run python scripts/build_demo_seed.py
 import json
 import sys
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
@@ -281,9 +281,37 @@ def biometric_rows(scenario: Scenario) -> list[dict[str, object]]:
             "hrv_metric_type": "rmssd",
             "hr_rest_bpm": scenario.hr_rest_bpm[day - 1],
             "source_device": WATCH,
+            **display_metrics(scenario, day),
         }
         for day in range(1, DAYS + 1)
     ]
+
+
+def display_metrics(scenario: Scenario, day: int) -> dict[str, object]:
+    """Invented watch values that follow each night's duration, efficiency and training."""
+    asleep = round(scenario.sleep_hours[day - 1] * 60)
+    efficiency = scenario.sleep_efficiency[day - 1]
+    strain = max(0, 90 - efficiency)
+    deep, rem = round(asleep * efficiency / 450), round(asleep * efficiency / 400)
+    awake = round(asleep * (100 - efficiency) / efficiency)
+    end = datetime.combine(day_date(day), time(6, 45))
+    steps = 6200 + 2600 * sum(s.day == day for s in scenario.sessions) + (day * 370) % 1400
+    return {
+        "sleep_score": min(95, max(30, efficiency - 5 - max(0, 480 - asleep) // 12)),
+        "sleep_deep_min": deep,
+        "sleep_light_min": asleep - deep - rem,
+        "sleep_rem_min": rem,
+        "sleep_awake_min": awake,
+        "sleep_start_local": (end - timedelta(minutes=asleep + awake)).isoformat(),
+        "sleep_end_local": end.isoformat(),
+        "sleep_hr_avg_bpm": scenario.hr_rest + 3 + strain // 3,
+        "sleep_respiration": round(13.8 + strain / 10, 1),
+        "sleep_spo2_pct": 97 - strain // 10,
+        "steps": steps,
+        "step_goal": 10000,
+        "steps_distance_m": round(steps * 0.74),
+        "fitness_age": round(25.5 + strain / 20, 1),
+    }
 
 
 def half_splits(run: RunTemplate, minutes: float) -> dict[str, float]:

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type BiometricsOverview, type Dashboard, getBiometrics } from "../../api/client";
 import { ConsistencyCalendar, HrvTrendCard, RestingHrCard, SleepTrendCard } from "./cards";
+import { FitnessAgeCard, NightVitalsCard, StepsCard } from "./vitals";
 
 const RANGES = [7, 14, 30] as const;
 
@@ -70,6 +71,9 @@ export function HealthView({
         <SleepTrendCard data={data} days={7} title="Sueño · 7 días" />
         <HrvTrendCard data={data} days={7} title="Variabilidad (VHR)" />
         <RestingHrCard data={data} days={7} title="FC en reposo · 7 días" />
+        <FitnessAgeCard data={data} />
+        <StepsCard data={data} />
+        <NightVitalsCard night={data.nights.at(-1)} />
       </div>
     );
   }
