@@ -83,7 +83,7 @@ def has_running_fields(activity: Activity) -> bool:
 
 
 def workout(
-    activity: Activity, kind: str, rpe: int, speed_cv: float | None = None
+    activity: Activity, kind: str, rpe: int | None, speed_cv: float | None = None
 ) -> WorkoutRecord:
     """`activity` must be storable (see `is_storable`)."""
     minutes = zone_minutes(activity)

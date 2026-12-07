@@ -80,6 +80,8 @@ Las carreras se guardan sin `half_splits` y con `is_interval = false`, así que 
 
 Tampoco se sincronizan series de fuerza (`strength_sets`), nutrición ni peso.
 
+**Fusión con el registro de la app (`RF-13`):** una sesión de fuerza de Garmin que solapa en horario con una registrada en la app no crea otra fila; solo aporta calorías, FC, distancia y zonas (aunque no tenga RPE). Si Garmin se sincronizó antes, el registro de la app ocupa esa fila. Las series de una sesión hecha solo con el reloj aún no se importan del FIT.
+
 ## 5. Pendiente de verificar con la API real
 
 1. Que `dailySleep` devuelva `sleepTimeSeconds` en el nivel raíz, como indica el Swagger.

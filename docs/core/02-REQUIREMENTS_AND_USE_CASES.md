@@ -38,11 +38,13 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 
 * Observabilidad en `Langfuse` y suite automatizada `eval-rag` sobre 10 perfiles sintéticos puramente biométricos.
 
+* **Registro de gimnasio** (ampliación pedida el 2026-12-07, `RF-13`): ejercicios de un catálogo cerrado, peso, repeticiones y `sRPE`.
+
 ### Fuera de alcance (Diferido / No MVP)
 
 * Integraciones con `Apple Health` y `Google Health Connect`.
 
-* Modo Gimnasio en Vivo (temporizadores, registro serie a serie), buscador/registro manual de alimentos por nombre y constructor avanzado de rutinas.
+* Buscador/registro manual de alimentos por nombre, constructor avanzado de rutinas y creación de ejercicios propios.
 
 * Interacción conversacional en texto libre, registro/autenticación pública de usuarios y Dark Mode.
 
@@ -62,6 +64,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-10** | Trazabilidad RAG | La tarjeta del Coach debe mostrar el aviso visible de IA y un botón **«Ver evidencia utilizada»** que despliega un cajón lateral (*Evidence Drawer*) con los chunks recuperados de `pgvector`, su `chunk_id`, título de fuente científica y puntuación de similitud/relevancia. | Must | `CU-04` | 
 | **RF-11** | Decisión Reactiva | La tarjeta del Coach debe ofrecer dos acciones directas: **Aceptar sesión** y **Posponer / Descanso**. Al pulsar **Posponer / Descanso**, la jornada pasa directamente a *Día de descanso total* (sin selector intermedio), FastAPI recalcula en vivo de forma *stateless* el presupuesto calórico y de carbohidratos (eliminando el extra de combustible del entreno) y actualiza la UI con opción reversible **Restaurar sesión**. | Must | `CU-05` | 
 | **RF-12** | Observabilidad & Evals | Toda ejecución en modo `Live` debe emitir trazas asíncronas (*fail-open*) hacia `Langfuse` (latencia, tokens, chunks recuperados y resultado del *guardrail*). El repositorio debe incluir la suite `eval-rag` ejecutable sobre 10 perfiles sintéticos. | Must | `CU-03` | 
+| **RF-13** | Registro de gimnasio | Registrar series (ejercicio de catálogo cerrado, peso, repeticiones) y `sRPE` en el perfil personal; los perfiles Demo son de solo lectura. Si Garmin tiene la misma sesión (solapamiento horario), se guarda una sola: el reloj aporta lo que la app no mide y en conflicto gana la app. | Must | — | 
 
 ## 3. Requisitos No Funcionales (RNF)
 

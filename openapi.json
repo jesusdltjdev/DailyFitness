@@ -244,6 +244,123 @@
         }
       }
     },
+    "/api/v1/exercises": {
+      "get": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "List Exercises",
+        "operationId": "listExercises",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/strength-sessions": {
+      "get": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "List Sessions",
+        "operationId": "listStrengthSessions",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrengthSessionList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "Log Session",
+        "operationId": "logStrengthSession",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrengthSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/garmin/sync": {
       "post": {
         "tags": [
@@ -685,6 +802,76 @@
           "active_recovery",
           "rest"
         ]
+      },
+      "ExerciseCatalog": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseInfo"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercises"
+        ],
+        "title": "ExerciseCatalog"
+      },
+      "ExerciseInfo": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "primary_group": {
+            "type": "string",
+            "enum": [
+              "pecho_hombro",
+              "espalda",
+              "pierna",
+              "brazos_core"
+            ],
+            "title": "Primary Group"
+          },
+          "secondary_groups": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "pecho_hombro",
+                "espalda",
+                "pierna",
+                "brazos_core"
+              ]
+            },
+            "type": "array",
+            "title": "Secondary Groups"
+          },
+          "load_convention": {
+            "type": "string",
+            "enum": [
+              "total_load",
+              "per_hand"
+            ],
+            "title": "Load Convention"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "name",
+          "primary_group",
+          "secondary_groups",
+          "load_convention"
+        ],
+        "title": "ExerciseInfo"
       },
       "FitnessScoreResult": {
         "properties": {
@@ -1295,6 +1482,55 @@
           "openai",
           "local_openai_compatible"
         ]
+      },
+      "LoggedSet": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "enum": [
+              "bench_press",
+              "incline_dumbbell_press",
+              "overhead_press",
+              "lateral_raise",
+              "dip",
+              "barbell_row",
+              "lat_pulldown",
+              "pull_up",
+              "back_squat",
+              "romanian_deadlift",
+              "leg_press",
+              "walking_lunge",
+              "dumbbell_curl",
+              "triceps_pushdown"
+            ],
+            "title": "Exercise Id"
+          },
+          "weight_kg": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Reps"
+          },
+          "is_warmup": {
+            "type": "boolean",
+            "title": "Is Warmup",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "weight_kg",
+          "reps"
+        ],
+        "title": "LoggedSet"
       },
       "MuscleGroup": {
         "type": "string",
@@ -1993,6 +2229,165 @@
           "precalculated",
           "live_byok"
         ]
+      },
+      "StoredSet": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps"
+          },
+          "is_warmup": {
+            "type": "boolean",
+            "title": "Is Warmup"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "weight_kg",
+          "reps",
+          "is_warmup"
+        ],
+        "title": "StoredSet"
+      },
+      "StrengthSession": {
+        "properties": {
+          "workout_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Workout Date"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "duration_min": {
+            "type": "number",
+            "title": "Duration Min"
+          },
+          "srpe": {
+            "type": "integer",
+            "title": "Srpe"
+          },
+          "hr_avg_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Avg Bpm"
+          },
+          "estimated_kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Kcal"
+          },
+          "source_device": {
+            "type": "string",
+            "title": "Source Device"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/StoredSet"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "workout_date",
+          "started_at",
+          "duration_min",
+          "srpe",
+          "hr_avg_bpm",
+          "estimated_kcal",
+          "source_device",
+          "sets"
+        ],
+        "title": "StrengthSession"
+      },
+      "StrengthSessionList": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/StrengthSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessions"
+        ],
+        "title": "StrengthSessionList"
+      },
+      "StrengthSessionRequest": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "duration_min": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Duration Min"
+          },
+          "srpe": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Srpe"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/LoggedSet"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "started_at",
+          "duration_min",
+          "srpe",
+          "sets"
+        ],
+        "title": "StrengthSessionRequest"
       },
       "ValidationError": {
         "properties": {

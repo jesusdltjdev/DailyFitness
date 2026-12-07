@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Registro de gimnasio y fusión con Garmin (`RF-13`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/gym-session-logging`)
+- **Qué se cambió:** `GET /api/v1/exercises`, `GET|POST /api/v1/users/{id}/strength-sessions`; fusión por solapamiento horario en ambos órdenes.
+- **Pendientes:** importar los mensajes `set` del FIT (verificar que existen). El panel usa como fecha final la última biometría: una sesión de hoy sin biometría de hoy aún no se ve allí.
+
 ## [2026-12-07] — Las carreras de Garmin se guardan con `speed_cv`
 - **Chat / Contexto origen:** Claude Code (rama `feat/garmin-speed-cv`)
 - **Qué se cambió:** `speed_cv` calculado desde el FIT original (decisión del usuario; la restricción del esquema se mantiene). Dependencia nueva `garmin-fit-sdk`; `tests/__init__.py` porque el paquete instala su propio `tests`.
