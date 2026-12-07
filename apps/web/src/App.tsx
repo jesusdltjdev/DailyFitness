@@ -1,10 +1,247 @@
-export const AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo médico";
+import { useCallback, useEffect, useState } from "react";
+import {
+  type DailyPrescription,
+  type Dashboard,
+  getDashboard,
+  getPrescription,
+  type LlmProviderName,
+  listProfiles,
+  type NutritionPlanResult,
+  type ProfileSummary,
+  prescribeLive,
+  recalculateNutrition,
+} from "./api/client";
+import { BentoViews } from "./components/BentoViews";
+import { ByokModal } from "./components/ByokModal";
+import { CoachCard } from "./components/CoachCard";
+import { EvidenceDrawer } from "./components/EvidenceDrawer";
+import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
+
+const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
+  {
+    user_id: "demo-optimo",
+    display_label: "Óptimo",
+    is_demo: true,
+  },
+  {
+    user_id: "demo-fatiga",
+    display_label: "Fatiga",
+    is_demo: true,
+  },
+  {
+    user_id: "demo-doble",
+    display_label: "Doble Sesión",
+    is_demo: true,
+  },
+];
 
 export function App() {
+  const [activeView, setActiveView] = useState<NavView>("resumen");
+  const [profiles, setProfiles] = useState<ProfileSummary[]>(DEFAULT_DEMO_PROFILES);
+  const [activeProfileId, setActiveProfileId] = useState<string>("demo-optimo");
+  const [mode, setMode] = useState<AppMode>("demo");
+
+  // RAM-only BYOK state (RNF-03: never persisted to storage or cookies)
+  const [byokProvider, setByokProvider] = useState<LlmProviderName>("gemini");
+  const [byokKey, setByokKey] = useState<string>("");
+  const [isByokModalOpen, setIsByokModalOpen] = useState<boolean>(false);
+  const [isByokSubmitting, setIsByokSubmitting] = useState<boolean>(false);
+  const [byokError, setByokError] = useState<string | null>(null);
+
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [prescription, setPrescription] = useState<DailyPrescription | null>(null);
+  const [overridePlan, setOverridePlan] = useState<NutritionPlanResult | null>(null);
+  const [isRestMode, setIsRestMode] = useState<boolean>(false);
+  const [isAccepted, setIsAccepted] = useState<boolean>(false);
+  const [isRecalculating, setIsRecalculating] = useState<boolean>(false);
+  const [isEvidenceOpen, setIsEvidenceOpen] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listProfiles()
+      .then((res) => {
+        if (cancelled || !res.data?.profiles?.length) return;
+        const enablePersonal = import.meta.env.VITE_ENABLE_PERSONAL_PROFILE === "true";
+        const visible = res.data.profiles.filter((p) => p.is_demo || enablePersonal);
+        if (visible.length > 0) {
+          setProfiles(visible);
+        }
+      })
+      .catch(() => {
+        // Keep default demo profiles if API is unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadProfileData = useCallback(async (userId: string) => {
+    setLoadError(null);
+    setIsRestMode(false);
+    setIsAccepted(false);
+    setOverridePlan(null);
+
+    try {
+      const [dashRes, prescRes] = await Promise.all([
+        getDashboard({ path: { user_id: userId } }),
+        getPrescription({ path: { user_id: userId } }),
+      ]);
+      if (dashRes.data) {
+        setDashboard(dashRes.data);
+      }
+      if (prescRes.data) {
+        setPrescription(prescRes.data);
+      }
+    } catch {
+      setLoadError(
+        "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadProfileData(activeProfileId);
+  }, [activeProfileId, loadProfileData]);
+
+  const handleSelectMode = (nextMode: AppMode) => {
+    setMode(nextMode);
+    if (nextMode === "live") {
+      setByokError(null);
+      setIsByokModalOpen(true);
+    }
+  };
+
+  const handlePostponeOrRestore = async (targetVariant: "total_rest" | "planned_workout") => {
+    setIsRecalculating(true);
+    try {
+      const res = await recalculateNutrition({
+        body: { user_id: activeProfileId, plan_variant: targetVariant },
+      });
+      if (res.data) {
+        setOverridePlan(res.data.nutrition);
+        setIsRestMode(targetVariant === "total_rest");
+        if (targetVariant === "total_rest") {
+          setIsAccepted(false);
+        }
+      }
+    } finally {
+      setIsRecalculating(false);
+    }
+  };
+
+  const handleRunLiveByok = async () => {
+    setIsByokSubmitting(true);
+    setByokError(null);
+    try {
+      const res = await prescribeLive({
+        headers: {
+          "x-llm-provider": byokProvider,
+          "x-llm-api-key": byokKey.trim(),
+        },
+        body: { user_id: activeProfileId },
+      });
+      if (res.data) {
+        setPrescription(res.data);
+        setIsRestMode(false);
+        setOverridePlan(null);
+        setIsByokModalOpen(false);
+      } else {
+        setByokError("No se pudo generar la prescripción en vivo.");
+      }
+    } catch {
+      setByokError("Error al ejecutar LangGraph en modo Live. Revisa tu clave o proveedor.");
+    } finally {
+      setIsByokSubmitting(false);
+    }
+  };
+
+  const activePlan: NutritionPlanResult | null =
+    overridePlan ??
+    (dashboard ? (isRestMode ? dashboard.nutrition.rest : dashboard.nutrition.planned) : null);
+
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-3xl font-semibold">DailyFitness</h1>
-      <footer className="mt-8 text-sm">{AI_NOTICE}</footer>
-    </main>
+    <div className="min-h-screen bg-surface-canvas text-text-primary lg:flex">
+      <Sidebar
+        activeView={activeView}
+        onSelectView={setActiveView}
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onSelectProfile={(id) => {
+          setActiveProfileId(id);
+          setMode("demo");
+        }}
+        mode={mode}
+        onSelectMode={handleSelectMode}
+        hasByokKey={byokKey.trim().length > 0}
+      />
+
+      <main className="flex-1 p-5 sm:p-8">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
+              {activeView === "resumen" && "Resumen diario"}
+              {activeView === "salud" && "Salud y Biometría"}
+              {activeView === "entreno" && "Entrenamiento y Nutrición"}
+            </h1>
+            <p className="text-sm text-text-secondary">
+              Perfil activo:{" "}
+              <span className="font-semibold text-text-primary">{activeProfileId}</span>
+            </p>
+          </div>
+        </header>
+
+        {loadError && (
+          <div className="mb-6 rounded-[22px] border border-red-200 bg-red-50 p-4 text-sm text-macro-protein">
+            {loadError}
+          </div>
+        )}
+
+        <div className="space-y-6">
+          <CoachCard
+            prescription={prescription}
+            isRestMode={isRestMode}
+            isAccepted={isAccepted}
+            isRecalculating={isRecalculating}
+            onAccept={() => setIsAccepted(true)}
+            onPostpone={() => void handlePostponeOrRestore("total_rest")}
+            onRestore={() => void handlePostponeOrRestore("planned_workout")}
+            onOpenEvidence={() => setIsEvidenceOpen(true)}
+          />
+
+          {dashboard && activePlan && (
+            <BentoViews
+              activeView={activeView}
+              dashboard={dashboard}
+              activePlan={activePlan}
+              isRestMode={isRestMode}
+            />
+          )}
+        </div>
+      </main>
+
+      <EvidenceDrawer
+        isOpen={isEvidenceOpen}
+        onClose={() => setIsEvidenceOpen(false)}
+        citations={prescription?.citations ?? []}
+        references={prescription?.citations.flatMap((c) => c.references) ?? []}
+      />
+
+      <ByokModal
+        isOpen={isByokModalOpen}
+        provider={byokProvider}
+        apiKey={byokKey}
+        isSubmitting={isByokSubmitting}
+        errorMessage={byokError}
+        onChangeProvider={setByokProvider}
+        onChangeApiKey={setByokKey}
+        onClearKey={() => {
+          setByokKey("");
+          setMode("demo");
+        }}
+        onSubmit={() => void handleRunLiveByok()}
+        onClose={() => setIsByokModalOpen(false)}
+      />
+    </div>
   );
 }
