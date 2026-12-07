@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Sincronización local con Garmin Personal API (`RF-03`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/rf-03-garmin-sync`)
+- **Qué se cambió:** `POST /api/v1/garmin/sync` (solo con el perfil personal local), `app/garmin/`, UPSERT en `daily_biometrics`, `workouts` y `users.hr_max`, sin migraciones. Contrato en `docs/backend/05-HEALTH_SYNC_CONTRACTS.md`.
+- **Verificado en vivo (2026-12-07, ventana de 28 días, base desechable):** 26 días biométricos, `hr_max` actualizado y 0 entrenamientos (5 carreras sin `speed_cv`, 2 sin RPE).
+- **Pendientes:** las carreras no se guardan porque el esquema exige `speed_cv` (§4 del contrato); la escala de RPE sigue sin comprobarse con un dato real.
+
 ## [2026-12-07] — *Snapshots* Demo con modelo local y dos *guardrails* nuevos
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-03-demo-snapshots`)
 - **Qué se cambió:** `db/seed_demo_prescriptions.sql` (`qwen3.5:9b` en Ollama, decisión del usuario de usar IA local), cargado por compose; *guardrails* `STATUS_MISMATCH` e `INTERNAL_IDS`; el *fallback* respeta el tope de volumen.

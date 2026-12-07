@@ -1,0 +1,154 @@
+from collections.abc import Callable
+from datetime import date
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.garmin import get_transport
+from app.api.users import get_pool
+from app.config import Settings
+from app.garmin import mapping
+from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
+from app.main import create_app
+from app.services.garmin_sync import fetch_snapshot
+from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity
+
+URL = "/api/v1/garmin/sync"
+TODAY = date(2000, 3, 15)
+BASE_URL = "https://garmin.test"
+
+
+def client_with(fake: FakeGarmin, token: str = API_KEY) -> TestClient:
+    settings = Settings(
+        app_env="local",
+        enable_personal_profile=True,
+        garmin_personal_api_token=token,
+        garmin_personal_api_base_url=BASE_URL,
+    )
+    app = create_app(settings)
+    app.dependency_overrides[get_transport] = fake.transport
+    app.dependency_overrides[get_pool] = lambda: None
+    return TestClient(app)
+
+
+@pytest.mark.parametrize(
+    ("app_env", "enabled"), [("production", True), ("local", False), ("production", False)]
+)
+def test_endpoint_is_not_found_without_the_personal_profile(app_env: str, enabled: bool) -> None:
+    client = TestClient(create_app(Settings(app_env=app_env, enable_personal_profile=enabled)))
+
+    for response in (client.post(URL, json={}), client.get(URL)):
+        assert response.status_code == 404
+        assert response.json() == {"detail": "Not Found"}
+
+
+@pytest.mark.parametrize("body", [{"days": 15}, {"days": "all"}, {"note": "texto"}])
+def test_only_closed_inputs(body: dict[str, object]) -> None:
+    fake = FakeGarmin(TODAY)
+
+    assert client_with(fake).post(URL, json=body).status_code == 422
+    assert fake.requests == []
+
+
+def test_missing_token_calls_nothing() -> None:
+    fake = FakeGarmin(TODAY)
+
+    response = client_with(fake, token="").post(URL, json={})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "GARMIN_NOT_CONFIGURED"}
+    assert fake.requests == []
+
+
+@pytest.mark.parametrize(("failing_path", "status"), [(TOKEN_PATH, 401), ("/hrv-service/", 429)])
+def test_upstream_errors_expose_only_the_status_code(
+    failing_path: str, status: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    fake = FakeGarmin(TODAY, failing_path=failing_path, status=status)
+
+    response = client_with(fake).post(URL, json={})
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": f"GARMIN_UPSTREAM_{status}"}
+    assert API_KEY not in caplog.text
+    assert BEARER not in caplog.text
+
+
+def unreachable(_: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("no network")
+
+
+@pytest.mark.parametrize(
+    ("handler", "detail"),
+    [
+        (lambda _: httpx.Response(200, text=""), "GARMIN_INVALID_RESPONSE"),
+        (unreachable, "GARMIN_UNREACHABLE"),
+    ],
+)
+def test_token_exchange_failures(
+    handler: Callable[[httpx.Request], httpx.Response], detail: str
+) -> None:
+    client = GarminClient(API_KEY, BASE_URL, httpx.MockTransport(handler))
+
+    with pytest.raises(GarminError, match=detail), client:
+        pass
+
+
+def test_unexpected_payload_is_rejected_without_quoting_it() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text=BEARER if request.method == "POST" else '"secret-value"')
+
+    transport = httpx.MockTransport(handler)
+
+    with (
+        GarminClient(API_KEY, BASE_URL, transport) as client,
+        pytest.raises(GarminError) as failure,
+    ):
+        client.daily_sleep(TODAY)
+
+    assert failure.value.detail == "GARMIN_INVALID_RESPONSE"
+    assert failure.value.__suppress_context__
+
+
+def test_snapshot_maps_values_and_never_invents_missing_ones() -> None:
+    fake = FakeGarmin(TODAY)
+
+    with GarminClient(API_KEY, BASE_URL, fake.transport()) as client:
+        snapshot = fetch_snapshot(client, 7, TODAY)
+
+    yesterday, today = snapshot.biometrics
+    assert (today.sleep_hours, today.hrv_ms, today.hr_rest_bpm) == (7.5, 64, 48)
+    assert (yesterday.sleep_hours, yesterday.hrv_ms, yesterday.hr_rest_bpm) == (None, None, 50)
+    [strength] = snapshot.workouts
+    assert strength.external_activity_id == "garmin:1"
+    assert (strength.discipline, strength.srpe, strength.duration_min) == ("strength", 7, 60)
+    assert strength.zone_minutes == {"z1": 1, "z2": 2, "z3": 3, "z4": 4, "z5": 5}
+    assert (strength.primary_zone, strength.source_device) == ("Z5", "GARMIN")
+    assert strength.started_at.isoformat() == "2000-03-15T07:30:00+00:00"
+    assert snapshot.skipped.model_dump() == {
+        "running_without_speed_cv": 1,
+        "without_rpe": 1,
+        "unsupported_type": 1,
+        "incomplete_data": 1,
+    }
+    assert snapshot.hr_max == 188
+    assert (snapshot.start, snapshot.end) == (date(2000, 3, 9), TODAY)
+    assert fake.requests[0].headers["Authorization"] == f"ApiKey {API_KEY}"
+    assert {r.headers["Authorization"] for r in fake.requests[1:]} == {f"Bearer {BEARER}"}
+
+
+def test_activity_search_reads_every_page() -> None:
+    fake = FakeGarmin(TODAY)
+    fake.activities = [activity(i, "golf", TODAY) for i in range(1, PAGE_SIZE + 2)]
+
+    with GarminClient(API_KEY, BASE_URL, fake.transport()) as client:
+        assert len(client.activities(TODAY, TODAY)) == PAGE_SIZE + 1
+
+
+@pytest.mark.parametrize(
+    ("raw", "rpe"), [(None, None), (0, None), (7, None), (10, 1), (100, 10), (110, None)]
+)
+def test_session_rpe(raw: int | None, rpe: int | None) -> None:
+    assert mapping.session_rpe(raw) == rpe

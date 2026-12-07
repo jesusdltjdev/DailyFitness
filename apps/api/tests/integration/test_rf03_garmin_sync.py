@@ -1,0 +1,104 @@
+"""RF-03 against PostgreSQL as the runtime role, with an invented Garmin transport."""
+
+from collections.abc import Iterator
+from datetime import date
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.garmin import get_transport
+from tests.garmin_fixtures import API_KEY, FakeGarmin
+from tests.integration.test_cu01_demo_metrics import OWNER_URL, SEED, client_for
+
+pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
+
+URL = "/api/v1/garmin/sync"
+PERSONAL = "personal-garmin"
+TABLES = ("daily_biometrics", "workouts")
+
+
+def owner_query(query: str, *params: object) -> list[tuple[object, ...]]:
+    with psycopg.connect(OWNER_URL) as connection:
+        cursor = connection.execute(query, params)
+        return cursor.fetchall() if cursor.description else []
+
+
+def clean_personal_rows() -> None:
+    """Test database only: the application itself never deletes."""
+    for table in TABLES:
+        owner_query(f"DELETE FROM {table} WHERE user_id = %s", PERSONAL)
+    owner_query("UPDATE users SET hr_max = 190 WHERE user_id = %s", PERSONAL)
+
+
+def other_profile_versions() -> list[object]:
+    """Any insert, update or delete outside the personal profile changes this."""
+    return [
+        owner_query(
+            f"SELECT count(*), sum(xmin::text::bigint) FROM {table} WHERE user_id <> '{PERSONAL}'"
+        )
+        for table in ("users", *TABLES)
+    ]
+
+
+@pytest.fixture(autouse=True)
+def seeded() -> Iterator[None]:
+    with psycopg.connect(OWNER_URL, autocommit=True) as connection:
+        connection.execute(SEED.read_text(encoding="utf-8"))
+    clean_personal_rows()
+    yield
+    clean_personal_rows()
+
+
+@pytest.fixture
+def fake() -> FakeGarmin:
+    return FakeGarmin(date.today())
+
+
+@pytest.fixture
+def client(fake: FakeGarmin) -> Iterator[TestClient]:
+    with client_for(
+        app_env="local", enable_personal_profile=True, garmin_personal_api_token=API_KEY
+    ) as test_client:
+        test_client.app.dependency_overrides[get_transport] = fake.transport
+        yield test_client
+
+
+def test_sync_is_idempotent_and_touches_only_the_personal_profile(client: TestClient) -> None:
+    others_before = other_profile_versions()
+
+    first = client.post(URL, json={})
+    second = client.post(URL, json={})
+
+    assert first.status_code == 200, first.text
+    assert second.json() == first.json()
+    assert first.json()["biometric_days_upserted"] == 2
+    assert first.json()["biometric_days_without_data"] == 12
+    assert first.json()["workouts_upserted"] == 1
+    assert first.json()["hr_max_updated"] is True
+    assert owner_query("SELECT count(*) FROM daily_biometrics WHERE user_id = %s", PERSONAL) == [
+        (2,)
+    ]
+    assert owner_query(
+        "SELECT external_activity_id, srpe, source_device FROM workouts WHERE user_id = %s",
+        PERSONAL,
+    ) == [("garmin:1", 7, "GARMIN")]
+    assert owner_query("SELECT hr_max FROM users WHERE user_id = %s", PERSONAL) == [(188,)]
+    assert other_profile_versions() == others_before
+    assert client.get(f"/api/v1/users/{PERSONAL}/dashboard").status_code == 200
+
+
+def test_values_missing_in_a_later_sync_do_not_erase_stored_ones(
+    client: TestClient, fake: FakeGarmin
+) -> None:
+    client.post(URL, json={})
+    fake.activities = [fake.activities[0] | {"calories": None}]
+    fake.hr_max = None
+
+    result = client.post(URL, json={"days": 7}).json()
+
+    assert result["hr_max_updated"] is False
+    assert owner_query("SELECT estimated_kcal::int FROM workouts WHERE user_id = %s", PERSONAL) == [
+        (300,)
+    ]
+    assert owner_query("SELECT hr_max FROM users WHERE user_id = %s", PERSONAL) == [(188,)]

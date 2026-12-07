@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses } from './types.gen';
+import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -50,6 +50,18 @@ export const getPrescription = <ThrowOnError extends boolean = false>(options: O
  */
 export const recalculateNutrition = <ThrowOnError extends boolean = false>(options: Options<RecalculateNutritionData, ThrowOnError>): RequestResult<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError> => (options.client ?? client).post<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError>({
     url: '/api/v1/nutrition/recalculate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sync
+ */
+export const syncGarmin = <ThrowOnError extends boolean = false>(options: Options<SyncGarminData, ThrowOnError>): RequestResult<SyncGarminResponses, SyncGarminErrors, ThrowOnError> => (options.client ?? client).post<SyncGarminResponses, SyncGarminErrors, ThrowOnError>({
+    url: '/api/v1/garmin/sync',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
     database_url: SecretStr = SecretStr("")
     enable_personal_profile: bool = False
+    # Garmin Personal API, used only with the personal profile (RF-03).
+    garmin_personal_api_token: SecretStr = SecretStr("")
+    garmin_personal_api_base_url: str = ""
     # Pinned model ids per BYOK provider (RNF-07). The key always comes from the request.
     llm_gemini_model: str = "gemini-3.5-flash-lite"
     llm_openai_model: str = "gpt-6-luna"

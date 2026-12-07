@@ -12,7 +12,9 @@ from app.main import create_app  # noqa: E402
 
 
 def main() -> None:
-    schema = create_app(Settings()).openapi()
+    # The contract includes the endpoints that only a local personal profile mounts.
+    settings = Settings(app_env="local", enable_personal_profile=True)
+    schema = create_app(settings).openapi()
     target = API_ROOT.parents[1] / "openapi.json"
     target.write_text(json.dumps(schema, indent=2) + "\n", encoding="utf-8", newline="\n")
 
