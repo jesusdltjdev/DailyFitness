@@ -9,7 +9,9 @@ from datetime import date, datetime
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from app.db.strength import insert_sets
 from app.domain.run_detail import HalfSplits, RunDetail
+from app.schemas.strength import LoggedSet
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +56,7 @@ class WorkoutRecord:
     speed_cv: float | None
     source_device: str
     run_detail: RunDetail | None = None
+    strength_sets: tuple[LoggedSet, ...] = ()
     half_splits: HalfSplits | None = None
 
 
@@ -183,7 +186,23 @@ def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]
                     without_rpe += 1
                     continue
             cursor.execute(UPSERT_WORKOUT, row)
+            if record.strength_sets:
+                _add_watch_sets(conn, user_id, record)
     return without_rpe
+
+
+def _add_watch_sets(conn: Connection, user_id: str, record: WorkoutRecord) -> None:
+    """Only to a session that has none, so a repeated sync changes nothing."""
+    row = conn.execute(
+        """
+        SELECT id FROM workouts w
+        WHERE user_id = %s AND external_activity_id = %s
+          AND NOT EXISTS (SELECT 1 FROM strength_sets s WHERE s.workout_id = w.id)
+        """,
+        (user_id, record.external_activity_id),
+    ).fetchone()
+    if row:
+        insert_sets(conn, row[0], user_id, record.strength_sets)
 
 
 def update_hr_max(conn: Connection, user_id: str, hr_max: int) -> bool:
