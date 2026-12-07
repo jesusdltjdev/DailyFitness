@@ -1,156 +1,199 @@
 # DailyFitness
 
-> **ALCANCE ACTIVO (WEB MVP — `ADR-002`):** El desarrollo activo del proyecto sigue la arquitectura **Web MVP** definida en [`docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md) (**React 19 + Vite 8 + TypeScript 7 + Tailwind v4** · **Python 3.14 + FastAPI + LangGraph** · **Neon Free UE PostgreSQL 17 + `pgvector` HNSW**) junto a los requisitos congelados de [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md) y los 32 tokens Light Mode iOS 26 de [`tokens/dailyfitness.tokens.json`](tokens/dailyfitness.tokens.json). La arquitectura móvil descrita a continuación corresponde a la **Fase Móvil Futura (`ADR-001`)** y este `README.md` se reescribirá por completo para portfolio en la Semana 5.
+Entrenador híbrido (carrera, fuerza, recuperación y nutrición) en versión web. Un motor determinista en Python calcula las métricas y los límites de seguridad; un grafo RAG redacta la sesión del día y cita las fuentes que ha usado.
 
-> **Plataforma móvil nativa (Android + iOS) de salud integral, entrenamiento híbrido (Running + Fuerza) y nutrición dinámica.**  
-> Diseño *Híbrido Premium* (*Liquid Glass* sobre OLED `#090A0F` + lenguaje visual Garmin), arquitectura *local-first* (`<300ms`) y gobernanza documental bajo metodología **OpenSpec**.
+**Demo:** <https://dailyfitness-sigma.vercel.app>
 
-![Status](https://img.shields.io/badge/status-Hito%200%20%E2%80%94%20Governance%20%26%20Architecture-3B82F6?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Android%20%2B%20iOS-090A0F?style=flat-square)
-![Stack](https://img.shields.io/badge/stack-Expo%20%7C%20TypeScript%20%7C%20NativeWind%20%7C%20Reanimated%20%7C%20Supabase-10B981?style=flat-square)
-![Design](https://img.shields.io/badge/design-W3C%20DTCG%20%7C%20Penpot%20MCP-A855F7?style=flat-square)
+> Las sesiones y explicaciones del Coach las genera una inteligencia artificial. Es orientación deportiva, no consejo médico: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
----
+## La demo
 
-## 1. Propuesta de Valor
+No pide cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
 
-Los atletas híbridos y usuarios avanzados de salud suelen fragmentar sus datos entre 4 o 5 aplicaciones (reloj deportivo, app de gimnasio, contador calórico, calendario y métricas de recuperación). **DailyFitness** unifica descanso, carga cardiovascular, fatiga neuromuscular (SNC), agenda diaria y balance calórico dinámico en una sola experiencia móvil **Data-First**: máximo dato visual accionable, mínimo ruido textual y cero fricción al despertar o entre series.
+| Perfil | Situación | Sesión precalculada |
+| :--- | :--- | :--- |
+| Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
+| Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
+| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Sesión híbrida con intensidad ajustada |
 
-### Pilares de Producto (Versión Full)
-- **Daily Briefing (Coreografía de Papel Continuo — 7 bloques):** recorrido vertical orgánico al abrir la app cada mañana con transición ambiental cromática: Saludo + Mini Google Calendar → Sueño nocturno violeta con hipnograma cronológico Garmin → VHR nocturno con barra continua, aguja y banda basal → Estado de Entreno (estilo Garmin) → Entreno recomendado (Running con categorías Garmin o Gimnasio con Mapa Muscular) → Tendencias (VO2 Max Hero + Readiness) → Cierre directo con Fitness Score.
-- **Home (Centro de Mando *Above the Fold*):** cuadrícula Bento *Liquid Glass* sin botones de ruido: Mini Google Calendar interactivo, Fitness Score horizontal (`30/30/40`), Entreno de Hoy con carrusel de 2 puntos en días de doble sesión, Nutrición completa (anillo Kcal multicolor + barras P/CH/G) y Fatiga Sistémica.
-- **Salud (Biometría Accionable):** rangos basales actuales con aguja animada (*slow-down* orgánico), vistas extensas de Nivel 2 (ej. Sueño Extenso) y gráficas suaves de 7 días (Sueño, VHR, FC Reposo, Recuperación SNC, Edad Fit y Readiness).
-- **Entrenamiento (Cross-Training + Modo Gimnasio en Vivo + Vista Rápida de Sesión):** sub-navegación `Plan | Progresión`, calendario `7D` desplegable a mes, bloques de intervalos de Running, **Vista Rápida de Sesión en 1 sola cara** (mapa GPS, métricas clave y gráfica ritmo/FC) y **Modo Gimnasio en Vivo estilo Hevy/Liftoff** para rutinas preestablecidas con columna `Anterior`, `Kg`/`Reps` tabulares, háptica por serie, cronómetro de descanso y cierre **sRPE (1–10)**.
-- **Nutrición Dinámica:** barra única multicolor de Kcal (**base** + **compensación de Banco Semanal `#8B5CF6`** + **actividad de hoy `#06B6D4`**), desglose completo P/CH/G, Banco Semanal (`L–D`) y seguimiento de peso con curva proyectada.
+Las sesiones y los planes de 4 semanas se generaron de antemano con el grafo del proyecto y un modelo local (`qwen3.5-9b-coach`). La demo no llama a ningún modelo mientras se usa.
 
----
+## Qué hace
 
-## 2. Arquitectura del Sistema
+| Pantalla | Contenido |
+| :--- | :--- |
+| Resumen y Daily Briefing | *Fitness Score* (30 % descanso, 30 % nutrición, 40 % actividad), sesión del Coach, constancia, sueño, VHR y nutrición |
+| Coach IA | Sesión del día, aviso de IA y cajón con los fragmentos de evidencia citados |
+| Salud | Sueño, VHR, FC en reposo y otras constantes |
+| Entreno y Calendario | Sesión estructurada (pasos, ejercicios, series y cargas), progresión y plan de 4 semanas |
+| Carreras e Historial | Actividades, resumen semanal y eficiencia aeróbica (`Pa:Hr`) |
+| Gimnasio en vivo | Series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
+| Nutrición | Presupuesto de energía y macronutrientes del día y balance semanal |
+| Perfil y conexiones | Nivel como corredor y, solo en local, sincronización con Garmin |
+
+El usuario no escribe texto libre en ningún momento: solo elige opciones e introduce números. La API rechaza campos no declarados (`extra="forbid"`).
+
+## Casos de uso
+
+| ID | Caso de uso | Dónde está |
+| :--- | :--- | :--- |
+| `CU-01` | Demo inmutable y sincronización biométrica local | `apps/api/app/api/users.py`, `apps/api/app/garmin/` |
+| `CU-02` | Cálculo fisiológico determinista | `apps/api/app/domain/` |
+| `CU-03` | Prescripción diaria con RAG | `apps/api/app/agent/` |
+| `CU-04` | Trazabilidad de la evidencia en la interfaz | `apps/web/src/components/EvidenceDrawer.tsx` |
+| `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` |
+
+Requisitos y criterios de aceptación: [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md).
+
+## Arquitectura
 
 ```mermaid
-flowchart TB
-    subgraph CLIENT["Cliente Móvil Nativo (iOS-First — Expo / React Native)"]
-        UI["UI Liquid Glass + Garmin<br/>NativeWind + Reanimated Worklets"]
-        MMKV[("Caché Local Sincrónica<br/>react-native-mmkv (<300ms)")]
-        MATH["Motor Determinista (TypeScript)<br/>Fitness Score · VHR/SWC · Carga · Banco Kcal"]
-        HEALTH["Adaptadores Nativos<br/>react-native-health (HealthKit)<br/>react-native-health-connect"]
+flowchart LR
+    WEB["apps/web<br/>React + Vite<br/>(Vercel)"] -->|"cliente generado<br/>desde openapi.json"| API
+
+    subgraph API["apps/api · FastAPI (Vercel Functions, Fráncfort)"]
+        DOM["app/domain/<br/>cálculo determinista"]
+        subgraph LG["LangGraph"]
+            N1["1. Seguridad"] --> N2["2. Consultas por plantilla"] --> N3["3. Recuperación híbrida"] --> N4["4. Coach y guardrails"]
+        end
+        DOM --> N1
     end
 
-    subgraph EXTERNAL["Fuentes Externas"]
-        APPLE["Apple Health / Health Connect<br/>(Garmin, Sueño, VHR, Nutrición, Peso)"]
-        GCAL["Google Calendar API<br/>(Agenda diaria interactiva)"]
-    end
-
-    subgraph CLOUD["Backend Seguro (Supabase)"]
-        AUTH["Supabase Auth"]
-        PG[("PostgreSQL + JSONB<br/>+ Row Level Security (RLS)")]
-    end
-
-    APPLE -->|"Lectura incremental"| HEALTH
-    GCAL -->|"Eventos del día"| UI
-    HEALTH --> MATH
-    MATH <-->|"Hidratación instantánea"| MMKV
-    MMKV -->|"Render sin pantalla en blanco"| UI
-    UI <-->|"Sync autenticado (JWT)"| AUTH
-    AUTH --> PG
-    MATH <-->|"Persistencia y respaldo"| PG
+    API --> DB[("Neon (UE)<br/>PostgreSQL 17 + pgvector<br/>RLS")]
+    N4 -.->|"solo Modo Live (local)"| LLM["Gemini, OpenAI o<br/>modelo local"]
+    INGEST["knowledge/<br/>ingesta offline"] -.-> DB
 ```
 
----
+* **El modelo no calcula.** Propone tipo de sesión, pasos y ejercicios de un catálogo cerrado; el código calcula pulsaciones, cargas, duración y nutrición.
+* **Seguridad antes y después del modelo.** Los límites de zona y esfuerzo se fijan antes de construir el *prompt*; el borrador se valida después. Hay un intento de corrección y, si falla, se sirve una sesión determinista.
+* **Recuperación sin *embeddings* en tiempo de petición.** Las consultas salen de plantillas ya vectorizadas y combinan HNSW y búsqueda de texto con RRF sobre un corpus propio de 20 documentos (47 fragmentos).
+* **Contrato primero.** `openapi.json` se exporta desde FastAPI, el cliente TypeScript se genera a partir de él y la CI falla si divergen.
 
-## 3. Stack Tecnológico
+| Capa | Tecnología |
+| :--- | :--- |
+| Web | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, Recharts, Biome, Vitest, Playwright |
+| API | Python 3.14, uv, FastAPI, Pydantic 2, LangGraph, Psycopg 3, Ruff, Pytest |
+| Datos | PostgreSQL 17 con `pgvector` (índice HNSW) y *Row Level Security*; Neon en producción |
+| *Embeddings* | `intfloat/multilingual-e5-small` (384 dimensiones), calculados offline |
+| Entrega | GitHub Actions; cada cambio en `main` se despliega en Vercel (las migraciones y los datos de la base, no) |
 
-| Capa | Tecnología | Propósito / Decisión de Ingeniería |
-| :--- | :--- | :--- |
-| **Framework Móvil** | React Native + Expo | Desarrollo iOS-first con despliegue nativo multiplataforma y módulos nativos modernos. |
-| **Lenguaje** | TypeScript (modo `strict`) | Seguridad de tipos de extremo a extremo para contratos biométricos y dominio matemático. |
-| **Estilos & Tokens** | NativeWind (TailwindCSS) + W3C DTCG | Sistema de diseño escalable sobre OLED `#090A0F` con superficies *Liquid Glass* (`1px` especular) y `tabular-nums`. |
-| **Animaciones & Háptica** | React Native Reanimated + Expo Haptics | Coreografía de 60/120 fps en hilo UI: papel continuo, agujas con *slow-down* y llenado radial de discos. |
-| **Caché Local** | `react-native-mmkv` | Lectura síncrona C++/JSI en `<300ms` al arranque para hidratación instantánea sin pantallas en blanco. |
-| **Biometría Nativa** | `react-native-health` / `react-native-health-connect` | Integración directa con HealthKit (iOS) y Health Connect (Android). |
-| **Back-End & BD** | Supabase (PostgreSQL + JSONB + RLS) | Persistencia relacional combinada con JSONB para telemetría/series y aislamiento estricto por usuario mediante RLS. |
-| **Diseño Visual & IA** | Penpot MCP + OpenSpec | Flujo de diseño vectorial iterativo con capa de revisión visual `AI_FEEDBACK` y trazabilidad documental. |
+Decisiones: [`ADR-002`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md). Su enmienda sustituye Google Cloud Run por Vercel Functions; las menciones a Cloud Run que quedan en la documentación ya no aplican.
 
----
+## Estado real
 
-## 4. Decisiones de Ingeniería Destacadas
+**Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails*, el registro de gimnasio, la sincronización con la Garmin Personal API (solo local) y la demo pública.
 
-1. **Hidratación Instantánea `<300ms` (Cero Pantallas en Blanco):** al abrir la app, los discos, agujas y barras se renderizan desde `react-native-mmkv` con el último estado conocido y transicionan suavemente al completarse la sincronización en segundo plano.
-2. **Estabilidad Numérica (`tabular-nums`) y Accesibilidad WCAG:** cada cifra dinámica usa ancho de dígito fijo para eliminar desplazamientos horizontales en contadores, tablas de gimnasio y cronómetros; todo estado cromático se acompaña de icono y etiqueta.
-3. **Motor Determinista Testeable:** toda la matemática fisiológica y nutricional vive desacoplada de la UI en módulos puros de TypeScript con cobertura unitaria.
-4. **Seguridad y Privacidad por Diseño:** políticas RLS en todas las tablas de PostgreSQL, cero secretos en el repositorio y uso exclusivo de datos sintéticos en entornos de demostración y capturas.
-5. **Gobernanza OpenSpec Multichat:** documentación viva indexada en [`docs/MASTER_INDEX.md`](docs/MASTER_INDEX.md) con carga selectiva de contexto y trazabilidad histórica por área en `docs/history/`.
+**Sin verificar:**
 
----
+* Ningún proveedor de IA en la nube se ha probado con llamadas reales. Los modelos por defecto de Gemini y OpenAI no están confirmados.
+* No se ha medido la latencia del Modo Live. Con un proveedor en la nube, dos intentos de 25 s pueden superar con mucho el objetivo de 8 s.
+* Las trazas a Langfuse solo se han probado con un transporte simulado.
 
-## 5. Galería Visual y Prototipos
+**Evaluación RAG (`eval-rag`).** Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sintéticos superó los cuatro criterios (seguridad, esquema JSON, citas existentes y *Hit Rate@5*), pero eso significa menos de lo que parece:
 
-> *Sección reservada para capturas de alta resolución desde Penpot y grabaciones del simulador iOS generadas exclusivamente con datos sintéticos (Hitos 1–3).*
+* La seguridad mide los *guardrails*: en 6 de los 10 casos el borrador falso se rechazó y se sirvió la sesión determinista.
+* Las citas se comprueban por existencia, no porque el fragmento respalde el texto.
+* *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
+* Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
 
-| Daily Briefing (7 Bloques) | Home (Bento Liquid Glass) | Modo Gimnasio en Vivo | Nutrición Dinámica |
-| :---: | :---: | :---: | :---: |
-| *Próximamente* | *Próximamente* | *Próximamente* | *Próximamente* |
+Detalle: [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md).
 
----
+**Limitaciones:**
 
-## 6. Estructura del Repositorio
+* El plan de 4 semanas del modelo local periodiza mal y sus reglas no comprueban la decisión de seguridad del día: el calendario puede mostrar un día duro con un veto activo.
+* La web no tiene pantalla para generar un plan nuevo; solo existe el endpoint.
+* Las carreras de la demo no incluyen recorrido GPS ni parciales.
 
-```text
-dailyfitness/
-├── .agents/                    # Reglas y workflows persistentes de gobernanza IA y Penpot MCP
-│   ├── rules/
-│   └── workflows/
-├── app/                        # Rutas Expo Router (Hito 1+)
-├── src/                        # Código fuente modular (domain, features, components, services, theme)
-├── supabase/                   # Migraciones SQL, políticas RLS y seeds sintéticos (Hito 1+)
-├── assets/                     # Iconografía SVG estilo Garmin, fuentes y mocks sintéticos
-├── docs/                       # Única fuente de verdad OpenSpec
-│   ├── MASTER_INDEX.md         # Índice maestro y árbol de dependencias
-│   ├── core/                   # Arquitectura, ADRs y motor matemático
-│   ├── frontend/               # Guía UI/UX v2.4 y specs de componentes
-│   ├── backend/                # Esquema PostgreSQL/RLS y contratos de sincronización
-│   ├── design/                 # Setup Penpot MCP y documentación visual
-│   ├── infra/                  # Testing, CI/CD y gobernanza de releases
-│   └── history/                # Logs de continuidad multichat por área
-├── .env.example                # Plantilla segura de variables de entorno (sin secretos)
-├── .gitignore                  # Blindaje para Expo, secretos y exportaciones reales de salud
-└── README.md
-```
+**No implementado:** cuentas de usuario, Apple Salud, Health Connect, app móvil, modo oscuro, envío de sesiones al reloj y edición manual del plan.
 
----
+## Arranque local
 
-## 7. Instalación Local (Preparado para Hito 1)
-
-> El proyecto se encuentra actualmente en **Hito 0 (Gobernanza, Arquitectura y Sistema de Diseño)**. Una vez inicializado el código Expo en el Hito 1, el arranque local seguirá este flujo limpio:
+Requisito: Docker con Compose.
 
 ```bash
-# 1. Clonar el repositorio
-git clone <URL_DEL_REPOSITORIO>
-cd dailyfitness
-
-# 2. Instalar dependencias
-npm install
-
-# 3. Configurar variables de entorno locales (nunca subir .env)
-cp .env.example .env
-
-# 4. Ejecutar en simulador iOS / Android (modo datos sintéticos disponible)
-npx expo start
+git clone https://github.com/jesusdltjdev/DailyFitness.git
+cd DailyFitness
+docker compose up --build
 ```
 
----
+| Servicio | URL |
+| :--- | :--- |
+| Web | <http://localhost:5173> |
+| API (documentación interactiva) | <http://localhost:8000/docs> |
+| PostgreSQL | `localhost:5432` |
 
-## 8. Hoja de Ruta (Roadmap por Hitos)
+La base se crea con los tres perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona). Si el puerto 5432 está ocupado, define `DB_PORT`.
 
-- [x] **Pre-Hito 0:** Especificación Maestra UI/UX v2.4, guía Penpot MCP y gobernanza OpenSpec (`MASTER_INDEX`, logs de historial, reglas y `.gitignore`).
-- [x] **Hito 0 — Arquitectura y Fundación Visual:** `01-ARCHITECTURE.md`, `ADR-001`, `.env.example`, tokens W3C DTCG, 13 iconos SVG Garmin y prototipo completo en Penpot (`00_Assets`, 7 pantallas `01_DailyBriefing`, 5 pantallas `02_Core_Tabs` + capas `AI_FEEDBACK`).
-- [ ] **Hito 1 — Scaffolding, Dominio y Datos:** Proyecto Expo + TypeScript estricto + NativeWind + Reanimated + MMKV, motor matemático determinista con tests unitarios, esquema Supabase + RLS y proveedor de mocks sintéticos.
-- [ ] **Hito 2 — Daily Briefing y Home:** Coreografía de papel continuo (7 bloques), Bottom Tab flotante Garmin y Home *Above the Fold* con hidratación `<300ms`.
-- [ ] **Hito 3 — Entrenamiento, Salud y Nutrición:** Modo Gimnasio en Vivo + sRPE, bloques de Running, rangos de Salud 7D y barra multicolor de Kcal + Banco Semanal.
-- [ ] **Hito 4 — Integraciones Nativas y Pulido Portfolio:** HealthKit / Health Connect, Google Calendar interactivo, CI/CD en GitHub Actions, capturas/demos finales y release `v1.0.0`.
+En local, Compose activa además el **Modo Live**. Para verlo como la demo pública, arranca con `ENABLE_LIVE_COACH=false` (en `.env` o como variable de entorno).
 
----
+### Modo Live (opcional)
 
-## 9. Privacidad y Datos de Demostración
+1. Carga el corpus y las plantillas. Necesita [uv](https://docs.astral.sh/uv/) y descarga el modelo de *embeddings*:
 
-Este repositorio no contiene datos biométricos reales, credenciales ni rutas locales. Todas las capturas, seeds de base de datos y pruebas automatizadas emplean **datos sintéticos**.
+   ```bash
+   cd apps/api
+   DATABASE_OWNER_URL=postgresql://dailyfitness_owner:local_owner_only@localhost:5432/dailyfitness \
+     uv run --group ingest python scripts/ingest_knowledge.py
+   ```
+
+   La contraseña es el valor local desechable de `compose.yaml`.
+
+2. Elige el modelo en el selector **Live** de la web:
+   * **Local:** por defecto se usa Ollama en el equipo anfitrión. Indica en `COMPOSE_LLM_LOCAL_MODEL` un modelo que tengas instalado.
+   * **Gemini u OpenAI:** introduce tu propia clave. Se mantiene solo en la memoria de la pestaña.
+
+### Perfil personal con Garmin (opcional)
+
+Solo funciona en local. Define `ENABLE_PERSONAL_PROFILE=true` y `GARMIN_PERSONAL_API_TOKEN` en `.env`. Contrato y limitaciones: [`docs/backend/05-HEALTH_SYNC_CONTRACTS.md`](docs/backend/05-HEALTH_SYNC_CONTRACTS.md).
+
+## Pruebas
+
+Fuera de Docker hacen falta Node `>= 22.18`, `pnpm` (versión fijada en `package.json`) y `uv`. Instala primero las dependencias web con `pnpm install` en la raíz.
+
+```bash
+# API (en apps/api)
+uv run ruff check . && uv run pytest --cov=app/domain --cov-fail-under=90
+
+# Web (en apps/web)
+pnpm biome check . && pnpm tsc --noEmit && pnpm vitest run && pnpm build
+
+# Extremo a extremo: con el stack arrancado con ENABLE_LIVE_COACH=false (en apps/web)
+pnpm exec playwright install chromium   # solo la primera vez
+pnpm test:e2e
+
+# Contrato OpenAPI (desde la raíz)
+(cd apps/api && uv run python scripts/export_openapi.py)
+pnpm --filter web generate:api
+git diff --exit-code
+
+# Guarda de privacidad (desde la raíz)
+bash tools/privacy-guard.sh
+```
+
+Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntando a una base **desechable** y migrada; sin la variable se omiten en local. Más detalle: [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
+
+## Privacidad
+
+* La demo desplegada solo contiene datos inventados; el script que prepara la base alojada excluye el perfil personal.
+* La API usa un rol sin privilegios con *Row Level Security*: los perfiles Demo no se pueden modificar.
+* La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
+* El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
+* El perfil personal existe solo en local. Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
+* El recorrido de las carreras se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas.
+* El navegador guarda en `localStorage` que se ha cerrado el aviso de la demo y el borrador del gimnasio.
+* La CI falla si se versionan exportaciones de salud, volcados de base de datos, `.env` o valores con forma de credencial.
+
+## Futuro: app móvil
+
+La app final prevista es **React Native (Expo)** sobre este mismo back-end, con Apple Salud y Health Connect. Está diseñada y **no implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md) y [requisitos de privacidad en la UE](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
+
+## Repositorio
+
+| Ruta | Contenido |
+| :--- | :--- |
+| `apps/web` | Interfaz web |
+| `apps/api` | API, dominio, agente, migraciones y *seeds* |
+| `knowledge/` | Corpus científico resumido y plantillas de consulta |
+| `tokens/` | Tokens de diseño |
+| `tools/` | Generador del cliente y guarda de privacidad |
+| `docs/` | Especificaciones; empieza por [`MASTER_INDEX.md`](docs/MASTER_INDEX.md) |
