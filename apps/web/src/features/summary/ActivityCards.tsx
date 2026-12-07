@@ -5,7 +5,7 @@ import { LastRunRoute } from "./LastRunRoute";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
-const ACWR_LABELS: Record<Dashboard["load"]["acwr_status"], string> = {
+export const ACWR_LABELS: Record<Dashboard["load"]["acwr_status"], string> = {
   underloaded: "Carga baja",
   optimal: "En rango",
   caution: "Precaución",

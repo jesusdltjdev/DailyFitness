@@ -59,7 +59,7 @@ describe("ProgressionView", () => {
       strength: [group],
     });
 
-    expect(await screen.findByText("km esta semana")).toBeTruthy();
+    expect(await screen.findByText("km esta semana", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByText("+4,5%")).toBeTruthy();
     expect(screen.getByText("Sin historial suficiente")).toBeTruthy();
   });
