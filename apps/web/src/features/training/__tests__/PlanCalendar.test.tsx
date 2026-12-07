@@ -36,6 +36,6 @@ it("opens today and shows the details of the picked day", async () => {
 
   const detail = within(await screen.findByRole("region", { name: "Día seleccionado" }));
   expect(detail.getByText("Fuerza")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /2 mar/ }));
+  fireEvent.click(screen.getByRole("button", { name: /, 2 mar/ }));
   expect(detail.getByText("Carrera: 40 min")).toBeTruthy();
 });
