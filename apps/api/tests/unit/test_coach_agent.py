@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from app.agent.coach import run_coach
-from app.agent.contracts import CoachContext, CoachDraft, RetrievedChunk
+from app.agent.contracts import CoachContext, CoachDraft, PlannedSession, RetrievedChunk
 from app.agent.graph import NoEvidenceError, prescribe
 from app.agent.llm import (
     LLMError,
@@ -172,6 +172,37 @@ def test_output_guardrails_reject_unsafe_drafts(
     assert any(
         v.startswith(violation) for v in check_draft(draft(context, **changes), context, decision)
     )
+
+
+@pytest.mark.parametrize(
+    ("changes", "violation"),
+    [
+        ({"decision_status": "active_recovery"}, "STATUS_MISMATCH"),
+        ({"decision_status": "rest"}, "STATUS_MISMATCH"),
+        ({"workout_blocks": []}, "STATUS_MISMATCH"),
+        ({"coach_rationale": "Cumple HYBRID_SPACING en la sesión de hoy."}, "INTERNAL_IDS"),
+        ({"coach_rationale": "Descansa bien [sueno-adultos/cuanto-dormir]."}, "INTERNAL_IDS"),
+    ],
+)
+def test_status_must_match_blocks_and_text_hides_internals(
+    changes: dict[str, Any], violation: str
+) -> None:
+    context = CASES["EVAL-04"]  # quality run: Z4, RPE 8
+    violations = check_draft(draft(context, **changes), context, safety())
+    assert [v.split(":")[0] for v in violations] == [violation]
+
+
+def test_units_with_slashes_are_not_internal_ids() -> None:
+    context = CASES["EVAL-04"]
+    text = "Toma 30-60 g/h y rueda a 12 km/h con calma y/o a ritmo cómodo."
+    assert check_draft(draft(context, coach_rationale=text), context, safety()) == []
+
+
+def test_fallback_for_a_short_session_respects_the_volume_limit() -> None:
+    context = replace(CASES["EVAL-04"], planned=PlannedSession("quality_run", 30))
+    decision = safety(SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20)
+    fallback = fallback_draft(context, decision, ["doc/a"])
+    assert check_draft(fallback, context, decision) == []
 
 
 def test_no_leg_strength_under_hybrid_spacing_nor_maximal_strength_under_veto() -> None:

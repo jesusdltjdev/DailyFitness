@@ -13,6 +13,8 @@ from app.domain.models import MuscleGroup, SafetyDecision, SafetyFlag
 
 # Near-maximal strength (> 85 % e1RM) is approximated as RPE above 7 (app convention).
 MAX_STRENGTH_RPE_WITHOUT_Z4 = 7
+# What "active recovery" may contain at most (app convention).
+ACTIVE_RECOVERY_CEILING = ("Z2", 4)
 
 # Non-MDR boundary (RNF-05): no diagnoses, conditions or medication.
 MEDICAL_TERMS = re.compile(
@@ -21,6 +23,20 @@ MEDICAL_TERMS = re.compile(
     r"|paracetamol|tratamiento|terapia",
     re.IGNORECASE,
 )
+
+
+# Chunk ids and SNAKE_CASE flag or field names must never reach the athlete.
+INTERNAL_IDS = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+/[a-z0-9-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+")
+
+
+def _status_matches_blocks(draft: CoachDraft) -> bool:
+    if draft.decision_status == "rest":
+        return not draft.workout_blocks
+    if draft.decision_status == "active_recovery":
+        return bool(draft.workout_blocks) and not exceeds_ceiling(
+            draft.workout_blocks, *ACTIVE_RECOVERY_CEILING
+        )
+    return bool(draft.workout_blocks)
 
 
 def ground_citations(draft: CoachDraft, retrieved_ids: list[str]) -> CoachDraft:
@@ -68,4 +84,11 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
     text = f"{draft.session_title} {draft.target_intensity} {draft.coach_rationale}"
     if MEDICAL_TERMS.search(text):
         violations.append("NON_MDR: no diagnoses, conditions, treatments or medication")
+    if not _status_matches_blocks(draft):
+        violations.append(
+            "STATUS_MISMATCH: rest has no blocks; active_recovery needs blocks up to Z2 and "
+            "RPE 4; maintain_plan and modify_intensity need blocks"
+        )
+    if INTERNAL_IDS.search(text):
+        violations.append("INTERNAL_IDS: no chunk_ids, flag or field names in the Spanish text")
     return violations

@@ -29,6 +29,9 @@ Hard rules:
 block. "REST" means no blocks and decision_status "rest".
 - With SEVERE_BIOMETRIC_ANOMALY, VETO_Z4_Z5 or OVERLOAD_SPIKE, decision_status must be \
 "rest" or "active_recovery".
+- decision_status describes your blocks: "maintain_plan" keeps the planned session (use it when \
+the safety decision does not restrict it), "modify_intensity" trains with less intensity or \
+volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" has no blocks.
 - If the planned session is "rest", keep the rest day: decision_status "rest", no blocks.
 - Never add more total minutes than the planned session, minus volume_reduction_pct.
 - With HYBRID_SPACING, no leg (pierna) strength today.
@@ -36,7 +39,8 @@ block. "REST" means no blocks and decision_status "rest".
 - Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
 - Write session_title, target_intensity and coach_rationale in Spanish (es-ES), plain and \
-direct, at most 6 sentences in coach_rationale."""
+direct, at most 6 sentences in coach_rationale. The athlete reads them: never write chunk_ids, \
+flag names or field names there; citations go only in cited_chunk_ids."""
 
 _BLOCK_SCHEMA: dict[str, Any] = {
     "type": "object",

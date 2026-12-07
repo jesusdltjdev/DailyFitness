@@ -111,7 +111,11 @@ def discipline_of(blocks: list[WorkoutBlock]) -> Literal["running", "strength", 
 def _reduced_run_minutes(context: CoachContext, safety: SafetyDecision) -> float:
     planned = context.session.run_duration_min or float(EASY_RUN_MIN_RANGE[1])
     low, high = EASY_RUN_MIN_RANGE
-    return min(high, max(low, planned * (1 - safety.volume_reduction_pct / 100)))
+    keep = 1 - safety.volume_reduction_pct / 100
+    minutes = min(high, max(low, planned * keep))
+    # The easy-run floor never overrides the volume limit of the planned session.
+    limit = total_minutes(planned_blocks(context.session)) * keep
+    return int(min(minutes, limit)) if limit else minutes
 
 
 def fallback_draft(
