@@ -12,13 +12,13 @@ from app.agent.training_plan import (
     generate_training_plan,
     plan_queries,
 )
-from app.db.history import PlanDayRow
+from app.db.history import NutritionRow, PlanDayRow
 from app.domain.models import SafetyFlag
-from app.domain.plan_rules import spacing_violations
+from app.domain.plan_rules import HARD_KINDS, spacing_violations
 from app.services.dashboard import build_coach_context
 from app.services.training_plan import build_plan_inputs
 from tests.evals.profiles import EVAL_CASES
-from tests.fakes import FakeLLM, naive_draft
+from tests.fakes import FakeLLM, naive_draft, weeks_of
 from tests.unit.test_coach_agent import chunk, retriever, safety
 from tests.unit.test_dashboard_service import TODAY, history, session
 
@@ -39,7 +39,7 @@ def answer(kinds: list[str]) -> Any:
         evidence = json.loads(prompt.split("\n\n", 1)[0])["evidence"]
         return {
             "week_focus": ["aerobic_base", "threshold", "mixed"],
-            "day_kinds": kinds,
+            "weeks": weeks_of(kinds),
             "cited_chunk_ids": [evidence[0]["chunk_id"]],
         }
 
@@ -96,7 +96,36 @@ def test_changing_a_fixed_day_is_rejected() -> None:
     run = generate_training_plan(INPUTS, retrieve=retriever, llm=llm, source_mode="live_byok")
 
     assert run.outcome == "repaired"
-    assert "FIXED_DAYS" in llm.prompts[1]
+    assert "FIXED_DAYS: week 1 monday is strength" in llm.prompts[1]
+
+
+def test_a_flat_list_of_days_is_rejected_by_the_schema() -> None:
+    # The local 9B model's old failure: 27 values in a flat list of 28.
+    def flat(prompt: str) -> dict[str, Any]:
+        reply = answer(GOOD_WEEK + LONG_WEEK + GOOD_WEEK + LONG_WEEK)(prompt)
+        return {**reply, "weeks": reply["weeks"][:3]}
+
+    run = generate_training_plan(
+        INPUTS, retrieve=retriever, llm=FakeLLM(flat), source_mode="live_byok"
+    )
+
+    assert run.outcome == "fallback"
+    assert run.violations and run.violations[0].startswith("SCHEMA: ('weeks',)")
+
+
+def test_no_hard_first_day_after_a_hard_day_before_the_plan() -> None:
+    # The plan starts today (Monday) and Sunday's long run is history outside the plan.
+    inputs = replace(
+        INPUTS, context=replace(CONTEXT, as_of=MONDAY), fixed={}, hard_before_start=True
+    )
+    month = ["quality_run", *GOOD_WEEK[1:]] + LONG_WEEK + GOOD_WEEK + LONG_WEEK
+    answers = iter([answer(month), answer(GOOD_WEEK + LONG_WEEK + GOOD_WEEK + LONG_WEEK)])
+    llm = FakeLLM(lambda prompt: next(answers)(prompt))
+    run = generate_training_plan(inputs, retrieve=retriever, llm=llm, source_mode="live_byok")
+
+    assert run.outcome == "repaired"
+    assert "the day before week 1 monday and week 1 monday" in llm.prompts[1]
+    assert run.plan.weeks[0].days[0].session_kind not in HARD_KINDS
 
 
 def test_load_state_slows_the_progression() -> None:
@@ -117,9 +146,15 @@ def test_plan_prompt_is_numeric_identifier_free_and_locked() -> None:
     payload = json.loads(build_plan_prompt(INPUTS, [chunk("c1")]))
 
     assert set(payload) == {"plan_request", "safety_decision", "metrics", "strength", "evidence"}
-    assert set(payload["plan_request"]) == {"start_date", "today_index", "fixed_days"}
-    assert payload["plan_request"]["today_index"] == 5
-    assert [d["day_index"] for d in payload["plan_request"]["fixed_days"]] == [0, 1, 2]
+    request = payload["plan_request"]
+    assert set(request) == {"start_date", "today", "day_before_start_hard", "fixed_days"}
+    assert request["today"] == {"week": 1, "day": "saturday"}
+    assert request["day_before_start_hard"] is False
+    assert [(d["week"], d["day"]) for d in request["fixed_days"]] == [
+        (1, "monday"),
+        (1, "tuesday"),
+        (1, "wednesday"),
+    ]
     assert "user_id" not in json.dumps(payload)
 
 
@@ -135,6 +170,30 @@ def test_history_fixes_past_days_from_logs_or_recorded_sessions() -> None:
     kinds = [inputs.fixed[inputs.start_date + timedelta(days=i)].kind for i in range(5)]
     assert kinds == ["strength", "long_run", "rest", "rest", "rest"]
     assert TODAY not in inputs.fixed
+
+
+def nutrition_log(days_ago: int, kind: str) -> NutritionRow:
+    return NutritionRow(TODAY - timedelta(days=days_ago), 2500, 130, 300, 70, "rest", 0, 0, kind)
+
+
+def test_today_is_planned_unless_a_session_is_already_recorded() -> None:
+    # Friday's long run is history; today's logged quality run is a plan, not history.
+    logs = [nutrition_log(1, "long_run"), nutrition_log(0, "quality_run")]
+    planned = replace(history(list(range(13, -1, -1))), nutrition=logs)
+    inputs = build_plan_inputs(planned)
+
+    assert inputs.fixed[TODAY - timedelta(days=1)].kind == "long_run"
+    assert TODAY not in inputs.fixed
+    recorded = replace(planned, workouts=[session(0, discipline="running", minutes=40)])
+    assert build_plan_inputs(recorded).fixed[TODAY].kind == "easy_run"
+
+
+def test_the_day_before_the_plan_counts_for_spacing() -> None:
+    # TODAY is a Saturday: the plan starts on Monday and Sunday the 29th is before it.
+    sunday_long_run = [session(6, discipline="running", minutes=90)]
+    base = history(list(range(13, -1, -1)))
+    assert build_plan_inputs(replace(base, workouts=sunday_long_run)).hard_before_start
+    assert not build_plan_inputs(base).hard_before_start
 
 
 def test_the_plan_is_the_source_of_todays_planned_session() -> None:

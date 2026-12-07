@@ -9,6 +9,7 @@ from app.db.history import AthleteHistory, WorkoutRow
 from app.domain.plan_rules import (
     DEFAULT_RUN_KCAL_PER_MIN,
     DEFAULT_STRENGTH_KCAL_PER_MIN,
+    HARD_KINDS,
     kcal_per_minute,
     recorded_session_kind,
 )
@@ -34,17 +35,25 @@ def _recorded_day(sessions: list[WorkoutRow]) -> HistoryDay:
     return HistoryDay(kind, run_minutes, kcal)  # type: ignore[arg-type]
 
 
+def _history_day(history: AthleteHistory, day: date) -> HistoryDay:
+    """A past day: its logged plan, or what was recorded when nothing was logged."""
+    log = next((n for n in history.nutrition if n.log_date == day), None)
+    if log is not None:
+        kind: PlannedSessionKind = log.planned_session_kind  # type: ignore[assignment]
+        return HistoryDay(kind, log.planned_run_duration_min, log.planned_workout_kcal)
+    return _recorded_day([w for w in history.workouts if w.workout_date == day])
+
+
 def _fixed_days(history: AthleteHistory, start: date, today: date) -> dict[date, HistoryDay]:
-    """Logged plans up to today; before today, what was recorded when nothing was logged."""
-    fixed: dict[date, HistoryDay] = {}
-    for offset in range((today - start).days + 1):
-        day = start + timedelta(days=offset)
-        log = next((n for n in history.nutrition if n.log_date == day), None)
-        if log is not None:
-            kind: PlannedSessionKind = log.planned_session_kind  # type: ignore[assignment]
-            fixed[day] = HistoryDay(kind, log.planned_run_duration_min, log.planned_workout_kcal)
-        elif day < today:
-            fixed[day] = _recorded_day([w for w in history.workouts if w.workout_date == day])
+    """Days before today are history. Today is the first day the plan decides, unless a
+    session is already recorded: a plan logged for today is not history yet."""
+    fixed = {
+        start + timedelta(days=offset): _history_day(history, start + timedelta(days=offset))
+        for offset in range((today - start).days)
+    }
+    recorded_today = [w for w in history.workouts if w.workout_date == today]
+    if recorded_today:
+        fixed[today] = _recorded_day(recorded_today)
     return fixed
 
 
@@ -59,4 +68,5 @@ def build_plan_inputs(history: AthleteHistory) -> PlanInputs:
         fixed=_fixed_days(history, start, context.as_of),
         run_kcal_per_min=_rate(history.workouts, "running", DEFAULT_RUN_KCAL_PER_MIN),
         strength_kcal_per_min=_rate(history.workouts, "strength", DEFAULT_STRENGTH_KCAL_PER_MIN),
+        hard_before_start=_history_day(history, start - timedelta(days=1)).kind in HARD_KINDS,
     )

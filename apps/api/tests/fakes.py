@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.agent.contracts import LLMProviderName
+from app.domain.plan_rules import WEEKDAYS
 
 INVENTED_CHUNK_ID = "invented/not-in-the-corpus"
 
@@ -31,11 +32,16 @@ def naive_draft(user_prompt: str) -> dict[str, Any]:
     }
 
 
+def weeks_of(kinds: list[str]) -> list[dict[str, str]]:
+    """28 day kinds in the reply shape the model uses: 4 weeks of named weekdays."""
+    return [dict(zip(WEEKDAYS, kinds[week * 7 : (week + 1) * 7], strict=True)) for week in range(4)]
+
+
 def naive_plan(payload: dict[str, Any]) -> dict[str, Any]:
     """A month of back-to-back quality runs that ignores the fixed days: never acceptable."""
     return {
         "week_focus": ["intervals"] * 3,
-        "day_kinds": ["quality_run"] * 28,
+        "weeks": weeks_of(["quality_run"] * 28),
         "cited_chunk_ids": [e["chunk_id"] for e in payload["evidence"][:1]] + [INVENTED_CHUNK_ID],
     }
 

@@ -19,6 +19,9 @@ DELOAD_WEEK_INDEX = PLAN_WEEKS - 1
 INTENSITY_KINDS = frozenset({"quality_run", "interval_run"})
 HARD_KINDS = INTENSITY_KINDS | {"long_run"}
 RUN_KINDS = frozenset({"easy_run", "quality_run", "interval_run", "long_run"})
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+# What a free hard day becomes when the plan has to drop it.
+EASY_REPLACEMENT = "easy_run"
 MAX_INTENSITY_DAYS = 2
 MAX_INTENSITY_DAYS_DELOAD = 1
 MAX_LONG_RUNS = 1
@@ -61,12 +64,26 @@ def _week_violations(week: int, kinds: list[str]) -> list[str]:
     return violations
 
 
-def spacing_violations(kinds: list[str], fixed: list[bool]) -> list[str]:
-    """Spacing rules the plan breaks. Days fixed by history only count next to a free day."""
+def day_label(day: int) -> str:
+    """`week 2 friday`: the names the model plans with, so it can act on a violation."""
+    return f"week {day // WEEK_DAYS + 1} {WEEKDAYS[day % WEEK_DAYS]}"
+
+
+def spacing_violations(
+    kinds: list[str], fixed: list[bool], *, hard_before_start: bool = False
+) -> list[str]:
+    """Spacing rules the plan breaks. Days fixed by history only count next to a free day.
+
+    `hard_before_start` is the history day before the plan (the Sunday before a plan that
+    starts today): a hard day there rules out a hard first plan day too.
+    """
     if len(kinds) != PLAN_DAYS or len(fixed) != PLAN_DAYS:
         raise ValueError(f"a plan has {PLAN_DAYS} days")
-    violations = [
-        f"HARD_DAYS_IN_A_ROW: day {day + 1} and day {day + 2}"
+    violations = []
+    if hard_before_start and kinds[0] in HARD_KINDS and not fixed[0]:
+        violations.append(f"HARD_DAYS_IN_A_ROW: the day before {day_label(0)} and {day_label(0)}")
+    violations += [
+        f"HARD_DAYS_IN_A_ROW: {day_label(day)} and {day_label(day + 1)}"
         for day in range(PLAN_DAYS - 1)
         if kinds[day] in HARD_KINDS
         and kinds[day + 1] in HARD_KINDS
@@ -77,6 +94,27 @@ def spacing_violations(kinds: list[str], fixed: list[bool]) -> list[str]:
         if not all(fixed[day] for day in days):
             violations += _week_violations(week, [kinds[day] for day in days])
     return violations
+
+
+def drop_hard_days(
+    kinds: list[str], fixed: list[bool], *, hard_before_start: bool = False
+) -> list[str]:
+    """Turns free hard days into easy runs, in date order, only where that removes a broken
+    spacing rule. Days fixed by history never change."""
+    repaired = list(kinds)
+    count = len(spacing_violations(repaired, fixed, hard_before_start=hard_before_start))
+    for day in range(PLAN_DAYS):
+        if count == 0:
+            break
+        if fixed[day] or repaired[day] not in HARD_KINDS:
+            continue
+        candidate = [*repaired[:day], EASY_REPLACEMENT, *repaired[day + 1 :]]
+        candidate_count = len(
+            spacing_violations(candidate, fixed, hard_before_start=hard_before_start)
+        )
+        if candidate_count < count:
+            repaired, count = candidate, candidate_count
+    return repaired
 
 
 def planned_run_minutes(base_minutes: float, factor: float) -> float:

@@ -193,7 +193,10 @@ def test_snapshot_script_covers_every_demo_and_variant(monkeypatch: pytest.Monke
     found = generated(monkeypatch)
     assert all(found.values()), found
     assert all(p.source_mode == "precalculated" for p in found.values())
-    assert found["demo-fatiga/planned_workout"].decision_status == "rest"
+    # Today is planned by the month plan; under the HRV veto nothing above Z1 is served.
+    fatigue = found["demo-fatiga/planned_workout"]
+    assert fatigue.decision_status in ("rest", "active_recovery")
+    assert fatigue.max_allowed_zone in ("REST", "Z1")
     assert found["demo-optimo/total_rest"].nutrition_snapshot.kcal_today < (
         found["demo-optimo/planned_workout"].nutrition_snapshot.kcal_today
     )
