@@ -24,7 +24,9 @@ if not OWNER_URL and os.environ.get("CI"):
     raise RuntimeError("DATABASE_OWNER_URL is required in CI")
 pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
 
-SEED = Path(__file__).resolve().parents[2] / "db" / "seed_base.sql"
+DB = Path(__file__).resolve().parents[2] / "db"
+# Base rows, then the demo plans and prescriptions the canary copies (both idempotent).
+SEEDS = [DB / "seed_base.sql", DB / "seed_demo_prescriptions.sql"]
 PERSONAL = "personal-garmin"
 UNKNOWN = "privacy-nobody"
 MARKER = "PRIVACY-CANARY"
@@ -137,7 +139,8 @@ def app_role_url() -> str:
 @pytest.fixture(scope="module", autouse=True)
 def canary_rows() -> Iterator[None]:
     with psycopg.connect(OWNER_URL, autocommit=True) as connection:
-        connection.execute(SEED.read_text(encoding="utf-8"))
+        for seed in SEEDS:
+            connection.execute(seed.read_text(encoding="utf-8"))
         run_script(connection, REMOVE_CANARY)
         run_script(connection, CANARY_ROWS)
     yield
