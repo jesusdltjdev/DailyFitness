@@ -20,7 +20,7 @@
   - El seed solo hace `UPSERT` (sin `DELETE`): si cambian las sesiones del generador, hay que recrear la base (`docker compose down -v`) o las sesiones antiguas alteran el `ACWR`.
   - `personal-garmin` se inserta con `DO NOTHING` para no sobrescribir el perfil real (la plantilla de §6.2 lo actualizaba).
 - **Pendientes:**
-  - Carbohidratos documentados inalcanzables con el motor actual: `demo-optimo` `340` (calcula `462.6`), `demo-doble` `385` (calcula `517`), descanso `245` (calcula `252`).
+  - Carbohidratos documentados inalcanzables con el motor actual: `demo-optimo` `340` (calcula `462`), `demo-doble` `385` (calcula `517`), descanso `245` (calcula `252`).
   - Verificar en Neon que el rol propietario puede sembrar con `FORCE ROW LEVEL SECURITY` (en local es superusuario).
 
 ## [2026-12-07] — Motor determinista `app/domain/` (`CU-02`)
