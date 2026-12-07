@@ -414,6 +414,7 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
         strength=tuple(_strength(window)),
         e1rm_kg=_e1rm(window),
         run_speed_m_per_min=_run_speed(history),
+        runner_level=history.user.runner_level,
     )
 
 
@@ -446,6 +447,7 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
         sleep_3d_avg=recent.sleep_3d_avg,
         last_session_rpe=recent.last_session_rpe,
         post_session_rating=recent.post_session_rating,
+        runner_level=user.runner_level,
     )
     shown_from = max(window.first_day, window.today - timedelta(days=DISPLAY_DAYS - 1))
     return Dashboard(

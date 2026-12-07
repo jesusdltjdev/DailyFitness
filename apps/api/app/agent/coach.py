@@ -40,6 +40,9 @@ or volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" is empt
 - An empty session has run_segments [], strength_exercises [] and mobility_min 0.
 - Never make the session longer than the planned one, minus volume_reduction_pct.
 - With HYBRID_SPACING, no leg (pierna) exercises today.
+- With metrics.runner_level "beginner", heart-rate drift (pa_hr_drift_pct, pa_hr_status) \
+is expected and never a reason to lower intensity or volume or to rest: the safety decision \
+already leaves it out. Do not mention it as a limit.
 - Sports guidance only: never diagnose, name conditions or mention medication or treatments.
 - Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
@@ -152,6 +155,7 @@ def metrics_payload(context: CoachContext) -> dict[str, Any]:
     hrv, load, eff = context.hrv, context.load, context.running_eff
     return {
         "history_days": context.history_days,
+        "runner_level": context.runner_level,
         "hrv_status": hrv.hrv_status,
         "hrv_z_score_today": _round(hrv.z_score_today),
         "hrv_z_score_7d": _round(hrv.z_score_7d),

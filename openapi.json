@@ -164,6 +164,58 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/runner-level": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Set Runner Level",
+        "operationId": "setRunnerLevel",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunnerLevelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coach/prescribe": {
       "post": {
         "tags": [
@@ -3392,6 +3444,9 @@
             "type": "integer",
             "title": "Goal Delta Kcal"
           },
+          "runner_level": {
+            "$ref": "#/components/schemas/RunnerLevel"
+          },
           "last_data_date": {
             "anyOf": [
               {
@@ -3421,11 +3476,12 @@
           "target_sleep_hours",
           "protein_g_per_kg",
           "goal_delta_kcal",
+          "runner_level",
           "last_data_date",
           "hr_zones"
         ],
         "title": "ProfileDetail",
-        "description": "Stored profile parameters (read-only) plus the zones derived from them."
+        "description": "Stored profile parameters plus the zones derived from them."
       },
       "ProfileList": {
         "properties": {
@@ -4012,6 +4068,27 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RunTotals"
+      },
+      "RunnerLevel": {
+        "type": "string",
+        "enum": [
+          "beginner",
+          "experienced"
+        ]
+      },
+      "RunnerLevelRequest": {
+        "properties": {
+          "runner_level": {
+            "$ref": "#/components/schemas/RunnerLevel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "runner_level"
+        ],
+        "title": "RunnerLevelRequest",
+        "description": "Closed choice from Perfil (RF-05: no free text)."
       },
       "RunningEfficiencyResult": {
         "properties": {

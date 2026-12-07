@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Nivel como corredor: la deriva cardiaca no limita a un principiante
+- **Chat / Contexto origen:** Claude Code (rama `feat/runner-level-drift`), decisión del usuario del 2026-12-07.
+- **Qué se cambió:**
+  - Migración aditiva e idempotente `008`: `users.runner_level` (`beginner` | `experienced`, `NULL` = sin definir = `experienced`). Las políticas RLS y el guardián Demo existentes ya la cubren; la siembra y la sincronización de Garmin no la tocan.
+  - `evaluate_safety_guardrails(runner_level=...)`: con `beginner`, `Pa:Hr > 8 %` no entra en `MODULATE_TO_Z2` ni en la escalada a `VETO_Z4_Z5`. El resto de condiciones no cambia. La deriva se sigue calculando y mostrando (`TC-17`).
+  - `GET /users/{user_id}/profile` devuelve `runner_level`; `PUT /users/{user_id}/runner-level` (enumerado cerrado; Demo: 403 `DEMO_READ_ONLY`; perfil oculto: 404). El Coach y el plan reciben `metrics.runner_level` y una regla para no contradecir la decisión.
+  - Perfil: tarjeta «Nivel como corredor» (Principiante / Con experiencia), solo lectura en Demo.
+- **Pendientes:** los *snapshots* Demo no cambian (los tres perfiles quedan sin definir, es decir, `experienced`).
+
 ## [2026-12-07] — El fallback de un día de fuerza respeta `HYBRID_SPACING`
 - **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/api-strength-fallback-hybrid-spacing`
 - **Causa:** con interferencia alta (`HYBRID_SPACING`) los *guardrails* prohíben ejercicios de pierna, pero en un día planificado de fuerza el *fallback* servía la plantilla de cuerpo completo (sentadilla y peso muerto rumano), y el *fallback* no se vuelve a comprobar.

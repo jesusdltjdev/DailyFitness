@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetRunnerLevelData, SetRunnerLevelErrors, SetRunnerLevelResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -37,6 +37,18 @@ export const getBiometrics = <ThrowOnError extends boolean = false>(options: Opt
  * Get Profile
  */
 export const getProfile = <ThrowOnError extends boolean = false>(options: Options<GetProfileData, ThrowOnError>): RequestResult<GetProfileResponses, GetProfileErrors, ThrowOnError> => (options.client ?? client).get<GetProfileResponses, GetProfileErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/profile', ...options });
+
+/**
+ * Set Runner Level
+ */
+export const setRunnerLevel = <ThrowOnError extends boolean = false>(options: Options<SetRunnerLevelData, ThrowOnError>): RequestResult<SetRunnerLevelResponses, SetRunnerLevelErrors, ThrowOnError> => (options.client ?? client).put<SetRunnerLevelResponses, SetRunnerLevelErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/runner-level',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Prescribe Live

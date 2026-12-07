@@ -60,6 +60,7 @@ def evaluate_safety_guardrails(state: CoachState) -> CoachState:
         sleep_3d_avg=context.sleep_3d_avg,
         last_session_rpe=context.last_session_rpe,
         post_session_rating=context.post_session_rating,
+        runner_level=context.runner_level,
     )
     return {"safety": safety}
 

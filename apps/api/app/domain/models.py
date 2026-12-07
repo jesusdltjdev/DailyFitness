@@ -6,6 +6,8 @@ from typing import Literal
 
 type Zone = Literal["Z1", "Z2", "Z3", "Z4", "Z5"]
 type ZoneMinutes = dict[Literal[1, 2, 3, 4, 5], float]
+# Chosen by the person in Perfil, never inferred from history. Not set means "experienced".
+type RunnerLevel = Literal["beginner", "experienced"]
 
 
 class DomainValidationError(ValueError):

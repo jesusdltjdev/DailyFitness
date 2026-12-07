@@ -24,6 +24,7 @@ const PROFILE = {
   protein_g_per_kg: 1.8,
   goal_delta_kcal: 0,
   last_data_date: "2026-01-10",
+  runner_level: "experienced",
   hr_zones: {
     method: "karvonen_hrr",
     hr_max_used: 180,

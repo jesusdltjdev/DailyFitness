@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 import pytest
 
-from app.agent.coach import build_user_prompt, run_coach
+from app.agent.coach import SYSTEM_PROMPT, build_user_prompt, run_coach
 from app.agent.contracts import CoachContext, CoachDraft, PlannedSession, RetrievedChunk
-from app.agent.graph import NoEvidenceError, prescribe
+from app.agent.graph import NoEvidenceError, evaluate_safety_guardrails, prescribe
 from app.agent.llm import (
     LLMError,
     OpenAICompatibleClient,
@@ -21,7 +21,13 @@ from app.agent.query_synthesizer import synthesize_queries
 from app.agent.retriever import MAX_CHUNKS, retrieve_evidence
 from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_content
 from app.config import Settings
-from app.domain.models import GroupStrengthProgression, MuscleGroup, SafetyDecision, SafetyFlag
+from app.domain.models import (
+    GroupStrengthProgression,
+    MuscleGroup,
+    RunningEfficiencyResult,
+    SafetyDecision,
+    SafetyFlag,
+)
 from tests.evals.profiles import EVAL_CASES
 from tests.fakes import INVENTED_CHUNK_ID, FakeLLM, naive_draft
 
@@ -397,6 +403,7 @@ SENT_TO_PROVIDER = {
     },
     "metrics": {
         "history_days",
+        "runner_level",
         "hrv_status",
         "hrv_z_score_today",
         "hrv_z_score_7d",
@@ -454,3 +461,22 @@ def test_provider_receives_only_the_allowed_athlete_fields() -> None:
     assert set(payload) == {*SENT_TO_PROVIDER, "evidence"}
     for section, fields in SENT_TO_PROVIDER.items():
         assert set(payload[section]) == fields, section
+
+
+# --- Runner level ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("level", "limited"), [("experienced", True), ("beginner", False)])
+def test_the_coach_graph_applies_and_reports_the_runner_level(level: str, limited: bool) -> None:
+    drift = RunningEfficiencyResult(200.0, 1.4, 1.45, 1.30, 10.69, "drift_alert")
+    # EVAL-04: no other guardrail fires that day.
+    context = replace(EVAL_CASES[3].context, running_eff=drift, runner_level=level)
+
+    decision = evaluate_safety_guardrails({"context": context})["safety"]
+    payload = json.loads(build_user_prompt(context, decision, [chunk("c1")]))
+
+    without_run = evaluate_safety_guardrails({"context": replace(context, running_eff=None)})
+    assert (decision != without_run["safety"]) is limited
+    assert payload["metrics"]["runner_level"] == level
+    assert payload["metrics"]["pa_hr_status"] == "drift_alert"
+    assert "runner_level" in SYSTEM_PROMPT

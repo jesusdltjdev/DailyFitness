@@ -1,5 +1,6 @@
 """Gaps a real profile can have and the demo seed never does."""
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -96,8 +97,6 @@ def test_dashboard_without_a_database_is_unavailable() -> None:
 
 
 def test_short_or_non_z2_synced_run_does_not_mask_steady_z2_drift_guardrail() -> None:
-    from dataclasses import replace
-
     drifted_steady = replace(
         session(2, minutes=60, discipline="running"),
         distance_m=10800.0,
@@ -136,3 +135,45 @@ def test_short_or_non_z2_synced_run_does_not_mask_steady_z2_drift_guardrail() ->
     assert result.running_efficiency is not None
     assert result.running_efficiency.pa_hr_status == "drift_alert"
     assert "MODULATE_TO_Z2" in result.safety.flags
+
+
+def drifting_run(days_ago: int) -> WorkoutRow:
+    """TC-04: a steady Z2 run whose second half drifts by 10.69 %."""
+    run = session(days_ago, minutes=55, discipline="running")
+    return replace(
+        run,
+        distance_m=9625,
+        hr_avg_bpm=142.5,
+        primary_zone="Z2",
+        speed_cv=0.05,
+        half_splits={
+            "half1_distance_m": 5000,
+            "half1_duration_min": 25,
+            "half1_hr_avg": 140,
+            "half2_distance_m": 4625,
+            "half2_duration_min": 25,
+            "half2_hr_avg": 145,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("level", "limited"),
+    [("experienced", True), ("beginner", False)],
+)
+def test_drift_is_shown_for_both_levels_and_limits_only_the_experienced(
+    level: str, limited: bool
+) -> None:
+    athlete = replace(
+        history(list(range(13, -1, -1)), [drifting_run(1)]), user=replace(USER, runner_level=level)
+    )
+
+    result = build_dashboard(athlete)
+
+    assert result.running_efficiency is not None
+    assert result.running_efficiency.pa_hr_status == "drift_alert"
+    assert ("MODULATE_TO_Z2" in result.safety.flags) is limited
+
+
+def test_an_unset_level_keeps_the_drift_guardrail() -> None:
+    assert USER.runner_level == "experienced"

@@ -1165,7 +1165,7 @@ export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
 /**
  * ProfileDetail
  *
- * Stored profile parameters (read-only) plus the zones derived from them.
+ * Stored profile parameters plus the zones derived from them.
  */
 export type ProfileDetail = {
     /**
@@ -1208,6 +1208,7 @@ export type ProfileDetail = {
      * Goal Delta Kcal
      */
     goal_delta_kcal: number;
+    runner_level: RunnerLevel;
     /**
      * Last Data Date
      */
@@ -1508,6 +1509,17 @@ export type RunTotals = {
      * Power Max W
      */
     power_max_w?: number | null;
+};
+
+export type RunnerLevel = 'beginner' | 'experienced';
+
+/**
+ * RunnerLevelRequest
+ *
+ * Closed choice from Perfil (RF-05: no free text).
+ */
+export type RunnerLevelRequest = {
+    runner_level: RunnerLevel;
 };
 
 /**
@@ -2208,6 +2220,44 @@ export type GetProfileResponses = {
 };
 
 export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
+
+export type SetRunnerLevelData = {
+    body: RunnerLevelRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/runner-level';
+};
+
+export type SetRunnerLevelErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetRunnerLevelError = SetRunnerLevelErrors[keyof SetRunnerLevelErrors];
+
+export type SetRunnerLevelResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SetRunnerLevelResponse = SetRunnerLevelResponses[keyof SetRunnerLevelResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;
