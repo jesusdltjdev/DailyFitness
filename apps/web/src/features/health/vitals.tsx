@@ -1,9 +1,8 @@
 import type { BiometricsOverview } from "../../api/client";
 import { Card, Meter } from "../summary/Card";
+import { formatInteger } from "../summary/format";
 import type { Night } from "./charts";
 import { decimal } from "./format";
-
-const whole = (value: number) => value.toLocaleString("es-ES", { maximumFractionDigits: 0 });
 
 const Empty = ({ children }: { children: string }) => (
   <p className="text-sm text-text-secondary">{children}</p>
@@ -16,19 +15,19 @@ export function StepsCard({ data }: { data: BiometricsOverview }) {
   const goal = today?.step_goal;
 
   return (
-    <Card title="Pasos diarios" aside={goal != null && `Meta ${whole(goal)}`}>
+    <Card title="Pasos diarios" aside={goal != null && `Meta ${formatInteger(goal)}`}>
       {total == null ? (
         <Empty>Sin registros de pasos en los últimos 7 días.</Empty>
       ) : (
         <div className="tabular-nums space-y-3">
           <p className="text-4xl font-bold tracking-tight">
-            {steps == null ? "—" : whole(steps)}
+            {steps == null ? "—" : formatInteger(steps)}
             <span className="ml-1 text-base font-medium text-text-secondary">pasos</span>
           </p>
           {steps != null && goal != null && (
             <Meter
               label="Meta del día"
-              value={`${whole((steps / goal) * 100)} %`}
+              value={`${formatInteger((steps / goal) * 100)} %`}
               ratio={steps / goal}
               barClass="bg-domain-nutrition"
             />
@@ -39,8 +38,9 @@ export function StepsCard({ data }: { data: BiometricsOverview }) {
             </p>
           )}
           <p className="rounded-[14px] bg-surface-subtle p-3 text-sm text-text-secondary">
-            Últimos 7 días: <strong className="text-text-primary">{whole(total)} pasos</strong>
-            {average != null && ` · media diaria ${whole(average)}`}
+            Últimos 7 días:{" "}
+            <strong className="text-text-primary">{formatInteger(total)} pasos</strong>
+            {average != null && ` · media diaria ${formatInteger(average)}`}
           </p>
         </div>
       )}
@@ -94,7 +94,7 @@ export function FitnessAgeCard({ data }: { data: BiometricsOverview }) {
       ) : (
         <>
           <p className="tabular-nums text-4xl font-bold tracking-tight">
-            {whole(age)}
+            {formatInteger(age)}
             <span className="ml-1 text-base font-medium text-text-secondary">años</span>
           </p>
           <p className="mt-3 text-sm text-text-secondary">Estimación calculada por Garmin.</p>

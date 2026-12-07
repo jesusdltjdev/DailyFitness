@@ -110,7 +110,7 @@ export function PlanCalendar({ userId, today }: { userId: string; today?: string
                     type="button"
                     aria-pressed={d === day}
                     onClick={() => setSelected(d.plan_date)}
-                    className={`flex min-h-24 flex-col items-stretch gap-1 rounded-2xl border-2 p-2 text-center ${
+                    className={`flex flex-col sm:min-h-24 items-stretch gap-1 rounded-2xl border-2 p-2 text-center ${
                       d === day
                         ? "border-domain-running-ink bg-surface-subtle"
                         : "border-transparent"
