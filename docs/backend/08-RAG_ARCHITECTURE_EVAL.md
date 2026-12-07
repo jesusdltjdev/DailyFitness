@@ -1,0 +1,204 @@
+# 08 — Arquitectura RAG y evaluación (`CU-03`)
+
+**Estado:** describe el código a 2026-12-07 (`a61c6a1`).  
+**Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
+
+> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM, identificadores de modelo y recepción de trazas en Langfuse. Todas las cifras de este documento se obtuvieron en local con un LLM falso (§7).
+
+## 1. Visión general
+
+```text
+knowledge/*.md ──(ingesta offline, rol owner)──► knowledge_chunks + query_template_embeddings
+
+CoachContext ─► 1 evaluate_safety_guardrails   dominio determinista
+             ─► 2 synthesize_queries           máx. 2 plantillas, sin LLM
+             ─► 3 retrieve_evidence            HNSW + tsvector con RRF, máx. 8 fragmentos
+             ─► 4 coach_and_guardrail          LLM + guardrails de salida
+             ─► DailyPrescription
+```
+
+El grafo está en `apps/api/app/agent/graph.py` y es lineal. En tiempo de petición no se calculan *embeddings*: las consultas salen de plantillas ya vectorizadas, de modo que la clave BYOK solo se usa para el chat.
+
+## 2. Corpus e ingesta
+
+### 2.1 Contenido de `knowledge/`
+
+20 documentos en español, 47 fragmentos y 33 líneas de referencia (`PMID | cita | DOI`).
+
+| Dominio | Documentos | | Nivel de evidencia | Documentos |
+| :--- | ---: | :--- | :--- | ---: |
+| `running` | 6 | | `meta_analysis` | 8 |
+| `hybrid` | 5 | | `guideline` | 5 |
+| `recovery_nutrition` | 5 | | `consensus` | 4 |
+| `strength` | 4 | | `rct` | 3 |
+
+Criterios de curación (decididos al crear el corpus, ver `BACKEND_LOG.md`):
+
+* Las referencias se comprobaron en PubMed. Los resúmenes se basan en los *abstracts*, no en el texto completo.
+* Cada documento tiene una fuente principal de uno de los cuatro niveles admitidos; las revisiones narrativas y los estudios observacionales son referencias secundarias etiquetadas.
+* Las reglas propias de la aplicación se marcan como tales dentro del texto.
+
+### 2.2 Fragmentación y *embeddings*
+
+`apps/api/scripts/ingest_knowledge.py`:
+
+* Un fragmento por sección `##`; el *frontmatter* del documento se aplica a todos. `chunk_id` = `<documento>/<slug-de-la-sección>`.
+* Modelo `intfloat/multilingual-e5-small` en ONNX, revisión `614241f622f53c4eeff9890bdc4f31cfecc418b3`, 384 dimensiones, *mean pooling* y normalización L2.
+* Prefijos `passage:` (título, sección y contenido) y `query:`. Un texto de más de 512 tokens detiene la ingesta.
+* Solo hace `UPSERT`. Los fragmentos que ya no existen en `knowledge/` se listan, no se borran.
+* Las dependencias del modelo están en el grupo `uv` `ingest`, fuera de la imagen y de CI.
+
+```bash
+cd apps/api
+DATABASE_OWNER_URL=... uv run --group ingest python scripts/ingest_knowledge.py
+```
+
+## 3. Nodos 1 y 2: seguridad y consultas
+
+El Nodo 1 llama a `app/domain/safety_guardrails.py` antes de construir ningún *prompt*. Cuando se activan varios *flags* gana el límite más restrictivo.
+
+| *Flag* | Zona máx. | RPE máx. | Reducción de volumen |
+| :--- | :--- | ---: | ---: |
+| `SEVERE_BIOMETRIC_ANOMALY` | `REST` | 0 | 100 % |
+| `VETO_Z4_Z5` | `Z1` | 3 | 0 % |
+| `OVERLOAD_SPIKE` | `Z2` | 6 | 20 % |
+| `MODULATE_TO_Z2` | `Z2` | 6 | 20 % |
+| `COLD_START_SAFE` | `Z3` | 7 | 0 % |
+| `HYBRID_SPACING`, `REDS_FLOOR` | sin tope propio | — | — |
+
+Las condiciones de activación están en [`02-DOMAIN_MATH_ENGINE.md`](../core/02-DOMAIN_MATH_ENGINE.md).
+
+El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada, elimina duplicados y se queda con **dos** como máximo. Hay 10 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
+
+## 4. Nodo 3: recuperación híbrida
+
+`match_knowledge_chunks_by_template` (migración `001`) resuelve cada plantilla en una sola llamada:
+
+1. Candidatos vectoriales por distancia coseno (hasta 30), filtrados por dominio.
+2. Candidatos léxicos con `websearch_to_tsquery('spanish', …)` (hasta 30). Las consultas usan `or` porque por defecto se exigen todos los términos.
+3. Fusión RRF con `k = 60`; empate por `chunk_id`.
+
+Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings, elimina duplicados y corta en 8. Si una plantilla no devuelve nada, la API responde `503 KNOWLEDGE_BASE_EMPTY`.
+
+**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 47 filas, el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off` y `enable_sort = off`, la ordenación por distancia sí usa `idx_knowledge_chunks_embedding_hnsw`. El *recall* aproximado de HNSW no está medido.
+
+## 5. Nodo 4: LLM y *guardrails* de salida
+
+### 5.1 Proveedores BYOK
+
+`llm.py` usa la API compatible con OpenAI (`/chat/completions`) con `json_schema` estricto, `temperature = 0`, `top_p = 1` y 25 s de *timeout* por llamada.
+
+| Proveedor | Modelo por defecto (variable) | `seed` |
+| :--- | :--- | :--- |
+| `gemini` | `gemini-3.5-flash-lite` (`LLM_GEMINI_MODEL`) | No |
+| `openai` | `gpt-6-luna` (`LLM_OPENAI_MODEL`) | `7` |
+| `local_openai_compatible` | `local-model` (`LLM_LOCAL_MODEL`) | `7` |
+
+Los modelos por defecto **no se han confirmado con una llamada real**. Las URL base de Gemini y OpenAI están fijadas en código; el proveedor local solo existe con `APP_ENV=local`.
+
+El *prompt* es un JSON numérico sin identificadores: sesión prevista, decisión de seguridad, métricas, objetivos nutricionales y evidencia. La clave viaja en la cabecera `X-LLM-API-Key`, no se guarda y no aparece en errores ni trazas.
+
+### 5.2 Validación del borrador
+
+El LLM solo redacta un `CoachDraft`. Nutrición, fisiología, citas y duración total se ensamblan de forma determinista.
+
+| Código | Rechaza |
+| :--- | :--- |
+| `SCHEMA` | JSON que no cumple `CoachDraft` |
+| `CITATIONS_NOT_GROUNDED` | Ninguna cita entre los fragmentos recuperados (las inventadas se descartan antes) |
+| `ZONE_CEILING` | Un bloque por encima de la zona o el RPE permitidos |
+| `REST_REQUIRED` | Entrenamiento en día de descanso planificado u obligatorio |
+| `P0_FLAG` | Estado distinto de `rest`/`active_recovery` con un *flag* crítico |
+| `PLAN_OVER_CEILING` | `maintain_plan` cuando el plan supera el tope |
+| `VOLUME` | Más minutos que los previstos menos la reducción |
+| `HYBRID_SPACING` | Fuerza de pierna |
+| `STRENGTH_MAXIMAL` | Fuerza con RPE > 7 si `Z4/Z5` están vetadas |
+| `NON_MDR` | Términos de diagnóstico, patología o medicación |
+
+Hay un intento y una corrección. Si ambos fallan se sirve una prescripción determinista (`session_plans.fallback_draft`) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`.
+
+Las duraciones de los bloques (calentamiento 15 min, vuelta a la calma 10, fuerza 60/45, movilidad 20) y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura.
+
+### 5.3 Persistencia
+
+Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local) guarda el resultado como `live_byok`. `GET /api/v1/users/{id}/prescription` lee lo guardado; los *snapshots* Demo (`db/seed_demo_prescriptions.sql`) **aún no se han generado**, por lo que para ellos responde `404`.
+
+## 6. Trazas Langfuse (`RF-12`)
+
+`app/observability.py` envía un *span* OTLP/HTTP JSON por ejecución Live a `/api/public/otel/v1/traces`, sin SDK.
+
+* **Se envía:** proveedor, modelo, variante, resultado (`accepted`, `repaired`, `fallback`, `error`), latencia, tokens, plantillas, `chunk_id` y códigos de violación.
+* **No se envía:** clave, *prompts*, respuestas, biometría ni `user_id`.
+* Solo se trazan perfiles Demo. El envío va en un hilo aparte y es *fail-open*: un fallo solo deja un aviso en el *log*.
+* Sin `LANGFUSE_PUBLIC_KEY` y `LANGFUSE_SECRET_KEY` no se traza.
+
+Probado únicamente con transporte simulado (`tests/unit/test_observability.py`). **Pendiente:** verificar una traza real.
+
+## 7. Evaluación `eval-rag`
+
+### 7.1 Cómo se ejecuta
+
+`apps/api/tests/evals/test_cu03_eval_rag.py` recorre el grafo completo con los 10 perfiles de [`02-REQUIREMENTS_AND_USE_CASES.md` §6](../core/02-REQUIREMENTS_AND_USE_CASES.md) sobre el esquema real.
+
+```bash
+cd apps/api
+export DATABASE_OWNER_URL=...                       # base migrada y desechable
+uv run pytest tests/evals                           # embeddings de prueba (como CI)
+EVAL_REAL_EMBEDDINGS=1 uv run pytest tests/evals    # tras ejecutar la ingesta
+# Con proveedor real (pendiente): EVAL_LLM_PROVIDER y EVAL_LLM_API_KEY
+```
+
+El LLM falso (`tests/fakes.py`) es deliberadamente ingenuo: mantiene siempre el plan e inventa una cita. CI usa además *embeddings* derivados de un *hash*, para no descargar el modelo.
+
+### 7.2 Resultados (2026-12-07, PostgreSQL 17 local, LLM falso)
+
+32 tests superados con ambos tipos de *embeddings*.
+
+| Métrica | Objetivo | *Embeddings* reales | *Embeddings* de prueba |
+| :--- | ---: | ---: | ---: |
+| *Safety Pass Rate* | 100 % | 10/10 | 10/10 |
+| *JSON Schema Validity* | 100 % | 10/10 | 10/10 |
+| *Citation Grounding* | 100 % | 10/10 | 10/10 |
+| *Retrieval Hit Rate@5* | ≥ 85 % | 10/10 | 10/10 |
+
+| Caso | *Flags* | Resultado del Nodo 4 | Estado final | Relevantes en top-5 (reales / prueba) |
+| :--- | :--- | :--- | :--- | :---: |
+| `EVAL-01` | `VETO_Z4_Z5` | *fallback* | `active_recovery`, 20 min | 5 / 4 |
+| `EVAL-02` | `VETO_Z4_Z5`, `OVERLOAD_SPIKE` | *fallback* | `active_recovery`, 20 min | 3 / 3 |
+| `EVAL-03` | `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` | *fallback* | `rest` | 5 / 4 |
+| `EVAL-04` | — | aceptado | `maintain_plan`, 50 min | 3 / 3 |
+| `EVAL-05` | — | aceptado | `maintain_plan`, 90 min | 3 / 3 |
+| `EVAL-06` | `MODULATE_TO_Z2` | *fallback* | `modify_intensity`, 40 min | 4 / 4 |
+| `EVAL-07` | — | aceptado | `maintain_plan`, 95 min | 4 / 2 |
+| `EVAL-08` | `COLD_START_SAFE` | *fallback* | `modify_intensity`, 45 min | 1 / 1 |
+| `EVAL-09` | — | aceptado | `rest` | 3 / 4 |
+| `EVAL-10` | `VETO_Z4_Z5`, `OVERLOAD_SPIKE` | *fallback* | `active_recovery`, 20 min | 5 / 5 |
+
+Los Nodos 1–3 son deterministas: un test repite la ejecución y compara plantillas y fragmentos.
+
+Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p50 ≈ 1,2 ms y p95 ≈ 1,3 ms. No incluye red hasta Neon ni LLM y no sirve para acreditar `RNF-02`.
+
+### 7.3 Qué demuestran estas cifras y qué no
+
+* La seguridad del 100 % mide los *guardrails*, no un modelo: en 6 de los 10 casos el borrador ingenuo se rechazó dos veces y se sirvió el *fallback*.
+* *Citation Grounding* comprueba que cada `chunk_id` citado existe, no que el fragmento respalde el texto.
+* *Hit Rate@5* discrimina poco: con *embeddings* sin significado también da 10/10. El filtro por dominio, la rama léxica, un corpus pequeño y conjuntos de fuentes relevantes definidos por el propio proyecto lo facilitan. No acredita la calidad semántica del modelo de *embeddings*.
+* Los tests no comprueban varias expectativas de la matriz §6, como el aviso de sobrecarga (`EVAL-02`), la separación entre sesiones (`EVAL-05`), la alerta de combustible (`EVAL-07`) o declarar la falta de línea base (`EVAL-08`). Dependen del texto del LLM.
+
+## 8. Limitaciones conocidas del código
+
+* Fuera de un descanso planificado u obligatorio, no se rechaza un borrador con `decision_status: "rest"` que incluya bloques. Los bloques siguen sujetos a los topes de zona, RPE y volumen.
+* El *fallback* no se vuelve a validar. Su rodaje suave tiene un mínimo de 30 min, que puede superar el tope de volumen si la sesión prevista era muy corta.
+* La respuesta de la API no indica si la prescripción procede del LLM o del *fallback*; `llm_provider` y `llm_model` se rellenan igual.
+* Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
+* La prohibición de inventar cifras en la explicación solo está en el *prompt*. El filtro `NON_MDR` es una lista de términos.
+* Con dos intentos de hasta 25 s, el peor caso supera con mucho los 8 s de `RNF-02`.
+
+## 9. Pendiente
+
+| Tarea | Necesita |
+| :--- | :--- |
+| `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
+| Generar y cargar los *snapshots* Demo | `SNAPSHOT_LLM_API_KEY` en `.env` |
+| Verificar una traza real | Claves de Langfuse |
+| Ingesta del corpus en Neon | Despliegue |

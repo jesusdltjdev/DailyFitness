@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Documento de arquitectura RAG y evaluación
+- **Chat / Contexto origen:** Claude Code (rama `docs/rag-architecture-eval`)
+- **Qué se cambió:** `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` a partir del código y de `eval-rag` ejecutado en local (LLM falso).
+- **Pendientes:** limitaciones del código recogidas en su §8 (sin corregir) y verificaciones con servicios reales (§9).
+
 ## [2026-12-07] — Recálculo *stateless* (`CU-05`) y trazas `Langfuse` (`RF-12`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-05-recalculate`)
 - **Qué se cambió:**
