@@ -26,7 +26,8 @@ class WorkoutRecord:
     started_at: datetime
     discipline: str
     duration_min: float
-    srpe: int
+    # None only for a gym session, which can still complete one logged in the app.
+    srpe: int | None
     estimated_kcal: float | None
     distance_m: float | None
     hr_avg_bpm: float | None
@@ -75,6 +76,26 @@ DO UPDATE SET
     source_device = EXCLUDED.source_device
 """
 
+# Watch-only values complete a session logged in the app; the app values stay.
+MERGE_INTO_APP_SESSION = """
+UPDATE workouts SET
+    estimated_kcal = coalesce(%(estimated_kcal)s, estimated_kcal),
+    distance_m = coalesce(%(distance_m)s, distance_m),
+    hr_avg_bpm = coalesce(%(hr_avg_bpm)s, hr_avg_bpm),
+    hr_max_bpm = coalesce(%(hr_max_bpm)s, hr_max_bpm),
+    primary_zone = coalesce(%(primary_zone)s, primary_zone),
+    zone_minutes = coalesce(%(zone_minutes)s, zone_minutes)
+WHERE id = (
+    SELECT id FROM workouts
+    WHERE user_id = %(user_id)s AND discipline = 'strength'
+      AND external_activity_id LIKE 'app:%%'
+      AND started_at < %(started_at)s + %(duration_min)s * interval '1 minute'
+      AND started_at + duration_min * interval '1 minute' > %(started_at)s
+    ORDER BY abs(extract(epoch FROM started_at - %(started_at)s))
+    LIMIT 1
+)
+"""
+
 # Skipped when it would break the schema rule hr_max - hr_rest >= 40.
 UPDATE_HR_MAX = """
 UPDATE users SET hr_max = %(hr_max)s, updated_at = now()
@@ -98,14 +119,21 @@ def upsert_biometrics(
         cursor.executemany(UPSERT_BIOMETRICS, [asdict(r) | owner for r in records])
 
 
-def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]) -> None:
-    rows = [
-        asdict(r)
-        | {"user_id": user_id, "zone_minutes": Jsonb(r.zone_minutes) if r.zone_minutes else None}
-        for r in records
-    ]
+def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]) -> int:
+    """Returns how many gym sessions were dropped: no RPE and no app session to complete."""
+    without_rpe = 0
     with conn.cursor() as cursor:
-        cursor.executemany(UPSERT_WORKOUT, rows)
+        for record in records:
+            zones = Jsonb(record.zone_minutes) if record.zone_minutes else None
+            row = asdict(record) | {"user_id": user_id, "zone_minutes": zones}
+            if record.discipline == "strength":
+                if cursor.execute(MERGE_INTO_APP_SESSION, row).rowcount:
+                    continue
+                if record.srpe is None:
+                    without_rpe += 1
+                    continue
+            cursor.execute(UPSERT_WORKOUT, row)
+    return without_rpe
 
 
 def update_hr_max(conn: Connection, user_id: str, hr_max: int) -> bool:

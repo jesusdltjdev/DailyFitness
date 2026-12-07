@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListProfilesData, ListProfilesResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -50,6 +50,28 @@ export const getPrescription = <ThrowOnError extends boolean = false>(options: O
  */
 export const recalculateNutrition = <ThrowOnError extends boolean = false>(options: Options<RecalculateNutritionData, ThrowOnError>): RequestResult<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError> => (options.client ?? client).post<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError>({
     url: '/api/v1/nutrition/recalculate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Exercises
+ */
+export const listExercises = <ThrowOnError extends boolean = false>(options?: Options<ListExercisesData, ThrowOnError>): RequestResult<ListExercisesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListExercisesResponses, unknown, ThrowOnError>({ url: '/api/v1/exercises', ...options });
+
+/**
+ * List Sessions
+ */
+export const listStrengthSessions = <ThrowOnError extends boolean = false>(options: Options<ListStrengthSessionsData, ThrowOnError>): RequestResult<ListStrengthSessionsResponses, ListStrengthSessionsErrors, ThrowOnError> => (options.client ?? client).get<ListStrengthSessionsResponses, ListStrengthSessionsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/strength-sessions', ...options });
+
+/**
+ * Log Session
+ */
+export const logStrengthSession = <ThrowOnError extends boolean = false>(options: Options<LogStrengthSessionData, ThrowOnError>): RequestResult<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError> => (options.client ?? client).post<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/strength-sessions',
     ...options,
     headers: {
         'Content-Type': 'application/json',

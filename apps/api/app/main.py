@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import coach, garmin, nutrition, users
+from app.api import coach, garmin, nutrition, strength, users
 from app.config import Settings, get_settings
 from app.db.session import create_pool
 from app.observability import build_tracer
@@ -46,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(users.router)
     app.include_router(coach.router)
     app.include_router(nutrition.router)
+    app.include_router(strength.router)
     if settings.personal_profile_enabled:
         app.include_router(garmin.router)
 

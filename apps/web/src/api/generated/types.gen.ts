@@ -176,6 +176,42 @@ export type DayEntry = {
 export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
 
 /**
+ * ExerciseCatalog
+ */
+export type ExerciseCatalog = {
+    /**
+     * Exercises
+     */
+    exercises: Array<ExerciseInfo>;
+};
+
+/**
+ * ExerciseInfo
+ */
+export type ExerciseInfo = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Primary Group
+     */
+    primary_group: 'pecho_hombro' | 'espalda' | 'pierna' | 'brazos_core';
+    /**
+     * Secondary Groups
+     */
+    secondary_groups: Array<'pecho_hombro' | 'espalda' | 'pierna' | 'brazos_core'>;
+    /**
+     * Load Convention
+     */
+    load_convention: 'total_load' | 'per_hand';
+};
+
+/**
  * FitnessScoreResult
  */
 export type FitnessScoreResult = {
@@ -464,6 +500,28 @@ export type HybridLoadResult = {
 };
 
 export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible';
+
+/**
+ * LoggedSet
+ */
+export type LoggedSet = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: 'bench_press' | 'incline_dumbbell_press' | 'overhead_press' | 'lateral_raise' | 'dip' | 'barbell_row' | 'lat_pulldown' | 'pull_up' | 'back_squat' | 'romanian_deadlift' | 'leg_press' | 'walking_lunge' | 'dumbbell_curl' | 'triceps_pushdown';
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * Is Warmup
+     */
+    is_warmup?: boolean;
+};
 
 /**
  * MuscleGroup
@@ -862,6 +920,102 @@ export type SkippedWorkouts = {
 export type SourceMode = 'precalculated' | 'live_byok';
 
 /**
+ * StoredSet
+ */
+export type StoredSet = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * Is Warmup
+     */
+    is_warmup: boolean;
+};
+
+/**
+ * StrengthSession
+ */
+export type StrengthSession = {
+    /**
+     * Workout Date
+     */
+    workout_date: string;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Srpe
+     */
+    srpe: number;
+    /**
+     * Hr Avg Bpm
+     */
+    hr_avg_bpm: number | null;
+    /**
+     * Estimated Kcal
+     */
+    estimated_kcal: number | null;
+    /**
+     * Source Device
+     */
+    source_device: string;
+    /**
+     * Sets
+     */
+    sets: Array<StoredSet>;
+};
+
+/**
+ * StrengthSessionList
+ */
+export type StrengthSessionList = {
+    /**
+     * Sessions
+     */
+    sessions: Array<StrengthSession>;
+};
+
+/**
+ * StrengthSessionRequest
+ */
+export type StrengthSessionRequest = {
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Srpe
+     */
+    srpe: number;
+    /**
+     * Sets
+     */
+    sets: Array<LoggedSet>;
+};
+
+/**
  * ValidationError
  */
 export type ValidationError = {
@@ -1132,6 +1286,94 @@ export type RecalculateNutritionResponses = {
 };
 
 export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
+
+export type ListExercisesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/exercises';
+};
+
+export type ListExercisesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseCatalog;
+};
+
+export type ListExercisesResponse = ListExercisesResponses[keyof ListExercisesResponses];
+
+export type ListStrengthSessionsData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/strength-sessions';
+};
+
+export type ListStrengthSessionsErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListStrengthSessionsError = ListStrengthSessionsErrors[keyof ListStrengthSessionsErrors];
+
+export type ListStrengthSessionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StrengthSessionList;
+};
+
+export type ListStrengthSessionsResponse = ListStrengthSessionsResponses[keyof ListStrengthSessionsResponses];
+
+export type LogStrengthSessionData = {
+    body: StrengthSessionRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/strength-sessions';
+};
+
+export type LogStrengthSessionErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogStrengthSessionError = LogStrengthSessionErrors[keyof LogStrengthSessionErrors];
+
+export type LogStrengthSessionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogStrengthSessionResponse = LogStrengthSessionResponses[keyof LogStrengthSessionResponses];
 
 export type SyncGarminData = {
     body: GarminSyncRequest;

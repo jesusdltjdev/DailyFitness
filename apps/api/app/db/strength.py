@@ -1,0 +1,126 @@
+"""Gym sessions logged in the app. RLS limits writes to the personal profile."""
+
+from datetime import timedelta
+
+from psycopg import Connection
+from psycopg.rows import dict_row
+
+from app.schemas.strength import StrengthSessionRequest
+from app.services.exercise_catalog import CATALOG
+
+SOURCE_APP = "DailyFitness Web"
+RECENT_SESSIONS = 30
+
+# The watch recording of the same session: app values win, watch-only columns stay.
+ADOPT_WATCH_SESSION = """
+UPDATE workouts SET
+    external_activity_id = %(external_id)s, workout_date = %(workout_date)s,
+    started_at = %(started_at)s, duration_min = %(duration_min)s, srpe = %(srpe)s,
+    source_device = %(source_device)s
+WHERE id = (
+    SELECT id FROM workouts
+    WHERE user_id = %(user_id)s AND discipline = 'strength'
+      AND external_activity_id LIKE 'garmin:%%'
+      AND started_at < %(ended_at)s
+      AND started_at + duration_min * interval '1 minute' > %(started_at)s
+    ORDER BY abs(extract(epoch FROM started_at - %(started_at)s))
+    LIMIT 1
+)
+RETURNING id
+"""
+
+INSERT_SESSION = """
+INSERT INTO workouts
+    (user_id, external_activity_id, workout_date, started_at, discipline, duration_min, srpe,
+     source_device)
+VALUES (%(user_id)s, %(external_id)s, %(workout_date)s, %(started_at)s, 'strength',
+        %(duration_min)s, %(srpe)s, %(source_device)s)
+ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL DO NOTHING
+RETURNING id
+"""
+
+INSERT_SET = """
+INSERT INTO strength_sets
+    (workout_id, user_id, set_order, exercise_id, primary_group, secondary_groups, weight_kg,
+     reps, load_convention, is_bilateral_pair, is_warmup)
+VALUES (%(workout_id)s, %(user_id)s, %(set_order)s, %(exercise_id)s, %(primary_group)s,
+        %(secondary_groups)s::text[]::muscle_group_type[], %(weight_kg)s, %(reps)s,
+        %(load_convention)s, %(is_bilateral_pair)s, %(is_warmup)s)
+"""
+
+SELECT_SESSIONS = f"""
+SELECT id, workout_date, started_at, duration_min::float8, srpe, hr_avg_bpm::float8,
+       estimated_kcal::float8, source_device
+FROM workouts
+WHERE user_id = %(user_id)s AND discipline = 'strength'
+ORDER BY started_at DESC
+LIMIT {RECENT_SESSIONS}
+"""
+
+SELECT_SETS = """
+SELECT workout_id, exercise_id, weight_kg::float8, reps, is_warmup
+FROM strength_sets
+WHERE workout_id = ANY(%(ids)s)
+ORDER BY set_order
+"""
+
+
+def fetch_is_demo(conn: Connection, user_id: str) -> bool | None:
+    """Returns None when the profile does not exist or RLS hides it."""
+    row = conn.execute("SELECT is_demo FROM users WHERE user_id = %s", (user_id,)).fetchone()
+    return row[0] if row else None
+
+
+def save_session(conn: Connection, user_id: str, session: StrengthSessionRequest) -> None:
+    """Saving the same session_id again changes nothing."""
+    external_id = f"app:{session.session_id}"
+    exists = conn.execute(
+        "SELECT 1 FROM workouts WHERE user_id = %s AND external_activity_id = %s",
+        (user_id, external_id),
+    ).fetchone()
+    if exists:
+        return
+    params = {
+        "user_id": user_id,
+        "external_id": external_id,
+        "workout_date": session.started_at.date(),
+        "started_at": session.started_at,
+        "ended_at": session.started_at + timedelta(minutes=session.duration_min),
+        "duration_min": session.duration_min,
+        "srpe": session.srpe,
+        "source_device": SOURCE_APP,
+    }
+    row = (
+        conn.execute(ADOPT_WATCH_SESSION, params).fetchone()
+        or conn.execute(INSERT_SESSION, params).fetchone()
+    )
+    if row is None:  # A concurrent request saved it first.
+        return
+    sets = []
+    for order, logged in enumerate(session.sets, start=1):
+        exercise = CATALOG[logged.exercise_id]
+        sets.append(
+            logged.model_dump()
+            | {
+                "workout_id": row[0],
+                "user_id": user_id,
+                "set_order": order,
+                "primary_group": exercise.primary_group,
+                "secondary_groups": list(exercise.secondary_groups),
+                "load_convention": exercise.load_convention,
+                "is_bilateral_pair": exercise.is_bilateral_pair,
+            }
+        )
+    with conn.cursor() as cursor:
+        cursor.executemany(INSERT_SET, sets)
+
+
+def fetch_sessions(conn: Connection, user_id: str) -> list[dict[str, object]]:
+    """Most recent first, each with its sets."""
+    with conn.cursor(row_factory=dict_row) as cursor:
+        sessions = cursor.execute(SELECT_SESSIONS, {"user_id": user_id}).fetchall()
+        sets = cursor.execute(SELECT_SETS, {"ids": [s["id"] for s in sessions]}).fetchall()
+    by_workout: dict[object, list[dict[str, object]]] = {s["id"]: [] for s in sessions}
+    for item in sets:
+        by_workout[item.pop("workout_id")].append(item)
+    return [s | {"sets": by_workout[s.pop("id")]} for s in sessions]
