@@ -831,6 +831,179 @@ export type Reference = {
 };
 
 /**
+ * Run
+ */
+export type Run = {
+    summary: RunSummary;
+    detail: RunDetail | null;
+};
+
+/**
+ * RunDetail
+ */
+export type RunDetail = {
+    totals: RunTotals;
+    /**
+     * Splits
+     */
+    splits: Array<RunSplit>;
+    /**
+     * Series
+     */
+    series: Array<RunSample>;
+};
+
+/**
+ * RunList
+ */
+export type RunList = {
+    /**
+     * Runs
+     */
+    runs: Array<RunSummary>;
+};
+
+/**
+ * RunSample
+ *
+ * One watch record. `timer_s` is the running time, without pauses.
+ */
+export type RunSample = {
+    /**
+     * Timer S
+     */
+    timer_s: number;
+    /**
+     * Distance M
+     */
+    distance_m: number;
+    /**
+     * Lat
+     */
+    lat?: number | null;
+    /**
+     * Lon
+     */
+    lon?: number | null;
+    /**
+     * Hr Bpm
+     */
+    hr_bpm?: number | null;
+    /**
+     * Speed Mps
+     */
+    speed_mps?: number | null;
+    /**
+     * Cadence Spm
+     */
+    cadence_spm?: number | null;
+    /**
+     * Altitude M
+     */
+    altitude_m?: number | null;
+    /**
+     * Power W
+     */
+    power_w?: number | null;
+};
+
+/**
+ * RunSplit
+ */
+export type RunSplit = {
+    /**
+     * Distance M
+     */
+    distance_m: number;
+    /**
+     * Duration S
+     */
+    duration_s: number;
+    /**
+     * Hr Avg Bpm
+     */
+    hr_avg_bpm: number | null;
+};
+
+/**
+ * RunSummary
+ */
+export type RunSummary = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Distance M
+     */
+    distance_m: number;
+    /**
+     * Hr Avg Bpm
+     */
+    hr_avg_bpm: number;
+    /**
+     * Hr Max Bpm
+     */
+    hr_max_bpm: number | null;
+    /**
+     * Estimated Kcal
+     */
+    estimated_kcal: number | null;
+    /**
+     * Zone Minutes
+     */
+    zone_minutes: {
+        [key: string]: number;
+    };
+    /**
+     * Source Device
+     */
+    source_device: string;
+};
+
+/**
+ * RunTotals
+ */
+export type RunTotals = {
+    /**
+     * Ascent M
+     */
+    ascent_m?: number | null;
+    /**
+     * Descent M
+     */
+    descent_m?: number | null;
+    /**
+     * Cadence Avg Spm
+     */
+    cadence_avg_spm?: number | null;
+    /**
+     * Cadence Max Spm
+     */
+    cadence_max_spm?: number | null;
+    /**
+     * Power Avg W
+     */
+    power_avg_w?: number | null;
+    /**
+     * Power Max W
+     */
+    power_max_w?: number | null;
+};
+
+/**
  * RunningEfficiencyResult
  */
 export type RunningEfficiencyResult = {
@@ -1374,6 +1547,74 @@ export type LogStrengthSessionResponses = {
 };
 
 export type LogStrengthSessionResponse = LogStrengthSessionResponses[keyof LogStrengthSessionResponses];
+
+export type ListRunsData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/runs';
+};
+
+export type ListRunsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRunsError = ListRunsErrors[keyof ListRunsErrors];
+
+export type ListRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RunList;
+};
+
+export type ListRunsResponse = ListRunsResponses[keyof ListRunsResponses];
+
+export type GetRunData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/runs/{run_id}';
+};
+
+export type GetRunErrors = {
+    /**
+     * Unknown or hidden run
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRunError = GetRunErrors[keyof GetRunErrors];
+
+export type GetRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: Run;
+};
+
+export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
 
 export type SyncGarminData = {
     body: GarminSyncRequest;

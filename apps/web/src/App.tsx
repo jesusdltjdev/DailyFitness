@@ -17,6 +17,7 @@ import { CoachCard } from "./components/CoachCard";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { GymView } from "./features/gym/GymView";
+import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
 
@@ -200,6 +201,7 @@ export function App() {
               {activeView === "resumen" && "Resumen"}
               {activeView === "salud" && "Salud y Biometría"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
+              {activeView === "carreras" && "Carreras"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
             </h1>
             <p className="text-sm text-text-secondary">
@@ -225,6 +227,8 @@ export function App() {
             onSaved={() => void loadProfileData(activeProfileId)}
           />
         </div>
+
+        {activeView === "carreras" && <RunView key={activeProfileId} userId={activeProfileId} />}
 
         {activeView === "resumen" && (
           <SummaryView

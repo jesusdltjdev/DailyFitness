@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Detalle de carrera con recorrido GPS (`PC_07`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-run-detail`
+- **Qué se cambió:** vista «Carreras»: recorrido, parciales por km (sin pausas), FC, ritmo, cadencia, altitud y potencia. API `GET /api/v1/users/{id}/runs[/{run_id}]`, migración aditiva `005` (`workouts.run_detail`). El recorrido se dibuja en local en SVG, sin servicio de mapas; las coordenadas no van a la IA.
+- **Verificado:** 4 de 4 carreras sincronizadas con recorrido y parciales coherentes (sin registrar valores).
+- **Pendientes:** mapa con calles (requiere decidir proveedor), mapa en «Última actividad», compartir con privacidad, ritmo ajustado a pendiente y `Pa:Hr`. Aplicar `005` a bases ya creadas.
+
 ## [2026-12-07] — Barra lateral y Resumen como `PC_01`
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-summary-shell`
 - **Qué se cambió:** barra lateral agrupada y Resumen en rejilla (Fitness Score, Coach, constancia semanal, entrenamiento, última actividad, nutrición, sueño y VHR). Solo datos reales: sin calendario, mapa, fases de sueño ni Cardio/SNC. El Coach ya solo aparece en Resumen.

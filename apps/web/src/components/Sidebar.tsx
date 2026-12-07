@@ -1,6 +1,6 @@
 import type { ProfileSummary } from "../api/client";
 
-export type NavView = "resumen" | "salud" | "entreno" | "gimnasio";
+export type NavView = "resumen" | "salud" | "entreno" | "carreras" | "gimnasio";
 export type AppMode = "demo" | "live";
 
 interface SidebarProps {
@@ -22,6 +22,7 @@ const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: stri
       { id: "resumen", label: "Resumen" },
       { id: "salud", label: "Salud" },
       { id: "entreno", label: "Entreno" },
+      { id: "carreras", label: "Carreras" },
     ],
   },
   { title: "Explorar", items: [{ id: "gimnasio", label: "Gimnasio en vivo" }] },

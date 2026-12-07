@@ -10,7 +10,7 @@ from app.api.users import get_pool
 from app.config import Settings
 from app.garmin import mapping
 from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
-from app.garmin.fit import record_speeds
+from app.garmin.fit import FitRun, read_run
 from app.main import create_app
 from app.services.garmin_sync import fetch_snapshot
 from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity, fit_zip
@@ -182,4 +182,14 @@ def test_run_without_a_derivable_speed_cv_is_not_stored(speeds: list[float]) -> 
 
 @pytest.mark.parametrize("content", [b"", b"not a zip", fit_zip([2.0, 4.0])[:40]])
 def test_unreadable_activity_file_has_no_speeds(content: bytes) -> None:
-    assert record_speeds(content) == []
+    assert read_run(content) == FitRun()
+
+
+def test_fit_file_gives_positions_totals_and_time_without_pauses() -> None:
+    run = read_run(fit_zip([3.0, 3.0, 3.0], pause_s=100))
+
+    assert [sample.timer_s for sample in run.samples] == [0, 1, 2]
+    last = run.samples[-1]
+    assert (last.distance_m, last.hr_bpm, last.cadence_spm) == (9.0, 150, 170)
+    assert 0 < last.lat < 1
+    assert (run.totals.ascent_m, run.totals.descent_m) == (12, 9)
