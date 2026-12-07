@@ -1,0 +1,325 @@
+"""Maps stored history to domain inputs and assembles the dashboard.
+
+Day conventions: `today` is the latest recorded night. Training load covers completed
+days, so today counts only once it has a session. All arithmetic lives in app/domain/.
+"""
+
+from dataclasses import dataclass
+from datetime import date, timedelta
+from statistics import fmean
+
+from app.db.history import AthleteHistory, NutritionRow, WorkoutRow
+from app.domain.fitness_score import compute_fitness_score
+from app.domain.hr_zones import compute_hr_zones
+from app.domain.hrv_recovery import compute_hrv_recovery
+from app.domain.models import (
+    FitnessScoreResult,
+    GroupStrengthProgression,
+    HRVMetricType,
+    HRVRecoveryResult,
+    HybridLoadResult,
+    MuscleGroup,
+    NutritionPlanResult,
+    NutritionProfileInput,
+    RunningEfficiencyInput,
+    RunningEfficiencyResult,
+    Sex,
+    StrengthSetInput,
+)
+from app.domain.nutrition_engine import compute_dynamic_nutrition
+from app.domain.running_efficiency import compute_running_efficiency
+from app.domain.safety_guardrails import evaluate_safety_guardrails
+from app.domain.strength_progression import compute_strength_progression
+from app.domain.training_load import compute_hybrid_load
+from app.schemas.dashboard import (
+    Dashboard,
+    DayEntry,
+    NutritionBudget,
+    NutritionIntake,
+    ProfileSummary,
+    WorkoutEntry,
+)
+
+DISPLAY_DAYS = 14
+
+
+@dataclass(frozen=True)
+class _Window:
+    history: AthleteHistory
+    today: date
+    first_day: date
+    load_through: date
+
+    def days(self, start: date, end: date) -> list[date]:
+        return [start + timedelta(days=i) for i in range((end - start).days + 1)]
+
+    def sessions(self, day: date) -> list[WorkoutRow]:
+        return [w for w in self.history.workouts if w.workout_date == day]
+
+    def load(self, day: date, discipline: str | None = None) -> float:
+        return sum(
+            w.duration_min * w.srpe
+            for w in self.sessions(day)
+            if discipline in (None, w.discipline)
+        )
+
+    def nutrition(self, day: date) -> NutritionRow | None:
+        return next((n for n in self.history.nutrition if n.log_date == day), None)
+
+
+def _window(history: AthleteHistory) -> _Window:
+    today = history.biometrics[-1].metric_date
+    first_day = min(
+        [history.biometrics[0].metric_date, *(w.workout_date for w in history.workouts[:1])]
+    )
+    trained_today = any(w.workout_date == today for w in history.workouts)
+    load_through = today if trained_today else today - timedelta(days=1)
+    return _Window(history, today, first_day, load_through)
+
+
+def _hrv(window: _Window) -> HRVRecoveryResult:
+    history = window.history
+    nights = {b.metric_date: b for b in history.biometrics}
+    days = window.days(window.first_day, window.today)
+    previous_hr = [b.hr_rest_bpm for b in history.biometrics[:-1] if b.hr_rest_bpm is not None]
+    metric = HRVMetricType(history.user.preferred_hrv_metric)
+    return compute_hrv_recovery(
+        hrv_metric_type=metric,
+        # The database foreign key already forbids mixing metrics for one user.
+        series_metric_types=(metric,),
+        hrv_ms_history=tuple(nights[d].hrv_ms if d in nights else None for d in days),
+        hr_rest_today=history.biometrics[-1].hr_rest_bpm,
+        hr_rest_baseline=fmean(previous_hr) if previous_hr else None,
+        sleep_hours_last_7d=tuple(
+            nights[d].sleep_hours if d in nights else None for d in days[-7:]
+        ),
+        target_sleep_hours=history.user.target_sleep_hours,
+    )
+
+
+def _load(window: _Window) -> HybridLoadResult:
+    days = window.days(window.first_day, window.load_through)
+    latest = window.sessions(window.load_through)
+    zones = {
+        zone: sum((w.zone_minutes or {}).get(f"z{zone}", 0.0) for w in latest)
+        for zone in (1, 2, 3, 4, 5)
+    }
+    yesterday = window.today - timedelta(days=1)
+    last_24h = [w for w in window.history.workouts if w.workout_date >= yesterday]
+    leg_days = {s.workout_date for s in window.history.strength_sets if s.primary_group == "pierna"}
+    return compute_hybrid_load(
+        daily_systemic_loads=tuple(window.load(day) for day in days),
+        today_zone_minutes=zones,
+        today_running_srpe=window.load(window.load_through, "running"),
+        today_strength_srpe=window.load(window.load_through, "strength"),
+        strength_loads_last_7d=tuple(window.load(day, "strength") for day in days[-7:]),
+        has_leg_strength_24h=any(day >= yesterday for day in leg_days),
+        has_high_or_long_run_24h=any(
+            w.discipline == "running"
+            and (
+                w.duration_min > 60
+                or (w.zone_minutes or {}).get("z4", 0) + (w.zone_minutes or {}).get("z5", 0) > 0
+            )
+            for w in last_24h
+        ),
+    )
+
+
+def _plan(
+    window: _Window, *, kcal_workout: float, fueling: str, run_minutes: float, bank: float
+) -> NutritionPlanResult:
+    user = window.history.user
+    return compute_dynamic_nutrition(
+        NutritionProfileInput(
+            age_years=user.age_years,
+            sex=Sex(user.sex),
+            weight_kg=user.weight_kg,
+            height_cm=user.height_cm,
+            ffm_kg=user.ffm_kg,
+            neat_factor=user.neat_factor,
+            goal_delta_kcal=user.goal_delta_kcal,
+            protein_g_per_kg=user.protein_g_per_kg,
+            kcal_workout=kcal_workout,
+            weekly_bank_net_kcal=bank,
+            # Days left in the Monday-Sunday week after today.
+            remaining_days_in_week=6 - window.today.weekday(),
+            day_fueling_profile=fueling,
+            planned_run_duration_min=run_minutes,
+        )
+    )
+
+
+def _weekly_bank(window: _Window) -> float:
+    base = _plan(window, kcal_workout=0, fueling="rest", run_minutes=0, bank=0).kcal_base_goal
+    monday = window.today - timedelta(days=window.today.weekday())
+    return sum(
+        base + sum(w.estimated_kcal or 0.0 for w in window.sessions(log.log_date)) - log.intake_kcal
+        for log in window.history.nutrition
+        if monday <= log.log_date < window.today
+    )
+
+
+def _budget(window: _Window) -> NutritionBudget:
+    bank = _weekly_bank(window)
+    rest = _plan(window, kcal_workout=0, fueling="rest", run_minutes=0, bank=bank)
+    log = window.nutrition(window.today)
+    planned = (
+        rest
+        if log is None
+        else _plan(
+            window,
+            kcal_workout=log.planned_workout_kcal,
+            fueling=log.planned_day_fueling_profile,
+            run_minutes=log.planned_run_duration_min,
+            bank=bank,
+        )
+    )
+    return NutritionBudget(planned=planned, rest=rest, weekly_bank_net_kcal=round(bank, 1))
+
+
+def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:
+    steady = [w for w in window.history.workouts if w.discipline == "running" and w.half_splits]
+    if not steady:
+        return None
+    run = steady[-1]
+    return compute_running_efficiency(
+        RunningEfficiencyInput(
+            duration_min=run.duration_min,
+            distance_m=run.distance_m,
+            hr_avg=run.hr_avg_bpm,
+            is_interval=run.is_interval,
+            primary_zone=run.primary_zone,
+            speed_cv=run.speed_cv,
+            **run.half_splits,
+        )
+    )
+
+
+def _strength(window: _Window) -> list[GroupStrengthProgression]:
+    """Compares the last 7 days against the 7 before them."""
+    current_start = window.today - timedelta(days=6)
+    baseline_start = current_start - timedelta(days=7)
+
+    def sets(start: date, end: date) -> tuple[StrengthSetInput, ...]:
+        return tuple(
+            StrengthSetInput(
+                exercise_id=s.exercise_id,
+                primary_group=MuscleGroup(s.primary_group),
+                secondary_groups=tuple(MuscleGroup(group) for group in s.secondary_groups),
+                weight_kg=s.weight_kg,
+                reps=s.reps,
+                load_convention=s.load_convention,
+                is_bilateral_pair=s.is_bilateral_pair,
+                is_warmup=s.is_warmup,
+            )
+            for s in window.history.strength_sets
+            if start <= s.workout_date < end
+        )
+
+    progression = compute_strength_progression(
+        baseline_sets=sets(baseline_start, current_start),
+        current_sets=sets(current_start, window.today + timedelta(days=1)),
+    )
+    return list(progression.values())
+
+
+def _fitness(
+    window: _Window, hrv: HRVRecoveryResult, load: HybridLoadResult, target: NutritionPlanResult
+) -> FitnessScoreResult:
+    night = window.history.biometrics[-1]
+    intake = window.nutrition(window.today)
+    last = window.history.workouts[-1] if window.history.workouts else None
+    return compute_fitness_score(
+        sleep_hours=night.sleep_hours,
+        target_sleep_hours=window.history.user.target_sleep_hours,
+        hrv_z_score_today=hrv.z_score_today,
+        actual_kcal=intake.intake_kcal if intake else None,
+        target_kcal=target.kcal_today,
+        actual_protein_g=intake.protein_g if intake else None,
+        target_protein_g=target.protein_g,
+        acwr=load.acwr,
+        session_adherence_pct=last.session_adherence_pct if last else None,
+    )
+
+
+def _day(window: _Window, day: date) -> DayEntry:
+    night = next((b for b in window.history.biometrics if b.metric_date == day), None)
+    log = window.nutrition(day)
+    return DayEntry(
+        date=day,
+        sleep_hours=night.sleep_hours if night else None,
+        sleep_efficiency_pct=night.sleep_efficiency_pct if night else None,
+        hrv_ms=night.hrv_ms if night else None,
+        hr_rest_bpm=night.hr_rest_bpm if night else None,
+        source_device=night.source_device if night else None,
+        training_load_au=window.load(day),
+        nutrition=NutritionIntake(
+            intake_kcal=log.intake_kcal,
+            protein_g=log.protein_g,
+            carbs_g=log.carbs_g,
+            fat_g=log.fat_g,
+        )
+        if log
+        else None,
+    )
+
+
+def _workout(row: WorkoutRow) -> WorkoutEntry:
+    return WorkoutEntry(
+        date=row.workout_date,
+        discipline=row.discipline,
+        duration_min=row.duration_min,
+        srpe=row.srpe,
+        post_session_rating=row.post_session_rating,
+        estimated_kcal=row.estimated_kcal,
+        distance_m=row.distance_m,
+        hr_avg_bpm=row.hr_avg_bpm,
+        primary_zone=row.primary_zone,
+        zone_minutes=row.zone_minutes,
+        source_device=row.source_device,
+    )
+
+
+def build_dashboard(history: AthleteHistory) -> Dashboard:
+    """`history` must hold at least one night of biometrics."""
+    window = _window(history)
+    user = history.user
+    hrv, load, budget = _hrv(window), _load(window), _budget(window)
+    efficiency = _running_efficiency(window)
+    last = history.workouts[-1] if history.workouts else None
+    sleeps = [b.sleep_hours for b in history.biometrics[-3:] if b.sleep_hours is not None]
+    recent_hr = [b.hr_rest_bpm for b in history.biometrics[-7:] if b.hr_rest_bpm is not None]
+    safety = evaluate_safety_guardrails(
+        history_days=len(history.biometrics),
+        hrv=hrv,
+        load=load,
+        running_eff=efficiency,
+        nutrition=budget.planned,
+        sleep_hours_today=history.biometrics[-1].sleep_hours,
+        sleep_3d_avg=fmean(sleeps) if sleeps else None,
+        last_session_rpe=last.srpe if last else None,
+        post_session_rating=last.post_session_rating if last else None,
+    )
+    shown_from = max(window.first_day, window.today - timedelta(days=DISPLAY_DAYS - 1))
+    return Dashboard(
+        profile=ProfileSummary(
+            user_id=user.user_id, display_label=user.display_label, is_demo=user.is_demo
+        ),
+        as_of=window.today,
+        load_through=window.load_through,
+        days=[_day(window, day) for day in window.days(shown_from, window.today)],
+        workouts=[_workout(w) for w in history.workouts if w.workout_date >= shown_from],
+        fitness=_fitness(window, hrv, load, budget.planned),
+        hrv=hrv,
+        load=load,
+        safety=safety,
+        nutrition=budget,
+        hr_zones=compute_hr_zones(
+            age_years=user.age_years,
+            sex=Sex(user.sex),
+            hr_max=user.hr_max,
+            hr_rest_7d_mean=fmean(recent_hr) if recent_hr else None,
+        ),
+        running_efficiency=efficiency,
+        strength=_strength(window),
+    )

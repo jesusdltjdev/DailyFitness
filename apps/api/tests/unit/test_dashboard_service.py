@@ -1,0 +1,95 @@
+"""Gaps a real profile can have and the demo seed never does."""
+
+from datetime import date, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.db.history import AthleteHistory, BiometricRow, StrengthSetRow, UserRow, WorkoutRow
+from app.main import create_app
+from app.services.dashboard import build_dashboard
+
+TODAY = date(2026, 12, 5)
+USER = UserRow(
+    "personal-garmin", "Perfil", False, 30, "male", 72, 178, None, None, 1.25, 0, 8, 1.8, "rmssd"
+)
+
+
+def night(days_ago: int) -> BiometricRow:
+    return BiometricRow(TODAY - timedelta(days=days_ago), 7.5, 90, 70, 50, "test-device")
+
+
+def session(days_ago: int, *, minutes: float = 40, discipline: str = "mobility") -> WorkoutRow:
+    day = TODAY - timedelta(days=days_ago)
+    return WorkoutRow(
+        day,
+        datetime(day.year, day.month, day.day, 8),
+        discipline,
+        minutes,
+        5,
+        4,
+        100,
+        None,
+        None,
+        None,
+        False,
+        None,
+        None,
+        None,
+        None,
+        "test-device",
+    )
+
+
+def history(
+    nights: list[int],
+    workouts: list[WorkoutRow] | None = None,
+    sets: list[StrengthSetRow] | None = None,
+) -> AthleteHistory:
+    return AthleteHistory(USER, [night(n) for n in nights], workouts or [], sets or [], [])
+
+
+def test_first_night_is_a_cold_start() -> None:
+    result = build_dashboard(history([0]))
+
+    assert [day.date for day in result.days] == [TODAY]
+    assert result.load.acwr is None
+    assert result.hrv.hrv_status == "calibrating"
+    assert result.safety.flags == ("COLD_START_SAFE",)
+    assert result.fitness.status == "insufficient_data"
+    assert result.nutrition.planned == result.nutrition.rest
+    assert result.running_efficiency is None
+
+
+def test_a_session_today_counts_as_completed_load() -> None:
+    result = build_dashboard(history([1, 0], [session(0)]))
+
+    assert result.load_through == TODAY
+    assert result.days[-1].training_load_au == 200
+
+
+def test_missing_nights_stay_empty_instead_of_zero() -> None:
+    result = build_dashboard(history([3, 0]))
+
+    assert [day.sleep_hours for day in result.days] == [7.5, None, None, 7.5]
+
+
+@pytest.mark.parametrize(("days_ago", "interference"), [(1, True), (3, False)])
+def test_hybrid_interference_only_looks_at_the_last_24_hours(
+    days_ago: int, interference: bool
+) -> None:
+    day = TODAY - timedelta(days=days_ago)
+    legs = StrengthSetRow(day, "back_squat", "pierna", [], 90, 5, "total_load", False, False)
+    long_run = session(days_ago, minutes=75, discipline="running")
+
+    result = build_dashboard(history([4, 0], [long_run], [legs]))
+
+    assert result.load.interference_high is interference
+
+
+def test_dashboard_without_a_database_is_unavailable() -> None:
+    with TestClient(create_app(Settings(database_url=""))) as client:
+        response = client.get("/api/v1/users/demo-optimo/dashboard")
+
+    assert (response.status_code, response.json()["detail"]) == (503, "DATABASE_UNAVAILABLE")
