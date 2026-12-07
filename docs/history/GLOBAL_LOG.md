@@ -22,6 +22,16 @@
 
 ---
 
+## [2026-12-07] — Hito: Web MVP integrado en `main`
+- **Chat / Contexto origen:** Claude (relevo desde el Frontend Lead) — integración y smoke test full-stack.
+- **Qué se cambió:** UI Web MVP (PR #11) y corrección de la prescripción que persistía al cambiar de perfil (PR #12).
+- **Verificado en local** (compose + base de datos vacía + ingesta): dashboard y nutrición de `demo-optimo`, `demo-fatiga` y `demo-doble`; descanso prescrito por guardrail en fatiga; Evidence Drawer (CU-04); Posponer/Restaurar (CU-05); contrato Live BYOK (cabeceras, CORS, clave no persistida en el navegador).
+- **Límites de la verificación:** el modo Live se probó con un LLM simulado que fuerza la respuesta de respaldo; no se ha probado con Gemini ni OpenAI reales.
+- **Pendientes:**
+  - Generar los snapshots demo (requiere elegir proveedor y clave): sin ellos el modo Demo no muestra prescripción, evidencia ni Posponer.
+  - Tests e2e Playwright de CU-05.
+  - El aviso «Guardrail» aparece también con plan mantenido (`demo-doble`, flag `HYBRID_SPACING`) y repite la justificación del coach.
+
 ## [2026-12-06] — Cierre Documental Fase 0 Web MVP, Gobernanza `AGENTS.md` y Protocolo `.ai-bus/`
 - **Chat / Contexto origen:** Arquitectura / Gobernanza (rama `docs/phase-0-web-mvp-governance`).
 - **Qué se cambió:** Congelada la base SSOT de **Fase 0 Web MVP**: incorporados y reubicados en rutas canónicas `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`, `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` (v1.1.1), `docs/core/02-DOMAIN_MATH_ENGINE.md` y `docs/backend/03-DATABASE_SCHEMA_RLS.md`; archivado `docs/core/legacy/01-ARCHITECTURE_MOBILE.md` con banner de alcance junto a `docs/frontend/04-UI_UX_GUIDELINES.md`; eliminado `docs/core/00-CONCEPT_VISION_LEGACY.md`; creados/actualizados `AGENTS.md`, `docs/MASTER_INDEX.md`, `.agents/rules/00-project-governance.md`, `.gitignore`, `.worktreeinclude`, `.env.example`, `docs/infra/.gitkeep` y nota de alcance Web MVP en `README.md`; aplicados los Parches A–F de coherencia entre documentos y preparado el canal efímero fuera de Git `.ai-bus/`.
