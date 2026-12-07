@@ -50,3 +50,58 @@ def test_demo_strength_covers_every_muscle_group(conn: psycopg.Connection, user_
     ).fetchall()
 
     assert {row[0] for row in rows} == {group.value for group in MuscleGroup}
+
+
+STALE_WORKOUT = "demo-optimo-pull-d12"
+PERSONAL_WORKOUT = "seed-test-personal-lift"
+
+
+def plant_stale_history(conn: psycopg.Connection) -> None:
+    """Rows of an older seed: a replaced workout with its sets, an extra set on a kept
+    workout and days outside the seeded window."""
+    conn.execute(
+        "INSERT INTO workouts (user_id, workout_date, started_at, discipline, duration_min,"
+        " srpe, source_device, external_activity_id) VALUES"
+        " ('demo-optimo', '2026-12-03', '2026-12-03T07:30:00+01:00', 'strength', 50, 6,"
+        " 'seed-test', %s),"
+        " ('personal-garmin', '2026-12-03', '2026-12-03T07:30:00+01:00', 'strength', 30, 4,"
+        " 'seed-test', %s)",
+        (STALE_WORKOUT, PERSONAL_WORKOUT),
+    )
+    conn.execute(
+        "INSERT INTO strength_sets (workout_id, user_id, set_order, exercise_id, primary_group,"
+        " weight_kg, reps) SELECT id, user_id, 1, 'barbell_row', 'espalda', 60, 8 FROM workouts"
+        " WHERE external_activity_id = %s",
+        (STALE_WORKOUT,),
+    )
+    conn.execute(
+        "INSERT INTO strength_sets (workout_id, user_id, set_order, exercise_id, primary_group,"
+        " weight_kg, reps) SELECT workout_id, user_id, 99, 'barbell_row', 'espalda', 60, 8"
+        " FROM strength_sets WHERE user_id = 'demo-optimo' LIMIT 1"
+    )
+    conn.execute(
+        "INSERT INTO daily_biometrics (user_id, metric_date, sleep_hours, hrv_ms, hrv_metric_type,"
+        " hr_rest_bpm, source_device) VALUES ('demo-optimo', '2026-11-01', 7.5, 70, 'rmssd', 49,"
+        " 'seed-test')"
+    )
+    conn.execute(
+        "INSERT INTO daily_nutrition_logs (user_id, log_date, intake_kcal, protein_g, carbs_g,"
+        " fat_g) VALUES ('demo-optimo', '2026-11-01', 2500, 130, 300, 80)"
+    )
+
+
+def test_reseeding_removes_demo_history_the_seed_no_longer_has(conn: psycopg.Connection) -> None:
+    clean = snapshot(conn)
+    plant_stale_history(conn)
+    try:
+        assert snapshot(conn) != clean
+
+        conn.execute(SEED.read_text(encoding="utf-8"))
+
+        assert snapshot(conn) == clean
+        personal = conn.execute(
+            "SELECT count(*) FROM workouts WHERE external_activity_id = %s", (PERSONAL_WORKOUT,)
+        ).fetchone()
+        assert personal == (1,)
+    finally:
+        conn.execute("DELETE FROM workouts WHERE external_activity_id = %s", (PERSONAL_WORKOUT,))
