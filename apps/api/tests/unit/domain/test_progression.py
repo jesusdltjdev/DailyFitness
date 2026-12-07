@@ -51,3 +51,24 @@ def test_nothing_recorded_gives_an_empty_progression() -> None:
     empty = build_progression([], [], None)
 
     assert empty.as_of is None and empty.running_weeks == [] and empty.strength == []
+
+
+def test_bodyweight_zero_kg_sets_keep_their_top_exercise_and_e1rm() -> None:
+    pull_up = DatedSet(
+        date(2026, 3, 10),
+        "w-bw",
+        StrengthSetInput(
+            exercise_id="pull_up",
+            primary_group=MuscleGroup.ESPALDA,
+            secondary_groups=(MuscleGroup.BRAZOS_CORE,),
+            weight_kg=0.0,
+            reps=8,
+        ),
+    )
+
+    _, back, _, _ = strength_progress((pull_up,), AS_OF)
+
+    assert back.sessions_30d == 1
+    assert back.top_exercise_id == "pull_up"
+    assert back.top_e1rm_kg == 0.0
+    assert [p.e1rm_kg for p in back.trend] == [0.0]
