@@ -16,6 +16,7 @@ docker compose up --build          # PostgreSQL 17 + pgvector 0.8.7, API (:8000)
 | :--- | :--- | :--- |
 | API | `apps/api` | `uv run ruff check . && uv run pytest --cov=app/domain --cov-fail-under=90` |
 | Web | `apps/web` | `pnpm biome check . && pnpm tsc --noEmit && pnpm vitest run && pnpm build` |
+| E2E (`CU-05`) | `apps/web`, con `docker compose up` activo | `pnpm exec playwright install chromium` (una vez) · `pnpm test:e2e` |
 | Contratos | `apps/api` y raíz | `uv run python scripts/export_openapi.py` · `pnpm --filter web generate:api` · `git diff --exit-code` |
 
 Las pruebas `DB-01..DB-08` (`apps/api/tests/integration/`) necesitan `DATABASE_OWNER_URL` apuntando a una base de datos migrada y desechable. Sin la variable se omiten en local; en CI su ausencia es un error.
@@ -29,10 +30,11 @@ Se ejecuta en `pull_request` y `push` a `main`.
 | `api` | `ruff` (lint y formato), migración sobre `pgvector/pgvector:0.8.7-pg17`, `pytest` con cobertura de `app/domain` |
 | `web` | `biome`, `tsc --noEmit`, `vitest`, `vite build` |
 | `contracts` | Regenera `openapi.json` y el SDK; falla si hay divergencia |
-| `compose` | `docker compose config` y `build` |
+| `compose` | `docker compose config` y `build`; levanta el *stack* y ejecuta el *smoke test* E2E de `CU-05` con Playwright (Chromium) |
 
 ## 4. Notas
 
 * `tools/codegen` es un paquete aislado con TypeScript 6: `@hey-api/openapi-ts` necesita la API JavaScript del compilador, que TypeScript 7.0 no incluye. `apps/web` compila con TypeScript 7.
 * En `DB-01`, `INSERT` sobre un perfil Demo falla con `42501`; `UPDATE` y `DELETE` afectan a `0` filas porque RLS las filtra antes de que actúe el *trigger*.
-* Pendiente: *smoke test* E2E con Playwright (`CU-05`), cuando exista el flujo.
+* El *smoke test* E2E (`apps/web/e2e/cu05-reactive-rest.spec.ts`) usa las prescripciones Demo que `compose` siembra desde `seed_demo_prescriptions.sql`: no descarga el modelo de *embeddings* ni necesita claves LLM. `@playwright/test` está fijado a una versión exacta, que determina la de Chromium.
+* `E2E_BASE_URL` (por defecto `http://localhost:5173`) permite apuntar a otro puerto. Para no colisionar con un *stack* ya activo, usar otro proyecto (`docker compose -p web-e2e`) y un fichero *override* sin versionar que reemplace los puertos (`ports: !override`) y ajuste `CORS_ALLOWED_ORIGINS` y `VITE_API_BASE_URL`.
