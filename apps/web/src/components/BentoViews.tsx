@@ -1,7 +1,6 @@
 import type { Dashboard, NutritionPlanResult } from "../api/client";
 
 interface BentoViewsProps {
-  activeView: "salud" | "entreno";
   dashboard: Dashboard;
   activePlan: NutritionPlanResult;
   isRestMode: boolean;
@@ -32,81 +31,8 @@ function MetricCard({
   );
 }
 
-export function BentoViews({ activeView, dashboard, activePlan, isRestMode }: BentoViewsProps) {
-  const { hrv, load, days } = dashboard;
-  const latestDay = days[days.length - 1];
-
-  if (activeView === "salud") {
-    return (
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard
-          label="VHR (LnRMSSD)"
-          value={hrv.ln_hrv_today != null ? hrv.ln_hrv_today.toFixed(2) : "—"}
-          unit="ln(ms)"
-          accentClass="text-domain-sleep"
-          subtitle={
-            hrv.swc1_range
-              ? `Banda basal SWC1: ${hrv.swc1_range[0].toFixed(2)} – ${hrv.swc1_range[1].toFixed(2)}`
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Sueño último día"
-          value={latestDay?.sleep_hours != null ? latestDay.sleep_hours.toFixed(1) : "—"}
-          unit="h"
-          accentClass="text-domain-sleep"
-          subtitle={
-            latestDay?.sleep_efficiency_pct != null
-              ? `Eficiencia: ${Math.round(latestDay.sleep_efficiency_pct)} %`
-              : undefined
-          }
-        />
-        <MetricCard
-          label="FC reposo"
-          value={latestDay?.hr_rest_bpm ?? "—"}
-          unit="lpm"
-          accentClass="text-domain-hr"
-          subtitle="Tendencia 14 días monitorizada"
-        />
-
-        <div className="rounded-[22px] border border-border-hairline bg-surface-card p-5 shadow-xs md:col-span-3">
-          <h3 className="text-sm font-semibold text-text-primary">
-            Historial biométrico (últimos 7 días)
-          </h3>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-border-hairline text-text-muted">
-                  <th className="py-2 pr-4 font-semibold">Fecha</th>
-                  <th className="py-2 pr-4 font-semibold">Sueño</th>
-                  <th className="py-2 pr-4 font-semibold">VHR</th>
-                  <th className="py-2 pr-4 font-semibold">FC reposo</th>
-                  <th className="py-2 font-semibold">Carga (AU)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-hairline tabular-nums">
-                {days.slice(-7).map((day) => (
-                  <tr key={day.date}>
-                    <td className="py-2 pr-4 font-medium text-text-primary">{day.date}</td>
-                    <td className="py-2 pr-4 text-text-secondary">
-                      {day.sleep_hours != null ? `${day.sleep_hours.toFixed(1)} h` : "—"}
-                    </td>
-                    <td className="py-2 pr-4 text-domain-sleep">
-                      {day.hrv_ms != null ? `${day.hrv_ms.toFixed(0)} ms` : "—"}
-                    </td>
-                    <td className="py-2 pr-4 text-domain-hr">
-                      {day.hr_rest_bpm != null ? `${day.hr_rest_bpm} lpm` : "—"}
-                    </td>
-                    <td className="py-2 text-text-secondary">{Math.round(day.training_load_au)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    );
-  }
+export function BentoViews({ dashboard, activePlan, isRestMode }: BentoViewsProps) {
+  const { load } = dashboard;
 
   return (
     <div className="grid gap-4 md:grid-cols-3">

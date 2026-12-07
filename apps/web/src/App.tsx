@@ -17,6 +17,7 @@ import { CoachCard } from "./components/CoachCard";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { GymView } from "./features/gym/GymView";
+import { HealthView } from "./features/health/HealthView";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
@@ -204,7 +205,7 @@ export function App() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
               {activeView === "resumen" && "Resumen"}
-              {activeView === "salud" && "Salud y Biometría"}
+              {activeView === "salud" && "Salud"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
@@ -235,6 +236,10 @@ export function App() {
 
         {activeView === "carreras" && <RunView key={activeProfileId} userId={activeProfileId} />}
 
+        {activeView === "salud" && (
+          <HealthView key={activeProfileId} userId={activeProfileId} fitness={dashboard?.fitness} />
+        )}
+
         {activeView === "resumen" && (
           <SummaryView
             dashboard={dashboard}
@@ -257,13 +262,8 @@ export function App() {
           />
         )}
 
-        {(activeView === "salud" || activeView === "entreno") && dashboard && activePlan && (
-          <BentoViews
-            activeView={activeView}
-            dashboard={dashboard}
-            activePlan={activePlan}
-            isRestMode={isRestMode}
-          />
+        {activeView === "entreno" && dashboard && activePlan && (
+          <BentoViews dashboard={dashboard} activePlan={activePlan} isRestMode={isRestMode} />
         )}
       </main>
 

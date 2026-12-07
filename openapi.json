@@ -72,6 +72,52 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/biometrics": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Biometrics",
+        "operationId": "getBiometrics",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiometricsOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile, or no data yet"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coach/prescribe": {
       "post": {
         "tags": [
@@ -537,6 +583,46 @@
   },
   "components": {
     "schemas": {
+      "BiometricsOverview": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "target_sleep_hours": {
+            "type": "number",
+            "title": "Target Sleep Hours"
+          },
+          "nights": {
+            "items": {
+              "$ref": "#/components/schemas/NightEntry"
+            },
+            "type": "array",
+            "title": "Nights"
+          },
+          "hrv": {
+            "$ref": "#/components/schemas/HRVRecoveryResult"
+          },
+          "trends": {
+            "$ref": "#/components/schemas/HealthTrends"
+          },
+          "consistency": {
+            "$ref": "#/components/schemas/MonthConsistency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "target_sleep_hours",
+          "nights",
+          "hrv",
+          "trends",
+          "consistency"
+        ],
+        "title": "BiometricsOverview"
+      },
       "BlockZone": {
         "type": "string",
         "enum": [
@@ -1461,6 +1547,119 @@
         ],
         "title": "HealthResponse"
       },
+      "HealthTrends": {
+        "properties": {
+          "sleep_avg_7d_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Avg 7D Hours"
+          },
+          "hrv_avg_7d_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Avg 7D Ms"
+          },
+          "hrv_peak_30d_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Peak 30D Ms"
+          },
+          "hrv_band_ms": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Band Ms"
+          },
+          "hr_rest_avg_30d_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Avg 30D Bpm"
+          },
+          "hr_rest_delta_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Delta Bpm"
+          },
+          "hr_rest_range_30d_bpm": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Range 30D Bpm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sleep_avg_7d_hours",
+          "hrv_avg_7d_ms",
+          "hrv_peak_30d_ms",
+          "hrv_band_ms",
+          "hr_rest_avg_30d_bpm",
+          "hr_rest_delta_bpm",
+          "hr_rest_range_30d_bpm"
+        ],
+        "title": "HealthTrends"
+      },
       "HybridLoadResult": {
         "properties": {
           "edwards_trimp_today": {
@@ -1634,6 +1833,34 @@
         ],
         "title": "LoggedSet"
       },
+      "MonthConsistency": {
+        "properties": {
+          "active_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Active Dates"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "active_days_per_week": {
+            "type": "number",
+            "title": "Active Days Per Week"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active_dates",
+          "sessions",
+          "active_days_per_week"
+        ],
+        "title": "MonthConsistency"
+      },
       "MuscleGroup": {
         "type": "string",
         "enum": [
@@ -1643,6 +1870,69 @@
           "brazos_core"
         ],
         "title": "MuscleGroup"
+      },
+      "NightEntry": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "sleep_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours"
+          },
+          "sleep_efficiency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Efficiency Pct"
+          },
+          "hrv_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Ms"
+          },
+          "hr_rest_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Bpm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "sleep_hours",
+          "sleep_efficiency_pct",
+          "hrv_ms",
+          "hr_rest_bpm"
+        ],
+        "title": "NightEntry"
       },
       "NutritionBudget": {
         "properties": {

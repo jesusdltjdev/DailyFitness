@@ -11,6 +11,11 @@
 - **Archivos afectados:** `App.tsx`, `components/{Sidebar,ByokModal}.tsx`, `apps/api/app/{config.py,api/coach.py,agent/llm.py}`, `compose.yaml`, `.env.example`, `openapi.json`
 - **Verificado:** prescripción en vivo con `qwen3.5-9b-coach` sobre un perfil Demo.
 
+## [2026-12-07] — Salud y su detalle (`PC_02`, `PC_08`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/web-health`
+- **Qué se cambió:** vista «Salud» con sueño, VHR y FC en reposo (7 días) y análisis a 7/14/30 días con calendario de constancia del mes. API aditiva `GET /api/v1/users/{id}/biometrics` (sin migraciones), cálculos en `app/domain/health_trends.py`.
+- **Sin datos en la API (no se muestra):** puntuación y fases de sueño, hipnograma y horarios, SNC, Edad Fitness, Predisposición, pasos, respiración, SpO₂, temperatura, barra VHR de 4 zonas, sensaciones editables y calendario de 8 semanas.
+
 ## [2026-12-07] — Detalle de carrera con recorrido GPS (`PC_07`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-run-detail`
 - **Qué se cambió:** vista «Carreras»: recorrido, parciales por km (sin pausas), FC, ritmo, cadencia, altitud y potencia. API `GET /api/v1/users/{id}/runs[/{run_id}]`, migración aditiva `005` (`workouts.run_detail`). El recorrido se dibuja en local en SVG, sin servicio de mapas; las coordenadas no van a la IA.

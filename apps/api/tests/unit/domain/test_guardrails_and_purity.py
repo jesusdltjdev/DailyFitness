@@ -7,7 +7,16 @@ from builders import decide, hrv
 import app.domain
 from app.domain.models import SafetyFlag
 
-ALLOWED_IMPORTS = {"app", "dataclasses", "decimal", "enum", "math", "statistics", "typing"}
+ALLOWED_IMPORTS = {
+    "app",
+    "dataclasses",
+    "datetime",
+    "decimal",
+    "enum",
+    "math",
+    "statistics",
+    "typing",
+}
 
 
 @pytest.mark.parametrize(
