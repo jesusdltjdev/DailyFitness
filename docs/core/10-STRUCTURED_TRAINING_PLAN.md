@@ -38,6 +38,30 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 * El plan es la fuente del tipo de sesión planificada que ya usan la nutrición y el Coach.
 * La sesión de hoy se vuelve a evaluar con la biometría de la mañana: puede mantener, reducir o sustituir lo planificado, sin reescribir el resto del mes.
 
+**Contrato (`TrainingPlan`)**
+
+* `start_date` (lunes), `end_date` (`start_date` + 27), `source_mode` (`precalculated` | `live_byok`), `from_fallback`, `citations` (al menos 1), `template_keys`, `ai_disclaimer`, `llm_provider`, `llm_model`.
+* `weeks`: 4 × `PlanWeek` {`week_index`, `focus` (`aerobic_base` | `threshold` | `intervals` | `strength` | `mixed` | `deload`), `volume_factor`, `days`: 7 × `PlanDay`}.
+* `PlanDay`: `plan_date`, `session_kind`, `discipline`, `is_hard`, `run_duration_min`, `planned_workout_kcal`, `fueling_profile`, `from_history`.
+
+**Reparto modelo/código.** El modelo (`PlanDraft`) solo devuelve `week_focus` de las semanas 1-3, `day_kinds` (28 valores del enumerado de sesiones planificadas) y `cited_chunk_ids`. La semana 4 es siempre de descarga y la fija el código. El código calcula fechas, minutos de carrera (base × factor semanal, redondeado a 5 min), kilocalorías (ritmo propio de kcal/min de las sesiones registradas; 10 y 6 kcal/min si no hay historial), perfil de recarga e `is_hard`. Los días ya pasados del mes (`from_history`) salen del registro de nutrición o de las sesiones grabadas y el modelo no puede cambiarlos (`FIXED_DAYS`).
+
+**Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación y, si no, plan determinista que cumple las reglas):
+
+* `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga).
+* `INTENSITY_DAYS`: más de 2 días de intensidad por semana (1 en la descarga).
+* `LONG_RUNS`: más de 1 tirada larga por semana. `REST_DAYS`: menos de 1 descanso por semana.
+* `CITATIONS_NOT_GROUNDED` y `FIXED_DAYS`. Los pares formados solo por días del historial no cuentan.
+
+Progresión semanal: 1,0 / 1,05 / 1,1 / 0,7; con `ACWR` en precaución 0,9 / 1,0 / 1,05 / 0,7 y en pico 0,8 / 0,9 / 1,0 / 0,7. Base: distribución polarizada (`knowledge/intensidad-polarizada-ensayo.md`), progresión gradual (`knowledge/gestion-carga-coi.md`) y descarga que recorta volumen manteniendo intensidad (`knowledge/puesta-a-punto-tapering.md`). Las cifras exactas, el umbral de 75 min para contar una carrera grabada como tirada larga y la semana tipo del *fallback* son convenciones DailyFitness.
+
+El *prompt* del plan contiene `plan_request` {`start_date`, `today_index`, `fixed_days`}, `safety_decision`, `metrics`, `strength` y `evidence`: solo números y enumerados, sin identificadores (bloqueado por test). La recuperación usa `training_block_periodization` y, como mucho, una plantilla de la bandera de seguridad.
+
+**Endpoints**
+
+* `GET /api/v1/users/{user_id}/training-plan` (`getTrainingPlan`): último plan visible; 404 `TRAINING_PLAN_NOT_FOUND`.
+* `POST /api/v1/training-plan/generate` (`generateTrainingPlan`): cuerpo `{user_id}`, cabeceras `X-LLM-Provider` y `X-LLM-API-Key`, solo con Coach en vivo. Demo → 403 `DEMO_PLAN_READ_ONLY`. Guarda en `training_plans` (`live_byok`).
+
 ## 5. Consumo en la aplicación
 
 * **Resumen / Entreno:** muestran la sesión a partir de los campos, no del texto.

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetRunData, GetRunErrors, GetRunResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -122,6 +122,23 @@ export const getRun = <ThrowOnError extends boolean = false>(options: Options<Ge
  * Get History
  */
 export const getHistory = <ThrowOnError extends boolean = false>(options: Options<GetHistoryData, ThrowOnError>): RequestResult<GetHistoryResponses, GetHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetHistoryResponses, GetHistoryErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/history', ...options });
+
+/**
+ * Get Training Plan
+ */
+export const getTrainingPlan = <ThrowOnError extends boolean = false>(options: Options<GetTrainingPlanData, ThrowOnError>): RequestResult<GetTrainingPlanResponses, GetTrainingPlanErrors, ThrowOnError> => (options.client ?? client).get<GetTrainingPlanResponses, GetTrainingPlanErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/training-plan', ...options });
+
+/**
+ * Generate Plan
+ */
+export const generateTrainingPlan = <ThrowOnError extends boolean = false>(options: Options<GenerateTrainingPlanData, ThrowOnError>): RequestResult<GenerateTrainingPlanResponses, GenerateTrainingPlanErrors, ThrowOnError> => (options.client ?? client).post<GenerateTrainingPlanResponses, GenerateTrainingPlanErrors, ThrowOnError>({
+    url: '/api/v1/training-plan/generate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Sync
