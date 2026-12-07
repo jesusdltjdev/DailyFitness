@@ -20,6 +20,7 @@ import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { StateNotice } from "./components/StateNotice";
 import { BriefingView } from "./features/briefing/BriefingView";
+import { CoachView } from "./features/coach/CoachView";
 import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
 import { HistoryView } from "./features/history/HistoryView";
@@ -249,6 +250,7 @@ export function App() {
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
               {activeView === "resumen" && "Resumen"}
               {activeView === "briefing" && "Daily Briefing"}
+              {activeView === "coach" && "Coach IA y evidencia"}
               {activeView === "salud" && "Salud"}
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
@@ -278,7 +280,7 @@ export function App() {
           </div>
         )}
 
-        {["resumen", "briefing", "entreno", "nutricion"].includes(activeView) &&
+        {["resumen", "briefing", "coach", "entreno", "nutricion"].includes(activeView) &&
           !dashboard &&
           !loadError && (
             <div className="mb-6">
@@ -358,6 +360,14 @@ export function App() {
             isRestMode={isRestMode}
             coach={coachCard}
             onClose={() => setActiveView("resumen")}
+          />
+        )}
+
+        {activeView === "coach" && dashboard && (
+          <CoachView
+            dashboard={dashboard}
+            citations={prescription?.citations ?? []}
+            coach={coachCard}
           />
         )}
 

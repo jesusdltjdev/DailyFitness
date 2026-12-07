@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Coach IA y evidencia (`PC_14`)
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-coach-screen`
+- **Qué se cambió:** vista «Coach IA»: prescripción del día, métricas que la condicionan, comparación del combustible con y sin sesión y la evidencia a la vista. La demo sigue sin claves ni Modo Live; se quita la mención a BYOK del estado sin prescripción.
+- **Sin datos o sin fórmula (no se muestra):** porcentaje de relevancia y de citas verificadas. El panel BYOK del diseño sigue siendo el modal solo local.
+
 ## [2026-12-07] — Daily Briefing (`PC_06`)
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-daily-briefing`
 - **Qué se cambió:** vista «Daily Briefing» en 6 pasos (resumen del día, sueño, VHR, estado de entreno, decisión del Coach y nutrición) solo con el *dashboard* y la prescripción ya cargados.
