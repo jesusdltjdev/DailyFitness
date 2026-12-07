@@ -58,10 +58,18 @@ class WorkoutEntry(StrictModel):
     source_device: str
 
 
+class DayBalance(StrictModel):
+    date: date
+    # Intake minus that day's goal (base goal plus logged exercise). Negative is saved.
+    balance_kcal: float
+
+
 class NutritionBudget(StrictModel):
     planned: NutritionPlanResult
     rest: NutritionPlanResult
     weekly_bank_net_kcal: float
+    # Completed days of the current week with logged intake.
+    week_balance: list[DayBalance]
 
 
 class Dashboard(StrictModel):

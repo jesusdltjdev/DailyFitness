@@ -23,6 +23,12 @@ export function weekOf(isoDate: string): string[] {
 export const formatInteger = (value: number) =>
   Math.round(value).toLocaleString("es-ES", { useGrouping: "always" });
 
+export const formatSigned = (value: number) =>
+  `${Math.round(value) > 0 ? "+" : ""}${formatInteger(value)}`;
+
+export const formatRange = ([low, high]: [number, number]) =>
+  low === high ? formatInteger(low) : `${formatInteger(low)}–${formatInteger(high)}`;
+
 export function formatSleep(hours: number): string {
   const minutes = Math.round(hours * 60);
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;

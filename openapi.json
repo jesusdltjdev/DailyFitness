@@ -891,6 +891,26 @@
         ],
         "title": "Dashboard"
       },
+      "DayBalance": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "balance_kcal": {
+            "type": "number",
+            "title": "Balance Kcal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "balance_kcal"
+        ],
+        "title": "DayBalance"
+      },
       "DayEntry": {
         "properties": {
           "date": {
@@ -1945,6 +1965,13 @@
           "weekly_bank_net_kcal": {
             "type": "number",
             "title": "Weekly Bank Net Kcal"
+          },
+          "week_balance": {
+            "items": {
+              "$ref": "#/components/schemas/DayBalance"
+            },
+            "type": "array",
+            "title": "Week Balance"
           }
         },
         "additionalProperties": false,
@@ -1952,7 +1979,8 @@
         "required": [
           "planned",
           "rest",
-          "weekly_bank_net_kcal"
+          "weekly_bank_net_kcal",
+          "week_balance"
         ],
         "title": "NutritionBudget"
       },

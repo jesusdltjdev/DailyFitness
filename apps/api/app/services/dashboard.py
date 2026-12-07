@@ -34,6 +34,7 @@ from app.domain.strength_progression import compute_strength_progression
 from app.domain.training_load import compute_hybrid_load
 from app.schemas.dashboard import (
     Dashboard,
+    DayBalance,
     DayEntry,
     NutritionBudget,
     NutritionIntake,
@@ -151,18 +152,24 @@ def _plan(
     )
 
 
-def _weekly_bank(window: _Window) -> float:
+def _week_balance(window: _Window) -> list[tuple[date, float]]:
     base = _plan(window, kcal_workout=0, fueling="rest", run_minutes=0, bank=0).kcal_base_goal
     monday = window.today - timedelta(days=window.today.weekday())
-    return sum(
-        base + sum(w.estimated_kcal or 0.0 for w in window.sessions(log.log_date)) - log.intake_kcal
+    return [
+        (
+            log.log_date,
+            log.intake_kcal
+            - base
+            - sum(w.estimated_kcal or 0.0 for w in window.sessions(log.log_date)),
+        )
         for log in window.history.nutrition
         if monday <= log.log_date < window.today
-    )
+    ]
 
 
 def _budget(window: _Window) -> NutritionBudget:
-    bank = _weekly_bank(window)
+    week = _week_balance(window)
+    bank = -sum(balance for _, balance in week)
     rest = _plan(window, kcal_workout=0, fueling="rest", run_minutes=0, bank=bank)
     log = window.nutrition(window.today)
     planned = (
@@ -176,7 +183,12 @@ def _budget(window: _Window) -> NutritionBudget:
             bank=bank,
         )
     )
-    return NutritionBudget(planned=planned, rest=rest, weekly_bank_net_kcal=round(bank, 1))
+    return NutritionBudget(
+        planned=planned,
+        rest=rest,
+        weekly_bank_net_kcal=round(bank, 1),
+        week_balance=[DayBalance(date=day, balance_kcal=round(kcal, 1)) for day, kcal in week],
+    )
 
 
 def recalculate_nutrition(

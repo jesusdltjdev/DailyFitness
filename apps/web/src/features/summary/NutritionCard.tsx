@@ -1,15 +1,12 @@
 import type { Dashboard, NutritionPlanResult } from "../../api/client";
 import { Card, Meter, Ring } from "./Card";
-import { formatInteger } from "./format";
+import { formatInteger, formatRange } from "./format";
 
 const MACROS = [
   { key: "protein_g", label: "Proteína", barClass: "bg-macro-protein" },
   { key: "carbs_g", label: "Carbos", barClass: "bg-macro-carbs" },
   { key: "fat_g", label: "Grasas", barClass: "bg-macro-fat" },
 ] as const;
-
-const range = ([low, high]: [number, number]) =>
-  low === high ? formatInteger(low) : `${formatInteger(low)}–${formatInteger(high)}`;
 
 export function NutritionCard({
   plan,
@@ -83,14 +80,14 @@ export function NutritionCard({
           <div className="rounded-2xl bg-surface-subtle p-4">
             <dt className="text-xs font-semibold text-text-secondary">Antes de entrenar</dt>
             <dd className="tabular-nums mt-1 text-lg font-bold text-domain-nutrition-ink">
-              {range(plan.pre_workout_cho_g_range)} g CH
+              {formatRange(plan.pre_workout_cho_g_range)} g CH
             </dd>
           </div>
           <div className="rounded-2xl bg-surface-subtle p-4">
             <dt className="text-xs font-semibold text-text-secondary">Después de entrenar</dt>
             <dd className="tabular-nums mt-1 text-lg font-bold">
-              {formatInteger(plan.post_workout_pro_g)} g P + {range(plan.post_workout_cho_g_range)}{" "}
-              g CH
+              {formatInteger(plan.post_workout_pro_g)} g P +{" "}
+              {formatRange(plan.post_workout_cho_g_range)} g CH
             </dd>
           </div>
         </dl>
