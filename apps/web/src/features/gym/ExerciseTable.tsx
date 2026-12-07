@@ -1,9 +1,14 @@
-import type { StoredSet } from "../../api/client";
+import type { ExerciseHistoryItem, ExerciseInfo } from "../../api/client";
 import { type DraftExercise, type DraftSet, toLoggedSet } from "./session";
 
 interface ExerciseTableProps {
   exercise: DraftExercise;
-  previous: StoredSet[];
+  history: ExerciseHistoryItem | undefined;
+  catalog: ExerciseInfo[];
+  supersetLabel: string | undefined;
+  canSuperset: boolean;
+  onReplace: (exerciseId: string) => void;
+  onToggleSuperset: () => void;
   onChangeSet: (setKey: string, changes: Partial<DraftSet>) => void;
   onAddSet: () => void;
   onRemove: () => void;
@@ -14,22 +19,62 @@ const FIELD =
 
 export function ExerciseTable({
   exercise,
-  previous,
+  history,
+  catalog,
+  supersetLabel,
+  canSuperset,
+  onReplace,
+  onToggleSuperset,
   onChangeSet,
   onAddSet,
   onRemove,
 }: ExerciseTableProps) {
   const { info, sets } = exercise;
+  const previous = history?.last_sets ?? [];
   const unit = info.load_convention === "per_hand" ? "kg / mano" : "kg";
 
   return (
     <section aria-label={info.name} className="mt-6">
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-center gap-3">
         <h3 className="text-lg font-semibold">{info.name}</h3>
-        <button type="button" onClick={onRemove} className="text-sm text-text-secondary">
-          Quitar
-        </button>
+        {supersetLabel && (
+          <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-semibold text-domain-running-ink">
+            {supersetLabel}
+          </span>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+          {canSuperset && (
+            <button type="button" aria-pressed={exercise.inSuperset} onClick={onToggleSuperset}>
+              {exercise.inSuperset ? "Separar superserie" : "Superserie con el anterior"}
+            </button>
+          )}
+          <select
+            aria-label={`Sustituir ${info.name}`}
+            value=""
+            onChange={(e) => onReplace(e.target.value)}
+            className="rounded-xl bg-surface-subtle px-2 py-1 font-semibold text-domain-running-ink"
+          >
+            <option value="">Sustituir…</option>
+            {catalog
+              .filter((e) => e.exercise_id !== info.exercise_id)
+              .map((e) => (
+                <option key={e.exercise_id} value={e.exercise_id}>
+                  {e.name}
+                </option>
+              ))}
+          </select>
+          <button type="button" onClick={onRemove}>
+            Quitar
+          </button>
+        </div>
       </div>
+      {history?.best_weight_kg != null && (
+        <p className="mb-2 text-xs text-text-muted tabular-nums">
+          Mejor peso: {history.best_weight_kg.toLocaleString("es-ES")} kg
+          {history.best_e1rm_kg != null &&
+            ` · 1RM estimado: ${history.best_e1rm_kg.toLocaleString("es-ES")} kg`}
+        </p>
+      )}
       <ul className="space-y-2">
         {sets.map((set, index) => {
           const last = previous[index];

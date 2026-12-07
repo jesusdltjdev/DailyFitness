@@ -5,6 +5,8 @@ from datetime import timedelta
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from app.domain.models import MuscleGroup, StrengthSetInput
+from app.domain.strength_records import DatedSet
 from app.schemas.strength import StrengthSessionRequest
 from app.services.exercise_catalog import CATALOG
 
@@ -124,3 +126,33 @@ def fetch_sessions(conn: Connection, user_id: str) -> list[dict[str, object]]:
     for item in sets:
         by_workout[item.pop("workout_id")].append(item)
     return [s | {"sets": by_workout[s.pop("id")]} for s in sessions]
+
+
+SELECT_ALL_SETS = """
+SELECT w.id::text AS session_key, w.workout_date, s.exercise_id, s.primary_group::text,
+       s.secondary_groups::text[], s.weight_kg::float8, s.reps, s.load_convention::text,
+       s.is_bilateral_pair, s.is_warmup
+FROM strength_sets s JOIN workouts w ON w.id = s.workout_id
+WHERE s.user_id = %(user_id)s
+ORDER BY w.started_at, w.id, s.set_order
+"""
+
+
+def fetch_set_history(conn: Connection, user_id: str) -> list[DatedSet]:
+    """Every stored set, oldest first: a record may be older than the recent sessions."""
+    with conn.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute(SELECT_ALL_SETS, {"user_id": user_id}).fetchall()
+    return [
+        DatedSet(
+            workout_date=row.pop("workout_date"),
+            session_key=row.pop("session_key"),
+            item=StrengthSetInput(
+                **row
+                | {
+                    "primary_group": MuscleGroup(row["primary_group"]),
+                    "secondary_groups": tuple(map(MuscleGroup, row["secondary_groups"])),
+                }
+            ),
+        )
+        for row in rows
+    ]

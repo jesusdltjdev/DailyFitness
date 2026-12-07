@@ -107,3 +107,28 @@ def test_demo_profiles_are_read_only(client: TestClient) -> None:  # noqa: F811
 def test_only_closed_inputs(client: TestClient, changes: dict[str, object]) -> None:  # noqa: F811
     assert client.post(URL, json=session(**changes)).status_code == 422
     assert stored() == []
+
+
+def test_history_and_summary_are_read_only(client: TestClient) -> None:  # noqa: F811
+    client.post(URL, json=session())
+    user = f"/api/v1/users/{PERSONAL}"
+
+    [history] = client.get(f"{user}/exercise-history").json()["exercises"]
+    summary = client.post(
+        f"{user}/strength-summary",
+        json={"sets": [{"exercise_id": "bench_press", "weight_kg": 85, "reps": 8}]},
+    ).json()
+
+    assert (history["best_weight_kg"], history["best_e1rm_kg"]) == (80, 101.33)
+    assert summary["records"][0]["weight_gain_kg"] == 5
+    assert len(stored()) == 1
+
+
+def test_a_demo_profile_gets_a_summary(client: TestClient) -> None:  # noqa: F811
+    response = client.post(
+        "/api/v1/users/demo-optimo/strength-summary",
+        json={"sets": [{"exercise_id": "bench_press", "weight_kg": 80, "reps": 8}]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["effective_sets"] == 1

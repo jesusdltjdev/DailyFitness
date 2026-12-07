@@ -25,6 +25,10 @@
 - **Qué se cambió:** migración `007` (idempotente desde `RF-14`: el servicio `migrate` la aplica a los volúmenes existentes), sincronización de puntuación, fases y horarios de sueño, constantes nocturnas, pasos y edad *fitness*; semilla Demo y `GET .../biometrics` ampliados. Solo visualización.
 - **No disponibles:** hipnograma, predisposición y temperatura cutánea.
 
+## [2026-12-07] — Récords y resumen de la sesión de fuerza
+- **Chat / Contexto origen:** Claude Code (rama `feat/gym-live-summary`)
+- **Qué se cambió:** `GET /api/v1/users/{id}/exercise-history` y `POST /api/v1/users/{id}/strength-summary` (no escribe, sirve también en Demo); cálculos en `app/domain/strength_records.py`. Sin migraciones.
+
 ## [2026-12-07] — Arquitectura de la app final (`ADR-003`)
 - **Chat / Contexto origen:** Claude Code (rama `docs/adr-003-mobile`)
 - **Qué se cambió:** React Native sobre el back-end actual, Mistral en la UE; `ADR-001` queda sustituido. Solo documentación.

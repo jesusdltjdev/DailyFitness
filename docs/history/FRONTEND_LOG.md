@@ -17,6 +17,11 @@
 - **Sin datos en la API (no se muestra):** nombres de sesión, récords, Fitness Score semanal, meta de distancia, balance calórico, racha de semanas, «Lectura de la semana» y compartir. Se omite el buscador de texto del diseño (`RF-05`).
 - **Pendientes:** se listan como máximo las 200 sesiones más recientes.
 
+## [2026-12-07] — Gimnasio: sesión persistente, récords y resumen (`PC_10`)
+- **Chat / Contexto origen:** Claude Code — rama `feat/gym-live-summary`
+- **Qué se cambió:** la sesión en curso sobrevive a una recarga (solo números e ids del catálogo en el navegador; se borra al guardar o descartar). «Anterior» y mejores marcas salen de todo el historial. «Finalizar sesión» muestra el resumen (volumen, series efectivas, récords, mapa muscular) antes de «Guardar sesión». Superseries y sustitución de ejercicio.
+- **Pendientes:** las superseries no se guardan en la base; faltan el nombre de la rutina, «Actualizar rutina base», el detalle del ejercicio y el combustible post-sesión del `PC_10`.
+
 ## [2026-12-07] — Pantalla Nutrición (`PC_05`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-nutrition`
 - **Qué se cambió:** vista «Nutrición»: presupuesto de hoy (base, entreno, banco), macros, combustible de entreno, balance semanal y descanso reversible (`CU-05`). La API añade `nutrition.week_balance` (mismo cálculo que el banco semanal).
