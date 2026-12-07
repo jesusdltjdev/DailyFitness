@@ -108,7 +108,7 @@ Pendiente:
 3. Cuentas de usuario y autenticación (no existen).
 4. Sincronización con Apple Salud y Health Connect (no existe).
 5. Plazos de conservación.
-6. Aplicar en Penpot los textos de privacidad corregidos (pantallas de permisos y `P0-08`).
+6. Corregir «métricas anónimas» en `PC_14` (los textos de permisos y `P0-08` ya se aplicaron en Penpot, PR #28).
 
 ## 10. Fuentes consultadas (2026-12-07)
 

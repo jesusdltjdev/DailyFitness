@@ -8,10 +8,6 @@
 ## Plantilla de Entrada
 
 ```markdown
-## [2026-12-07] — Hito: andamiaje del Web MVP en `main`
-- Monorepo (`apps/api`, `apps/web`, `compose.yaml`, CI) y migración inicial integrados (PR #1).
-- La revisión cruzada entre agentes queda suspendida por ahora: cada agente asignado integra su PR con la CI en verde.
-
 ## [YYYY-MM-DD] — Título breve del cambio o decisión
 - **Chat / Contexto origen:** (ej. Arquitectura / PM, Chat efímero: Setup CI)
 - **Qué se cambió:** Resumen conciso y verificable.
@@ -22,6 +18,17 @@
 
 ---
 
+## [2026-12-07] — Chat principal: conciliación, `RF-14` y orden de trabajo
+- **Chat / Contexto origen:** Chat principal (Claude Code) — rama `docs/main-chat-reconciliation`.
+- **Integrado desde el hito anterior (PR #14–#28):** *snapshots* Demo con modelo local, sincronización Garmin y carreras con GPS, `from_fallback`, registro de gimnasio (`RF-13`), Resumen como `PC_01`, privacidad de la app final y `ADR-003`.
+- **Decisiones del usuario:**
+  - Primero el front-end y todo en local; el despliegue es el último paso. La web MVP y la app final conviven.
+  - La demo pública no pide claves ni ofrece Modo Live.
+  - Los datos propios de Garmin se usan en las pruebas locales; nunca en el repositorio ni en la demo desplegada.
+  - El Coach entrega un plan estructurado y ejecutable (`RF-14`, `docs/core/10-STRUCTURED_TRAINING_PLAN.md`).
+  - Mistral solo si hubiera una prueba gratuita ilimitada: su documentación oficial indica que el modo gratuito no incluye uso de API, así que la web no cambia de proveedor.
+- **Orden del repositorio:** recuperadas de un *stash* las entradas de diseño de `03_Web_MVP_Desktop`; borradas ramas y *worktrees* ya integrados.
+
 ## [2026-12-07] — Hito: Web MVP integrado en `main`
 - **Chat / Contexto origen:** Claude (relevo desde el Frontend Lead) — integración y smoke test full-stack.
 - **Qué se cambió:** UI Web MVP (PR #11) y corrección de la prescripción que persistía al cambiar de perfil (PR #12).
@@ -31,6 +38,10 @@
   - Generar los snapshots demo (requiere elegir proveedor y clave): sin ellos el modo Demo no muestra prescripción, evidencia ni Posponer.
   - Tests e2e Playwright de CU-05.
   - El aviso «Guardrail» aparece también con plan mantenido (`demo-doble`, flag `HYBRID_SPACING`) y repite la justificación del coach.
+
+## [2026-12-07] — Hito: andamiaje del Web MVP en `main`
+- Monorepo (`apps/api`, `apps/web`, `compose.yaml`, CI) y migración inicial integrados (PR #1).
+- La revisión cruzada entre agentes queda suspendida por ahora: cada agente asignado integra su PR con la CI en verde.
 
 ## [2026-12-06] — Cierre Documental Fase 0 Web MVP, Gobernanza `AGENTS.md` y Protocolo `.ai-bus/`
 - **Chat / Contexto origen:** Arquitectura / Gobernanza (rama `docs/phase-0-web-mvp-governance`).

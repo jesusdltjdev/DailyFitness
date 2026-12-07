@@ -1,7 +1,7 @@
 # FRONTEND LOG — DailyFitness
 
-> **Área:** Front-End Móvil (React Native / Expo, TypeScript estricto, NativeWind, Reanimated, MMKV)  
-> **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, animaciones, navegación, estado o caché local, y al menos cada 3–5 prompts con modificaciones efectivas (y siempre antes de cerrar un chat efímero).
+> **Área:** `apps/web` (React 19, Vite, TypeScript estricto, Tailwind v4, cliente generado desde OpenAPI)  
+> **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
 

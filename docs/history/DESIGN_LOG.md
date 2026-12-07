@@ -17,6 +17,55 @@
 
 ---
 
+## [2026-12-07] — Cierre Gate Diseño PC (`03_Web_MVP_Desktop`): Prototipo interactivo (`158` enlaces · `2` flujos) y relevo a Sprint 1 Frontend
+- **Contexto:** Penpot MCP 2.15 | **Gate de Diseño Desktop = PASS (Congelado)**. Listo para View Mode y arranque de `apps/web` (Sprint 1).
+- **Cambios:**
+  - **Prototipo interactivo Desktop (`158` interacciones `click → navigate-to` + `2` flujos nombrados, `0` flujos residuales):**
+    - `PC · DailyFitness Full App (15 Vistas)` (arranque en `PC_01_Resumen`): barra lateral completa enlazada en los `14` tableros (`Resumen`, `Salud`, `Entreno`, `Nutrición`, `Daily Briefing`, `Historial`, `Rutinas y catálogo`, `Coach IA`, dock `BYOK` y `Ajustes`) + enlaces contextuales (`Daily Briefing ›`, `Ver evidencia (3) ›`, `Plan | Progresión | Calendario`, `Empezar entrenamiento`, `Mapa GPS`, `Sueño`/`VHR`, `Guardar y volver`).
+    - `PC · Onboarding y Estados` (arranque en `PC_13_Onboarding_y_Estados` → `Comenzar ›` a `PC_01_Resumen`).
+  - **Relevo a Sprint 1 Frontend:** escrito handoff en `.ai-bus/next-prompt.md` y lanzada nueva conversación de implementación Frontend (`docs/frontend/06-COMPONENT_SPECS.md` + scaffold `apps/web` con React 19, Vite 8, TS 7, Tailwind v4 `@theme inline` y los 32 tokens W3C).
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `.ai-bus/next-prompt.md`, `.ai-bus/SCRATCHPAD.md`; Penpot (`03_Web_MVP_Desktop`).
+
+## [2026-12-07] — Ronda `AI_FEEDBACK` #1 en `03_Web_MVP_Desktop`: Briefing animado 6 pasos, `PC_15_Calendario_Plan_Mensual` y `PC_07` scrollable (`1440×1420`)
+- **Contexto:** Penpot MCP 2.15 | Nueva metodología `AI_FEEDBACK` persistente por página (vaciado de hijos sin eliminar la capa) | `15` tableros Desktop totales en `03_Web_MVP_Desktop`.
+- **Cambios:**
+  - **Correcciones `AI_FEEDBACK` (`6` marcas procesadas y vaciadas):**
+    - `PC_01_Resumen`: pulido botón `Daily Briefing ›` en cabecera superior derecha.
+    - `PC_03_Entreno_Plan`: eliminadas etiquetas ilegibles `Frontal`/`Posterior` de la miniatura muscular en `Última actividad`.
+    - `PC_05_Nutricion`: reajustado el recuadro inferior `Ajuste automático en días de descanso` con márgenes limpios.
+    - `PC_06_Daily_Briefing`: rediseñado como **flujo animado paso a paso (`Paso 1 de 6` + secuencia `DB_01 → DB_06` adaptada a 16:9)** al pulsar `Daily Briefing ›`.
+    - `PC_12_Perfil_Ajustes_Conexiones`: sustituida la barra desplazada por barra nativa 5 zonas Garmin (`Z1..Z5`) alineada al píxel (`332px`).
+  - **`PC_15_Calendario_Plan_Mensual` (`1440×1040`, `x: 6080, y: 2620`):** Calendario completo `Noviembre 2026` con códigos de color Running (`Rodaje`, `Tempo`, `Series`, `Largo`) y Fuerza (`Torso`, `Pierna`, `Full`), día `27` activo y panel lateral de sesiones + resumen mensual.
+  - **`PC_07_Detail_Running_GPS` (`1440×1420`, scrollable):** Ampliado verticalmente con las 5 gráficas completas de `Detail_Sesion_Running_Rapida` (**Frecuencia cardíaca**, **Ritmo**, **Cadencia**, **Desnivel** `+94 m / -91 m` y **Potencia** `296 W / 334 W`), 6 KPIs (`Calorías 684 kcal`, `Desnivel +94 m`) y barra de scroll macOS.
+  - **Vaciado `AI_FEEDBACK` y QA PNG:** eliminados los `6` hijos de `AI_FEEDBACK` manteniendo la capa vacía intacta; verificados `PC_06`, `PC_07`, `PC_12` y `PC_15` vía `export_shape` PNG (PASS).
+- **Archivos afectados:** `.agents/rules/penpot-ai-feedback.md`, `.agents/workflows/review-penpot-feedback.md`, `docs/history/DESIGN_LOG.md`; Penpot (`03_Web_MVP_Desktop`).
+
+## [2026-12-07] — Full PC / Desktop App en `03_Web_MVP_Desktop` (`14` tableros `1440×1040` · paridad total con Móvil) + promoción de `16` maestros en `00_Assets`
+- **Contexto:** Penpot MCP 2.15 | Set nativo activo `DailyFitness_iOS26_Light` (`32` tokens W3C DTCG) | Arquitectura macOS/iPadOS Apple-native (barra lateral fija `244px` + lienzo Bento `#F2F2F7` con tarjetas elevadas `#FFFFFF`, `br: 22`, sombras suaves e iconografía semántica) | Copy 100 % `es-ES`.
+- **Cambios:**
+  - **Renumeración de página y promoción de activos (`00_Assets`):** renombrada `03_Onboarding_y_Sistema` → `04_Onboarding_y_Sistema`, creada **`03_Web_MVP_Desktop`** y promovidos *in-place* **16 instrumentos vectoriales móviles** a componentes nativos `DF/*` (`33` componentes locales en total): `Asset_Hypno`, `Asset_MuscleUpper`, `Asset_MuscleHeat`, `Asset_AppleMapGPS`, `Asset_Readiness5Z`, `Asset_NutBar`, `A4_Sleep7D`, `A4_SleepStacked`, `A4_BiBal`, `A4_RunVol`, `A4_StreakStates`, `A4_Spark`, `BigSleepScoreRing`, `VO2Dial_V1`, `Master_RunMetricChartCard_HR` y `Master_RunMetricChartCard_Pace`.
+  - **Ola 1 — Núcleo 4 Tabs PC (`y: 0`, `x: 0..6080`):**
+    1. **`PC_01_Resumen`:** Paridad total `Tab_01_Home` (Tri-Arco `84 Óptimo` + barras 30/30/40, *Coach IA* con aviso Art. 50 EU AI Act y botones `Aceptar`/`Posponer`/`Evidencia`, Constancia semanal `8 semanas` + Fatiga sistémica, `Series 5×800 m`, Última actividad con mapa Apple GPS Retiro, Nutrición `2.140 / 2.800 kcal` + combustible numérico, Sueño y VHR).
+    2. **`PC_02_Salud`:** Paridad total `Tab_02_Salud` (Sueño 7D + `BigSleepScoreRing 86`, VHR Lollipop + barra 4 zonas, 4 tarjetas KPI `FC en reposo 49 lpm` con sparkline / `Sistema SNC 88%` / `Edad Fitness 24` / `Predisposición 82/100`, `Pasos diarios 9.420`, `Constantes nocturnas` y `Sensaciones de hoy` escalares `RF-05`).
+    3. **`PC_03_Entreno_Plan`:** Plan semanal `23–29`, `Series 5×800 m`, `Tren Superior A` con mapa muscular esculpido naranja WCAG (`#E06500`/`#F5A665`), Última actividad y acceso a `Mis rutinas y catálogo`.
+    4. **`PC_04_Entreno_Progresion`:** Dial Garmin 300° `VO2 Max 54 Superior` + tendencia 12 sem., Volumen semanal running `38,4 km`, Carga y fatiga combinada y Progresión de fuerza (`Asset_MuscleHeat` + 4 tarjetas sparkline por grupo muscular).
+    5. **`PC_05_Nutricion`:** `Presupuesto de hoy` (`2.140 / 2.800 kcal` con `Asset_NutBar` y macros WCAG `fatInk #9A6700`), `Combustible de entreno`, `Balance calórico 7 días` (`A4_BiBal` `+220 kcal`) y `Peso y etapa` (`73,4 kg` → `Meta 72,0`).
+  - **Ola 2 — Flujos Profundos y Analítica (`y: 1120` y `y: 2240`):**
+    6. **`PC_06_Daily_Briefing`:** Unificación completa `DB_01..DB_06` (Agenda con ventana sugerida `18:30`, Hipnograma, VHR + Predisposición 5Z, decisión de entreno y Nutrición del día).
+    7. **`PC_07_Detail_Running_GPS`:** Mapa Apple GPS Retiro, tabla de 10 parciales (km 8 mejor parcial), gráficas maestras FC y Ritmo + Zonas Garmin y tarjeta `Compartir con privacidad`.
+    8. **`PC_08_Detail_Biometria_Extenso`:** Hipnograma extenso, VHR detallada, tendencia FC reposo 30D y Calendario mensual de constancia (`Noviembre 2026`).
+    9. **`PC_09_Hub_Rutinas_Builders`:** Carpetas y catálogo de 96 ejercicios, Builder `Tren Superior A` (Superserie A + mapa muscular) y Detalle de ejercicio (`Press de banca 104,5 kg e1RM`).
+    10. **`PC_10_Gimnasio_En_Vivo_y_Resumen`:** Temporizador activo `01:28`, registro serie a serie, flujos de sustitución/cierre y Resumen post-sesión (`6.949 kg · 2 PRs`).
+    11. **`PC_11_Historial_y_Resumen_Semanal`:** Historial unificado filtrable + Resumen semanal (`Fitness Score medio 83`, `38,4 km`, lectura positiva sin culpa).
+  - **Ola 3 — Ajustes, Onboarding y Coach IA / BYOK (`y: 2240`):**
+    12. **`PC_12_Perfil_Ajustes_Conexiones`:** Ajustes estilo macOS: Perfil `CL`, conexiones (`Apple Salud`, `Garmin Connect`, `Google Calendar`), zonas FC Karvonen, preferencias/silencio y privacidad RGPD (export JSON/CSV y borrado).
+    13. **`PC_13_Onboarding_y_Estados`:** Onboarding Desktop 1–4 + acceso Apple/Google, Calibración Día 1 (`1/7`), Skeleton, Error de permisos y Banner Offline.
+    14. **`PC_14_Coach_IA_BYOK_Evidencia`:** Modal `Live (BYOK)` efímero en RAM (`Gemini`/`OpenAI`), tarjeta `Guardrail activo` (`demo-fatiga`, veto `Z4/Z5` y límite MDR), estado `Sesión pospuesta` (`CU-05` + `Restaurar sesión`) y cajón lateral `Evidencia utilizada` (`CU-04`, 3 citas verificadas).
+  - **QA Automatizado + Visual PNG:** Auditoría sobre los `14` tableros: `badOrange: []`, `badTextColors: []`, `overflows: []`. Inspeccionados `13` PNGs vía `export_shape` y aplicada ronda de pulido geométrico: reconstrucción nativa sin deformación del deslizador calórico (`516px`/`518px` en `PC_05` y `PC_06`), reconstrucción proporcional de `Series 5×800 m` (`328px` en `PC_01`, `516px` en `PC_03` y `PC_06`), corrección de píldora superior, márgenes de `3 & 4 · VHR y Estado` y texto inferior de `5 · Tu entreno de hoy` en `PC_06`, mapa Retiro sin deformación en marco recortado en `PC_01`, y ajuste exacto de relación de aspecto en `PC_02`, `PC_03`, `PC_04`, `PC_08` y `PC_11`.
+- **Por qué:** Trasladar al 100 % la riqueza visual y el contenido completo de la app móvil a una experiencia Desktop/PC nativa estilo Apple, reutilizando los activos vectoriales reales de `00_Assets`.
+- **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `AGENTS.md`; Penpot (`00_Assets`, `03_Web_MVP_Desktop`, `04_Onboarding_y_Sistema`).
+- **Pendientes:** Revisión visual interactiva del usuario en Penpot (posible ronda `AI_FEEDBACK`) y arranque de `apps/web` tomando `PC_01..PC_05` + `PC_14` como referencia del Web MVP.
+
 ## [2026-12-02] — Cierre Definitivo Fase de Diseño: Prototipo `F1`–`F6`, Gate `6.1` = PASS y Export W3C DTCG (`tokens/dailyfitness.tokens.json`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por flujo + auditoría binaria global + validación PNG @2x) | **Gate de Diseño (Checklist 6.1) = PASS**. Diseño cerrado y listo para test moderado con 5 usuarios (Penpot View Mode con hotspots en `Don't show`) y arranque de Hito 0 (Expo).
 - **Cambios:**

@@ -8,41 +8,40 @@ description: "Protocolo obligatorio para diseñar en Penpot e interpretar garaba
 Aplica esta regla siempre que el usuario pida crear, inspeccionar o modificar diseños en Penpot, o mencionar anotaciones/garabatos en la capa `AI_FEEDBACK`.
 
 ## 1. Principios de Diseño (Fuente de Verdad)
-- Antes de crear o rediseñar una pantalla en Penpot, consulta `docs/frontend/04-UI_UX_GUIDELINES.md` y las últimas entradas de `docs/history/DESIGN_LOG.md`.
-- Respeta siempre la estética **Híbrido Premium (Liquid Glass + Garmin)** de DailyFitness:
-  - Fondo base: `#090A0F`.
-  - Tarjetas *Liquid Glass*: relleno `rgba(255, 255, 255, 0.05)` y borde de `1px` `rgba(255, 255, 255, 0.10)`.
-  - Colores vivos e iconografía estilo Garmin.
-  - Prioridad **Data-First**: máximo dato visual, mínimo texto narrativo, cifras alineadas (`tabular-nums`) y limpias.
-  - Solo **Versión Full** (sin secciones Free ni paywalls).
-- Si existe una página `00_Assets` con iconos SVG o componentes base, reutilízalos/clónalos en lugar de dibujar iconos desde cero con primitivas básicas.
+- Antes de crear o rediseñar una pantalla en Penpot, consulta `tokens/dailyfitness.tokens.json` (`32` tokens W3C DTCG Light Mode iOS 26 · `DailyFitness_iOS26_Light`), `docs/design/PENPOT_MCP_PLAYBOOK.md` y las últimas entradas de `docs/history/DESIGN_LOG.md`.
+- Respeta siempre la estética **Apple-Native iOS 26 Light Mode + Garmin** de DailyFitness:
+  - Fondo base (`color.surface.canvas`): `#F2F2F7`.
+  - Tarjetas elevadas (`color.surface.card`): `#FFFFFF` (`br: 22`) con sombra suave y divisores `#E5E5EA`.
+  - Colores vivos WCAG 2.1 AA e iconografía semántica estilo Apple/Garmin (`tabular-nums`, cero `#F97316`, cero `#8E8E93` o `#CA8A04` en texto).
+  - Prioridad **Data-First**: máximo dato visual, mínimo texto narrativo, copy en español (`es-ES`).
+- Reutiliza siempre los componentes maestros nativos de `00_Assets` (`penpot.library.local.components`) antes de redibujar gráficos desde cero.
 
-## 2. Flujo Obligatorio para Procesar `AI_FEEDBACK`
-Cuando el usuario pida revisar o aplicar correcciones de una pantalla (*Board*), sigue **estrictamente estos 5 pasos en orden**:
+## 2. Flujo Obligatorio para Procesar `AI_FEEDBACK` (Capa Persistente por Página)
+Cada página de Penpot mantiene una capa contenedora superior persistente llamada **`AI_FEEDBACK`** (un `Board` transparente sin relleno ni recorte que cubre el lienzo de trabajo). El usuario dibuja o escribe sus correcciones (preferiblemente cajas `#FF00FF` + texto corto) dentro de `AI_FEEDBACK` sobre cualquier pantalla.
 
-### Paso 1 — Inspección visual con garabatos (`export_shape`)
-- Localiza el *Board* solicitado (o todos los boards de la página actual que contengan una capa/grupo llamado `AI_FEEDBACK`).
-- Llama a `export_shape` en formato **PNG** sobre el *Board* completo **con la capa `AI_FEEDBACK` visible**.
-- Analiza visualmente la imagen exportada: identifica trazos en magenta (`#FF00FF`), círculos, flechas, tachados (`X`) y la posición relativa respecto a los componentes de debajo.
+Cuando el usuario pida revisar o aplicar correcciones de `AI_FEEDBACK`, sigue **estrictamente estos 5 pasos en orden**:
 
-### Paso 2 — Lectura precisa de textos y coordenadas (`execute_code`)
-- Ejecuta un script en `execute_code` que recorra todos los nodos dentro de `AI_FEEDBACK` y devuelva:
-  1. El texto literal de cada capa de texto anotada (para evitar errores de lectura visual).
-  2. Las coordenadas y dimensiones (`x`, `y`, `width`, `height`) de cada forma/trazo/flecha.
-  3. La lista de capas reales del *Board* (fuera de `AI_FEEDBACK`) cuyos *bounding boxes* intersecten o estén más próximos a cada anotación.
-- Si una instrucción del garabato es genuinamente ambigua o contradice otra anotación, pregunta al usuario antes de borrar elementos complejos.
+### Paso 1 — Detección e inspección visual (`execute_code` + `export_shape`)
+- Lee todos los nodos hijos dentro de la capa **`AI_FEEDBACK`** de la página activa mediante `execute_code`:
+  1. Texto literal de cada anotación.
+  2. Coordenadas absolutas y dimensiones (`x`, `y`, `width`, `height`) de cada caja/flecha/trazo.
+  3. Qué *Board(s)* reales de la página intersectan con cada anotación y qué capas concretas quedan debajo.
+- Para cada *Board* afectado, exporta un **PNG** con `export_shape` incluyendo las anotaciones visibles de `AI_FEEDBACK` para interpretar visualmente cajas, flechas o tachados (`X`).
+
+### Paso 2 — Clarificación (solo si hay ambigüedad)
+- Si una instrucción es genuinamente ambigua o contradice otra anotación, pregunta al usuario antes de borrar elementos complejos.
 
 ### Paso 3 — Plan breve de cambios
-- Enumera en 3–5 líneas concretas qué cambios vas a aplicar sobre qué capas exactas y cómo resolverás cada anotación de `AI_FEEDBACK`.
+- Enumera en 3–5 líneas concretas qué cambios vas a aplicar sobre qué tableros y capas exactas.
 
-### Paso 4 — Aplicación limpia y archivado reversible (`execute_code`)
-- Aplica los cambios sobre las capas reales del diseño respetando Flex Layout / Auto-Layout, jerarquía de nombres semánticos y los tokens de DailyFitness.
-- **No borres destructivamente la capa `AI_FEEDBACK` de golpe**: renómbrala a `AI_FEEDBACK_DONE_[YYYYMMDD_HHMM]` (o muévela dentro de un grupo oculto `AI_FEEDBACK_ARCHIVE`) y márcala como **oculta (`visible = false`)** para que el usuario pueda revisar o deshacer sus notas en cualquier momento.
+### Paso 4 — Aplicación limpia y vaciado de `AI_FEEDBACK` (`execute_code`)
+- Aplica todas las correcciones sobre los tableros reales respetando los 32 tokens W3C DTCG, proporciones nativas y copy `es-ES`.
+- **Borra únicamente el contenido (hijos) dentro de `AI_FEEDBACK`, NUNCA la capa `AI_FEEDBACK` en sí**, dejándola vacía y lista en la parte superior de la página para la siguiente ronda de cambios del usuario.
 
 ### Paso 5 — Auto-verificación visual (`export_shape`) y registro
-- Una vez oculta la capa de feedback y aplicados los cambios, llama de nuevo a `export_shape` en formato **PNG** sobre el *Board* resultante.
-- Comprueba visualmente que no hay textos cortados, elementos solapados, contrastes pobres ni desalineaciones. Si detectas algún fallo visual, corrígelo antes de entregar la respuesta final al usuario.
-- Registra los cambios aplicados en `docs/history/DESIGN_LOG.md` al finalizar la ronda.
+- Una vez vaciada `AI_FEEDBACK` y aplicados los cambios, llama de nuevo a `export_shape` en formato **PNG** sobre cada *Board* modificado.
+- Comprueba visualmente que no hay textos cortados, elementos solapados, deformaciones de aspecto ni contrastes pobres. Corrige cualquier fallo detectado antes de responder.
+- Registra los cambios aplicados en `docs/history/DESIGN_LOG.md`.
 
 ## 3. Protocolo Obligatorio de Bajo Consumo de Tokens y Penpot 2.14/2.15 MCP
 Consulta el catálogo exacto de tokens nativos y componentes maestros en `docs/design/PENPOT_MCP_PLAYBOOK.md` antes de crear o editar pantallas. Para maximizar el presupuesto semanal de tokens y la velocidad de iteración en Penpot:
