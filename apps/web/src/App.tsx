@@ -18,6 +18,7 @@ import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
+import { HistoryView } from "./features/history/HistoryView";
 import { NutritionView } from "./features/nutrition/NutritionView";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
@@ -50,6 +51,8 @@ export function App() {
   const [activeView, setActiveView] = useState<NavView>("resumen");
   const [profiles, setProfiles] = useState<ProfileSummary[]>(DEFAULT_DEMO_PROFILES);
   const [activeProfileId, setActiveProfileId] = useState<string>("demo-optimo");
+  // The run picked in the history, opened by the run screen.
+  const [openRunId, setOpenRunId] = useState<string | undefined>();
   const [mode, setMode] = useState<AppMode>("demo");
 
   // RAM-only BYOK state (RNF-03: never persisted to storage or cookies)
@@ -187,11 +190,15 @@ export function App() {
     <div className="min-h-screen bg-surface-canvas text-text-primary lg:flex">
       <Sidebar
         activeView={activeView}
-        onSelectView={setActiveView}
+        onSelectView={(view) => {
+          setOpenRunId(undefined);
+          setActiveView(view);
+        }}
         profiles={profiles}
         activeProfileId={activeProfileId}
         onSelectProfile={(id) => {
           setActiveProfileId(id);
+          setOpenRunId(undefined);
           setMode("demo");
         }}
         live={
@@ -210,6 +217,7 @@ export function App() {
               {activeView === "entreno" && "Entrenamiento y Nutrición"}
               {activeView === "carreras" && "Carreras"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
+              {activeView === "historial" && "Historial y resumen semanal"}
               {activeView === "nutricion" && "Nutrición"}
             </h1>
             <p className="text-sm text-text-secondary">
@@ -236,7 +244,20 @@ export function App() {
           />
         </div>
 
-        {activeView === "carreras" && <RunView key={activeProfileId} userId={activeProfileId} />}
+        {activeView === "carreras" && (
+          <RunView key={activeProfileId} userId={activeProfileId} initialRunId={openRunId} />
+        )}
+
+        {activeView === "historial" && (
+          <HistoryView
+            key={activeProfileId}
+            userId={activeProfileId}
+            onOpenRun={(runId) => {
+              setOpenRunId(runId);
+              setActiveView("carreras");
+            }}
+          />
+        )}
 
         {activeView === "salud" && (
           <HealthView key={activeProfileId} userId={activeProfileId} fitness={dashboard?.fitness} />

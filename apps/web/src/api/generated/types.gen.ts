@@ -517,6 +517,83 @@ export type HealthTrends = {
 };
 
 /**
+ * History
+ */
+export type History = {
+    /**
+     * As Of
+     */
+    as_of: string | null;
+    /**
+     * Month Sessions
+     */
+    month_sessions: number;
+    week: WeekSummary | null;
+    /**
+     * Activities
+     */
+    activities: Array<HistoryActivity>;
+};
+
+/**
+ * HistoryActivity
+ */
+export type HistoryActivity = {
+    /**
+     * Workout Id
+     */
+    workout_id: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Started At
+     */
+    started_at: string;
+    /**
+     * Discipline
+     */
+    discipline: 'running' | 'strength' | 'mobility' | 'other_cardio';
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Srpe
+     */
+    srpe: number;
+    /**
+     * Load Au
+     */
+    load_au: number;
+    /**
+     * Distance M
+     */
+    distance_m: number | null;
+    /**
+     * Pace S Per Km
+     */
+    pace_s_per_km: number | null;
+    /**
+     * Hr Avg Bpm
+     */
+    hr_avg_bpm: number | null;
+    /**
+     * Tonnage Kg
+     */
+    tonnage_kg: number | null;
+    /**
+     * Working Sets
+     */
+    working_sets: number | null;
+    /**
+     * Source Device
+     */
+    source_device: string;
+};
+
+/**
  * HybridLoadResult
  */
 export type HybridLoadResult = {
@@ -1340,6 +1417,56 @@ export type ValidationError = {
 };
 
 /**
+ * WeekSummary
+ */
+export type WeekSummary = {
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Sessions
+     */
+    sessions: number;
+    /**
+     * Running Sessions
+     */
+    running_sessions: number;
+    /**
+     * Strength Sessions
+     */
+    strength_sessions: number;
+    /**
+     * Other Sessions
+     */
+    other_sessions: number;
+    /**
+     * Running Distance M
+     */
+    running_distance_m: number | null;
+    /**
+     * Training Load Au
+     */
+    training_load_au: number;
+    /**
+     * Active Dates
+     */
+    active_dates: Array<string>;
+    /**
+     * Sleep Avg Hours
+     */
+    sleep_avg_hours: number | null;
+    /**
+     * Sleep Efficiency Avg Pct
+     */
+    sleep_efficiency_avg_pct: number | null;
+};
+
+/**
  * WorkoutBlock
  */
 export type WorkoutBlock = {
@@ -1776,6 +1903,40 @@ export type GetRunResponses = {
 };
 
 export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
+
+export type GetHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/history';
+};
+
+export type GetHistoryErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetHistoryError = GetHistoryErrors[keyof GetHistoryErrors];
+
+export type GetHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: History;
+};
+
+export type GetHistoryResponse = GetHistoryResponses[keyof GetHistoryResponses];
 
 export type SyncGarminData = {
     body: GarminSyncRequest;
