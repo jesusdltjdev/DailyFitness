@@ -1,0 +1,108 @@
+"""Deterministic rules of the 4-week plan (RF-14): spacing, weekly progression and fuel.
+
+Spacing follows the polarized distribution (knowledge/intensidad-polarizada-ensayo.md: about
+one session in five is hard and each hard day is surrounded by easy ones). Load changes stay
+gradual (knowledge/gestion-carga-coi.md) and the deload week cuts volume first while keeping
+intensity (knowledge/puesta-a-punto-tapering.md). The exact counts and percentages below are
+DailyFitness conventions, not literature figures.
+"""
+
+from typing import Literal
+
+from app.domain.numeric import round_half_up
+
+PLAN_WEEKS = 4
+WEEK_DAYS = 7
+PLAN_DAYS = PLAN_WEEKS * WEEK_DAYS
+DELOAD_WEEK_INDEX = PLAN_WEEKS - 1
+
+INTENSITY_KINDS = frozenset({"quality_run", "interval_run"})
+HARD_KINDS = INTENSITY_KINDS | {"long_run"}
+RUN_KINDS = frozenset({"easy_run", "quality_run", "interval_run", "long_run"})
+MAX_INTENSITY_DAYS = 2
+MAX_INTENSITY_DAYS_DELOAD = 1
+MAX_LONG_RUNS = 1
+MIN_REST_DAYS = 1
+
+# Run volume of each week against the base session (the 4th week is the deload).
+WEEK_VOLUME_FACTORS: dict[str, tuple[float, float, float, float]] = {
+    "spike": (0.8, 0.9, 1.0, 0.7),
+    "caution": (0.9, 1.0, 1.05, 0.7),
+}
+DEFAULT_WEEK_VOLUME_FACTORS = (1.0, 1.05, 1.1, 0.7)
+# Energy cost used when the athlete has no recorded session with calories.
+DEFAULT_RUN_KCAL_PER_MIN = 10.0
+DEFAULT_STRENGTH_KCAL_PER_MIN = 6.0
+LONG_RUN_OVER_MIN = 150.0
+
+type FuelingProfile = Literal[
+    "rest",
+    "strength_or_easy_run",
+    "moderate_endurance",
+    "high_intensity_or_double",
+    "long_run_over_150m",
+]
+
+
+def week_volume_factors(acwr_status: str) -> tuple[float, float, float, float]:
+    """A recent spike or caution ACWR starts the block lower and climbs more slowly."""
+    return WEEK_VOLUME_FACTORS.get(acwr_status, DEFAULT_WEEK_VOLUME_FACTORS)
+
+
+def _week_violations(week: int, kinds: list[str]) -> list[str]:
+    cap = MAX_INTENSITY_DAYS_DELOAD if week == DELOAD_WEEK_INDEX else MAX_INTENSITY_DAYS
+    violations = []
+    if sum(kind in INTENSITY_KINDS for kind in kinds) > cap:
+        violations.append(f"INTENSITY_DAYS: week {week + 1} allows at most {cap}")
+    if kinds.count("long_run") > MAX_LONG_RUNS:
+        violations.append(f"LONG_RUNS: week {week + 1} allows at most {MAX_LONG_RUNS}")
+    if kinds.count("rest") < MIN_REST_DAYS:
+        violations.append(f"REST_DAYS: week {week + 1} needs at least {MIN_REST_DAYS}")
+    return violations
+
+
+def spacing_violations(kinds: list[str], fixed: list[bool]) -> list[str]:
+    """Spacing rules the plan breaks. Days fixed by history only count next to a free day."""
+    if len(kinds) != PLAN_DAYS or len(fixed) != PLAN_DAYS:
+        raise ValueError(f"a plan has {PLAN_DAYS} days")
+    violations = [
+        f"HARD_DAYS_IN_A_ROW: day {day + 1} and day {day + 2}"
+        for day in range(PLAN_DAYS - 1)
+        if kinds[day] in HARD_KINDS
+        and kinds[day + 1] in HARD_KINDS
+        and not (fixed[day] and fixed[day + 1])
+    ]
+    for week in range(PLAN_WEEKS):
+        days = range(week * WEEK_DAYS, (week + 1) * WEEK_DAYS)
+        if not all(fixed[day] for day in days):
+            violations += _week_violations(week, [kinds[day] for day in days])
+    return violations
+
+
+def planned_run_minutes(base_minutes: float, factor: float) -> float:
+    """Base minutes scaled by the week factor, to the nearest 5 minutes."""
+    return float(max(5, round(base_minutes * factor / 5) * 5))
+
+
+def fueling_profile(kind: str, run_minutes: float) -> FuelingProfile:
+    if kind == "rest":
+        return "rest"
+    if kind == "long_run":
+        return "long_run_over_150m" if run_minutes > LONG_RUN_OVER_MIN else "moderate_endurance"
+    if kind in INTENSITY_KINDS or kind == "double_run_strength":
+        return "high_intensity_or_double"
+    return "strength_or_easy_run"
+
+
+def kcal_per_minute(kcals: tuple[float, ...], minutes: tuple[float, ...], default: float) -> float:
+    """The athlete's own energy cost per minute, or the default without recorded sessions."""
+    total = sum(minutes)
+    if not kcals or total <= 0:
+        return default
+    return round_half_up(sum(kcals) / total, 2)
+
+
+def session_kcal(
+    run_minutes: float, strength_minutes: float, run_rate: float, strength_rate: float
+) -> float:
+    return round_half_up(run_minutes * run_rate + strength_minutes * strength_rate, 0)
