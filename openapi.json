@@ -704,6 +704,52 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/progression": {
+      "get": {
+        "tags": [
+          "progression"
+        ],
+        "summary": "Get Progression",
+        "operationId": "getProgression",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progression"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/training-plan": {
       "get": {
         "tags": [
@@ -3422,6 +3468,44 @@
         ],
         "title": "ProfileSummary"
       },
+      "Progression": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "running_weeks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekVolume"
+            },
+            "type": "array",
+            "title": "Running Weeks"
+          },
+          "strength": {
+            "items": {
+              "$ref": "#/components/schemas/StrengthGroup"
+            },
+            "type": "array",
+            "title": "Strength"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "running_weeks",
+          "strength"
+        ],
+        "title": "Progression"
+      },
       "RecalculateRequest": {
         "properties": {
           "user_id": {
@@ -4289,6 +4373,78 @@
         ],
         "title": "StrengthExercise"
       },
+      "StrengthGroup": {
+        "properties": {
+          "muscle_group": {
+            "$ref": "#/components/schemas/MuscleGroup"
+          },
+          "relative_progress_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Progress Pct"
+          },
+          "compared_exercises": {
+            "type": "integer",
+            "title": "Compared Exercises"
+          },
+          "fractional_sets_7d": {
+            "type": "number",
+            "title": "Fractional Sets 7D"
+          },
+          "sessions_30d": {
+            "type": "integer",
+            "title": "Sessions 30D"
+          },
+          "top_exercise_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Exercise Name"
+          },
+          "top_e1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top E1Rm Kg"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/WeekBest"
+            },
+            "type": "array",
+            "title": "Trend"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "muscle_group",
+          "relative_progress_pct",
+          "compared_exercises",
+          "fractional_sets_7d",
+          "sessions_30d",
+          "top_exercise_name",
+          "top_e1rm_kg",
+          "trend"
+        ],
+        "title": "StrengthGroup"
+      },
       "StrengthSession": {
         "properties": {
           "workout_date": {
@@ -4617,6 +4773,26 @@
         ],
         "title": "ValidationError"
       },
+      "WeekBest": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "e1rm_kg": {
+            "type": "number",
+            "title": "E1Rm Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "e1rm_kg"
+        ],
+        "title": "WeekBest"
+      },
       "WeekFocus": {
         "type": "string",
         "enum": [
@@ -4718,6 +4894,31 @@
           "sleep_efficiency_avg_pct"
         ],
         "title": "WeekSummary"
+      },
+      "WeekVolume": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "distance_km",
+          "runs"
+        ],
+        "title": "WeekVolume"
       },
       "WorkoutBlock": {
         "properties": {

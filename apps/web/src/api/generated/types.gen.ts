@@ -1244,6 +1244,24 @@ export type ProfileSummary = {
 };
 
 /**
+ * Progression
+ */
+export type Progression = {
+    /**
+     * As Of
+     */
+    as_of: string | null;
+    /**
+     * Running Weeks
+     */
+    running_weeks: Array<WeekVolume>;
+    /**
+     * Strength
+     */
+    strength: Array<StrengthGroup>;
+};
+
+/**
  * RecalculateRequest
  *
  * Closed inputs only (RF-05). `planned_workout` restores the planned session.
@@ -1680,6 +1698,41 @@ export type StrengthExercise = {
 };
 
 /**
+ * StrengthGroup
+ */
+export type StrengthGroup = {
+    muscle_group: MuscleGroup;
+    /**
+     * Relative Progress Pct
+     */
+    relative_progress_pct: number | null;
+    /**
+     * Compared Exercises
+     */
+    compared_exercises: number;
+    /**
+     * Fractional Sets 7D
+     */
+    fractional_sets_7d: number;
+    /**
+     * Sessions 30D
+     */
+    sessions_30d: number;
+    /**
+     * Top Exercise Name
+     */
+    top_exercise_name: string | null;
+    /**
+     * Top E1Rm Kg
+     */
+    top_e1rm_kg: number | null;
+    /**
+     * Trend
+     */
+    trend: Array<WeekBest>;
+};
+
+/**
  * StrengthSession
  */
 export type StrengthSession = {
@@ -1871,6 +1924,20 @@ export type ValidationError = {
     };
 };
 
+/**
+ * WeekBest
+ */
+export type WeekBest = {
+    /**
+     * Week Start
+     */
+    week_start: string;
+    /**
+     * E1Rm Kg
+     */
+    e1rm_kg: number;
+};
+
 export type WeekFocus = 'aerobic_base' | 'threshold' | 'intervals' | 'strength' | 'mixed' | 'deload';
 
 /**
@@ -1921,6 +1988,24 @@ export type WeekSummary = {
      * Sleep Efficiency Avg Pct
      */
     sleep_efficiency_avg_pct: number | null;
+};
+
+/**
+ * WeekVolume
+ */
+export type WeekVolume = {
+    /**
+     * Week Start
+     */
+    week_start: string;
+    /**
+     * Distance Km
+     */
+    distance_km: number;
+    /**
+     * Runs
+     */
+    runs: number;
 };
 
 /**
@@ -2498,6 +2583,40 @@ export type GetHistoryResponses = {
 };
 
 export type GetHistoryResponse = GetHistoryResponses[keyof GetHistoryResponses];
+
+export type GetProgressionData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/progression';
+};
+
+export type GetProgressionErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetProgressionError = GetProgressionErrors[keyof GetProgressionErrors];
+
+export type GetProgressionResponses = {
+    /**
+     * Successful Response
+     */
+    200: Progression;
+};
+
+export type GetProgressionResponse = GetProgressionResponses[keyof GetProgressionResponses];
 
 export type GetTrainingPlanData = {
     body?: never;
