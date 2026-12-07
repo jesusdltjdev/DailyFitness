@@ -91,6 +91,8 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
   // Not before restoring, or the empty first render would erase the stored session.
   useEffect(() => {
     if (!isRestored) return;
+    // A session left without exercises has nothing to finish or discard: it must not block a new one.
+    if (exercises.length === 0) running.current = null;
     storeDraft(
       userId,
       running.current && { ...running.current, exercises, srpe, minutes, restUntil },

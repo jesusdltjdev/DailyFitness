@@ -90,6 +90,22 @@ describe("pre-fill from today's plan", () => {
     expect((screen.getByLabelText("Peso, serie 1") as HTMLInputElement).value).toBe("12.5");
     expect(screen.queryByLabelText("Peso, serie 2")).toBeNull();
   });
+
+  it("starts today's plan when the session in progress was left empty", async () => {
+    stubApi();
+    const first = render(<GymView userId="u" isDemo={false} onSaved={() => {}} />);
+    await screen.findByRole("option", { name: EXERCISE.name });
+    fireEvent.change(screen.getByLabelText("Añadir ejercicio"), {
+      target: { value: EXERCISE.exercise_id },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    first.unmount();
+
+    render(gym());
+
+    expect(await screen.findByLabelText("Repeticiones, serie 3")).toBeDefined();
+    expect(screen.queryByText(/Ya hay una sesión en curso/)).toBeNull();
+  });
 });
 
 const finishButton = () =>
