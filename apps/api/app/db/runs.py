@@ -21,7 +21,8 @@ LIMIT {MAX_RUNS}
 """
 
 ONE_RUN = f"""
-SELECT {COLUMNS}, run_detail FROM workouts
+SELECT {COLUMNS}, run_detail, is_interval, primary_zone::text, speed_cv::float8, half_splits
+FROM workouts
 WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
 """
 

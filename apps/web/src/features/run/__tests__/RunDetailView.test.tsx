@@ -19,6 +19,15 @@ const SUMMARY: Run["summary"] = {
   source_device: "GARMIN",
 };
 
+const EFFICIENCY = {
+  speed_m_per_min: 200,
+  ef_overall: 1.33,
+  ef_half1: null,
+  ef_half2: null,
+  pa_hr_pct: null,
+  pa_hr_status: "not_applicable" as const,
+};
+
 const sample = (distance_m: number) => ({
   timer_s: distance_m * 0.3,
   distance_m,
@@ -33,6 +42,7 @@ describe("RunDetailView", () => {
       <RunDetailView
         run={{
           summary: SUMMARY,
+          efficiency: EFFICIENCY,
           detail: {
             totals: { ascent_m: 12 },
             splits: [
@@ -55,7 +65,7 @@ describe("RunDetailView", () => {
   });
 
   it("explains a run without a detailed recording", () => {
-    render(<RunDetailView run={{ summary: SUMMARY, detail: null }} />);
+    render(<RunDetailView run={{ summary: SUMMARY, efficiency: EFFICIENCY, detail: null }} />);
 
     expect(screen.getByText(/Sin grabación detallada/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();

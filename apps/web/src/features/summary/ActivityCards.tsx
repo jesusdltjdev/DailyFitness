@@ -1,6 +1,7 @@
 import type { DailyPrescription, Dashboard } from "../../api/client";
 import { Card } from "./Card";
 import { formatDay, formatInteger, formatPace, weekOf } from "./format";
+import { LastRunRoute } from "./LastRunRoute";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
@@ -109,7 +110,13 @@ export function SessionCard({
   );
 }
 
-export function LastActivityCard({ workouts }: { workouts: Dashboard["workouts"] }) {
+export function LastActivityCard({
+  userId,
+  workouts,
+}: {
+  userId: string;
+  workouts: Dashboard["workouts"];
+}) {
   // Workouts arrive in chronological order.
   const last = workouts.at(-1);
 
@@ -123,6 +130,7 @@ export function LastActivityCard({ workouts }: { workouts: Dashboard["workouts"]
             {DISCIPLINE_LABELS[last.discipline]}
           </p>
           <p className="mt-1 text-sm text-text-secondary">{formatDay(last.date)}</p>
+          {last.discipline === "running" && <LastRunRoute userId={userId} date={last.date} />}
           <p className="tabular-nums mt-4 text-sm">
             {[
               last.distance_m

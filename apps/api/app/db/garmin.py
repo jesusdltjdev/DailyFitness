@@ -9,7 +9,7 @@ from datetime import date, datetime
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from app.domain.run_detail import RunDetail
+from app.domain.run_detail import HalfSplits, RunDetail
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +54,7 @@ class WorkoutRecord:
     speed_cv: float | None
     source_device: str
     run_detail: RunDetail | None = None
+    half_splits: HalfSplits | None = None
 
 
 DISPLAY_COLUMNS = (
@@ -92,11 +93,13 @@ UPSERT_WORKOUT = """
 INSERT INTO workouts AS w
     (user_id, external_activity_id, workout_date, started_at, discipline, duration_min, srpe,
      estimated_kcal, distance_m, hr_avg_bpm, hr_max_bpm, primary_zone, zone_minutes,
-     speed_cv, source_device, run_detail)
+     speed_cv, source_device, run_detail,
+     half_splits)
 VALUES (%(user_id)s, %(external_activity_id)s, %(workout_date)s, %(started_at)s,
         %(discipline)s, %(duration_min)s, %(srpe)s, %(estimated_kcal)s, %(distance_m)s,
         %(hr_avg_bpm)s, %(hr_max_bpm)s, %(primary_zone)s, %(zone_minutes)s,
-        %(speed_cv)s, %(source_device)s, %(run_detail)s)
+        %(speed_cv)s, %(source_device)s, %(run_detail)s,
+        %(half_splits)s)
 ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL
 DO UPDATE SET
     workout_date = EXCLUDED.workout_date,
@@ -112,6 +115,7 @@ DO UPDATE SET
     zone_minutes = coalesce(EXCLUDED.zone_minutes, w.zone_minutes),
     speed_cv = coalesce(EXCLUDED.speed_cv, w.speed_cv),
     run_detail = coalesce(EXCLUDED.run_detail, w.run_detail),
+    half_splits = coalesce(EXCLUDED.half_splits, w.half_splits),
     source_device = EXCLUDED.source_device
 """
 
@@ -165,10 +169,12 @@ def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]
         for record in records:
             zones = Jsonb(record.zone_minutes) if record.zone_minutes else None
             detail = Jsonb(asdict(record.run_detail)) if record.run_detail else None
+            halves = Jsonb(asdict(record.half_splits)) if record.half_splits else None
             row = asdict(record) | {
                 "user_id": user_id,
                 "zone_minutes": zones,
                 "run_detail": detail,
+                "half_splits": halves,
             }
             if record.discipline == "strength":
                 if cursor.execute(MERGE_INTO_APP_SESSION, row).rowcount:

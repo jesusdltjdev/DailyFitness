@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — `Pa:Hr` en carreras sincronizadas y pendientes de `PC_07`
+- **Chat / Contexto origen:** Claude Code (rama `feat/run-detail-leftovers`)
+- **Qué se cambió:** la sincronización guarda `half_splits` (se excluyen 10 min de calentamiento, el máximo del rango del doc 02, y se divide el resto en dos mitades de igual tiempo); `GET .../runs/{id}` devuelve `efficiency` (`Pa:Hr`); el detalle lo muestra y «Última actividad» dibuja el recorrido. Sin migraciones.
+- **Efecto en seguridad:** antes las carreras de Garmin nunca tenían deriva. Ahora, si la última carrera con mitades es continua en `Z2` (≥ 45 min, `speed_cv` < 0,10) y `Pa:Hr` > 8 %, se activa `MODULATE_TO_Z2`, o `VETO_Z4_Z5` con VHR crítica o `ACWR` > 1,30. Una carrera posterior que no cumpla los criterios deja de aplicar la anterior.
+- **Pendientes:** el doc 02 no define cómo detectar `is_interval` (queda en `false`; lo filtra `speed_cv`) ni el ritmo ajustado a pendiente. Sin mapa de calles ni tarjeta para compartir. Las carreras ya guardadas reciben las mitades al volver a sincronizar.
+
 ## [2026-12-07] — Métricas de Garmin para Salud
 - **Chat / Contexto origen:** Claude Code (rama `feat/garmin-health-metrics`)
 - **Qué se cambió:** migración `007` (**los volúmenes existentes deben aplicarla a mano**), sincronización de puntuación, fases y horarios de sueño, constantes nocturnas, pasos y edad *fitness*; semilla Demo y `GET .../biometrics` ampliados. Solo visualización.

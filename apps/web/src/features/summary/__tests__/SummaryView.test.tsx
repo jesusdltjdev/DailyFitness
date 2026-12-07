@@ -1,8 +1,10 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import type { Dashboard, NutritionPlanResult } from "../../../api/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Dashboard, getRun, listRuns, type NutritionPlanResult } from "../../../api/client";
 import { formatPace, formatSleep, weekOf } from "../format";
 import { SummaryView } from "../SummaryView";
+
+vi.mock("../../../api/client", () => ({ listRuns: vi.fn(async () => ({})), getRun: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -20,6 +22,7 @@ const PLAN = {
 const dashboard = (overrides: object = {}) =>
   ({
     as_of: "2026-03-04",
+    profile: { user_id: "demo-optimo" },
     days: [{ date: "2026-03-04", sleep_hours: null, hrv_ms: null, nutrition: null }],
     workouts: [],
     fitness: {
@@ -89,6 +92,29 @@ describe("SummaryView", () => {
     expect(card("Constancia semanal").getByText("1 sesión esta semana")).toBeDefined();
     expect(card("Última actividad").getByText("10 km · 5:00 /km · 50 min")).toBeDefined();
     expect(card("Sueño").getByText("7h 30m")).toBeDefined();
+  });
+
+  it("draws the route of the latest run", async () => {
+    vi.mocked(listRuns).mockResolvedValue({
+      data: { runs: [{ run_id: "run-1", date: "2026-03-03" }] },
+    } as Awaited<ReturnType<typeof listRuns>>);
+    vi.mocked(getRun).mockResolvedValue({
+      data: {
+        detail: {
+          series: [
+            { lat: 0, lon: 0 },
+            { lat: 0.01, lon: 0.01 },
+          ],
+        },
+      },
+    } as Awaited<ReturnType<typeof getRun>>);
+    renderSummary(
+      dashboard({
+        workouts: [{ date: "2026-03-03", discipline: "running", duration_min: 50, srpe: 4 }],
+      }),
+    );
+
+    expect(await screen.findByRole("img", { name: "Recorrido de la carrera" })).toBeDefined();
   });
 
   it.each([

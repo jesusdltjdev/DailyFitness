@@ -30,7 +30,7 @@ const known = (entries: Array<[string, number | null | undefined, (value: number
 const unit = (suffix: string) => (value: number) => `${formatInteger(value)} ${suffix}`;
 
 export function RunDetailView({ run }: { run: Run }) {
-  const { summary, detail } = run;
+  const { summary, detail, efficiency } = run;
   const pace = formatPace(summary.duration_min, summary.distance_m);
   const zoneTotal = Object.values(summary.zone_minutes).reduce((sum, value) => sum + value, 0);
 
@@ -51,6 +51,13 @@ export function RunDetailView({ run }: { run: Run }) {
             { label: "Tiempo", value: formatClock(summary.duration_min) },
             { label: "Ritmo medio", value: pace },
             { label: "FC media", value: unit("lpm")(summary.hr_avg_bpm) },
+            {
+              label: "Desacople Pa:Hr",
+              value:
+                efficiency.pa_hr_pct == null
+                  ? "No aplica"
+                  : `${efficiency.pa_hr_pct.toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`,
+            },
             ...known([
               ["Calorías", summary.estimated_kcal, unit("kcal")],
               ["Desnivel +", detail?.totals.ascent_m, unit("m")],
@@ -58,6 +65,11 @@ export function RunDetailView({ run }: { run: Run }) {
             ]),
           ]}
         />
+        {efficiency.pa_hr_pct == null && (
+          <p className="mt-3 text-xs text-text-secondary">
+            Pa:Hr solo se calcula en rodajes continuos en Z2 de 45 min o más con datos de pulso.
+          </p>
+        )}
         {zoneTotal > 0 && (
           <p className="tabular-nums mt-3 text-xs text-text-secondary">
             Zonas de FC:{" "}

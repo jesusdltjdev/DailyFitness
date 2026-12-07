@@ -27,3 +27,11 @@ def test_demo_history_lists_sessions_and_totals_its_week(client: TestClient) -> 
 
 def test_unknown_profile_is_not_found(client: TestClient) -> None:  # noqa: F811
     assert client.get("/api/v1/users/nobody-here/history").status_code == 404
+
+
+def test_run_detail_serves_pa_hr_from_the_stored_halves(client: TestClient) -> None:  # noqa: F811
+    base = "/api/v1/users/demo-optimo/runs"
+    runs = client.get(base).json()["runs"]
+    results = [client.get(f"{base}/{r['run_id']}").json()["efficiency"] for r in runs]
+
+    assert any(r["pa_hr_pct"] is not None for r in results)
