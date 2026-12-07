@@ -5,7 +5,7 @@
 | **ID** | `ADR-002` |
 | **Estado** | **Aceptado** (Alcance activo — Web MVP) |
 | **Fecha** | 2026-12-05 |
-| **Relación con otros ADRs** | Coexiste por fases con `ADR-001` (`docs/core/adr/ADR-001-mobile-native-expo-supabase.md`, estado: **Aceptado — Fase Móvil Futura**). No lo reemplaza. |
+| **Relación con otros ADRs** | La app móvil final se define en `ADR-003`, que sustituye a `ADR-001`. Este ADR sigue vigente para el MVP web. |
 | **Alcance** | Monorepo Web MVP (`apps/web`, `apps/api`, `knowledge/`, `compose.yaml`, `.github/workflows/ci.yml`) |
 | **Cumplimiento** | RGPD (UE) · Art. 50 EU AI Act · Frontera no-MDR |
 
@@ -29,7 +29,7 @@ Para validar el producto y exponer un flujo **Agentic RAG** auditable en un ento
 1. **Accesibilidad web inmediata para evaluación técnica:** Cualquier revisor debe poder inspeccionar el dashboard, la evidencia científica recuperada y el recálculo reactivo sin instalar una app nativa ni conectar un dispositivo Garmin.
 2. **Motor GenAI / Agentic RAG de grado empresarial:** Orquestación controlada con estado, *Structured Outputs* estrictos, búsqueda híbrida SQL/vectorial, *guardrails* verificables, trazabilidad y evaluación automatizada (`eval-rag`).
 
-**Estrategia de coexistencia (no reemplazo):** `ADR-001` permanece vigente como **Fase Móvil Futura**. `ADR-002` construye el cerebro backend (`apps/api`), las fórmulas matemáticas puras (`apps/api/app/domain/`), el esquema PostgreSQL/`pgvector` y los contratos OpenAPI 3.1 que alimentarán de forma directa a la futura aplicación móvil sin reescritura de backend.
+**Estrategia de coexistencia:** la app final (`ADR-003`) reutiliza el back-end construido aquí (`apps/api`, fórmulas en `app/domain/`, esquema PostgreSQL/`pgvector` y contratos OpenAPI).
 
 ---
 

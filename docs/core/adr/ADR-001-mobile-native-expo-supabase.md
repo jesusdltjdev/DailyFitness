@@ -1,6 +1,6 @@
 # ADR-001: Adopción de React Native (Expo) + MMKV + Supabase frente a Web-First PWA
 
-- **Estado:** Aceptado
+- **Estado:** Sustituido por `ADR-003` (2026-12-07). Solo referencia histórica.
 - **Fecha:** 2026-11-25
 - **Área:** Core / Arquitectura
 - **Sustituye a:** Sección 5 (*Estrategia Web-First PWA + Capacitor*) de `docs/core/00-CONCEPT_VISION_LEGACY.md`

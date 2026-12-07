@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Arquitectura de la app final (`ADR-003`)
+- **Chat / Contexto origen:** Claude Code (rama `docs/adr-003-mobile`)
+- **Qué se cambió:** React Native sobre el back-end actual, Mistral en la UE; `ADR-001` queda sustituido. Solo documentación.
+- **Pendientes:** `ADR-003` §10.
+
 ## [2026-12-07] — Privacidad de la app final y minimización de datos
 - **Chat / Contexto origen:** Claude Code (rama `docs/final-app-privacy`)
 - **Qué se cambió:** nuevo `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`; test que fija los campos enviados a la IA; `RNF-04` y `ADR-002` §6 permiten al propietario usar IA externa con `personal-garmin`.

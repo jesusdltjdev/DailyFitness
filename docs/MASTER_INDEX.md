@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-07  
 **Alcance activo:** Web MVP (`React 19 + Vite 8 + TS 7` · `Python 3.14 + FastAPI + LangGraph` · `Neon Free UE pgvector HNSW`)  
-**Alcance móvil futuro:** Coexiste por fases bajo `ADR-001` (Expo / React Native).
+**Alcance móvil futuro:** `ADR-003` (Expo / React Native sobre el back-end FastAPI), diseñado y sin implementar.
 
 ---
 
@@ -47,7 +47,8 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` | Core / Móvil | Decisión arquitectónica de la **Fase Móvil Futura** (Expo Dev Builds + MMKV + HealthKit/Health Connect). Coexiste por fases con `ADR-002`. | Aceptado (Fase Móvil Futura) | 2026-11-25 | Solo al planificar portabilidad hacia la app móvil nativa. |
+| `docs/core/adr/ADR-003-mobile-react-native-final-app.md` | Core / Móvil | **Arquitectura de la app final:** React Native (Expo), HealthKit / Health Connect, back-end FastAPI actual, Mistral UE y fases. | Aceptado (sin implementar) | 2026-12-07 | Antes de cualquier trabajo móvil, cuentas, ingesta desde el teléfono o proveedor de IA. |
+| `docs/core/adr/ADR-001-mobile-native-expo-supabase.md` | Core / Móvil | Decisión anterior (Supabase). | Sustituido por `ADR-003` | 2026-12-07 | Solo consulta histórica. |
 | `docs/core/legacy/01-ARCHITECTURE_MOBILE.md` | Core / Móvil | Arquitectura de capas de la fase móvil nativa (paridad Android + iOS, MMKV, sensores nativos). Archivada fuera de `docs/core/` para evitar confusión con `ADR-002`. | Legacy / Referencia Móvil | 2026-12-06 | Solo para consultas de paridad futura; para Web MVP manda `ADR-002`. |
 
 ### 1.3 Sistema de Diseño, Tokens W3C DTCG y Penpot (Intactos)
