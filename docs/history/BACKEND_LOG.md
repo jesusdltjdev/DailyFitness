@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-07] — Plan de 4 semanas con el modelo local y espaciado en el cambio historial/plan (`RF-14`)
+- **Chat / Contexto origen:** Claude Code (rama `fix/plan-local-model-and-spacing`)
+- **Causa:** el modelo local (`qwen3.5-9b-coach`) devolvía 27 valores en la lista plana de 28 días: el esquema rechazaba los dos borradores y `demo-optimo` y `demo-doble` salían del *fallback*. Además, el plan anotado para hoy en `demo-optimo` (calidad) seguía a la tirada larga del día anterior.
+- **Qué se cambió:**
+  - Respuesta del modelo en 4 semanas con un campo por día (`PlanReply`), con `minItems`/`maxItems` en el esquema; los avisos nombran semana y día y los borradores rechazados se registran con los códigos de regla.
+  - `app/domain/plan_rules.py`: regla con el día anterior al plan (`hard_before_start`), `keeps_logged_today` y `drop_hard_days` (el *fallback* solo convierte los días duros que incumplen una regla). Sin cambios en límites de seguridad, cargas, pulsaciones, fechas ni progresión.
+  - *Snapshots* Demo regenerados con `qwen3.5-9b-coach` en Ollama: los tres planes son del modelo (`demo-optimo` tras una reparación), ninguno del *fallback*. Hoy `demo-optimo` descansa tras la tirada larga y `demo-doble` mantiene la doble sesión.
+- **Pendientes:** limitaciones abiertas en el documento 10, §10 (calidad del plan con el modelo de 9B, seguridad sin regla en el plan, plan guardado que no se actualiza).
+
 ## [2026-12-07] — Perfil personal: la semilla pública solo lleva datos inventados
 - **Chat / Contexto origen:** Claude Code, chat principal (rama `fix/personal-profile-placeholder`)
 - **Qué se cambió:** la fila `personal-garmin` de `build_demo_seed.py` / `seed_base.sql` usa valores inventados. Los reales van en `db/local/personal_profile.local.sql` (ignorado por git), que `migrate.sh` aplica si existe.
