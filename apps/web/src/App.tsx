@@ -12,7 +12,6 @@ import {
   recalculateNutrition,
   type StrengthExercise,
 } from "./api/client";
-import { BentoViews } from "./components/BentoViews";
 import { ByokModal } from "./components/ByokModal";
 import { CoachCard } from "./components/CoachCard";
 import { DemoNotice } from "./components/DemoNotice";
@@ -252,7 +251,7 @@ export function App() {
               {activeView === "briefing" && "Daily Briefing"}
               {activeView === "coach" && "Coach IA y evidencia"}
               {activeView === "salud" && "Salud"}
-              {activeView === "entreno" && "Entrenamiento y Nutrición"}
+              {activeView === "entreno" && "Entrenamiento"}
               {activeView === "carreras" && "Carreras"}
               {activeView === "calendario" && "Calendario del plan"}
               {activeView === "gimnasio" && "Gimnasio en vivo"}
@@ -383,9 +382,9 @@ export function App() {
           />
         )}
 
-        {activeView === "entreno" && dashboard && activePlan && (
+        {activeView === "entreno" && dashboard && (
           <TrainingTabs userId={activeProfileId} load={dashboard.load}>
-            {prescription?.training_session && !isRestMode && (
+            {prescription?.training_session && !isRestMode ? (
               <TodaySession
                 session={prescription.training_session}
                 onStartStrength={(exercises) => {
@@ -393,8 +392,14 @@ export function App() {
                   setActiveView("gimnasio");
                 }}
               />
+            ) : (
+              <StateNotice
+                kind="empty"
+                message={
+                  isRestMode ? "Hoy toca descanso." : "No hay una sesión estructurada para hoy."
+                }
+              />
             )}
-            <BentoViews dashboard={dashboard} activePlan={activePlan} isRestMode={isRestMode} />
           </TrainingTabs>
         )}
       </main>
