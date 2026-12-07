@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-07] — Calendario del plan de 4 semanas (`RF-14`)
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-plan-calendar`
+- **Qué se cambió:** vista «Calendario» desde `getTrainingPlan`: foco de cada semana, tipo de sesión por día y días exigentes; estado vacío si no hay plan. No se usó `PC_15` como referencia.
+
 ## [2026-12-07] — Sesión de hoy estructurada en Entreno (`RF-14`)
 - **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-structured-session`
 - **Qué se cambió:** Entreno muestra la sesión de hoy desde `training_session` (series de carrera con FC, ejercicios de fuerza, movilidad). «Empezar» precarga Gimnasio en vivo (cargas vacías si no hay dato) sin pisar una sesión en curso.
