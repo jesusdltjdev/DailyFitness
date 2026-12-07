@@ -115,29 +115,6 @@ export function CoachCard({
           : prescription.coach_rationale}
       </p>
 
-      {!isRestMode && prescription.workout_blocks.length > 0 && (
-        <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
-          {prescription.workout_blocks.map((block) => (
-            <li
-              key={`${block.block_type}-${block.discipline}-${block.duration_min}`}
-              className="rounded-2xl bg-surface-subtle p-3.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold capitalize text-text-primary">
-                  {block.block_type} · {block.discipline}
-                </span>
-                <span className="tabular-nums rounded-lg bg-surface-card px-2 py-0.5 text-xs font-semibold text-domain-running-ink">
-                  {block.zone ?? "Libre"} · {block.duration_min} min
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-text-secondary">
-                RPE objetivo: {block.target_rpe}/10
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-hairline pt-4">
         <p className="text-xs font-medium text-text-muted">{AI_NOTICE}</p>
 

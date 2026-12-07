@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 const REST_TITLE = "Día de descanso total";
 
-const fuelCard = (page: Page) => page.getByText("Combustible del día").locator("..");
+const fuelCard = (page: Page) => page.getByRole("region", { name: "Nutrición" });
 
 async function recalculateWith(page: Page, button: string) {
   const response = page.waitForResponse(
