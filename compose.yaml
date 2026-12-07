@@ -30,6 +30,10 @@ services:
       CORS_ALLOWED_ORIGINS: http://localhost:5173
       ENABLE_PERSONAL_PROFILE: ${ENABLE_PERSONAL_PROFILE:-false}
       DATABASE_URL: postgresql://dailyfitness_app:${DB_APP_PASSWORD:-local_app_only}@db:5432/dailyfitness
+      # Tracing stays off while the keys are empty (RF-12).
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     llm_openai_model: str = "gpt-6-luna"
     llm_local_base_url: str = ""
     llm_local_model: str = "local-model"
+    # Tracing is off unless both Langfuse keys are set (RF-12).
+    langfuse_host: str = "https://cloud.langfuse.com"
+    langfuse_public_key: str = ""
+    langfuse_secret_key: SecretStr = SecretStr("")
 
     @property
     def cors_origins(self) -> list[str]:

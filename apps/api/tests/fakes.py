@@ -37,6 +37,7 @@ class FakeLLM:
     provider: LLMProviderName = "gemini"
     model: str = "fake-model"
     prompts: list[str] = field(default_factory=list)
+    usage: dict[str, int] = field(default_factory=dict)
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
         self.prompts.append(user)

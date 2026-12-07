@@ -6,9 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import coach, users
+from app.api import coach, nutrition, users
 from app.config import Settings, get_settings
 from app.db.session import create_pool
+from app.observability import build_tracer
 from app.schemas.health import HealthResponse
 
 
@@ -19,7 +20,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if app.state.pool:
         # Do not block start-up on a suspended database.
         app.state.pool.open(wait=False)
+    app.state.tracer = build_tracer(app.state.settings)
     yield
+    if app.state.tracer:
+        app.state.tracer.close()
     if app.state.pool:
         app.state.pool.close()
 
@@ -41,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(OperationalError, database_unavailable)
     app.include_router(users.router)
     app.include_router(coach.router)
+    app.include_router(nutrition.router)
 
     @app.get("/health", operation_id="getHealth", tags=["system"])
     def get_health() -> HealthResponse:

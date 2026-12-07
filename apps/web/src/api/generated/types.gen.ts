@@ -539,6 +539,18 @@ export type NutritionPlanResult = {
 };
 
 /**
+ * NutritionRecalculation
+ */
+export type NutritionRecalculation = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    plan_variant: PlanVariant;
+    nutrition: NutritionPlanResult;
+};
+
+/**
  * NutritionSnapshot
  */
 export type NutritionSnapshot = {
@@ -682,6 +694,19 @@ export type ProfileSummary = {
      * Is Demo
      */
     is_demo: boolean;
+};
+
+/**
+ * RecalculateRequest
+ *
+ * Closed inputs only (RF-05). `planned_workout` restores the planned session.
+ */
+export type RecalculateRequest = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    plan_variant: PlanVariant;
 };
 
 /**
@@ -1011,6 +1036,35 @@ export type GetPrescriptionResponses = {
 };
 
 export type GetPrescriptionResponse = GetPrescriptionResponses[keyof GetPrescriptionResponses];
+
+export type RecalculateNutritionData = {
+    body: RecalculateRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/nutrition/recalculate';
+};
+
+export type RecalculateNutritionErrors = {
+    /**
+     * Unknown or hidden profile, or no data yet
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecalculateNutritionError = RecalculateNutritionErrors[keyof RecalculateNutritionErrors];
+
+export type RecalculateNutritionResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionRecalculation;
+};
+
+export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
 
 export type GetHealthData = {
     body?: never;

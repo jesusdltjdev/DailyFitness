@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-07] — Recálculo *stateless* (`CU-05`) y trazas `Langfuse` (`RF-12`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-05-recalculate`)
+- **Qué se cambió:**
+  - `POST /api/v1/nutrition/recalculate` (`{user_id, plan_variant}`): `total_rest` devuelve el presupuesto sin combustible de entreno; `planned_workout` lo restaura. 0 escrituras.
+  - `app/observability.py`: una traza por ejecución Live (latencia, tokens, plantillas, fragmentos, resultado del *guardrail*), asíncrona y *fail-open*. Sin `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY` no hace nada.
+- **Por qué se decidió así:**
+  - Sin SDK: OTLP/HTTP JSON a `/api/public/otel/v1/traces`. Según la documentación de Langfuse, la API de ingesta antigua se retiró en Cloud el 2026-11-16.
+  - Solo se trazan perfiles Demo. No salen la clave, *prompts*, respuestas, biometría ni `user_id`; de las violaciones solo el código.
+- **Pendientes:**
+  - Verificar una traza real con claves de Langfuse (solo probado con transporte simulado).
+  - Snapshots Demo y medición de `RNF-02` con un proveedor real.
+
 ## [2026-12-07] — Coach `LangGraph` de 4 nodos y `eval-rag` (`CU-03`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-04-langgraph-coach`)
 - **Qué se cambió:**

@@ -40,6 +40,7 @@ from app.schemas.dashboard import (
     ProfileSummary,
     WorkoutEntry,
 )
+from app.schemas.nutrition import NutritionRecalculation
 
 DISPLAY_DAYS = 14
 
@@ -176,6 +177,19 @@ def _budget(window: _Window) -> NutritionBudget:
         )
     )
     return NutritionBudget(planned=planned, rest=rest, weekly_bank_net_kcal=round(bank, 1))
+
+
+def recalculate_nutrition(
+    history: AthleteHistory, plan_variant: PlanVariant
+) -> NutritionRecalculation:
+    """CU-05: total rest drops the training fuel. `history` needs at least one night."""
+    window = _window(history)
+    budget = _budget(window)
+    return NutritionRecalculation(
+        as_of=window.today,
+        plan_variant=plan_variant,
+        nutrition=budget.rest if plan_variant == "total_rest" else budget.planned,
+    )
 
 
 def _running_efficiency(window: _Window) -> RunningEfficiencyResult | None:

@@ -200,6 +200,50 @@
         }
       }
     },
+    "/api/v1/nutrition/recalculate": {
+      "post": {
+        "tags": [
+          "nutrition"
+        ],
+        "summary": "Recalculate",
+        "operationId": "recalculateNutrition",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecalculateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionRecalculation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile, or no data yet"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1316,6 +1360,29 @@
         ],
         "title": "NutritionPlanResult"
       },
+      "NutritionRecalculation": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "plan_variant": {
+            "$ref": "#/components/schemas/PlanVariant"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/NutritionPlanResult"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "plan_variant",
+          "nutrition"
+        ],
+        "title": "NutritionRecalculation"
+      },
       "NutritionSnapshot": {
         "properties": {
           "kcal_today": {
@@ -1596,6 +1663,26 @@
           "is_demo"
         ],
         "title": "ProfileSummary"
+      },
+      "RecalculateRequest": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{3,48}$",
+            "title": "User Id"
+          },
+          "plan_variant": {
+            "$ref": "#/components/schemas/PlanVariant"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "plan_variant"
+        ],
+        "title": "RecalculateRequest",
+        "description": "Closed inputs only (RF-05). `planned_workout` restores the planned session."
       },
       "Reference": {
         "properties": {
