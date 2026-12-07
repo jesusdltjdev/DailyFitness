@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-07] — Corrección del texto de privacidad en las pantallas móviles
+- **Contexto:** `docs/penpot-privacy-copy` | Página `04_Onboarding_y_Sistema`. La app final usa servidor e IA en la nube (`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`, ADR-003), así que era falso decir que los datos se calculan en el teléfono.
+- **Cambios (solo capas de texto):**
+  - `Onboarding_04_Permisos_Salud`: «Tus datos se calculan en tu teléfono» → «Solo usamos los datos necesarios para tu sesión»; «Nunca vendemos ni compartimos tu salud» → «No vendemos tus datos y la IA solo los recibe si lo autorizas». Ambas filas pasan a dos líneas (alto 32), sin recortes.
+  - `Detail_Privacidad_Export_Borrar`, tarjeta «Tu privacidad»: «Cálculo en tu dispositivo: tus métricas se procesan localmente.» → «Solo lo necesario: usamos únicamente los datos que requiere tu sesión.»; «Sin anuncios ni venta de datos: tu salud nunca se comercializa.» → «Sin venta de datos: la IA solo recibe tus datos si lo autorizas.»
+  - Se mantiene la frase sobre los registros de Apple Salud, que permanecen en el teléfono.
+- **Pendiente de revisar (sin cambios):**
+  - `PC_14_Coach_IA_BYOK_Evidencia`: «métricas numéricas anónimas (sin datos personales)»; los datos sin identificadores no son necesariamente anónimos.
+  - La tarjeta ya no dice «sin anuncios».
+
+---
+
 ## [2026-12-02] — Cierre Definitivo Fase de Diseño: Prototipo `F1`–`F6`, Gate `6.1` = PASS y Export W3C DTCG (`tokens/dailyfitness.tokens.json`)
 - **Contexto:** `design/hito-0-penpot-assets` | Monohilo secuencial (`1 execute_code` por flujo + auditoría binaria global + validación PNG @2x) | **Gate de Diseño (Checklist 6.1) = PASS**. Diseño cerrado y listo para test moderado con 5 usuarios (Penpot View Mode con hotspots en `Don't show`) y arranque de Hito 0 (Expo).
 - **Cambios:**
