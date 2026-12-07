@@ -68,7 +68,7 @@ def _e1rm(item: StrengthSetInput) -> float | None:
 
 
 def _best(sets: list[DatedSet]) -> tuple[str, float] | None:
-    values = [(e, s.set.exercise_id) for s in sets if (e := _e1rm(s.set))]
+    values = [(e, s.set.exercise_id) for s in sets if (e := _e1rm(s.set)) is not None]
     if not values:
         return None
     e1rm, exercise_id = max(values)
