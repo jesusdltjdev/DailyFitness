@@ -118,3 +118,20 @@ def test_run_is_stored_with_its_speed_cv(client: TestClient, fake: FakeGarmin) -
         "SELECT discipline::text, speed_cv::float8 FROM workouts WHERE user_id = %s", PERSONAL
     ) == [("running", 0.3333)]
     assert client.get(f"/api/v1/users/{PERSONAL}/dashboard").status_code == 200
+
+
+def test_run_detail_is_served_only_to_its_owner(client: TestClient, fake: FakeGarmin) -> None:
+    zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
+    fake.activities = [
+        activity(9, "running", date.today(), distance=10000.0, averageHR=140.0, **zones)
+    ]
+    fake.rpe = {9: 60}
+
+    assert client.post(URL, json={}).status_code == 200
+
+    runs = f"/api/v1/users/{PERSONAL}/runs"
+    [run] = client.get(runs).json()["runs"]
+    detail = client.get(f"{runs}/{run['run_id']}").json()["detail"]
+    assert detail["totals"]["ascent_m"] == 12
+    assert len(detail["series"]) == 2
+    assert client.get(f"/api/v1/users/demo-optimo/runs/{run['run_id']}").status_code == 404

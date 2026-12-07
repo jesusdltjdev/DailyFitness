@@ -93,3 +93,7 @@ Tampoco se sincronizan series de fuerza (`strength_sets`), nutrición ni peso.
 ## 6. Fuera del MVP
 
 Apple Health y Google Health Connect quedan diferidos (`ADR-002`); no hay contrato implementado.
+
+## Detalle de carrera (`run_detail`)
+
+De cada carrera guardada se extraen del FIT los parciales por kilómetro (sin pausas del cronómetro), los totales (desnivel, cadencia, potencia) y una serie de hasta 600 puntos que **incluye coordenadas GPS**. Se guarda en `workouts.run_detail` (mismo RLS que el entrenamiento), solo se sirve en `GET /api/v1/users/{id}/runs/{run_id}` y no forma parte de los datos enviados a la IA. Las carreras ya sincronizadas lo reciben al volver a sincronizar.

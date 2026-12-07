@@ -24,17 +24,40 @@ def activity(activity_id: int, type_key: str, day: date, **extra: object) -> dic
     } | extra
 
 
-def fit_zip(speeds: list[float]) -> bytes:
+def fit_zip(speeds: list[float], *, pause_s: int = 0) -> bytes:
+    """One record per second. A pause, if any, happens before the last record."""
     encoder = Encoder()
     encoder.write_mesg({"mesg_num": Profile["mesg_num"]["FILE_ID"], "type": "activity"})
+    distance = 0.0
     for second, speed in enumerate(speeds):
+        distance += speed
+        if pause_s and second == len(speeds) - 1:
+            for offset, kind in ((second - 1, "stop_all"), (second - 1 + pause_s, "start")):
+                encoder.write_mesg(
+                    {
+                        "mesg_num": Profile["mesg_num"]["EVENT"],
+                        "timestamp": 1_000_000_000 + offset,
+                        "event": "timer",
+                        "event_type": kind,
+                    }
+                )
+            second += pause_s
         encoder.write_mesg(
             {
                 "mesg_num": Profile["mesg_num"]["RECORD"],
                 "timestamp": 1_000_000_000 + second,
                 "enhanced_speed": speed,
+                "distance": distance,
+                # Invented positions in the middle of the ocean.
+                "position_lat": second * 1000,
+                "position_long": second * 1000,
+                "heart_rate": 150,
+                "cadence": 85,
             }
         )
+    encoder.write_mesg(
+        {"mesg_num": Profile["mesg_num"]["SESSION"], "total_ascent": 12, "total_descent": 9}
+    )
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as files:
         files.writestr("1_ACTIVITY.fit", bytes(encoder.close()))
