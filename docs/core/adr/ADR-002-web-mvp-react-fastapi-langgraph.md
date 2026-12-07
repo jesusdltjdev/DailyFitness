@@ -9,6 +9,8 @@
 | **Alcance** | Monorepo Web MVP (`apps/web`, `apps/api`, `knowledge/`, `compose.yaml`, `.github/workflows/ci.yml`) |
 | **Cumplimiento** | RGPD (UE) · Art. 50 EU AI Act · Frontera no-MDR |
 
+> **Enmienda 2026-12-07 (alojamiento de `apps/api`):** se sustituye Google Cloud Run por **Vercel Functions** (Python 3.14, plan Hobby, región `fra1` Fráncfort, junto a Neon). Motivo: Google exigía un prepago para activar la facturación. Las menciones a Cloud Run en este documento quedan sin efecto; `apps/api/Dockerfile` se mantiene para el entorno local.
+
 ---
 
 ## 1. Resumen Ejecutivo (< 60 s)
