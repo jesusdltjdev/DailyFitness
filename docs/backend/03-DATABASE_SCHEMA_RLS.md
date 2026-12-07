@@ -1002,9 +1002,9 @@ Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `
 
 | `user_id` | `is_demo` | `is_personal` | Antropometría / Basal | Estado del Día 14 (`D0`) | Variantes en `daily_prescriptions` (`precalculated`) |
 | :--- | :---: | :---: | :--- | :--- | :--- |
-| **`demo-optimo`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 49/190 · neat 1.40 · rmssd` | Sueño `7.75 h` (`91 %`), VHR `72 ms`, RHR `49 lpm`, `ACWR 1.05`, `sRPE 6`, rating `4/5`, *Fitness Score* `88/100` | 1) `planned_workout`: Calidad Umbral `Z4` `50 min` (`2820 kcal`, `462 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `252 g CH`) |
-| **`demo-fatiga`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 49/190 · neat 1.40 · rmssd` | Sueño `4.33 h` (`64 %`), VHR `44 ms` (`< SWC2`), RHR `59 lpm` (`+10 lpm`), `ACWR 1.56`, `sRPE 9`, rating `2/5`, *Fitness Score* `46/100` | 1) `planned_workout`: Guardrail `VETO_Z4_Z5` + `OVERLOAD_SPIKE` → Descanso / Movilidad `Z1` (`2320 kcal`) · 2) `total_rest`: Descanso total (`2320 kcal`) |
-| **`demo-doble`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 50/190 · neat 1.40 · rmssd` | Sueño `7.25 h` (`86 %`), VHR `66 ms`, RHR `50 lpm`, `ACWR 1.18`, `sRPE 6`, rating `4/5`, *Fitness Score* `81/100` | 1) `planned_workout`: Doble Sesión (`Z2 45 min` + Fuerza Tren Superior, `HYBRID_SPACING` por la pierna + carrera `> 60 min` de `D-1`, `3040 kcal`, `517 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `252 g CH`) |
+| **`demo-optimo`** | `true` | `false` | `39a · female · 57.6 kg · 163 cm · ffm 45.1 kg · HR 54/185 · neat 1.35 · rmssd` | Sueño `7.86 h` (`91 %`), VHR `62 ms`, RHR `54 lpm`, `ACWR 1.08`, `sRPE 6`, rating `4/5`, *Fitness Score* `88/100` | 1) `planned_workout`: Calidad Umbral `Z4` `50 min` (`2246.5 kcal`, `373 g CH`) · 2) `total_rest`: Descanso total (`1766.5 kcal`, `202 g CH`) |
+| **`demo-fatiga`** | `true` | `false` | `42a · male · 82.7 kg · 185 cm · ffm 70.1 kg · HR 56/180 · neat 1.45 · rmssd` | Sueño `4.46 h` (`67 %`), VHR `32 ms` (`< SWC2`), RHR `66 lpm` (`+9.4 lpm`), `ACWR 1.56`, `sRPE 9`, rating `2/5`, *Fitness Score* `45/100` | 1) `planned_workout`: Guardrail `VETO_Z4_Z5` + `OVERLOAD_SPIKE` → Descanso / Movilidad `Z1` (`2682.9 kcal`) · 2) `total_rest`: Descanso total (`2682.9 kcal`) |
+| **`demo-doble`** | `true` | `false` | `27a · female · 67.9 kg · 174 cm · ffm 54.2 kg · HR 60/186 · neat 1.45 · rmssd` | Sueño `7.19 h` (`86 %`), VHR `83 ms`, RHR `60 lpm`, `ACWR 1.17`, `sRPE 6`, rating `4/5`, *Fitness Score* `82/100` | 1) `planned_workout`: Doble Sesión (`Z2 45 min` + Fuerza Tren Superior, `HYBRID_SPACING` por la pierna + carrera `> 60 min` de `D-1`, `2846.9 kcal`, `476 g CH`) · 2) `total_rest`: Descanso total (`2096.9 kcal`, `238 g CH`) |
 | **`personal-garmin`** | `false` | `true` | Perfil personal real (oculto en producción vía `ENABLE_PERSONAL_PROFILE=false`) | Sincronizado bajo demanda en `APP_ENV=local` vía **Garmin Personal API** (`source_device` real preservado) | Ejecutado y persistido solo en local (`source_mode = 'live_byok'`) |
 
 ### 6.2 Contenido y Convenciones de `apps/api/db/seed_base.sql`
@@ -1012,7 +1012,7 @@ Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `
 El archivo se genera con `apps/api/scripts/build_demo_seed.py` y no se edita a mano; una prueba unitaria falla si difiere del generador. Siembra solo datos de entrada (nunca KPIs): `2026-11-22` a `2026-12-05`, con series de `pecho_hombro`, `espalda`, `pierna` y `brazos_core`. `apps/api/tests/integration/test_cu01_demo_metrics.py` recalcula las cifras de §6.1 a través del dashboard.
 
 * **`D0` (`2026-12-05`)** es el día a prescribir: tiene biometría y registro nutricional (con `planned_day_fueling_profile`, `planned_workout_kcal` y `planned_run_duration_min`), pero ninguna sesión.
-* **Idempotencia:** `INSERT ... ON CONFLICT DO UPDATE`, sin `DELETE`. Si cambian las sesiones del generador hay que recrear la base, o las antiguas alteran el `ACWR`.
+* **Idempotencia:** `INSERT ... ON CONFLICT DO UPDATE`, más un borrado previo, limitado a cada perfil Demo, del historial que el generador ya no contiene.
 * **`personal-garmin`:** `ON CONFLICT DO NOTHING`, para no sobrescribir el perfil real.
 
 ---
