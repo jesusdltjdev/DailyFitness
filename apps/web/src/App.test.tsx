@@ -7,6 +7,7 @@ import { AI_NOTICE, CoachCard, FALLBACK_NOTICE, GUARDRAIL_NOTICE } from "./compo
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const json = (status: number, body: unknown) =>
@@ -59,11 +60,24 @@ describe("App (Web MVP)", () => {
     expect(screen.queryByText(PRESCRIPTION.session_title)).toBeNull();
   });
 
-  it("opens BYOK modal in Live mode and clears ephemeral key from RAM", () => {
+  it("offers no Live mode or key entry in the public demo build", () => {
+    vi.stubEnv("VITE_ENABLE_LIVE_COACH", "");
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Live (BYOK)" }));
+    expect(screen.queryByRole("button", { name: "Live" })).toBeNull();
+    expect(screen.queryByText("Motor Coach IA")).toBeNull();
+  });
+
+  it("opens the Live modal locally, needs no key for the local model, and clears keys", () => {
+    vi.stubEnv("VITE_ENABLE_LIVE_COACH", "true");
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Live" }));
     expect(screen.getByRole("dialog", { name: "Configuración Live BYOK" })).toBeDefined();
+    expect(screen.queryByLabelText("API Key efímera (X-LLM-API-Key)")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Proveedor LLM (X-LLM-Provider)"), {
+      target: { value: "gemini" },
+    });
 
     const keyInput = screen.getByLabelText("API Key efímera (X-LLM-API-Key)") as HTMLInputElement;
     fireEvent.change(keyInput, { target: { value: "sk-test-ephemeral" } });

@@ -1367,6 +1367,10 @@ export type PrescribeLiveErrors = {
      */
     400: unknown;
     /**
+     * Live prescriptions are disabled on this deployment
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile, or no data yet
      */
     404: unknown;

@@ -9,9 +9,8 @@ interface SidebarProps {
   profiles: ProfileSummary[];
   activeProfileId: string;
   onSelectProfile: (userId: string) => void;
-  mode: AppMode;
-  onSelectMode: (mode: AppMode) => void;
-  hasByokKey: boolean;
+  /** Only where live prescriptions are enabled (local). */
+  live?: { mode: AppMode; onSelectMode: (mode: AppMode) => void; hasByokKey: boolean };
 }
 
 // Only screens that exist are listed; each new one joins its group.
@@ -34,9 +33,7 @@ export function Sidebar({
   profiles,
   activeProfileId,
   onSelectProfile,
-  mode,
-  onSelectMode,
-  hasByokKey,
+  live,
 }: SidebarProps) {
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-border-hairline bg-surface-card p-4 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:overflow-y-auto lg:border-r lg:border-b-0">
@@ -96,42 +93,48 @@ export function Sidebar({
         </select>
       </div>
 
-      <div className="border-t border-border-hairline pt-5">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-          Motor Coach IA
-        </p>
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface-subtle p-1">
-          <button
-            type="button"
-            onClick={() => onSelectMode("demo")}
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "demo"
-                ? "bg-surface-card text-text-primary shadow-xs"
-                : "text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            Demo
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectMode("live")}
-            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              mode === "live"
-                ? "bg-domain-running-ink text-white shadow-xs"
-                : "text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            Live (BYOK)
-          </button>
-        </div>
-        <p className="mt-2 text-xs text-text-muted">
-          {mode === "demo"
-            ? "Snapshot precalculado (< 200 ms)."
-            : hasByokKey
-              ? "Clave BYOK activa solo en RAM."
-              : "Requiere API key efímera en RAM."}
-        </p>
-      </div>
+      {live && <LiveModeSwitch {...live} />}
     </aside>
+  );
+}
+
+function LiveModeSwitch({ mode, onSelectMode, hasByokKey }: NonNullable<SidebarProps["live"]>) {
+  return (
+    <div className="border-t border-border-hairline pt-5">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+        Motor Coach IA
+      </p>
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface-subtle p-1">
+        <button
+          type="button"
+          onClick={() => onSelectMode("demo")}
+          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            mode === "demo"
+              ? "bg-surface-card text-text-primary shadow-xs"
+              : "text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          Demo
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelectMode("live")}
+          className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            mode === "live"
+              ? "bg-domain-running-ink text-white shadow-xs"
+              : "text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          Live
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-text-muted">
+        {mode === "demo"
+          ? "Snapshot precalculado (< 200 ms)."
+          : hasByokKey
+            ? "Clave activa solo en RAM."
+            : "Modelo local o API key efímera en RAM."}
+      </p>
+    </div>
   );
 }

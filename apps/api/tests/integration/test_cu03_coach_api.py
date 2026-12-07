@@ -53,7 +53,7 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with client_for(app_env="production") as test_client:
+    with client_for(app_env="production", enable_live_coach=True) as test_client:
         yield test_client
 
 

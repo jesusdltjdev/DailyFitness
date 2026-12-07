@@ -343,7 +343,9 @@ def test_provider_allowlist() -> None:
     assert not gemini.send_seed
     with pytest.raises(ProviderNotAllowedError):
         build_llm_client("local_openai_compatible", "", production)
-    assert build_llm_client("local_openai_compatible", "", local).base_url == "http://x/v1"
+    served = build_llm_client("local_openai_compatible", "", local)
+    assert served.base_url == "http://x/v1"
+    assert served.reasoning_effort == "none" and served.timeout_s > gemini.timeout_s
 
 
 # RNF-04 data minimisation: everything the AI provider receives about the athlete.

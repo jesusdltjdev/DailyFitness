@@ -83,11 +83,18 @@ def traced_run(
             )
 
 
+def require_live_coach(settings: AppSettings) -> None:
+    if not settings.live_coach_enabled:
+        raise HTTPException(403, "LIVE_COACH_DISABLED")
+
+
 @router.post(
     "/api/v1/coach/prescribe",
     operation_id="prescribeLive",
+    dependencies=[Depends(require_live_coach)],
     responses={
         400: {"description": "Provider not allowed in this environment"},
+        403: {"description": "Live prescriptions are disabled on this deployment"},
         404: {"description": "Unknown or hidden profile, or no data yet"},
         502: {"description": "The LLM provider rejected or failed the request"},
         503: {"description": "Database or knowledge base unavailable"},

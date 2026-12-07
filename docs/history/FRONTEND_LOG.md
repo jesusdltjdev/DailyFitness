@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Demo pública sin claves ni Modo Live
+- **Chat / Contexto origen:** Claude Code — rama `feat/demo-without-byok`
+- **Qué se cambió:** el selector Demo/Live y el modal de claves solo existen con `VITE_ENABLE_LIVE_COACH=true` (apagado por defecto). La API responde `403` a `prescribe` si Live no está habilitado (por defecto, solo con `APP_ENV=local`). `compose` lo activa y usa el modelo local de Ollama, sin clave (sin razonamiento y con 120 s de espera).
+- **Archivos afectados:** `App.tsx`, `components/{Sidebar,ByokModal}.tsx`, `apps/api/app/{config.py,api/coach.py,agent/llm.py}`, `compose.yaml`, `.env.example`, `openapi.json`
+- **Verificado:** prescripción en vivo con `qwen3.5-9b-coach` sobre un perfil Demo.
+
 ## [2026-12-07] — Detalle de carrera con recorrido GPS (`PC_07`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-run-detail`
 - **Qué se cambió:** vista «Carreras»: recorrido, parciales por km (sin pausas), FC, ritmo, cadencia, altitud y potencia. API `GET /api/v1/users/{id}/runs[/{run_id}]`, migración aditiva `005` (`workouts.run_detail`). El recorrido se dibuja en local en SVG, sin servicio de mapas; las coordenadas no van a la IA.

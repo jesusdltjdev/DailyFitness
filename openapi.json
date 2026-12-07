@@ -123,6 +123,9 @@
           "400": {
             "description": "Provider not allowed in this environment"
           },
+          "403": {
+            "description": "Live prescriptions are disabled on this deployment"
+          },
           "404": {
             "description": "Unknown or hidden profile, or no data yet"
           },
