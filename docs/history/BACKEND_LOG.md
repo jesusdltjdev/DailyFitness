@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-07] — Datos Demo `seed_base.sql` (`CU-01` / `RF-01`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-01-demo-seed`)
+- **Qué se cambió:**
+  - `scripts/build_demo_seed.py` genera `db/seed_base.sql` (4 usuarios, 14 días `2026-11-22..2026-12-05`); `compose.yaml` lo carga al crear el volumen.
+  - Las pruebas aplican el seed en PostgreSQL y recalculan con `app/domain/` el `ACWR`, el *Fitness Score*, las kcal y los guardrails documentados.
+- **Convenciones que debe respetar la API del dashboard:**
+  - `D0` es el día a prescribir: tiene biometría y registro nutricional, pero ninguna sesión.
+  - La carga (`ACWR`, monotonía) usa solo días completados (`D-13..D-1`); añadir un `0` por `D0` rebajaría el `ACWR`.
+  - Banco semanal: de lunes a viernes, objetivo = base + `estimated_kcal`; `remaining_days_in_week` no cuenta hoy.
+  - *Fitness Score*: sueño, VHR y nutrición de `D0`; adherencia de la última sesión.
+- **Por qué se decidió así:**
+  - Solo se siembran entradas; ningún KPI se guarda como resultado.
+  - El seed solo hace `UPSERT` (sin `DELETE`): si cambian las sesiones del generador, hay que recrear la base (`docker compose down -v`) o las sesiones antiguas alteran el `ACWR`.
+  - `personal-garmin` se inserta con `DO NOTHING` para no sobrescribir el perfil real (la plantilla de §6.2 lo actualizaba).
+- **Pendientes:**
+  - Carbohidratos documentados inalcanzables con el motor actual: `demo-optimo` `340` (calcula `462.6`), `demo-doble` `385` (calcula `517`), descanso `245` (calcula `252`).
+  - Verificar en Neon que el rol propietario puede sembrar con `FORCE ROW LEVEL SECURITY` (en local es superusuario).
+
 ## [2026-12-07] — Motor determinista `app/domain/` (`CU-02`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-02-domain-math`)
 - **Qué se cambió:**
@@ -28,7 +46,7 @@
   - El generador OpenAPI queda aislado con TypeScript 6 porque TypeScript 7.0 no incluye la API del compilador.
 - **Ideas / Pendientes para futuros chats:**
   - Aclarar `DB-01` en la especificación: `UPDATE`/`DELETE` sobre filas Demo afectan a 0 filas en lugar de devolver `42501`.
-  - Unificar la ruta de tokens: la documentación cita `tokens/`, el archivo está en `assets/design-tokens/`.
+  - Corrección: `tokens/dailyfitness.tokens.json` sí existe y es la fuente de verdad (modo claro); `assets/design-tokens/` conserva el conjunto oscuro antiguo.
 
 ## [2026-11-25] — Definición de `.env.example` y límites de servicios/RLS en `01-ARCHITECTURE.md`
 - **Chat / Contexto origen:** Arquitectura / Release Management (rama `docs/hito-0-architecture-foundation`)
