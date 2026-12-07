@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.agent.coach import run_coach
+from app.agent.coach import build_user_prompt, run_coach
 from app.agent.contracts import CoachContext, CoachDraft, PlannedSession, RetrievedChunk
 from app.agent.graph import NoEvidenceError, prescribe
 from app.agent.llm import (
@@ -344,3 +344,49 @@ def test_provider_allowlist() -> None:
     with pytest.raises(ProviderNotAllowedError):
         build_llm_client("local_openai_compatible", "", production)
     assert build_llm_client("local_openai_compatible", "", local).base_url == "http://x/v1"
+
+
+# RNF-04 data minimisation: everything the AI provider receives about the athlete.
+# A new field must be needed for the next session and documented in
+# docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md section 3.
+SENT_TO_PROVIDER = {
+    "planned_session": {"kind", "run_duration_min", "blocks"},
+    "safety_decision": {
+        "flags",
+        "max_allowed_zone",
+        "max_allowed_rpe",
+        "volume_reduction_pct",
+        "medical_referral_advisory",
+    },
+    "metrics": {
+        "history_days",
+        "hrv_status",
+        "hrv_z_score_today",
+        "rhr_delta_bpm",
+        "sleep_hours_today",
+        "sleep_3d_avg",
+        "acwr",
+        "monotony_7d",
+        "last_session_rpe",
+        "post_session_rating_1_5",
+        "pa_hr_drift_pct",
+        "fitness_score",
+    },
+    "nutrition_targets": {
+        "kcal_today",
+        "carbs_g",
+        "protein_g",
+        "pre_workout_cho_g_range",
+        "intra_cho_g_per_h_range",
+        "intake_so_far_carbs_g_per_kg",
+    },
+}
+
+
+def test_provider_receives_only_the_allowed_athlete_fields() -> None:
+    context = EVAL_CASES[0].context
+    payload = json.loads(build_user_prompt(context, safety(), [chunk("c1")]))
+
+    assert set(payload) == {*SENT_TO_PROVIDER, "evidence"}
+    for section, fields in SENT_TO_PROVIDER.items():
+        assert set(payload[section]) == fields, section

@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Privacidad de la app final y minimización de datos
+- **Chat / Contexto origen:** Claude Code (rama `docs/final-app-privacy`)
+- **Qué se cambió:** nuevo `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`; test que fija los campos enviados a la IA; `RNF-04` y `ADR-002` §6 permiten al propietario usar IA externa con `personal-garmin`.
+- **Pendientes:** decisiones de §9 y revisión jurídica.
+
 ## [2026-12-07] — Registro de gimnasio y fusión con Garmin (`RF-13`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/gym-session-logging`)
 - **Qué se cambió:** `GET /api/v1/exercises`, `GET|POST /api/v1/users/{id}/strength-sessions`; fusión por solapamiento horario en ambos órdenes.
