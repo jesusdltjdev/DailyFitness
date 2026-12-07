@@ -14,12 +14,16 @@ import {
 import { BentoViews } from "./components/BentoViews";
 import { ByokModal } from "./components/ByokModal";
 import { CoachCard } from "./components/CoachCard";
+import { DemoNotice } from "./components/DemoNotice";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
+import { StateNotice } from "./components/StateNotice";
 import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
 import { HistoryView } from "./features/history/HistoryView";
 import { NutritionView } from "./features/nutrition/NutritionView";
+import { ProfileView } from "./features/profile/ProfileView";
+import { useGarminSync } from "./features/profile/useGarminSync";
 import { RunView } from "./features/run/RunView";
 import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
@@ -72,6 +76,7 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [isLoadingPrescription, setIsLoadingPrescription] = useState<boolean>(true);
+  const [hasNoData, setHasNoData] = useState<boolean>(false);
   // Responses that arrive after a profile switch belong to another athlete: drop them.
   const activeProfileRef = useRef(activeProfileId);
 
@@ -100,6 +105,7 @@ export function App() {
     setPrescription(null);
     setIsLoadingPrescription(true);
     setLoadError(null);
+    setHasNoData(false);
     setIsRestMode(false);
     setIsAccepted(false);
     setOverridePlan(null);
@@ -113,6 +119,8 @@ export function App() {
       // The generated client resolves with `error` instead of throwing.
       if (dashRes.data) {
         setDashboard(dashRes.data);
+      } else if (dashRes.response?.status === 404) {
+        setHasNoData(true);
       } else {
         setLoadError(API_UNREACHABLE);
       }
@@ -127,6 +135,12 @@ export function App() {
   useEffect(() => {
     void loadProfileData(activeProfileId);
   }, [activeProfileId, loadProfileData]);
+
+  const garminSync = useGarminSync(() => {
+    // Only the personal profile changes; never reload over another selection.
+    if (activeProfileRef.current === "personal-garmin") void loadProfileData("personal-garmin");
+  });
+  const isDemoProfile = profiles.find((p) => p.user_id === activeProfileId)?.is_demo ?? true;
 
   const handleSelectMode = (nextMode: AppMode) => {
     setMode(nextMode);
@@ -219,6 +233,7 @@ export function App() {
               {activeView === "gimnasio" && "Gimnasio en vivo"}
               {activeView === "historial" && "Historial y resumen semanal"}
               {activeView === "nutricion" && "Nutrición"}
+              {activeView === "perfil" && "Perfil y conexiones"}
             </h1>
             <p className="text-sm text-text-secondary">
               Perfil activo:{" "}
@@ -228,10 +243,40 @@ export function App() {
           </div>
         </header>
 
+        {isDemoProfile && <DemoNotice />}
+
         {loadError && (
-          <div className="mb-6 rounded-[22px] border border-red-200 bg-red-50 p-4 text-sm text-macro-protein">
-            {loadError}
+          <div className="mb-6">
+            <StateNotice
+              kind="error"
+              message={loadError}
+              onRetry={() => void loadProfileData(activeProfileId)}
+            />
           </div>
+        )}
+
+        {["resumen", "entreno", "nutricion"].includes(activeView) && !dashboard && !loadError && (
+          <div className="mb-6">
+            {hasNoData ? (
+              <StateNotice kind="empty" message="Todavía no hay datos para este perfil.">
+                {!isDemoProfile && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("perfil")}
+                    className="mt-3 rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Conectar Garmin
+                  </button>
+                )}
+              </StateNotice>
+            ) : (
+              <StateNotice kind="loading" message="Cargando tus métricas…" />
+            )}
+          </div>
+        )}
+
+        {activeView === "perfil" && (
+          <ProfileView key={activeProfileId} userId={activeProfileId} sync={garminSync} />
         )}
 
         {/* Stays mounted so changing view does not lose the session in progress. */}
@@ -239,7 +284,7 @@ export function App() {
           <GymView
             key={activeProfileId}
             userId={activeProfileId}
-            isDemo={profiles.find((p) => p.user_id === activeProfileId)?.is_demo ?? true}
+            isDemo={isDemoProfile}
             onSaved={() => void loadProfileData(activeProfileId)}
           />
         </div>

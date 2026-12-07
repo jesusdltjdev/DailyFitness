@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getRun, listRuns, type Run, type RunSummary } from "../../api/client";
+import { StateNotice } from "../../components/StateNotice";
 import { formatDay } from "../summary/format";
 import { formatKm, RunDetailView } from "./RunDetailView";
 
@@ -44,12 +45,15 @@ export function RunView({ userId, initialRunId }: { userId: string; initialRunId
   }, [userId, runId]);
 
   if (runs?.length === 0) {
-    return <p className="text-sm text-text-secondary">Todavía no hay carreras registradas.</p>;
+    return <StateNotice kind="empty" message="Todavía no hay carreras registradas." />;
   }
 
   return (
     <div className="space-y-5">
-      {failed && <p role="alert">{LOAD_ERROR}</p>}
+      {failed && <StateNotice kind="error" message={LOAD_ERROR} />}
+      {!failed && (!runs || (runId && !run)) && (
+        <StateNotice kind="loading" message="Cargando carreras…" />
+      )}
       {runs && runId && (
         <label className="block text-sm font-semibold">
           Carrera

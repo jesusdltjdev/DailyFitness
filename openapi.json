@@ -118,6 +118,52 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/profile": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Profile",
+        "operationId": "getProfile",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coach/prescribe": {
       "post": {
         "tags": [
@@ -2785,6 +2831,87 @@
           "hybrid",
           "rest"
         ]
+      },
+      "ProfileDetail": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "display_label": {
+            "type": "string",
+            "title": "Display Label"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          },
+          "age_years": {
+            "type": "integer",
+            "title": "Age Years"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Sex"
+          },
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          },
+          "height_cm": {
+            "type": "number",
+            "title": "Height Cm"
+          },
+          "target_sleep_hours": {
+            "type": "number",
+            "title": "Target Sleep Hours"
+          },
+          "protein_g_per_kg": {
+            "type": "number",
+            "title": "Protein G Per Kg"
+          },
+          "goal_delta_kcal": {
+            "type": "integer",
+            "title": "Goal Delta Kcal"
+          },
+          "last_data_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Data Date"
+          },
+          "hr_zones": {
+            "$ref": "#/components/schemas/HRZonesResult"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_label",
+          "is_demo",
+          "age_years",
+          "sex",
+          "weight_kg",
+          "height_cm",
+          "target_sleep_hours",
+          "protein_g_per_kg",
+          "goal_delta_kcal",
+          "last_data_date",
+          "hr_zones"
+        ],
+        "title": "ProfileDetail",
+        "description": "Stored profile parameters (read-only) plus the zones derived from them."
       },
       "ProfileList": {
         "properties": {

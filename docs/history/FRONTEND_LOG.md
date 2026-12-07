@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — Perfil y conexiones (`PC_12`) y estados del sistema (`PC_13`)
+- **Chat / Contexto origen:** Claude Code (worker) — rama `feat/web-profile`
+- **Qué se cambió:** vista «Perfil y conexiones» de solo lectura (datos y zonas de FC desde `GET /api/v1/users/{id}/profile`, calculadas en `app/domain`), sincronización Garmin solo en el perfil personal con progreso y errores, y estados compartidos de carga, vacío, error y calibración. Aviso de primera visita en perfiles Demo (art. 50 y límite no médico). Un perfil sin datos ya no se muestra como error de conexión.
+- **Archivos afectados:** `apps/web/src/{App.tsx,features/profile/,components/{StateNotice,DemoNotice,Sidebar}.tsx}`, `features/{summary,health,run}`, `apps/api/app/{api/users.py,services/{profile,dashboard}.py,schemas/profile.py}`, `openapi.json`
+- **Fuera (no se puede guardar o fuera de alcance):** cuenta, acceso, exportar/borrar, notificaciones, unidades, apariencia, Apple Salud, Google Calendar, asistente de 4 pasos, modo sin conexión y edición del perfil.
+
 ## [2026-12-07] — Historial y resumen semanal (`PC_11`)
 - **Chat / Contexto origen:** Claude Code — rama `feat/web-history`
 - **Qué se cambió:** vista «Historial»: sesiones recientes con filtro Todo/Carrera/Gimnasio, acceso al detalle de cada carrera y resumen de la semana (sesiones, distancia, carga, sueño y días con sesión). API aditiva de solo lectura `GET /api/v1/users/{id}/history` (sin migraciones), totales en `app/domain/history.py`.

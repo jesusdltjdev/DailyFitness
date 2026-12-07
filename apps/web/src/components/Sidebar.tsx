@@ -7,7 +7,8 @@ export type NavView =
   | "carreras"
   | "gimnasio"
   | "nutricion"
-  | "historial";
+  | "historial"
+  | "perfil";
 export type AppMode = "demo" | "live";
 
 interface SidebarProps {
@@ -39,6 +40,7 @@ const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: stri
       { id: "gimnasio", label: "Gimnasio en vivo" },
     ],
   },
+  { title: "Ajustes", items: [{ id: "perfil", label: "Perfil y conexiones" }] },
 ];
 
 export function Sidebar({
