@@ -29,7 +29,8 @@ export function ByokModal({
   const dialogRef = useModalDialog(isOpen, onClose);
   if (!isOpen) return null;
 
-  const isLocalDev = import.meta.env.DEV;
+  // The local model needs no key.
+  const needsKey = provider !== "local_openai_compatible";
 
   return (
     <div
@@ -44,7 +45,8 @@ export function ByokModal({
           <div>
             <h2 className="text-lg font-semibold text-text-primary">Modo Live (BYOK)</h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Ejecuta el grafo LangGraph de 4 nodos en tiempo real con tu propia API key.
+              Ejecuta el grafo LangGraph de 4 nodos en tiempo real, con el modelo local o tu API
+              key.
             </p>
           </div>
           <button
@@ -76,33 +78,31 @@ export function ByokModal({
               onChange={(e) => onChangeProvider(e.target.value as LlmProviderName)}
               className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink focus:outline-none"
             >
+              <option value="local_openai_compatible">Modelo local (Ollama, sin clave)</option>
               <option value="gemini">Google Gemini (gemini)</option>
               <option value="openai">OpenAI (openai)</option>
-              {isLocalDev && (
-                <option value="local_openai_compatible">
-                  Local OpenAI-Compatible (local_openai_compatible)
-                </option>
-              )}
             </select>
           </div>
 
-          <div>
-            <label
-              htmlFor="byok-api-key"
-              className="mb-1.5 block text-xs font-semibold text-text-primary"
-            >
-              API Key efímera (X-LLM-API-Key)
-            </label>
-            <input
-              id="byok-api-key"
-              type="password"
-              autoComplete="off"
-              value={apiKey}
-              onChange={(e) => onChangeApiKey(e.target.value)}
-              placeholder="Introduce tu API key..."
-              className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink focus:outline-none"
-            />
-          </div>
+          {needsKey && (
+            <div>
+              <label
+                htmlFor="byok-api-key"
+                className="mb-1.5 block text-xs font-semibold text-text-primary"
+              >
+                API Key efímera (X-LLM-API-Key)
+              </label>
+              <input
+                id="byok-api-key"
+                type="password"
+                autoComplete="off"
+                value={apiKey}
+                onChange={(e) => onChangeApiKey(e.target.value)}
+                placeholder="Introduce tu API key..."
+                className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink focus:outline-none"
+              />
+            </div>
+          )}
 
           {errorMessage && (
             <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-macro-protein">
@@ -122,7 +122,7 @@ export function ByokModal({
 
           <button
             type="button"
-            disabled={isSubmitting || apiKey.trim().length === 0}
+            disabled={isSubmitting || (needsKey && apiKey.trim().length === 0)}
             onClick={onSubmit}
             className="rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >

@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
     database_url: SecretStr = SecretStr("")
     enable_personal_profile: bool = False
+    # Live prescriptions. Unset means on only in local: the public demo takes no keys (RF-09).
+    enable_live_coach: bool | None = None
     # Garmin Personal API, used only with the personal profile (RF-03).
     garmin_personal_api_token: SecretStr = SecretStr("")
     garmin_personal_api_base_url: str = ""
@@ -29,6 +31,12 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip()]
+
+    @property
+    def live_coach_enabled(self) -> bool:
+        if self.enable_live_coach is None:
+            return self.app_env == "local"
+        return self.enable_live_coach
 
     @property
     def personal_profile_enabled(self) -> bool:

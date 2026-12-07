@@ -17,6 +17,7 @@ BASE_URLS: dict[str, str] = {
     "openai": "https://api.openai.com/v1",
 }
 TIMEOUT_S = 25.0
+LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
 SEED = 7  # RNF-07: sent where the provider accepts it
 
 
@@ -46,6 +47,9 @@ class OpenAICompatibleClient:
     send_seed: bool = True
     transport: httpx.BaseTransport | None = field(default=None, repr=False)
     usage: dict[str, int] = field(default_factory=dict)
+    timeout_s: float = TIMEOUT_S
+    # Reasoning models served locally spend the whole timeout thinking before the JSON.
+    reasoning_effort: str | None = None
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
         body: dict[str, Any] = {
@@ -63,9 +67,11 @@ class OpenAICompatibleClient:
         }
         if self.send_seed:
             body["seed"] = SEED
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         try:
-            with httpx.Client(timeout=TIMEOUT_S, transport=self.transport) as client:
+            with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
                 response = client.post(
                     f"{self.base_url}/chat/completions", json=body, headers=headers
                 )
@@ -96,7 +102,12 @@ def build_llm_client(
         if settings.app_env != "local" or not settings.llm_local_base_url:
             raise ProviderNotAllowedError(provider)
         return OpenAICompatibleClient(
-            provider, settings.llm_local_model, settings.llm_local_base_url.rstrip("/"), api_key
+            provider,
+            settings.llm_local_model,
+            settings.llm_local_base_url.rstrip("/"),
+            api_key,
+            timeout_s=LOCAL_TIMEOUT_S,
+            reasoning_effort="none",
         )
     model = settings.llm_gemini_model if provider == "gemini" else settings.llm_openai_model
     # Gemini's OpenAI-compatible endpoint does not document `seed`.

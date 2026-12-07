@@ -43,13 +43,15 @@ const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
 ];
 
 export function App() {
+  // Off in the public demo: no mode toggle, no key modal, precalculated prescriptions only.
+  const liveEnabled = import.meta.env.VITE_ENABLE_LIVE_COACH === "true";
   const [activeView, setActiveView] = useState<NavView>("resumen");
   const [profiles, setProfiles] = useState<ProfileSummary[]>(DEFAULT_DEMO_PROFILES);
   const [activeProfileId, setActiveProfileId] = useState<string>("demo-optimo");
   const [mode, setMode] = useState<AppMode>("demo");
 
   // RAM-only BYOK state (RNF-03: never persisted to storage or cookies)
-  const [byokProvider, setByokProvider] = useState<LlmProviderName>("gemini");
+  const [byokProvider, setByokProvider] = useState<LlmProviderName>("local_openai_compatible");
   const [byokKey, setByokKey] = useState<string>("");
   const [isByokModalOpen, setIsByokModalOpen] = useState<boolean>(false);
   const [isByokSubmitting, setIsByokSubmitting] = useState<boolean>(false);
@@ -154,7 +156,8 @@ export function App() {
       const res = await prescribeLive({
         headers: {
           "x-llm-provider": byokProvider,
-          "x-llm-api-key": byokKey.trim(),
+          // A key typed for a cloud provider is never sent to the local model.
+          "x-llm-api-key": byokProvider === "local_openai_compatible" ? "" : byokKey.trim(),
         },
         body: { user_id: activeProfileId },
       });
@@ -189,9 +192,11 @@ export function App() {
           setActiveProfileId(id);
           setMode("demo");
         }}
-        mode={mode}
-        onSelectMode={handleSelectMode}
-        hasByokKey={byokKey.trim().length > 0}
+        live={
+          liveEnabled
+            ? { mode, onSelectMode: handleSelectMode, hasByokKey: byokKey.trim().length > 0 }
+            : undefined
+        }
       />
 
       <main className="flex-1 p-5 sm:p-8">
@@ -268,21 +273,23 @@ export function App() {
         citations={prescription?.citations ?? []}
       />
 
-      <ByokModal
-        isOpen={isByokModalOpen}
-        provider={byokProvider}
-        apiKey={byokKey}
-        isSubmitting={isByokSubmitting}
-        errorMessage={byokError}
-        onChangeProvider={setByokProvider}
-        onChangeApiKey={setByokKey}
-        onClearKey={() => {
-          setByokKey("");
-          setMode("demo");
-        }}
-        onSubmit={() => void handleRunLiveByok()}
-        onClose={() => setIsByokModalOpen(false)}
-      />
+      {liveEnabled && (
+        <ByokModal
+          isOpen={isByokModalOpen}
+          provider={byokProvider}
+          apiKey={byokKey}
+          isSubmitting={isByokSubmitting}
+          errorMessage={byokError}
+          onChangeProvider={setByokProvider}
+          onChangeApiKey={setByokKey}
+          onClearKey={() => {
+            setByokKey("");
+            setMode("demo");
+          }}
+          onSubmit={() => void handleRunLiveByok()}
+          onClose={() => setIsByokModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
