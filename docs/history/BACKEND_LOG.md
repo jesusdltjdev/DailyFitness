@@ -5,6 +5,20 @@
 
 ---
 
+## [2026-12-07] — API de lectura del dashboard (`CU-01`)
+- **Chat / Contexto origen:** Claude Code (rama `feat/cu-01-dashboard-api`)
+- **Qué se cambió:**
+  - `GET /api/v1/users` y `GET /api/v1/users/{id}/dashboard`, con contexto RLS por transacción (`app/db/`), mapeo a `app/domain/` (`app/services/dashboard.py`) y cliente web regenerado.
+  - Migración `002_planned_session.sql`: kcal y minutos de carrera planificados del día. Sin ellos no se puede calcular el objetivo calórico (ni el *Fitness Score* de `demo-doble`).
+- **Por qué se decidió así:**
+  - Psycopg síncrono (el esquema §5.3 muestra asíncrono): evita la incompatibilidad con el bucle de eventos de Windows en local; el patrón `set_config(..., true)` es el mismo.
+  - Perfil personal visible solo con `APP_ENV=local` **y** `ENABLE_PERSONAL_PROFILE=true`.
+  - Un perfil oculto y uno inexistente responden igual (`404 PROFILE_NOT_FOUND`).
+- **Pendientes:**
+  - La respuesta aún no incluye prescripción (requiere `LangGraph`).
+  - Medir `RNF-01` (< 200 ms p95) contra Neon; en local son ~9 ms.
+  - Aplicar `002_planned_session.sql` al desplegar en Neon.
+
 ## [2026-12-07] — Datos Demo `seed_base.sql` (`CU-01` / `RF-01`)
 - **Chat / Contexto origen:** Claude Code (rama `feat/cu-01-demo-seed`)
 - **Qué se cambió:**

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,10 +10,18 @@ class Settings(BaseSettings):
 
     app_env: Literal["local", "production"] = "production"
     cors_allowed_origins: str = ""
+    # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
+    database_url: SecretStr = SecretStr("")
+    enable_personal_profile: bool = False
 
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip()]
+
+    @property
+    def personal_profile_enabled(self) -> bool:
+        """The personal profile is never exposed outside a local environment (RF-03)."""
+        return self.app_env == "local" and self.enable_personal_profile
 
 
 @lru_cache

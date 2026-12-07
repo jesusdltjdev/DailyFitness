@@ -1,0 +1,59 @@
+"""Read-only profile and dashboard endpoints (CU-01)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
+from psycopg_pool import ConnectionPool
+
+from app.config import Settings
+from app.db.history import fetch_history, fetch_users
+from app.db.session import rls_transaction
+from app.schemas.dashboard import Dashboard, ProfileList, ProfileSummary
+from app.services.dashboard import build_dashboard
+
+router = APIRouter(prefix="/api/v1/users", tags=["users"])
+
+
+def get_pool(request: Request) -> ConnectionPool:
+    pool: ConnectionPool | None = request.app.state.pool
+    if pool is None:
+        raise HTTPException(503, "DATABASE_UNAVAILABLE")
+    return pool
+
+
+def get_app_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+Pool = Annotated[ConnectionPool, Depends(get_pool)]
+AppSettings = Annotated[Settings, Depends(get_app_settings)]
+UserId = Annotated[str, Path(pattern=r"^[a-z0-9-]{3,48}$")]
+
+
+@router.get("", operation_id="listProfiles")
+def list_profiles(pool: Pool, settings: AppSettings) -> ProfileList:
+    with rls_transaction(pool, enable_personal_profile=settings.personal_profile_enabled) as conn:
+        users = fetch_users(conn)
+    return ProfileList(
+        profiles=[
+            ProfileSummary(user_id=u.user_id, display_label=u.display_label, is_demo=u.is_demo)
+            for u in users
+        ]
+    )
+
+
+@router.get(
+    "/{user_id}/dashboard",
+    operation_id="getDashboard",
+    responses={404: {"description": "Unknown or hidden profile, or no data yet"}},
+)
+def get_dashboard(user_id: UserId, pool: Pool, settings: AppSettings) -> Dashboard:
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        history = fetch_history(conn, user_id)
+    if history is None:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+    if not history.biometrics:
+        raise HTTPException(404, "PROFILE_HAS_NO_DATA")
+    return build_dashboard(history)

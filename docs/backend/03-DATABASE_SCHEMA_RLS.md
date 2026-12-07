@@ -109,6 +109,8 @@ erDiagram
         numeric fat_g
         jsonb micronutrients
         fueling_profile_type planned_day_fueling_profile
+        numeric planned_workout_kcal
+        numeric planned_run_duration_min
         text source_device
     }
 
@@ -465,6 +467,8 @@ CREATE TABLE daily_prescriptions (
         UNIQUE (user_id, prescription_date, plan_variant, source_mode)
 );
 ```
+
+> **Migración `002_planned_session.sql`:** añade a `daily_nutrition_logs` las columnas `planned_workout_kcal` y `planned_run_duration_min` (`NOT NULL DEFAULT 0`). El presupuesto calórico del día las necesita antes de que exista una prescripción.
 
 ### 3.4 Tablas del Corpus RAG (`knowledge_chunks` y `query_template_embeddings`)
 
@@ -1106,6 +1110,7 @@ COMMIT;
 ```bash
 # 1. Aplicar migraciones de esquema, índices HNSW, funciones RRF y RLS (rol dailyfitness_owner)
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/001_initial_schema.sql
+psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/002_planned_session.sql
 
 # 2. Ingestar los 15-25 documentos de knowledge/ + plantillas deterministas (embeddings locales 384d)
 uv run --directory apps/api python scripts/ingest_knowledge.py

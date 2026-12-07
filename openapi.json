@@ -5,6 +5,73 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "List Profiles",
+        "operationId": "listProfiles",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/dashboard": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Dashboard",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile, or no data yet"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -29,6 +96,590 @@
   },
   "components": {
     "schemas": {
+      "Dashboard": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileSummary"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "load_through": {
+            "type": "string",
+            "format": "date",
+            "title": "Load Through"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayEntry"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutEntry"
+            },
+            "type": "array",
+            "title": "Workouts"
+          },
+          "fitness": {
+            "$ref": "#/components/schemas/FitnessScoreResult"
+          },
+          "hrv": {
+            "$ref": "#/components/schemas/HRVRecoveryResult"
+          },
+          "load": {
+            "$ref": "#/components/schemas/HybridLoadResult"
+          },
+          "safety": {
+            "$ref": "#/components/schemas/SafetyDecision"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/NutritionBudget"
+          },
+          "hr_zones": {
+            "$ref": "#/components/schemas/HRZonesResult"
+          },
+          "running_efficiency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunningEfficiencyResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "strength": {
+            "items": {
+              "$ref": "#/components/schemas/GroupStrengthProgression"
+            },
+            "type": "array",
+            "title": "Strength"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile",
+          "as_of",
+          "load_through",
+          "days",
+          "workouts",
+          "fitness",
+          "hrv",
+          "load",
+          "safety",
+          "nutrition",
+          "hr_zones",
+          "running_efficiency",
+          "strength"
+        ],
+        "title": "Dashboard"
+      },
+      "DayEntry": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "sleep_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours"
+          },
+          "sleep_efficiency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Efficiency Pct"
+          },
+          "hrv_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Ms"
+          },
+          "hr_rest_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Bpm"
+          },
+          "source_device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Device"
+          },
+          "training_load_au": {
+            "type": "number",
+            "title": "Training Load Au"
+          },
+          "nutrition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NutritionIntake"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "sleep_hours",
+          "sleep_efficiency_pct",
+          "hrv_ms",
+          "hr_rest_bpm",
+          "source_device",
+          "training_load_au",
+          "nutrition"
+        ],
+        "title": "DayEntry"
+      },
+      "FitnessScoreResult": {
+        "properties": {
+          "rest_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Score"
+          },
+          "nutrition_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nutrition Score"
+          },
+          "activity_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Score"
+          },
+          "fitness_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitness Score"
+          },
+          "active_weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "rest",
+                "nutrition",
+                "activity"
+              ]
+            },
+            "type": "object",
+            "title": "Active Weights"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial_renormalized",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rest_score",
+          "nutrition_score",
+          "activity_score",
+          "fitness_score",
+          "active_weights",
+          "status"
+        ],
+        "title": "FitnessScoreResult"
+      },
+      "GroupStrengthProgression": {
+        "properties": {
+          "muscle_group": {
+            "$ref": "#/components/schemas/MuscleGroup"
+          },
+          "relative_progress_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Progress Pct"
+          },
+          "fractional_sets": {
+            "type": "number",
+            "title": "Fractional Sets"
+          },
+          "tonnage_kg": {
+            "type": "number",
+            "title": "Tonnage Kg"
+          },
+          "compared_exercises": {
+            "type": "integer",
+            "title": "Compared Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "muscle_group",
+          "relative_progress_pct",
+          "fractional_sets",
+          "tonnage_kg",
+          "compared_exercises"
+        ],
+        "title": "GroupStrengthProgression"
+      },
+      "HRVMetricType": {
+        "type": "string",
+        "enum": [
+          "rmssd",
+          "sdnn"
+        ],
+        "title": "HRVMetricType"
+      },
+      "HRVRecoveryResult": {
+        "properties": {
+          "hrv_metric_type": {
+            "$ref": "#/components/schemas/HRVMetricType"
+          },
+          "ln_hrv_today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ln Hrv Today"
+          },
+          "ln_hrv_7d_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ln Hrv 7D Mean"
+          },
+          "cv_7d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv 7D Pct"
+          },
+          "baseline_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Mean"
+          },
+          "baseline_sd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Sd"
+          },
+          "baseline_window_days": {
+            "type": "integer",
+            "title": "Baseline Window Days"
+          },
+          "swc1_range": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swc1 Range"
+          },
+          "swc2_range": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swc2 Range"
+          },
+          "z_score_today": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Score Today"
+          },
+          "z_score_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Score 7D"
+          },
+          "rhr_delta_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rhr Delta Bpm"
+          },
+          "sleep_debt_7d_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Debt 7D Hours"
+          },
+          "hrv_status": {
+            "type": "string",
+            "enum": [
+              "calibrating",
+              "optimal",
+              "suppressed_moderate",
+              "suppressed_critical",
+              "parasympathetic_saturation_alert"
+            ],
+            "title": "Hrv Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hrv_metric_type",
+          "ln_hrv_today",
+          "ln_hrv_7d_mean",
+          "cv_7d_pct",
+          "baseline_mean",
+          "baseline_sd",
+          "baseline_window_days",
+          "swc1_range",
+          "swc2_range",
+          "z_score_today",
+          "z_score_7d",
+          "rhr_delta_bpm",
+          "sleep_debt_7d_hours",
+          "hrv_status"
+        ],
+        "title": "HRVRecoveryResult"
+      },
+      "HRZoneRange": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "enum": [
+              "Z1",
+              "Z2",
+              "Z3",
+              "Z4",
+              "Z5"
+            ],
+            "title": "Zone"
+          },
+          "min_bpm": {
+            "type": "number",
+            "title": "Min Bpm"
+          },
+          "max_bpm": {
+            "type": "number",
+            "title": "Max Bpm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zone",
+          "min_bpm",
+          "max_bpm"
+        ],
+        "title": "HRZoneRange"
+      },
+      "HRZonesResult": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "karvonen_hrr",
+              "percent_hr_max"
+            ],
+            "title": "Method"
+          },
+          "hr_max_used": {
+            "type": "number",
+            "title": "Hr Max Used"
+          },
+          "hr_max_source": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "tanaka_estimated",
+              "gulati_estimated"
+            ],
+            "title": "Hr Max Source"
+          },
+          "hr_rest_used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest Used"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/HRZoneRange"
+            },
+            "type": "array",
+            "title": "Zones"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "hr_max_used",
+          "hr_max_source",
+          "hr_rest_used",
+          "zones"
+        ],
+        "title": "HRZonesResult"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -43,6 +694,635 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "HybridLoadResult": {
+        "properties": {
+          "edwards_trimp_today": {
+            "type": "number",
+            "title": "Edwards Trimp Today"
+          },
+          "srpe_running_today": {
+            "type": "number",
+            "title": "Srpe Running Today"
+          },
+          "srpe_strength_today": {
+            "type": "number",
+            "title": "Srpe Strength Today"
+          },
+          "daily_systemic_load_au": {
+            "type": "number",
+            "title": "Daily Systemic Load Au"
+          },
+          "srpe_strength_7d": {
+            "type": "number",
+            "title": "Srpe Strength 7D"
+          },
+          "ewma_7": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma 7"
+          },
+          "ewma_28": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ewma 28"
+          },
+          "acwr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acwr"
+          },
+          "acwr_status": {
+            "type": "string",
+            "enum": [
+              "underloaded",
+              "optimal",
+              "caution",
+              "spike",
+              "cold_start"
+            ],
+            "title": "Acwr Status"
+          },
+          "monotony_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monotony 7D"
+          },
+          "strain_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strain 7D"
+          },
+          "monotony_zero_variance": {
+            "type": "boolean",
+            "title": "Monotony Zero Variance"
+          },
+          "interference_high": {
+            "type": "boolean",
+            "title": "Interference High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "edwards_trimp_today",
+          "srpe_running_today",
+          "srpe_strength_today",
+          "daily_systemic_load_au",
+          "srpe_strength_7d",
+          "ewma_7",
+          "ewma_28",
+          "acwr",
+          "acwr_status",
+          "monotony_7d",
+          "strain_7d",
+          "monotony_zero_variance",
+          "interference_high"
+        ],
+        "title": "HybridLoadResult"
+      },
+      "MuscleGroup": {
+        "type": "string",
+        "enum": [
+          "pecho_hombro",
+          "espalda",
+          "pierna",
+          "brazos_core"
+        ],
+        "title": "MuscleGroup"
+      },
+      "NutritionBudget": {
+        "properties": {
+          "planned": {
+            "$ref": "#/components/schemas/NutritionPlanResult"
+          },
+          "rest": {
+            "$ref": "#/components/schemas/NutritionPlanResult"
+          },
+          "weekly_bank_net_kcal": {
+            "type": "number",
+            "title": "Weekly Bank Net Kcal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "planned",
+          "rest",
+          "weekly_bank_net_kcal"
+        ],
+        "title": "NutritionBudget"
+      },
+      "NutritionIntake": {
+        "properties": {
+          "intake_kcal": {
+            "type": "number",
+            "title": "Intake Kcal"
+          },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G"
+          },
+          "carbs_g": {
+            "type": "number",
+            "title": "Carbs G"
+          },
+          "fat_g": {
+            "type": "number",
+            "title": "Fat G"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intake_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "title": "NutritionIntake"
+      },
+      "NutritionPlanResult": {
+        "properties": {
+          "bmr_kcal": {
+            "type": "number",
+            "title": "Bmr Kcal"
+          },
+          "kcal_base": {
+            "type": "number",
+            "title": "Kcal Base"
+          },
+          "kcal_base_goal": {
+            "type": "number",
+            "title": "Kcal Base Goal"
+          },
+          "weekly_bank_adj_kcal": {
+            "type": "number",
+            "title": "Weekly Bank Adj Kcal"
+          },
+          "kcal_reds_floor": {
+            "type": "number",
+            "title": "Kcal Reds Floor"
+          },
+          "kcal_today": {
+            "type": "number",
+            "title": "Kcal Today"
+          },
+          "reds_floor_triggered": {
+            "type": "boolean",
+            "title": "Reds Floor Triggered"
+          },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G"
+          },
+          "carbs_g": {
+            "type": "number",
+            "title": "Carbs G"
+          },
+          "fat_g": {
+            "type": "number",
+            "title": "Fat G"
+          },
+          "pre_workout_cho_g_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pre Workout Cho G Range"
+          },
+          "planned_intra_cho_g_per_h_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Planned Intra Cho G Per H Range"
+          },
+          "requires_glucose_fructose_mix": {
+            "type": "boolean",
+            "title": "Requires Glucose Fructose Mix"
+          },
+          "post_workout_cho_g_range": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Post Workout Cho G Range"
+          },
+          "post_workout_pro_g": {
+            "type": "number",
+            "title": "Post Workout Pro G"
+          },
+          "delivery_mode": {
+            "type": "string",
+            "const": "pre_session_plan_only",
+            "title": "Delivery Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bmr_kcal",
+          "kcal_base",
+          "kcal_base_goal",
+          "weekly_bank_adj_kcal",
+          "kcal_reds_floor",
+          "kcal_today",
+          "reds_floor_triggered",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "pre_workout_cho_g_range",
+          "planned_intra_cho_g_per_h_range",
+          "requires_glucose_fructose_mix",
+          "post_workout_cho_g_range",
+          "post_workout_pro_g",
+          "delivery_mode"
+        ],
+        "title": "NutritionPlanResult"
+      },
+      "ProfileList": {
+        "properties": {
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSummary"
+            },
+            "type": "array",
+            "title": "Profiles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profiles"
+        ],
+        "title": "ProfileList"
+      },
+      "ProfileSummary": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "display_label": {
+            "type": "string",
+            "title": "Display Label"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_label",
+          "is_demo"
+        ],
+        "title": "ProfileSummary"
+      },
+      "RunningEfficiencyResult": {
+        "properties": {
+          "speed_m_per_min": {
+            "type": "number",
+            "title": "Speed M Per Min"
+          },
+          "ef_overall": {
+            "type": "number",
+            "title": "Ef Overall"
+          },
+          "ef_half1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ef Half1"
+          },
+          "ef_half2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ef Half2"
+          },
+          "pa_hr_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pa Hr Pct"
+          },
+          "pa_hr_status": {
+            "type": "string",
+            "enum": [
+              "optimal",
+              "moderate_drift",
+              "drift_alert",
+              "not_applicable"
+            ],
+            "title": "Pa Hr Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "speed_m_per_min",
+          "ef_overall",
+          "ef_half1",
+          "ef_half2",
+          "pa_hr_pct",
+          "pa_hr_status"
+        ],
+        "title": "RunningEfficiencyResult"
+      },
+      "SafetyDecision": {
+        "properties": {
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "allow_z4_z5": {
+            "type": "boolean",
+            "title": "Allow Z4 Z5"
+          },
+          "max_allowed_zone": {
+            "type": "string",
+            "enum": [
+              "REST",
+              "Z1",
+              "Z2",
+              "Z3",
+              "Z5"
+            ],
+            "title": "Max Allowed Zone"
+          },
+          "max_allowed_rpe": {
+            "type": "integer",
+            "title": "Max Allowed Rpe"
+          },
+          "volume_reduction_pct": {
+            "type": "integer",
+            "title": "Volume Reduction Pct"
+          },
+          "medical_referral_advisory": {
+            "type": "boolean",
+            "title": "Medical Referral Advisory"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flags",
+          "allow_z4_z5",
+          "max_allowed_zone",
+          "max_allowed_rpe",
+          "volume_reduction_pct",
+          "medical_referral_advisory"
+        ],
+        "title": "SafetyDecision"
+      },
+      "SafetyFlag": {
+        "type": "string",
+        "enum": [
+          "SEVERE_BIOMETRIC_ANOMALY",
+          "VETO_Z4_Z5",
+          "OVERLOAD_SPIKE",
+          "MODULATE_TO_Z2",
+          "COLD_START_SAFE",
+          "HYBRID_SPACING",
+          "REDS_FLOOR"
+        ],
+        "title": "SafetyFlag"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WorkoutEntry": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "discipline": {
+            "type": "string",
+            "enum": [
+              "running",
+              "strength",
+              "mobility",
+              "other_cardio"
+            ],
+            "title": "Discipline"
+          },
+          "duration_min": {
+            "type": "number",
+            "title": "Duration Min"
+          },
+          "srpe": {
+            "type": "integer",
+            "title": "Srpe"
+          },
+          "post_session_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Session Rating"
+          },
+          "estimated_kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Kcal"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "hr_avg_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Avg Bpm"
+          },
+          "primary_zone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Z1",
+                  "Z2",
+                  "Z3",
+                  "Z4",
+                  "Z5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Zone"
+          },
+          "zone_minutes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Minutes"
+          },
+          "source_device": {
+            "type": "string",
+            "title": "Source Device"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "discipline",
+          "duration_min",
+          "srpe",
+          "post_session_rating",
+          "estimated_kcal",
+          "distance_m",
+          "hr_avg_bpm",
+          "primary_zone",
+          "zone_minutes",
+          "source_device"
+        ],
+        "title": "WorkoutEntry"
       }
     }
   }

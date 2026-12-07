@@ -1,19 +1,45 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from psycopg import OperationalError
+
+from app.api import users
 from app.config import Settings, get_settings
+from app.db.session import create_pool
 from app.schemas.health import HealthResponse
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    database_url = app.state.settings.database_url.get_secret_value()
+    app.state.pool = create_pool(database_url) if database_url else None
+    if app.state.pool:
+        # Do not block start-up on a suspended database.
+        app.state.pool.open(wait=False)
+    yield
+    if app.state.pool:
+        app.state.pool.close()
+
+
+def database_unavailable(_: Request, __: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "DATABASE_UNAVAILABLE"}, status_code=503)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="DailyFitness API", version="0.1.0")
+    app = FastAPI(title="DailyFitness API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "X-LLM-Provider", "X-LLM-API-Key"],
     )
+    app.add_exception_handler(OperationalError, database_unavailable)
+    app.include_router(users.router)
 
     @app.get("/health", operation_id="getHealth", tags=["system"])
     def get_health() -> HealthResponse:

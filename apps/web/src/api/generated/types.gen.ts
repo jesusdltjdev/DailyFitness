@@ -5,6 +5,254 @@ export type ClientOptions = {
 };
 
 /**
+ * Dashboard
+ */
+export type Dashboard = {
+    profile: ProfileSummary;
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Load Through
+     */
+    load_through: string;
+    /**
+     * Days
+     */
+    days: Array<DayEntry>;
+    /**
+     * Workouts
+     */
+    workouts: Array<WorkoutEntry>;
+    fitness: FitnessScoreResult;
+    hrv: HrvRecoveryResult;
+    load: HybridLoadResult;
+    safety: SafetyDecision;
+    nutrition: NutritionBudget;
+    hr_zones: HrZonesResult;
+    running_efficiency: RunningEfficiencyResult | null;
+    /**
+     * Strength
+     */
+    strength: Array<GroupStrengthProgression>;
+};
+
+/**
+ * DayEntry
+ */
+export type DayEntry = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Sleep Hours
+     */
+    sleep_hours: number | null;
+    /**
+     * Sleep Efficiency Pct
+     */
+    sleep_efficiency_pct: number | null;
+    /**
+     * Hrv Ms
+     */
+    hrv_ms: number | null;
+    /**
+     * Hr Rest Bpm
+     */
+    hr_rest_bpm: number | null;
+    /**
+     * Source Device
+     */
+    source_device: string | null;
+    /**
+     * Training Load Au
+     */
+    training_load_au: number;
+    nutrition: NutritionIntake | null;
+};
+
+/**
+ * FitnessScoreResult
+ */
+export type FitnessScoreResult = {
+    /**
+     * Rest Score
+     */
+    rest_score: number | null;
+    /**
+     * Nutrition Score
+     */
+    nutrition_score: number | null;
+    /**
+     * Activity Score
+     */
+    activity_score: number | null;
+    /**
+     * Fitness Score
+     */
+    fitness_score: number | null;
+    /**
+     * Active Weights
+     */
+    active_weights: {
+        [key: string]: number;
+    };
+    /**
+     * Status
+     */
+    status: 'complete' | 'partial_renormalized' | 'insufficient_data';
+};
+
+/**
+ * GroupStrengthProgression
+ */
+export type GroupStrengthProgression = {
+    muscle_group: MuscleGroup;
+    /**
+     * Relative Progress Pct
+     */
+    relative_progress_pct: number | null;
+    /**
+     * Fractional Sets
+     */
+    fractional_sets: number;
+    /**
+     * Tonnage Kg
+     */
+    tonnage_kg: number;
+    /**
+     * Compared Exercises
+     */
+    compared_exercises: number;
+};
+
+/**
+ * HRVMetricType
+ */
+export type HrvMetricType = 'rmssd' | 'sdnn';
+
+/**
+ * HRVRecoveryResult
+ */
+export type HrvRecoveryResult = {
+    hrv_metric_type: HrvMetricType;
+    /**
+     * Ln Hrv Today
+     */
+    ln_hrv_today: number | null;
+    /**
+     * Ln Hrv 7D Mean
+     */
+    ln_hrv_7d_mean: number | null;
+    /**
+     * Cv 7D Pct
+     */
+    cv_7d_pct: number | null;
+    /**
+     * Baseline Mean
+     */
+    baseline_mean: number | null;
+    /**
+     * Baseline Sd
+     */
+    baseline_sd: number | null;
+    /**
+     * Baseline Window Days
+     */
+    baseline_window_days: number;
+    /**
+     * Swc1 Range
+     */
+    swc1_range: [
+        number,
+        number
+    ] | null;
+    /**
+     * Swc2 Range
+     */
+    swc2_range: [
+        number,
+        number
+    ] | null;
+    /**
+     * Z Score Today
+     */
+    z_score_today: number | null;
+    /**
+     * Z Score 7D
+     */
+    z_score_7d: number | null;
+    /**
+     * Rhr Delta Bpm
+     */
+    rhr_delta_bpm: number | null;
+    /**
+     * Sleep Debt 7D Hours
+     */
+    sleep_debt_7d_hours: number | null;
+    /**
+     * Hrv Status
+     */
+    hrv_status: 'calibrating' | 'optimal' | 'suppressed_moderate' | 'suppressed_critical' | 'parasympathetic_saturation_alert';
+};
+
+/**
+ * HRZoneRange
+ */
+export type HrZoneRange = {
+    /**
+     * Zone
+     */
+    zone: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
+    /**
+     * Min Bpm
+     */
+    min_bpm: number;
+    /**
+     * Max Bpm
+     */
+    max_bpm: number;
+};
+
+/**
+ * HRZonesResult
+ */
+export type HrZonesResult = {
+    /**
+     * Method
+     */
+    method: 'karvonen_hrr' | 'percent_hr_max';
+    /**
+     * Hr Max Used
+     */
+    hr_max_used: number;
+    /**
+     * Hr Max Source
+     */
+    hr_max_source: 'observed' | 'tanaka_estimated' | 'gulati_estimated';
+    /**
+     * Hr Rest Used
+     */
+    hr_rest_used: number | null;
+    /**
+     * Zones
+     */
+    zones: Array<HrZoneRange>;
+};
+
+/**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
  * HealthResponse
  */
 export type HealthResponse = {
@@ -13,6 +261,405 @@ export type HealthResponse = {
      */
     status: 'ok';
 };
+
+/**
+ * HybridLoadResult
+ */
+export type HybridLoadResult = {
+    /**
+     * Edwards Trimp Today
+     */
+    edwards_trimp_today: number;
+    /**
+     * Srpe Running Today
+     */
+    srpe_running_today: number;
+    /**
+     * Srpe Strength Today
+     */
+    srpe_strength_today: number;
+    /**
+     * Daily Systemic Load Au
+     */
+    daily_systemic_load_au: number;
+    /**
+     * Srpe Strength 7D
+     */
+    srpe_strength_7d: number;
+    /**
+     * Ewma 7
+     */
+    ewma_7: number | null;
+    /**
+     * Ewma 28
+     */
+    ewma_28: number | null;
+    /**
+     * Acwr
+     */
+    acwr: number | null;
+    /**
+     * Acwr Status
+     */
+    acwr_status: 'underloaded' | 'optimal' | 'caution' | 'spike' | 'cold_start';
+    /**
+     * Monotony 7D
+     */
+    monotony_7d: number | null;
+    /**
+     * Strain 7D
+     */
+    strain_7d: number | null;
+    /**
+     * Monotony Zero Variance
+     */
+    monotony_zero_variance: boolean;
+    /**
+     * Interference High
+     */
+    interference_high: boolean;
+};
+
+/**
+ * MuscleGroup
+ */
+export type MuscleGroup = 'pecho_hombro' | 'espalda' | 'pierna' | 'brazos_core';
+
+/**
+ * NutritionBudget
+ */
+export type NutritionBudget = {
+    planned: NutritionPlanResult;
+    rest: NutritionPlanResult;
+    /**
+     * Weekly Bank Net Kcal
+     */
+    weekly_bank_net_kcal: number;
+};
+
+/**
+ * NutritionIntake
+ */
+export type NutritionIntake = {
+    /**
+     * Intake Kcal
+     */
+    intake_kcal: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+};
+
+/**
+ * NutritionPlanResult
+ */
+export type NutritionPlanResult = {
+    /**
+     * Bmr Kcal
+     */
+    bmr_kcal: number;
+    /**
+     * Kcal Base
+     */
+    kcal_base: number;
+    /**
+     * Kcal Base Goal
+     */
+    kcal_base_goal: number;
+    /**
+     * Weekly Bank Adj Kcal
+     */
+    weekly_bank_adj_kcal: number;
+    /**
+     * Kcal Reds Floor
+     */
+    kcal_reds_floor: number;
+    /**
+     * Kcal Today
+     */
+    kcal_today: number;
+    /**
+     * Reds Floor Triggered
+     */
+    reds_floor_triggered: boolean;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Pre Workout Cho G Range
+     */
+    pre_workout_cho_g_range: [
+        number,
+        number
+    ];
+    /**
+     * Planned Intra Cho G Per H Range
+     */
+    planned_intra_cho_g_per_h_range: [
+        number,
+        number
+    ];
+    /**
+     * Requires Glucose Fructose Mix
+     */
+    requires_glucose_fructose_mix: boolean;
+    /**
+     * Post Workout Cho G Range
+     */
+    post_workout_cho_g_range: [
+        number,
+        number
+    ];
+    /**
+     * Post Workout Pro G
+     */
+    post_workout_pro_g: number;
+    /**
+     * Delivery Mode
+     */
+    delivery_mode: 'pre_session_plan_only';
+};
+
+/**
+ * ProfileList
+ */
+export type ProfileList = {
+    /**
+     * Profiles
+     */
+    profiles: Array<ProfileSummary>;
+};
+
+/**
+ * ProfileSummary
+ */
+export type ProfileSummary = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Display Label
+     */
+    display_label: string;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
+};
+
+/**
+ * RunningEfficiencyResult
+ */
+export type RunningEfficiencyResult = {
+    /**
+     * Speed M Per Min
+     */
+    speed_m_per_min: number;
+    /**
+     * Ef Overall
+     */
+    ef_overall: number;
+    /**
+     * Ef Half1
+     */
+    ef_half1: number | null;
+    /**
+     * Ef Half2
+     */
+    ef_half2: number | null;
+    /**
+     * Pa Hr Pct
+     */
+    pa_hr_pct: number | null;
+    /**
+     * Pa Hr Status
+     */
+    pa_hr_status: 'optimal' | 'moderate_drift' | 'drift_alert' | 'not_applicable';
+};
+
+/**
+ * SafetyDecision
+ */
+export type SafetyDecision = {
+    /**
+     * Flags
+     */
+    flags: Array<SafetyFlag>;
+    /**
+     * Allow Z4 Z5
+     */
+    allow_z4_z5: boolean;
+    /**
+     * Max Allowed Zone
+     */
+    max_allowed_zone: 'REST' | 'Z1' | 'Z2' | 'Z3' | 'Z5';
+    /**
+     * Max Allowed Rpe
+     */
+    max_allowed_rpe: number;
+    /**
+     * Volume Reduction Pct
+     */
+    volume_reduction_pct: number;
+    /**
+     * Medical Referral Advisory
+     */
+    medical_referral_advisory: boolean;
+};
+
+/**
+ * SafetyFlag
+ */
+export type SafetyFlag = 'SEVERE_BIOMETRIC_ANOMALY' | 'VETO_Z4_Z5' | 'OVERLOAD_SPIKE' | 'MODULATE_TO_Z2' | 'COLD_START_SAFE' | 'HYBRID_SPACING' | 'REDS_FLOOR';
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * WorkoutEntry
+ */
+export type WorkoutEntry = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Discipline
+     */
+    discipline: 'running' | 'strength' | 'mobility' | 'other_cardio';
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Srpe
+     */
+    srpe: number;
+    /**
+     * Post Session Rating
+     */
+    post_session_rating: number | null;
+    /**
+     * Estimated Kcal
+     */
+    estimated_kcal: number | null;
+    /**
+     * Distance M
+     */
+    distance_m: number | null;
+    /**
+     * Hr Avg Bpm
+     */
+    hr_avg_bpm: number | null;
+    /**
+     * Primary Zone
+     */
+    primary_zone: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5' | null;
+    /**
+     * Zone Minutes
+     */
+    zone_minutes: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Source Device
+     */
+    source_device: string;
+};
+
+export type ListProfilesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type ListProfilesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileList;
+};
+
+export type ListProfilesResponse = ListProfilesResponses[keyof ListProfilesResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/dashboard';
+};
+
+export type GetDashboardErrors = {
+    /**
+     * Unknown or hidden profile, or no data yet
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    /**
+     * Successful Response
+     */
+    200: Dashboard;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
 
 export type GetHealthData = {
     body?: never;
