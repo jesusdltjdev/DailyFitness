@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-07] — Aviso de sesión de respaldo (`CU-03`)
+- **Chat / Contexto origen:** Claude — rama `feat/web-fallback-notice`
+- **Qué se cambió:** la tarjeta del Coach avisa cuando `from_fallback` es verdadero; se oculta en el día de descanso (`CU-05`).
+- **Archivos afectados:** `apps/web/src/components/CoachCard.tsx`, `App.test.tsx`
+
 ## [2026-12-07] — Banner de Guardrail y *smoke test* E2E de `CU-05`
 - **Chat / Contexto origen:** Claude (delegado por la sesión principal) — rama `fix/cu-05-banner-e2e`
 - **Qué se cambió:**

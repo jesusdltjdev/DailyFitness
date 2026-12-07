@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { client, type DailyPrescription } from "./api/client";
-import { AI_NOTICE, CoachCard, GUARDRAIL_NOTICE } from "./components/CoachCard";
+import { AI_NOTICE, CoachCard, FALLBACK_NOTICE, GUARDRAIL_NOTICE } from "./components/CoachCard";
 
 afterEach(() => {
   cleanup();
@@ -105,5 +105,11 @@ describe("Guardrail banner", () => {
     expect(screen.queryByText(GUARDRAIL_NOTICE) !== null).toBe(shown);
     // The rationale appears once: the banner never repeats it.
     expect(screen.getAllByText(PRESCRIPTION.coach_rationale, { exact: false })).toHaveLength(1);
+  });
+
+  it.each([true, false])("from_fallback=%s controls the fallback notice", (from_fallback) => {
+    renderCard({ from_fallback });
+
+    expect(screen.queryByText(FALLBACK_NOTICE) !== null).toBe(from_fallback);
   });
 });
