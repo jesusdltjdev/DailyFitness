@@ -1,5 +1,7 @@
 # Arquitectura Técnica Oficial — DailyFitness
 
+> **AVISO DE ALCANCE (WEB MVP vs. FASE MÓVIL):** Este documento corresponde a la **Fase Móvil Futura (`ADR-001`)** y se conserva como referencia de flujos y paridad nativa. Para el **Web MVP activo**, prevalecen estrictamente `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`, `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` y los 32 tokens Light Mode iOS 26 de `tokens/dailyfitness.tokens.json`.
+
 > **Estado:** Activo (v1.1 — 2026-11-26)  
 > **Área:** Core / Arquitectura  
 > **Relación:** Reemplaza la propuesta *Web-First PWA* de `docs/core/00-CONCEPT_VISION_LEGACY.md` (ver justificación en `docs/core/adr/ADR-001-mobile-native-expo-supabase.md`). Complementa a `docs/frontend/04-UI_UX_GUIDELINES.md`.

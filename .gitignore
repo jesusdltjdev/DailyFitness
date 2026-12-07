@@ -141,3 +141,23 @@ tmp/
 temp/
 exports/
 **/DontRead-*
+
+# ------------------------------------------------------------------------------
+# 8. Web MVP Monorepo (Python / Vite) & Ephemeral Multi-Agent Bus
+# ------------------------------------------------------------------------------
+# Ephemeral multi-agent bus & AST codebase map (local Orca shared path)
+.ai-bus/
+
+# Environment & local secrets
+.env.local
+.env.*.local
+
+# Python & Node artifacts (Web MVP monorepo)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+apps/web/dist/

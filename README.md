@@ -1,5 +1,7 @@
 # DailyFitness
 
+> **ALCANCE ACTIVO (WEB MVP — `ADR-002`):** El desarrollo activo del proyecto sigue la arquitectura **Web MVP** definida en [`docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md) (**React 19 + Vite 8 + TypeScript 7 + Tailwind v4** · **Python 3.14 + FastAPI + LangGraph** · **Neon Free UE PostgreSQL 17 + `pgvector` HNSW**) junto a los requisitos congelados de [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md) y los 32 tokens Light Mode iOS 26 de [`tokens/dailyfitness.tokens.json`](tokens/dailyfitness.tokens.json). La arquitectura móvil descrita a continuación corresponde a la **Fase Móvil Futura (`ADR-001`)** y este `README.md` se reescribirá por completo para portfolio en la Semana 5.
+
 > **Plataforma móvil nativa (Android + iOS) de salud integral, entrenamiento híbrido (Running + Fuerza) y nutrición dinámica.**  
 > Diseño *Híbrido Premium* (*Liquid Glass* sobre OLED `#090A0F` + lenguaje visual Garmin), arquitectura *local-first* (`<300ms`) y gobernanza documental bajo metodología **OpenSpec**.
 
