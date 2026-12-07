@@ -52,7 +52,7 @@ def test_tc09_load_spike() -> None:
     assert (result.ewma_7, result.ewma_28, result.acwr) == (473.44, 299.45, 1.58)
     assert result.acwr_status == "spike"
     assert SafetyFlag.OVERLOAD_SPIKE in decision.flags
-    # RPE 9 also fires VETO_Z4_Z5, so the stricter Z1 applies (the TC-09 table says Z2).
+    # RPE 9 also fires VETO_Z4_Z5, so the stricter Z1 applies.
     assert (decision.allow_z4_z5, decision.max_allowed_zone) == (False, "Z1")
 
 
@@ -106,7 +106,7 @@ def analyse(history: tuple[float | None, ...], **overrides: object):
 
 
 def test_tc10_critical_suppression_vetoes_high_intensity() -> None:
-    # The table's 7-day mean of 4.02 cannot coexist with its baseline, so it is not asserted.
+    # Critical through z_score_today < -1.5: the 7-day mean stays inside the band.
     history = (*baseline_ms(), 52.0)
     result = analyse(history, hr_rest_today=58.0, sleep_hours_last_7d=(4.2,))
     decision = decide(hrv=result, sleep_hours_today=4.2)

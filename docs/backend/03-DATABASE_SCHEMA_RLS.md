@@ -969,19 +969,15 @@ TO dailyfitness_app;
 Toda petición de `apps/api` abre una transacción explícita y fija el contexto con `is_local = true` antes de ejecutar consultas:
 
 ```python
-async def bind_rls_context(
-    conn: AsyncConnection,
-    *,
-    user_id: str | None,
-    enable_personal_profile: bool,
-) -> None:
-    """Binds transaction-local RLS GUCs safe for Neon PgBouncer transaction pooling."""
-    await conn.execute(
+def bind_rls_context(conn: Connection, *, user_id: str, enable_personal_profile: bool) -> None:
+    conn.execute(
         "SELECT set_config('app.current_user_id', %s, true), "
         "set_config('app.allow_personal_profile', %s, true)",
-        (user_id or "", "true" if enable_personal_profile else "false"),
+        (user_id, "true" if enable_personal_profile else "false"),
     )
 ```
+
+Se usa Psycopg síncrono (FastAPI ejecuta estas rutas en su *threadpool*), con `prepare_threshold=None` por el PgBouncer de Neon.
 
 | Operación en `apps/api` | Perfil activo | `APP_ENV` / `ENABLE_PERSONAL_PROFILE` | Escrituras en Neon |
 | :--- | :--- | :--- | :--- |
@@ -1004,104 +1000,18 @@ Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `
 
 | `user_id` | `is_demo` | `is_personal` | Antropometría / Basal | Estado del Día 14 (`D0`) | Variantes en `daily_prescriptions` (`precalculated`) |
 | :--- | :---: | :---: | :--- | :--- | :--- |
-| **`demo-optimo`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 49/190 · neat 1.40 · rmssd` | Sueño `7.75 h` (`91 %`), VHR `72 ms`, RHR `49 lpm`, `ACWR 1.05`, `sRPE 6`, rating `4/5`, *Fitness Score* `88/100` | 1) `planned_workout`: Calidad Umbral `Z4` `50 min` (`2820 kcal`, `340 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `245 g CH`) |
+| **`demo-optimo`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 49/190 · neat 1.40 · rmssd` | Sueño `7.75 h` (`91 %`), VHR `72 ms`, RHR `49 lpm`, `ACWR 1.05`, `sRPE 6`, rating `4/5`, *Fitness Score* `88/100` | 1) `planned_workout`: Calidad Umbral `Z4` `50 min` (`2820 kcal`, `462 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `252 g CH`) |
 | **`demo-fatiga`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 49/190 · neat 1.40 · rmssd` | Sueño `4.33 h` (`64 %`), VHR `44 ms` (`< SWC2`), RHR `59 lpm` (`+10 lpm`), `ACWR 1.56`, `sRPE 9`, rating `2/5`, *Fitness Score* `46/100` | 1) `planned_workout`: Guardrail `VETO_Z4_Z5` + `OVERLOAD_SPIKE` → Descanso / Movilidad `Z1` (`2320 kcal`) · 2) `total_rest`: Descanso total (`2320 kcal`) |
-| **`demo-doble`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 50/190 · neat 1.40 · rmssd` | Sueño `7.25 h` (`86 %`), VHR `66 ms`, RHR `50 lpm`, `ACWR 1.18`, `sRPE 6`, rating `4/5`, *Fitness Score* `81/100` | 1) `planned_workout`: Doble Sesión (`Z2 45 min` + Fuerza Tren Superior, `HYBRID_SPACING`, `3040 kcal`, `385 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `245 g CH`) |
+| **`demo-doble`** | `true` | `false` | `30a · male · 72 kg · 178 cm · ffm 60.5 kg · HR 50/190 · neat 1.40 · rmssd` | Sueño `7.25 h` (`86 %`), VHR `66 ms`, RHR `50 lpm`, `ACWR 1.18`, `sRPE 6`, rating `4/5`, *Fitness Score* `81/100` | 1) `planned_workout`: Doble Sesión (`Z2 45 min` + Fuerza Tren Superior, `HYBRID_SPACING` por la pierna + carrera `> 60 min` de `D-1`, `3040 kcal`, `517 g CH`) · 2) `total_rest`: Descanso total (`2360 kcal`, `252 g CH`) |
 | **`personal-garmin`** | `false` | `true` | Perfil personal real (oculto en producción vía `ENABLE_PERSONAL_PROFILE=false`) | Sincronizado bajo demanda en `APP_ENV=local` vía **Garmin Personal API** (`source_device` real preservado) | Ejecutado y persistido solo en local (`source_mode = 'live_byok'`) |
 
-### 6.2 Plantilla Idempotente de `apps/api/db/seed_base.sql`
+### 6.2 Contenido y Convenciones de `apps/api/db/seed_base.sql`
 
-```sql
--- ============================================================================
--- DailyFitness — seed_base.sql (Ejecutado como dailyfitness_owner)
--- Sembrado idempotente de los 4 usuarios + estructura de historial de 14 días
--- ============================================================================
-BEGIN;
+El archivo se genera con `apps/api/scripts/build_demo_seed.py` y no se edita a mano; una prueba unitaria falla si difiere del generador. Siembra solo datos de entrada (nunca KPIs): `2026-11-22` a `2026-12-05`, con series de `pecho_hombro`, `espalda`, `pierna` y `brazos_core`. `apps/api/tests/integration/test_cu01_demo_metrics.py` recalcula las cifras de §6.1 a través del dashboard.
 
-INSERT INTO users (
-    user_id, display_label, is_demo, is_personal,
-    age_years, sex, weight_kg, height_cm, ffm_kg,
-    hr_max, hr_rest, neat_factor, goal_delta_kcal,
-    target_sleep_hours, protein_g_per_kg, preferred_hrv_metric
-) VALUES
-    ('demo-optimo',     'Atleta Óptimo',        true,  false, 30, 'male', 72.00, 178.00, 60.50, 190, 49, 1.40, 0, 8.0, 1.80, 'rmssd'),
-    ('demo-fatiga',     'Fatiga / VHR Crítica', true,  false, 30, 'male', 72.00, 178.00, 60.50, 190, 49, 1.40, 0, 8.0, 1.80, 'rmssd'),
-    ('demo-doble',      'Día Doble Sesión',     true,  false, 30, 'male', 72.00, 178.00, 60.50, 190, 50, 1.40, 0, 8.0, 1.80, 'rmssd'),
-    ('personal-garmin', 'Perfil Personal',      false, true,  30, 'male', 72.00, 178.00, NULL,  190, 50, 1.25, 0, 8.0, 1.80, 'rmssd')
-ON CONFLICT (user_id) DO UPDATE SET
-    display_label        = EXCLUDED.display_label,
-    age_years            = EXCLUDED.age_years,
-    weight_kg            = EXCLUDED.weight_kg,
-    height_cm            = EXCLUDED.height_cm,
-    ffm_kg               = EXCLUDED.ffm_kg,
-    hr_max               = EXCLUDED.hr_max,
-    hr_rest              = EXCLUDED.hr_rest,
-    neat_factor          = EXCLUDED.neat_factor,
-    goal_delta_kcal      = EXCLUDED.goal_delta_kcal,
-    target_sleep_hours   = EXCLUDED.target_sleep_hours,
-    protein_g_per_kg     = EXCLUDED.protein_g_per_kg,
-    preferred_hrv_metric = EXCLUDED.preferred_hrv_metric,
-    updated_at           = now();
-
--- Patrón de carga de 14 días (anclado a fechas deterministas 2026-11-22..2026-12-05)
--- Ejemplo del Día 14 (2026-12-05) para los 3 escenarios Demo:
-INSERT INTO daily_biometrics (
-    user_id, metric_date, sleep_hours, sleep_efficiency_pct,
-    hrv_ms, hrv_metric_type, hr_rest_bpm, source_device
-) VALUES
-    ('demo-optimo', '2026-12-05', 7.75, 91.00, 72.00, 'rmssd', 49.00, 'Garmin Forerunner 265 (Demo)'),
-    ('demo-fatiga', '2026-12-05', 4.33, 64.00, 44.00, 'rmssd', 59.00, 'Garmin Forerunner 265 (Demo)'),
-    ('demo-doble',  '2026-12-05', 7.25, 86.00, 66.00, 'rmssd', 50.00, 'Garmin Forerunner 265 (Demo)')
-ON CONFLICT (user_id, metric_date) DO UPDATE SET
-    sleep_hours          = EXCLUDED.sleep_hours,
-    sleep_efficiency_pct = EXCLUDED.sleep_efficiency_pct,
-    hrv_ms               = EXCLUDED.hrv_ms,
-    hr_rest_bpm          = EXCLUDED.hr_rest_bpm,
-    source_device        = EXCLUDED.source_device;
-
--- Ejemplo de sesión de carrera con Edwards TRIMP + splits para EF/Pa:Hr
-INSERT INTO workouts (
-    user_id, workout_date, started_at, discipline, duration_min,
-    srpe, post_session_rating, session_adherence_pct, estimated_kcal,
-    distance_m, hr_avg_bpm, hr_max_bpm, is_interval, primary_zone, speed_cv,
-    zone_minutes, half_splits, source_device, external_activity_id
-) VALUES (
-    'demo-optimo', '2026-12-04', '2026-12-04T07:30:00+01:00', 'running', 60.00,
-    6, 4, 100.00, 620.0,
-    12000.00, 141.00, 152.00, false, 'Z2', 0.0400,
-    '{"z1": 6, "z2": 46, "z3": 8, "z4": 0, "z5": 0}'::jsonb,
-    '{"half1_distance_m": 5000, "half1_duration_min": 25, "half1_hr_avg": 140, "half2_distance_m": 4900, "half2_duration_min": 25, "half2_hr_avg": 142}'::jsonb,
-    'Garmin Forerunner 265 (Demo)', 'demo-optimo-run-d13'
-)
-ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL
-DO UPDATE SET
-    duration_min        = EXCLUDED.duration_min,
-    srpe                = EXCLUDED.srpe,
-    post_session_rating = EXCLUDED.post_session_rating,
-    zone_minutes        = EXCLUDED.zone_minutes,
-    half_splits         = EXCLUDED.half_splits;
-
--- Ejemplo de registro nutricional puramente numérico (RF-05)
-INSERT INTO daily_nutrition_logs (
-    user_id, log_date, intake_kcal, protein_g, carbs_g, fat_g,
-    fiber_g, sodium_mg, water_ml, micronutrients,
-    planned_day_fueling_profile, source_device
-) VALUES (
-    'demo-optimo', '2026-12-04', 2640.0, 134.0, 325.0, 86.0,
-    34.0, 2400.0, 2800.0, '{"potassium_mg": 3400, "magnesium_mg": 410}'::jsonb,
-    'moderate_endurance', 'numeric_macro_import'
-)
-ON CONFLICT (user_id, log_date) DO UPDATE SET
-    intake_kcal    = EXCLUDED.intake_kcal,
-    protein_g      = EXCLUDED.protein_g,
-    carbs_g        = EXCLUDED.carbs_g,
-    fat_g          = EXCLUDED.fat_g,
-    micronutrients = EXCLUDED.micronutrients;
-
-COMMIT;
-```
-
-*(Los días completos `2026-11-22` a `2026-12-05` para los 3 escenarios Demo —incluyendo `strength_sets` de `pecho_hombro`, `espalda`, `pierna` y `brazos_core`— se generan determinísticamente mediante `scripts/build_demo_seed.py` validado contra `apps/api/app/domain/` para garantizar coincidencia exacta con los KPIs de `02-REQUIREMENTS_AND_USE_CASES.md`.)*
+* **`D0` (`2026-12-05`)** es el día a prescribir: tiene biometría y registro nutricional (con `planned_day_fueling_profile`, `planned_workout_kcal` y `planned_run_duration_min`), pero ninguna sesión.
+* **Idempotencia:** `INSERT ... ON CONFLICT DO UPDATE`, sin `DELETE`. Si cambian las sesiones del generador hay que recrear la base, o las antiguas alteran el `ACWR`.
+* **`personal-garmin`:** `ON CONFLICT DO NOTHING`, para no sobrescribir el perfil real.
 
 ---
 
@@ -1131,7 +1041,7 @@ Pruebas obligatorias de integración en `apps/api/tests/integration/test_db_sche
 
 | ID Test | Objetivo de Verificación | Aserción Esperada |
 | :--- | :--- | :--- |
-| **DB-01** | Inmutabilidad física de perfiles Demo (`RF-02`) | Como `dailyfitness_app` con `app.current_user_id='demo-optimo'`, cualquier `INSERT`/`UPDATE`/`DELETE` sobre `users`, `daily_biometrics`, `workouts`, `strength_sets`, `daily_nutrition_logs` o `daily_prescriptions` falla con `InsufficientPrivilege` (`SQLSTATE 42501`, `DEMO_IMMUTABLE`). |
+| **DB-01** | Inmutabilidad física de perfiles Demo (`RF-02`) | Como `dailyfitness_app` con `app.current_user_id='demo-optimo'`, un `INSERT` en las tablas de datos falla con `InsufficientPrivilege` (`SQLSTATE 42501`, `DEMO_IMMUTABLE`); `UPDATE` y `DELETE` sobre filas Demo afectan a `0` filas porque RLS las filtra antes de que actúe el trigger. |
 | **DB-02** | Ocultación de `personal-garmin` en producción (`RF-03`) | Con `app.allow_personal_profile='false'`, `SELECT * FROM users` devuelve exactamente 3 filas (`demo-optimo`, `demo-fatiga`, `demo-doble`) y cualquier consulta sobre `personal-garmin` devuelve `0` filas. |
 | **DB-03** | Aislamiento entre transacciones (Neon PgBouncer) | Tras `COMMIT` de una transacción con `app.current_user_id='personal-garmin'` y `allow_personal_profile='true'`, una nueva transacción en la misma conexión sin `set_config` devuelve `0` filas en tablas de datos (*fail-closed*). |
 | **DB-04** | Bloqueo de mezcla `RMSSD` vs. `SDNN` (`02-DOMAIN_MATH_ENGINE.md`) | Insertar una fila con `hrv_metric_type='sdnn'` para un usuario con `preferred_hrv_metric='rmssd'` falla con `ForeignKeyViolation` (`fk_biometrics_homogeneous_hrv`). |
