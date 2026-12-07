@@ -28,7 +28,7 @@ INSERT INTO users (
     hr_max, hr_rest
 ) VALUES
     ('personal-garmin', 'Perfil Personal', false, true,
-     30, 'male', 72.0, 178.0, 190, 50)
+     40, 'female', 60.0, 165.0, 180, 60)
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO daily_biometrics (

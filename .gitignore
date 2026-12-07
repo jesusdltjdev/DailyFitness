@@ -181,3 +181,5 @@ apps/web/playwright-report/
 .claude/worktrees/
 .claude/settings.local.json
 .neon
+# Real personal profile figures (never in the public repository)
+apps/api/db/local/*.local.sql

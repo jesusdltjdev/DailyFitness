@@ -460,6 +460,8 @@ def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
 
 
 def personal_user_sql() -> str:
+    # Invented placeholder: this repository is public. Real values go in the gitignored
+    # db/local/personal_profile.local.sql (applied by db/local/migrate.sh).
     # Never overwrite the real local profile once it exists.
     return (
         "INSERT INTO users (\n"
@@ -467,7 +469,7 @@ def personal_user_sql() -> str:
         "    hr_max, hr_rest\n"
         ") VALUES\n"
         "    ('personal-garmin', 'Perfil Personal', false, true,\n"
-        "     30, 'male', 72.0, 178.0, 190, 50)\n"
+        "     40, 'female', 60.0, 165.0, 180, 60)\n"
         "ON CONFLICT (user_id) DO NOTHING;\n"
     )
 
