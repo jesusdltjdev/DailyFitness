@@ -149,7 +149,7 @@ def planned_content(plan: PlannedSession, *, hybrid_spacing: bool = False) -> Se
         case "quality_run" | "interval_run":
             runs = _quality(plan.kind, _run_seconds(plan))
         case "strength":
-            lifts = FULL_BODY
+            lifts = UPPER_BODY if hybrid_spacing else FULL_BODY
         case "double_run_strength":
             lifts = UPPER_BODY if hybrid_spacing else DOUBLE_DAY_FULL
             runs = [_single(_step("steady", _run_seconds(plan), "Z2", 4))]
@@ -314,6 +314,8 @@ def fallback_draft(
     title = None
     if hybrid and plan.kind == "double_run_strength":
         title = "Fuerza de tren superior y rodaje"
+    elif hybrid and plan.kind == "strength":
+        title = "Fuerza de tren superior"
 
     if plan.kind == "rest" or safety.max_allowed_zone == "REST":
         draft = _draft(

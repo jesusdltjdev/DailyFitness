@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-07] — El fallback de un día de fuerza respeta `HYBRID_SPACING`
+- **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/api-strength-fallback-hybrid-spacing`
+- **Causa:** con interferencia alta (`HYBRID_SPACING`) los *guardrails* prohíben ejercicios de pierna, pero en un día planificado de fuerza el *fallback* servía la plantilla de cuerpo completo (sentadilla y peso muerto rumano), y el *fallback* no se vuelve a comprobar.
+- **Qué se cambió:** el día de fuerza usa la plantilla de tren superior bajo `HYBRID_SPACING`, como ya hacía el día doble, con el título «Fuerza de tren superior». El test nuevo fallaba antes con `HYBRID_SPACING` solo y junto a `MODULATE_TO_Z2`.
+- **Archivos afectados:** `apps/api/app/agent/session_plans.py`, `apps/api/tests/unit/test_coach_agent.py`, `docs/history/BACKEND_LOG.md`
+
 ## [2026-12-07] — Plan de 4 semanas con el modelo local y espaciado en el cambio historial/plan (`RF-14`)
 - **Chat / Contexto origen:** Claude Code (rama `fix/plan-local-model-and-spacing`)
 - **Causa:** el modelo local (`qwen3.5-9b-coach`) devolvía 27 valores en la lista plana de 28 días: el esquema rechazaba los dos borradores y `demo-optimo` y `demo-doble` salían del *fallback*. Además, en la semilla de `demo-optimo` la sesión de calidad de hoy (fijada por el documento 02) seguía a una tirada larga el día anterior.
