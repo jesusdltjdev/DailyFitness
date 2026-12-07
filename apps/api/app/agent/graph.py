@@ -139,6 +139,7 @@ def assemble_prescription(
         llm_provider=llm.provider,
         llm_model=llm.model,
         template_keys=state["template_keys"],
+        from_fallback=state["result"].outcome == "fallback",
     )
 
 

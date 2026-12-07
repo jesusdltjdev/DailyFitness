@@ -470,6 +470,11 @@
             },
             "type": "array",
             "title": "Template Keys"
+          },
+          "from_fallback": {
+            "type": "boolean",
+            "title": "From Fallback",
+            "default": false
           }
         },
         "additionalProperties": false,

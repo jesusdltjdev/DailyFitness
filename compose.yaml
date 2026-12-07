@@ -15,6 +15,7 @@ services:
       - ./apps/api/db/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
       - ./apps/api/db/migrations/002_planned_session.sql:/docker-entrypoint-initdb.d/002_planned_session.sql:ro
       - ./apps/api/db/migrations/003_planned_session_kind.sql:/docker-entrypoint-initdb.d/003_planned_session_kind.sql:ro
+      - ./apps/api/db/migrations/004_prescription_from_fallback.sql:/docker-entrypoint-initdb.d/004_prescription_from_fallback.sql:ro
       - ./apps/api/db/local/002_local_app_login.sh:/docker-entrypoint-initdb.d/010_local_app_login.sh:ro
       - ./apps/api/db/seed_base.sql:/docker-entrypoint-initdb.d/020_seed_base.sql:ro
       - ./apps/api/db/seed_demo_prescriptions.sql:/docker-entrypoint-initdb.d/030_seed_demo_prescriptions.sql:ro

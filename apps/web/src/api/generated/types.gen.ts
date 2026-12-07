@@ -98,6 +98,10 @@ export type DailyPrescription = {
      * Template Keys
      */
     template_keys: Array<string>;
+    /**
+     * From Fallback
+     */
+    from_fallback?: boolean;
 };
 
 /**

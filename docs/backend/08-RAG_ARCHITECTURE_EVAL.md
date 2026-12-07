@@ -117,7 +117,7 @@ El LLM solo redacta un `CoachDraft`. Nutrición, fisiología, citas y duración 
 | `STATUS_MISMATCH` | `rest` con bloques, otro estado sin bloques o `active_recovery` por encima de `Z2`/RPE 4 |
 | `INTERNAL_IDS` | `chunk_id`, nombres de *flags* o de campos en el texto que lee el deportista |
 
-Hay un intento y una corrección. Si ambos fallan se sirve una prescripción determinista (`session_plans.fallback_draft`) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`.
+Hay un intento y una corrección. Si ambos fallan se sirve una prescripción determinista (`session_plans.fallback_draft`) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
 Las duraciones de los bloques (calentamiento 15 min, vuelta a la calma 10, fuerza 60/45, movilidad 20) y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura.
 
@@ -197,7 +197,6 @@ Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p5
 
 ## 8. Limitaciones conocidas del código
 
-* La respuesta de la API no indica si la prescripción procede del LLM o del *fallback*; `llm_provider` y `llm_model` se rellenan igual.
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
 * La prohibición de inventar cifras en la explicación solo está en el *prompt*. El filtro `NON_MDR` es una lista de términos.
 * Con dos intentos de hasta 25 s, el peor caso supera con mucho los 8 s de `RNF-02`.

@@ -278,6 +278,7 @@ def test_graph_assembles_a_rest_budget_when_training_is_removed() -> None:
     run = prescribe(context, retrieve=retriever, llm=FakeLLM(), source_mode="live_byok")
     p = run.prescription
     assert p.decision_status == "active_recovery"
+    assert p.from_fallback
     assert p.nutrition_snapshot.kcal_today == context.nutrition_rest.kcal_today
     assert p.max_allowed_zone == "Z1"
     assert {c.chunk_id for c in p.citations} <= {c.chunk_id for c in run.evidence}

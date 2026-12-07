@@ -28,6 +28,7 @@ SCALAR_COLUMNS = (
     "llm_provider",
     "llm_model",
     "template_keys",
+    "from_fallback",
 )
 COLUMNS = SCALAR_COLUMNS + JSON_COLUMNS
 CASTS = {
