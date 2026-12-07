@@ -9,7 +9,8 @@
 
 | Aspecto | MVP web (actual) | App final |
 | :--- | :--- | :--- |
-| Público | Evaluadores de empresa | Usuario medio con reloj |
+| Público | Evaluadores de empresa | Usuario medio con reloj, **solo mayores de 18 años** |
+| Responsable del tratamiento | — | **La empresa** |
 | Plataforma | Web | App móvil (Apple Salud y Health Connect no son accesibles desde una web) |
 | Datos de salud | Perfiles Demo sintéticos y `personal-garmin` | Apple Salud (iOS) y Health Connect (Android) |
 | Garmin Personal API | Perfil personal del propietario, para la demo | No es la vía de los usuarios |
@@ -55,14 +56,16 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 | `PRIV-08` | Registro de actividades de tratamiento. | Art. 30 | Pendiente |
 | `PRIV-09` | Procedimiento de brechas: aviso a la autoridad en 72 h y a los afectados si hay riesgo alto. | Arts. 33–34 | Pendiente |
 | `PRIV-10` | Evaluar la obligación de designar delegado de protección de datos (datos de salud a gran escala). | Art. 37 | Pendiente |
-| `PRIV-11` | Edad mínima. En España se consiente desde los 14 años; hay una reforma en trámite para subirla a 16. Propuesta: solo mayores de 18 en el lanzamiento. | Art. 8, LOPDGDD art. 7 | Pendiente de decidir |
+| `PRIV-11` | **Solo mayores de 18 años** (decidido el 2026-12-07). Declarar y comprobar la edad en el alta y ajustar la clasificación en las tiendas. | Art. 8, LOPDGDD art. 7 | Decidido, sin implementar |
 | `PRIV-12` | La sesión es una recomendación que el usuario puede rechazar; no se toman decisiones con efectos jurídicos o similares. Reflejarlo en la EIPD. | Art. 22 | Cubierto en diseño (`RF-11`) |
 | `PRIV-13` | Seguridad: cifrado en tránsito y reposo, autenticación, aislamiento por usuario (RLS), clave de IA solo en servidor, límites de uso, sin datos de salud en logs. | Arts. 25 y 32 | Parcial (RLS y logs) |
 
 ## 5. Proveedor de IA
 
 * La integración actual con Gemini usa la API para desarrolladores. Según las fuentes consultadas no ofrece residencia en la UE ni retención cero, y conserva las peticiones un tiempo para control de abusos.
-* **Para la app final:** usar un servicio empresarial con contrato de encargado, procesamiento en la UE y retención mínima (p. ej. Gemini en Vertex AI con punto de acceso UE, u OpenAI con residencia europea). Confirmar las condiciones vigentes antes de elegir.
+* **Para la app final no se usa Gemini** (decidido el 2026-12-07).
+* **Propuesta:** Mistral (empresa francesa) con el punto de acceso de la UE (`api.eu.mistral.ai`), contrato de encargado, plan de pago (sin entrenamiento) y retención cero solicitada por escrito. Sin retención cero, las fuentes indican 30 días.
+* **Antes de confirmarlo:** firmar el contrato, revisar subencargados fuera de la UE y superar `eval-rag` y los *guardrails* con el modelo elegido.
 * Las trazas (Langfuse) de usuarios reales siguen desactivadas hasta que exista contrato y base legal.
 
 ## 6. Reglamento de IA y producto sanitario
@@ -97,12 +100,15 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 ## 9. Decisiones y huecos antes de lanzar
 
-1. Quién es el responsable del tratamiento (persona o sociedad).
-2. Proveedor de IA definitivo (§5) y presupuesto por usuario.
+Decidido (2026-12-07): responsable la empresa, solo mayores de 18, sin Gemini.
+
+Pendiente:
+1. Confirmar el proveedor de IA (§5) y el presupuesto por usuario.
+2. Tecnología de la app móvil: reutilizar la web (Capacitor) o reescribir pantallas en React Native (`ADR-001`).
 3. Cuentas de usuario y autenticación (no existen).
 4. Sincronización con Apple Salud y Health Connect (no existe).
-5. El texto de privacidad del diseño móvil (`P0-08`) promete cálculo en el dispositivo: es falso con esta arquitectura y debe cambiarse.
-6. Edad mínima y plazos de conservación.
+5. Plazos de conservación.
+6. Aplicar en Penpot los textos de privacidad corregidos (pantallas de permisos y `P0-08`).
 
 ## 10. Fuentes consultadas (2026-12-07)
 
@@ -114,3 +120,4 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 * Edad de consentimiento: <https://www.aepd.es/infografias/infografia-consentimiento-menores.pdf>
 * Accesibilidad: <https://commission.europa.eu/strategy-and-policy/policies/justice-and-fundamental-rights/disability/european-accessibility-act-eaa_en>
 * Ciberresiliencia: <https://digital-strategy.ec.europa.eu/en/policies/cra-reporting>
+* Mistral: <https://neu.ie/ireland/eu-data-residency-ai-models/>, <https://sovergate.com/blog/mistral-ai-gdpr-compliance>, <https://docs.prisme.ai/resources/security/llm-provider-data-retention>
