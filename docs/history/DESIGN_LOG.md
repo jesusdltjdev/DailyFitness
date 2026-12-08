@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — Pregunta de principiante en el alta móvil
+- Página `04_Onboarding_y_Sistema`: tablero nuevo `Onboarding_03b_Principiante` (encima del paso 3; «No, ya corro» por defecto, sin texto libre ni nivel intermedio) y enlaces del prototipo 3 → 3b → 4 y vuelta; «Omitir por ahora» y `PC_13_Onboarding_y_Estados` (escritorio) no cambian.
+
 ## [2026-12-07] — Corrección del texto de privacidad en las pantallas móviles
 - **Contexto:** `docs/penpot-privacy-copy` | Página `04_Onboarding_y_Sistema`. La app final usa servidor e IA en la nube (`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`, ADR-003), así que era falso decir que los datos se calculan en el teléfono.
 - **Cambios (solo capas de texto):**

@@ -37,6 +37,15 @@ def test_run_detail_serves_pa_hr_from_the_stored_halves(client: TestClient) -> N
     assert any(r["pa_hr_pct"] is not None for r in results)
 
 
+def test_demo_run_serves_its_route_and_splits(client: TestClient) -> None:  # noqa: F811
+    base = "/api/v1/users/demo-optimo/runs"
+    run_id = client.get(base).json()["runs"][0]["run_id"]
+
+    detail = client.get(f"{base}/{run_id}").json()["detail"]
+
+    assert detail["splits"] and detail["series"][0]["lat"] is not None
+
+
 def test_demo_progression_serves_six_weeks_and_every_group(client: TestClient) -> None:  # noqa: F811
     body = client.get("/api/v1/users/demo-optimo/progression").json()
 

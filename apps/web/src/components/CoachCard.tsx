@@ -80,7 +80,7 @@ export function CoachCard({
                 : "bg-emerald-50 text-domain-nutrition-ink"
             }`}
           >
-            {isRestMode ? "Día de descanso (CU-05)" : DECISION_LABELS[prescription.decision_status]}
+            {isRestMode ? "Día de descanso" : DECISION_LABELS[prescription.decision_status]}
           </span>
         </div>
 
@@ -111,7 +111,7 @@ export function CoachCard({
       </h2>
       <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
         {isRestMode
-          ? "Jornada ajustada a descanso total de forma stateless. El presupuesto calórico y de carbohidratos se ha recalculado sin bloque de entrenamiento."
+          ? "Hoy pasas a descanso total: las calorías y los carbohidratos se han recalculado sin entrenamiento. El cambio no se guarda y puedes deshacerlo."
           : prescription.coach_rationale}
       </p>
 

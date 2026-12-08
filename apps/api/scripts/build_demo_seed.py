@@ -9,7 +9,7 @@ Usage: uv run python scripts/build_demo_seed.py
 
 import json
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, time, timedelta
 from functools import cache
 from pathlib import Path
@@ -22,6 +22,8 @@ sys.path.insert(0, str(API_ROOT))
 
 from app.domain.models import NutritionProfileInput, Sex  # noqa: E402
 from app.domain.nutrition_engine import compute_dynamic_nutrition  # noqa: E402
+from app.domain.run_detail import build_run_detail, compute_half_splits  # noqa: E402
+from scripts.demo_run_recording import RunShape, record_run, totals_of  # noqa: E402
 
 OUTPUT = API_ROOT / "db" / "seed_base.sql"
 SEED_KEY = "dailyfitness-demo-athletes-1"
@@ -495,19 +497,6 @@ def display_metrics(
     }
 
 
-def half_splits(run: Run, minutes: float) -> dict[str, float]:
-    half = minutes / 2
-    speed = run.distance_m / minutes
-    return {
-        "half1_distance_m": round(speed * (1 + run.half_speed_gap) * half),
-        "half1_duration_min": half,
-        "half1_hr_avg": run.hr_avg - 1,
-        "half2_distance_m": round(speed * (1 - run.half_speed_gap) * half),
-        "half2_duration_min": half,
-        "half2_hr_avg": run.hr_avg + 1,
-    }
-
-
 def zone_minutes(run: Run, minutes: float) -> dict[str, float]:
     return {f"z{zone}": round(minutes * share, 1) for zone, share in enumerate(run.zone_share, 1)}
 
@@ -518,6 +507,28 @@ def external_id(scenario: Scenario, session: Session) -> str:
 
 def workout_id(scenario: Scenario, session: Session) -> str:
     return str(uuid5(NAMESPACE_URL, external_id(scenario, session)))
+
+
+def recording_columns(scenario: Scenario, session: Session) -> dict[str, object]:
+    """run_detail and half_splits, derived from the samples as the Garmin sync does."""
+    if session.kind not in RUNS:
+        return {"run_detail": None, "half_splits": None}
+    run = run_of(scenario, session)
+    shape = RunShape(
+        duration_min=session.minutes,
+        distance_m=run.distance_m,
+        hr_avg=run.hr_avg,
+        hr_max=run.hr_max,
+        speed_cv=run.speed_cv,
+        half_speed_gap=run.half_speed_gap,
+        is_interval=RUNS[session.kind].is_interval,
+    )
+    rng = draw(external_id(scenario, session), "recording")
+    samples = record_run(shape, athlete(scenario).weight_kg, rng)
+    return {
+        "run_detail": asdict(build_run_detail(samples, totals_of(samples))),
+        "half_splits": asdict(compute_half_splits(samples)),
+    }
 
 
 def workout_row(scenario: Scenario, session: Session) -> dict[str, object]:
@@ -544,9 +555,7 @@ def workout_row(scenario: Scenario, session: Session) -> dict[str, object]:
         "primary_zone": template.primary_zone if template else None,
         "speed_cv": run.speed_cv if run else None,
         "zone_minutes": zone_minutes(run, session.minutes) if run else None,
-        "half_splits": (
-            half_splits(run, session.minutes) if run and not template.is_interval else None
-        ),
+        **recording_columns(scenario, session),
         "source_device": WATCH,
         "external_activity_id": external_id(scenario, session),
     }

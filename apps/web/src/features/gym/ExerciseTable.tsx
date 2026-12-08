@@ -88,7 +88,7 @@ export function ExerciseTable({
             >
               <span className="w-6 text-sm font-semibold">{index + 1}</span>
               <span className="w-28 text-sm text-text-secondary tabular-nums">
-                {last ? `${last.weight_kg} kg × ${last.reps}` : "—"}
+                {last ? `${last.weight_kg.toLocaleString("es-ES")} kg × ${last.reps}` : "—"}
               </span>
               <label className="flex items-center gap-1.5 text-xs text-text-muted">
                 <input
