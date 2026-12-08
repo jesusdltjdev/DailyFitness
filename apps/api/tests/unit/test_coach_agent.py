@@ -281,6 +281,44 @@ def test_no_leg_strength_under_hybrid_spacing_nor_maximal_strength_under_veto() 
     assert any(v.startswith("STRENGTH_MAXIMAL") for v in maximal)
 
 
+def upper_body_double_day(context: CoachContext, status: str) -> CoachDraft:
+    """The demo-doble day: the planned double session, already without legs."""
+    planned = planned_content(context.planned, hybrid_spacing=True)
+    return draft(context, decision_status=status, **dict(planned))
+
+
+def test_unchanged_planned_session_is_maintain_plan_not_modify_intensity() -> None:
+    context = CASES["EVAL-05"]
+    decision = safety(SafetyFlag.HYBRID_SPACING)
+    mislabelled = check_draft(upper_body_double_day(context, "modify_intensity"), context, decision)
+    kept = check_draft(upper_body_double_day(context, "maintain_plan"), context, decision)
+    assert [v.split(":")[0] for v in mislabelled] == ["STATUS_MISMATCH"]
+    assert kept == []
+
+
+def test_modify_intensity_is_accepted_when_the_session_is_lighter() -> None:
+    context = CASES["EVAL-05"]
+    lighter = upper_body_double_day(context, "modify_intensity")
+    fewer_sets = [e.model_copy(update={"sets": e.sets - 1}) for e in lighter.strength_exercises]
+    lighter = lighter.model_copy(update={"strength_exercises": fewer_sets})
+    assert check_draft(lighter, context, safety(SafetyFlag.HYBRID_SPACING)) == []
+
+
+def test_a_mislabelled_plan_is_repaired_to_maintain_plan() -> None:
+    answers = iter(["modify_intensity", "maintain_plan"])
+
+    def respond(prompt: str) -> dict[str, Any]:
+        return naive_draft(prompt) | {"decision_status": next(answers)}
+
+    llm = FakeLLM(respond)
+    decision = safety(SafetyFlag.HYBRID_SPACING)
+    result = run_coach(CASES["EVAL-05"], decision, EVIDENCE, llm)
+    assert result.outcome == "repaired"
+    assert result.draft.decision_status == "maintain_plan"
+    assert "maintain_plan, not modify_intensity" in llm.prompts[1]
+    assert "HYBRID_SPACING and REDS_FLOOR set no zone" in SYSTEM_PROMPT
+
+
 # --- Node 4 -----------------------------------------------------------------------
 
 
