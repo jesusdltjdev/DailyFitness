@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Constructor de rutinas de gimnasio (`RF-16`, `PC_09`): migración `015_gym_routines.sql` (aditiva), `.../routines` (CRUD, `start`), `routine-order`, `routine-suggestions`, `from_routine` / `against_advice` en las sesiones y 2 rutinas Demo sembradas. Neon necesita la migración y el *seed* antes de publicar (rama `jesusdltjdev/df-routines-api`).
+
 ## [2026-12-08] — `DELETE .../runs/{run_id}/interval` («volver a automático»): migración `014_auto_interval_result.sql` (aditiva), CORS admite `DELETE`, cliente regenerado. Neon necesita la migración antes de publicar (rama `jesusdltjdev/df-intervals-web`).
 
 ## [2026-12-08] — Un solo PostgreSQL compartido para los *workers* (`scripts/dev/worker-db.sh` / `.ps1`: plantilla `df_template` y copias `df_<nombre>`) con API y web nativas, para no agotar la memoria de Docker Desktop; `compose.yaml` y CI sin cambios (rama `chore/shared-worker-db`).

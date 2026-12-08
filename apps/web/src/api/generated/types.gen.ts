@@ -317,6 +317,36 @@ export type ExerciseInfo = {
 };
 
 /**
+ * ExerciseSuggestion
+ */
+export type ExerciseSuggestion = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Sets
+     */
+    sets: number;
+    /**
+     * Reps Min
+     */
+    reps_min: number;
+    /**
+     * Reps Max
+     */
+    reps_max: number;
+    /**
+     * Target Rpe
+     */
+    target_rpe: 5 | 6 | 7 | 8 | 9 | 10;
+    /**
+     * Rest S
+     */
+    rest_s: 30 | 60 | 90 | 120 | 150 | 180 | 240 | 300;
+};
+
+/**
  * FitnessScoreResult
  */
 export type FitnessScoreResult = {
@@ -1501,6 +1531,132 @@ export type Reference = {
 };
 
 /**
+ * Routine
+ */
+export type Routine = {
+    /**
+     * Routine Id
+     */
+    routine_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Fixed Name
+     */
+    fixed_name: 'Cuerpo completo' | 'Torso' | 'Pierna' | 'Empuje' | 'Tirón' | 'Rutina A' | 'Rutina B' | 'Rutina C' | null;
+    /**
+     * Exercises
+     */
+    exercises: Array<RoutineExercise>;
+};
+
+/**
+ * RoutineExercise
+ */
+export type RoutineExercise = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: 'bench_press' | 'incline_dumbbell_press' | 'overhead_press' | 'lateral_raise' | 'dip' | 'barbell_row' | 'lat_pulldown' | 'pull_up' | 'back_squat' | 'romanian_deadlift' | 'leg_press' | 'walking_lunge' | 'dumbbell_curl' | 'triceps_pushdown';
+    /**
+     * Sets
+     */
+    sets: Array<RoutineSet>;
+};
+
+/**
+ * RoutineList
+ */
+export type RoutineList = {
+    /**
+     * Routines
+     */
+    routines: Array<Routine>;
+};
+
+/**
+ * RoutineOrderRequest
+ */
+export type RoutineOrderRequest = {
+    /**
+     * Routine Ids
+     */
+    routine_ids: Array<string>;
+};
+
+/**
+ * RoutineRequest
+ *
+ * The whole routine: saving replaces name and exercises.
+ */
+export type RoutineRequest = {
+    /**
+     * Fixed Name
+     */
+    fixed_name?: 'Cuerpo completo' | 'Torso' | 'Pierna' | 'Empuje' | 'Tirón' | 'Rutina A' | 'Rutina B' | 'Rutina C' | null;
+    /**
+     * Exercises
+     */
+    exercises: Array<RoutineExercise>;
+};
+
+/**
+ * RoutineSet
+ */
+export type RoutineSet = {
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * Target Rpe
+     */
+    target_rpe?: 5 | 6 | 7 | 8 | 9 | 10 | null;
+    /**
+     * Rest S
+     */
+    rest_s?: 30 | 60 | 90 | 120 | 150 | 180 | 240 | 300 | null;
+};
+
+/**
+ * RoutineStart
+ */
+export type RoutineStart = {
+    routine: Routine;
+    /**
+     * Against Advice
+     */
+    against_advice: boolean;
+    /**
+     * Warning Reason
+     */
+    warning_reason: string | null;
+    /**
+     * Safety Flags
+     */
+    safety_flags: Array<SafetyFlag>;
+};
+
+/**
+ * RoutineSuggestions
+ *
+ * Pre-fill values by strength level (doc 11). Suggestions only, never enforced.
+ */
+export type RoutineSuggestions = {
+    strength_level: AthleteLevel;
+    /**
+     * Suggestions
+     */
+    suggestions: Array<ExerciseSuggestion>;
+};
+
+/**
  * Run
  */
 export type Run = {
@@ -2072,6 +2228,10 @@ export type StrengthSession = {
      */
     source_device: string;
     /**
+     * Against Advice
+     */
+    against_advice: boolean;
+    /**
      * Sets
      */
     sets: Array<StoredSet>;
@@ -2111,6 +2271,10 @@ export type StrengthSessionRequest = {
      * Sets
      */
     sets: Array<LoggedSet>;
+    /**
+     * From Routine
+     */
+    from_routine?: boolean;
 };
 
 /**
@@ -3162,6 +3326,280 @@ export type SummarizeStrengthSessionResponses = {
 };
 
 export type SummarizeStrengthSessionResponse = SummarizeStrengthSessionResponses[keyof SummarizeStrengthSessionResponses];
+
+export type ListRoutinesData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routines';
+};
+
+export type ListRoutinesErrors = {
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRoutinesError = ListRoutinesErrors[keyof ListRoutinesErrors];
+
+export type ListRoutinesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoutineList;
+};
+
+export type ListRoutinesResponse = ListRoutinesResponses[keyof ListRoutinesResponses];
+
+export type CreateRoutineData = {
+    body: RoutineRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routines';
+};
+
+export type CreateRoutineErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * The athlete already has 10 routines
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateRoutineError = CreateRoutineErrors[keyof CreateRoutineErrors];
+
+export type CreateRoutineResponses = {
+    /**
+     * Successful Response
+     */
+    201: Routine;
+};
+
+export type CreateRoutineResponse = CreateRoutineResponses[keyof CreateRoutineResponses];
+
+export type DeleteRoutineData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Routine Id
+         */
+        routine_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routines/{routine_id}';
+};
+
+export type DeleteRoutineErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteRoutineError = DeleteRoutineErrors[keyof DeleteRoutineErrors];
+
+export type DeleteRoutineResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteRoutineResponse = DeleteRoutineResponses[keyof DeleteRoutineResponses];
+
+export type UpdateRoutineData = {
+    body: RoutineRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Routine Id
+         */
+        routine_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routines/{routine_id}';
+};
+
+export type UpdateRoutineErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateRoutineError = UpdateRoutineErrors[keyof UpdateRoutineErrors];
+
+export type UpdateRoutineResponses = {
+    /**
+     * Successful Response
+     */
+    200: Routine;
+};
+
+export type UpdateRoutineResponse = UpdateRoutineResponses[keyof UpdateRoutineResponses];
+
+export type ReorderRoutinesData = {
+    body: RoutineOrderRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routine-order';
+};
+
+export type ReorderRoutinesErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * The list is not the athlete's routines
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderRoutinesError = ReorderRoutinesErrors[keyof ReorderRoutinesErrors];
+
+export type ReorderRoutinesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoutineList;
+};
+
+export type ReorderRoutinesResponse = ReorderRoutinesResponses[keyof ReorderRoutinesResponses];
+
+export type StartRoutineData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Routine Id
+         */
+        routine_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routines/{routine_id}/start';
+};
+
+export type StartRoutineErrors = {
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartRoutineError = StartRoutineErrors[keyof StartRoutineErrors];
+
+export type StartRoutineResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoutineStart;
+};
+
+export type StartRoutineResponse = StartRoutineResponses[keyof StartRoutineResponses];
+
+export type ListRoutineSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/routine-suggestions';
+};
+
+export type ListRoutineSuggestionsErrors = {
+    /**
+     * Unknown or hidden profile or routine
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListRoutineSuggestionsError = ListRoutineSuggestionsErrors[keyof ListRoutineSuggestionsErrors];
+
+export type ListRoutineSuggestionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoutineSuggestions;
+};
+
+export type ListRoutineSuggestionsResponse = ListRoutineSuggestionsResponses[keyof ListRoutineSuggestionsResponses];
 
 export type ListRunsData = {
     body?: never;

@@ -85,7 +85,7 @@ Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerz
 ## 5. Consumo en la aplicación
 
 * **Resumen / Entreno:** muestran la sesión a partir de los campos, no del texto.
-* **Gimnasio en vivo:** «Empezar» precarga ejercicios, series, repeticiones, cargas y descansos. El usuario ajusta con controles numéricos (`RF-05`).
+* **Gimnasio en vivo:** «Empezar» precarga ejercicios, series, repeticiones, cargas y descansos. El usuario ajusta con controles numéricos (`RF-05`). También puede empezar una rutina propia (`RF-16`): no cambia el plan ni las reglas.
 * **Calendario (`PC_15`):** pinta las 4 semanas del plan.
 
 ## 6. Persistencia y modos
