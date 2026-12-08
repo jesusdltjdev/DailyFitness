@@ -104,6 +104,8 @@ class Scenario:
     sleep_trend: tuple[float, ...] = STEADY
     hrv_trend: tuple[float, ...] = LEVEL
     hr_rest_trend: tuple[float, ...] = STEADY
+    # Fixed running and strength levels: Demo profiles are never evaluated automatically.
+    levels: tuple[str, str] = ("experienced", "experienced")
 
 
 @dataclass(frozen=True)
@@ -257,6 +259,9 @@ SCENARIOS = (
     Scenario(
         user_id="demo-doble",
         label="Día Doble Sesión",
+        # A younger athlete combining both disciplines: intermediate in each. Her safety
+        # decision does not change (only a beginner runner drops the drift guardrail).
+        levels=("intermediate", "intermediate"),
         build=Build(
             sex=Sex.FEMALE,
             age_years=(24, 28),
@@ -428,6 +433,8 @@ def user_row(scenario: Scenario) -> dict[str, object]:
         "target_sleep_hours": 8.0,
         "protein_g_per_kg": body.protein_g_per_kg,
         "preferred_hrv_metric": "rmssd",
+        "runner_level": scenario.levels[0],
+        "strength_level": scenario.levels[1],
     }
 
 

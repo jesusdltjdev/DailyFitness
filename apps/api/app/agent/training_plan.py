@@ -27,14 +27,16 @@ from app.agent.graph import NoEvidenceError, citation_of
 from app.agent.llm import LLMClient
 from app.agent.query_synthesizer import FLAG_TEMPLATES
 from app.agent.retriever import TemplateRetriever, retrieve_evidence
-from app.agent.session_plans import DEFAULT_RUN_MIN, content_seconds, planned_content
+from app.agent.session_plans import content_seconds, planned_content, run_minutes
+from app.domain.athlete_level import RETURN_VOLUME_FACTOR, SessionProfile
 from app.domain.models import SafetyDecision
 from app.domain.plan_rules import (
     HARD_KINDS,
     PLAN_DAYS,
-    RUN_KINDS,
+    RUN_DAY_KINDS,
     WEEK_DAYS,
     WEEKDAYS,
+    PlanLimits,
     day_label,
     drop_hard_days,
     fueling_profile,
@@ -70,6 +72,26 @@ TEMPLATE_WEEK: tuple[PlannedSessionKind, ...] = (
     "long_run",
     "rest",
 )
+# Beginner runner (doc 11, owner decision 2026-12-08): at most 3 days with running, Z2 only
+# in week 1, then one light quality day a week.
+BEGINNER_FIRST_WEEK: tuple[PlannedSessionKind, ...] = (
+    "strength",
+    "easy_run",
+    "rest",
+    "easy_run",
+    "strength",
+    "long_run",
+    "rest",
+)
+BEGINNER_WEEK: tuple[PlannedSessionKind, ...] = (
+    "strength",
+    "quality_run",
+    "rest",
+    "easy_run",
+    "strength",
+    "long_run",
+    "rest",
+)
 FALLBACK_FOCUS = ("aerobic_base", "mixed", "threshold")
 
 type Outcome = Literal["accepted", "repaired", "fallback"]
@@ -88,13 +110,17 @@ Hard rules:
 - Never put two hard days (quality_run, interval_run, long_run) in a row, also across \
 weeks (sunday then monday) and right after a fixed hard day. If \
 plan_request.day_before_start_hard is true, week 1 monday cannot be hard either.
-- Weeks 1-3: at most 2 quality_run or interval_run days, at most 1 long_run and at least \
-1 rest day.
-- Week 4 is the deload: at most 1 quality_run or interval_run in total, at most 1 long_run \
-and at least 1 rest day. Do not copy an earlier week into week 4 unchanged.
+- Every week: at most 1 long_run and at least 1 rest day.
+- plan_request.level_rules is binding. Week N has at most max_intensity_days_by_week[N-1] \
+quality_run or interval_run days, and exactly quality_run_days_by_week[N-1] quality_run \
+days when that list is given. At most max_run_days_per_week days with running \
+(easy_run, quality_run, interval_run, long_run, double_run_strength). No interval_run \
+unless interval_run_allowed. No quality_run, interval_run or long_run up to and \
+including easy_runs_until (a return after a break).
+- Week 4 is the deload. Do not copy an earlier week into week 4 unchanged.
 - Respect the safety decision for the first days and the load state for the whole block.
-- With metrics.runner_level "beginner", heart-rate drift is expected and never a reason to \
-plan easier days.
+- With metrics.running_level "beginner", heart-rate drift is expected and never a reason \
+to plan easier days.
 - Do not write durations, loads or calories: the app computes them.
 - Ground the plan in the evidence; never write chunk_ids anywhere except cited_chunk_ids."""
 
@@ -153,6 +179,12 @@ class PlanInputs:
     def dates(self) -> list[date]:
         return [self.start_date + timedelta(days=i) for i in range(PLAN_DAYS)]
 
+    def limits(self) -> PlanLimits:
+        athlete = self.context.athlete
+        until = athlete.running_return_until
+        easy_until = -1 if until is None else min((until - self.start_date).days, PLAN_DAYS - 1)
+        return PlanLimits(level=athlete.running, easy_until=easy_until)
+
     def fixed_mask(self) -> list[bool]:
         return [day in self.fixed for day in self.dates()]
 
@@ -175,6 +207,20 @@ def _day_ref(index: int) -> dict[str, int | str]:
     return {"week": index // WEEK_DAYS + 1, "day": WEEKDAYS[index % WEEK_DAYS]}
 
 
+def _level_rules(limits: PlanLimits) -> dict[str, Any]:
+    rules = limits.rules
+    return {
+        "running_level": limits.level,
+        "max_run_days_per_week": rules.max_run_days,
+        "max_intensity_days_by_week": list(rules.max_intensity_days),
+        "quality_run_days_by_week": None
+        if rules.quality_days is None
+        else list(rules.quality_days),
+        "interval_run_allowed": rules.interval_run,
+        "easy_runs_until": None if limits.easy_until < 0 else _day_ref(limits.easy_until),
+    }
+
+
 def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str:
     """Numeric, identifier-free payload (RNF-04), like the daily coach prompt. Days are
     named as in the reply (week and weekday), never as dates or flat indexes."""
@@ -190,6 +236,7 @@ def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str
                 for i, day in enumerate(dates)
                 if day in inputs.fixed
             ],
+            "level_rules": _level_rules(inputs.limits()),
         },
         "safety_decision": {
             "flags": [flag.value for flag in safety.flags],
@@ -232,17 +279,27 @@ def check_plan(draft: PlanDraft, inputs: PlanInputs, retrieved_ids: list[str]) -
         violations.append("FIXED_DAYS: " + ", ".join(changed))
     kinds = _with_history(draft.day_kinds, inputs)
     return violations + spacing_violations(
-        kinds, inputs.fixed_mask(), hard_before_start=inputs.hard_before_start
+        kinds,
+        inputs.fixed_mask(),
+        hard_before_start=inputs.hard_before_start,
+        limits=inputs.limits(),
     )
 
 
+def _template(inputs: PlanInputs) -> list[PlannedSessionKind]:
+    if inputs.context.athlete.running == "beginner":
+        return [*BEGINNER_FIRST_WEEK, *BEGINNER_WEEK * (PLAN_DAYS // WEEK_DAYS - 1)]
+    return list(TEMPLATE_WEEK) * (PLAN_DAYS // WEEK_DAYS)
+
+
 def fallback_plan_draft(inputs: PlanInputs, cited: list[str]) -> PlanDraft:
-    """Template weeks around the fixed days; deterministic and inside every spacing rule."""
-    template = list(TEMPLATE_WEEK) * (PLAN_DAYS // WEEK_DAYS)
+    """Template weeks around the fixed days; deterministic and inside every spacing and
+    level rule."""
     kinds = drop_hard_days(
-        _with_history(template, inputs),
+        _with_history(_template(inputs), inputs),
         inputs.fixed_mask(),
         hard_before_start=inputs.hard_before_start,
+        limits=inputs.limits(),
     )
     return PlanDraft(week_focus=list(FALLBACK_FOCUS), day_kinds=kinds, cited_chunk_ids=cited)
 
@@ -255,19 +312,49 @@ def _discipline(kind: str) -> PrescriptionDiscipline:
     return "hybrid" if kind == "double_run_strength" else "running"
 
 
-def _strength_minutes(kind: PlannedSessionKind) -> float:
+def _strength_minutes(kind: PlannedSessionKind, profile: SessionProfile) -> float:
     if kind not in ("strength", "double_run_strength"):
         return 0.0
-    lifts = planned_content(PlannedSession(kind)).model_copy(update={"run_segments": []})
+    session = PlannedSession(kind, profile=profile)
+    lifts = planned_content(session).model_copy(update={"run_segments": []})
     return content_seconds(lifts, None) / 60
 
 
-def _planned_day(day: date, kind: PlannedSessionKind, factor: float, inputs: PlanInputs) -> PlanDay:
-    run_min = 0.0
-    if kind in RUN_KINDS or kind == "double_run_strength":
-        run_min = planned_run_minutes(DEFAULT_RUN_MIN[kind], factor)
+def _run_minutes(
+    day: date,
+    kind: PlannedSessionKind,
+    factor: float,
+    inputs: PlanInputs,
+    planned: list[tuple[date, float]],
+) -> float:
+    """Level base minutes and week factor; shorter in return mode; never above 110 % of the
+    longest run of the 30 days before (recorded, and this plan's own once there is one)."""
+    athlete = inputs.context.athlete
+    if kind not in RUN_DAY_KINDS:
+        return 0.0
+    if athlete.running_return_on(day):
+        factor = min(factor, RETURN_VOLUME_FACTOR)
+    minutes = planned_run_minutes(run_minutes(kind, athlete.running), factor)
+    cap = athlete.max_run_min(day, tuple(planned))
+    return minutes if cap is None else max(1.0, min(minutes, cap))
+
+
+def _planned_day(
+    day: date,
+    kind: PlannedSessionKind,
+    factor: float,
+    inputs: PlanInputs,
+    planned: list[tuple[date, float]],
+) -> PlanDay:
+    run_min = _run_minutes(day, kind, factor, inputs, planned)
+    if run_min > 0:
+        planned.append((day, run_min))
+    profile = inputs.context.athlete.session(day)
     kcal = session_kcal(
-        run_min, _strength_minutes(kind), inputs.run_kcal_per_min, inputs.strength_kcal_per_min
+        run_min,
+        _strength_minutes(kind, profile),
+        inputs.run_kcal_per_min,
+        inputs.strength_kcal_per_min,
     )
     return PlanDay(
         plan_date=day,
@@ -296,8 +383,9 @@ def _history_day(day: date, fixed: HistoryDay) -> PlanDay:
 
 def expand_plan(draft: PlanDraft, inputs: PlanInputs) -> list[PlanWeek]:
     """Dates, progression, deload and fuel: all deterministic."""
-    factors = week_volume_factors(inputs.context.load.acwr_status)
+    factors = week_volume_factors(inputs.context.load.acwr_status, inputs.context.athlete.running)
     focus = [*draft.week_focus, "deload"]
+    planned: list[tuple[date, float]] = []
     weeks = []
     for week in range(len(factors)):
         days = []
@@ -307,7 +395,8 @@ def expand_plan(draft: PlanDraft, inputs: PlanInputs) -> list[PlanWeek]:
             if day in inputs.fixed:
                 days.append(_history_day(day, inputs.fixed[day]))
             else:
-                days.append(_planned_day(day, draft.day_kinds[index], factors[week], inputs))
+                kind = draft.day_kinds[index]
+                days.append(_planned_day(day, kind, factors[week], inputs, planned))
         weeks.append(
             PlanWeek(week_index=week + 1, focus=focus[week], volume_factor=factors[week], days=days)
         )

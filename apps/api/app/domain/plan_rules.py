@@ -7,8 +7,10 @@ intensity (knowledge/puesta-a-punto-tapering.md). The exact counts and percentag
 DailyFitness conventions, not literature figures.
 """
 
+from dataclasses import dataclass
 from typing import Literal
 
+from app.domain.models import AthleteLevel
 from app.domain.numeric import round_half_up
 
 PLAN_WEEKS = 4
@@ -17,9 +19,12 @@ PLAN_DAYS = PLAN_WEEKS * WEEK_DAYS
 DELOAD_WEEK_INDEX = PLAN_WEEKS - 1
 
 INTENSITY_KINDS = frozenset({"quality_run", "interval_run"})
+INTERVAL_KINDS = frozenset({"interval_run"})
 LONG_KINDS = frozenset({"long_run"})
 HARD_KINDS = INTENSITY_KINDS | LONG_KINDS
 RUN_KINDS = frozenset({"easy_run", "quality_run", "interval_run", "long_run"})
+# Days with running in them, for the weekly run-day cap of each level.
+RUN_DAY_KINDS = RUN_KINDS | {"double_run_strength"}
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 # What a free hard day becomes when the plan has to drop it.
 EASY_REPLACEMENT = "easy_run"
@@ -34,6 +39,73 @@ WEEK_VOLUME_FACTORS: dict[str, tuple[float, float, float, float]] = {
     "caution": (0.9, 1.0, 1.05, 0.7),
 }
 DEFAULT_WEEK_VOLUME_FACTORS = (1.0, 1.05, 1.1, 0.7)
+
+# Run minutes of each session kind without a duration from the plan, by running level
+# (docs/core/11-ATHLETE_LEVELS_RESEARCH.md: experienced keeps the earlier values; the others
+# are DailyFitness proposals [P]).
+RUN_MIN: dict[AthleteLevel, dict[str, float]] = {
+    "beginner": {
+        "easy_run": 30.0,
+        "long_run": 45.0,
+        "quality_run": 30.0,
+        "interval_run": 30.0,
+        "double_run_strength": 20.0,
+    },
+    "intermediate": {
+        "easy_run": 35.0,
+        "long_run": 60.0,
+        "quality_run": 45.0,
+        "interval_run": 40.0,
+        "double_run_strength": 25.0,
+    },
+    "experienced": {
+        "easy_run": 40.0,
+        "long_run": 75.0,
+        "quality_run": 50.0,
+        "interval_run": 45.0,
+        "double_run_strength": 30.0,
+    },
+}
+
+
+@dataclass(frozen=True, slots=True)
+class LevelRules:
+    """Weekly limits of the plan for one running level (index = plan week)."""
+
+    max_intensity_days: tuple[int, int, int, int]
+    # Exactly this many quality_run days (beginners: one light quality day from week 2).
+    quality_days: tuple[int, int, int, int] | None
+    interval_run: bool
+    max_run_days: int
+    week_factors: tuple[float, float, float, float]
+
+
+LEVEL_RULES: dict[AthleteLevel, LevelRules] = {
+    "beginner": LevelRules((0, 1, 1, 1), (0, 1, 1, 1), False, 3, (1.0, 1.0, 1.05, 0.7)),
+    "intermediate": LevelRules((2, 2, 2, 1), None, True, 5, DEFAULT_WEEK_VOLUME_FACTORS),
+    "experienced": LevelRules(
+        (MAX_INTENSITY_DAYS,) * 3 + (MAX_INTENSITY_DAYS_DELOAD,),
+        None,
+        True,
+        WEEK_DAYS - MIN_REST_DAYS,
+        DEFAULT_WEEK_VOLUME_FACTORS,
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class PlanLimits:
+    """What the level and a return after a break allow in one plan."""
+
+    level: AthleteLevel = "experienced"
+    # Return mode: no hard run day up to this plan day index (inclusive); -1 means none.
+    easy_until: int = -1
+
+    @property
+    def rules(self) -> LevelRules:
+        return LEVEL_RULES[self.level]
+
+
 # Energy cost used when the athlete has no recorded session with calories.
 DEFAULT_RUN_KCAL_PER_MIN = 10.0
 DEFAULT_STRENGTH_KCAL_PER_MIN = 6.0
@@ -48,9 +120,19 @@ type FuelingProfile = Literal[
 ]
 
 
-def week_volume_factors(acwr_status: str) -> tuple[float, float, float, float]:
-    """A recent spike or caution ACWR starts the block lower and climbs more slowly."""
-    return WEEK_VOLUME_FACTORS.get(acwr_status, DEFAULT_WEEK_VOLUME_FACTORS)
+def week_volume_factors(
+    acwr_status: str, level: AthleteLevel = "experienced"
+) -> tuple[float, float, float, float]:
+    """A recent spike or caution ACWR starts the block lower and climbs more slowly; the
+    level never raises a week above that."""
+    load = WEEK_VOLUME_FACTORS.get(acwr_status, DEFAULT_WEEK_VOLUME_FACTORS)
+    by_level = LEVEL_RULES[level].week_factors
+    return (
+        min(load[0], by_level[0]),
+        min(load[1], by_level[1]),
+        min(load[2], by_level[2]),
+        min(load[3], by_level[3]),
+    )
 
 
 def _named(kinds: list[str], wanted: frozenset[str]) -> str:
@@ -64,14 +146,35 @@ def _excess(kinds: list[str], fixed: list[bool], wanted: frozenset[str], cap: in
     return min(free, max(0, total - cap))
 
 
-def _week_problems(week: int, kinds: list[str], fixed: list[bool]) -> list[tuple[str, int]]:
+def _level_problems(
+    week: int, kinds: list[str], fixed: list[bool], limits: PlanLimits, returning: bool
+) -> list[tuple[str, int]]:
+    rules, label = limits.rules, f"week {week + 1}"
+    problems = []
+    if not rules.interval_run and (excess := _excess(kinds, fixed, INTERVAL_KINDS, 0)) > 0:
+        found = _named(kinds, INTERVAL_KINDS)
+        problems.append((f"INTERVAL_RUN: {label} allows no interval_run ({found})", excess))
+    if (excess := _excess(kinds, fixed, RUN_DAY_KINDS, rules.max_run_days)) > 0:
+        found = _named(kinds, RUN_DAY_KINDS)
+        message = f"RUN_DAYS: {label} allows at most {rules.max_run_days} days with running"
+        problems.append((f"{message} (it has {found})", excess))
+    wanted = 0 if rules.quality_days is None or returning else rules.quality_days[week]
+    if (missing := wanted - kinds.count("quality_run")) > 0:
+        message = f"QUALITY_DAYS: {label} needs exactly {wanted} light quality_run"
+        problems.append((message, missing))
+    return problems
+
+
+def _week_problems(
+    week: int, kinds: list[str], fixed: list[bool], limits: PlanLimits, returning: bool
+) -> list[tuple[str, int]]:
     """Each message names the offending days, so the model can fix them in its repair; the
     number counts the free days that break the rule, so a partial repair shows as progress."""
-    cap = MAX_INTENSITY_DAYS_DELOAD if week == DELOAD_WEEK_INDEX else MAX_INTENSITY_DAYS
+    cap = limits.rules.max_intensity_days[week]
     label = f"week {week + 1}"
     problems = []
     if (excess := _excess(kinds, fixed, INTENSITY_KINDS, cap)) > 0:
-        found = _named(kinds, INTENSITY_KINDS)
+        found = _named(kinds, INTENSITY_KINDS) or "none allowed"
         message = (
             f"INTENSITY_DAYS: {label} allows at most {cap} quality_run or interval_run "
             f"(it has {found})"
@@ -84,7 +187,7 @@ def _week_problems(week: int, kinds: list[str], fixed: list[bool]) -> list[tuple
         )
     if kinds.count("rest") < MIN_REST_DAYS:
         problems.append((f"REST_DAYS: {label} needs at least {MIN_REST_DAYS} rest day", 1))
-    return problems
+    return problems + _level_problems(week, kinds, fixed, limits, returning)
 
 
 def day_label(day: int) -> str:
@@ -93,7 +196,7 @@ def day_label(day: int) -> str:
 
 
 def _spacing_problems(
-    kinds: list[str], fixed: list[bool], *, hard_before_start: bool
+    kinds: list[str], fixed: list[bool], *, hard_before_start: bool, limits: PlanLimits
 ) -> list[tuple[str, int]]:
     if len(kinds) != PLAN_DAYS or len(fixed) != PLAN_DAYS:
         raise ValueError(f"a plan has {PLAN_DAYS} days")
@@ -109,29 +212,42 @@ def _spacing_problems(
         and kinds[day + 1] in HARD_KINDS
         and not (fixed[day] and fixed[day + 1])
     ]
+    problems += [
+        (f"RETURN_MODE: {day_label(day)} must be an easy run day (return after a break)", 1)
+        for day in range(min(limits.easy_until + 1, PLAN_DAYS))
+        if kinds[day] in HARD_KINDS and not fixed[day]
+    ]
     for week in range(PLAN_WEEKS):
         days = range(week * WEEK_DAYS, (week + 1) * WEEK_DAYS)
         if not all(fixed[day] for day in days):
-            problems += _week_problems(week, [kinds[d] for d in days], [fixed[d] for d in days])
+            returning = days.start <= limits.easy_until
+            week_kinds, week_fixed = [kinds[d] for d in days], [fixed[d] for d in days]
+            problems += _week_problems(week, week_kinds, week_fixed, limits, returning)
     return problems
 
 
 def spacing_violations(
-    kinds: list[str], fixed: list[bool], *, hard_before_start: bool = False
+    kinds: list[str],
+    fixed: list[bool],
+    *,
+    hard_before_start: bool = False,
+    limits: PlanLimits = PlanLimits(),
 ) -> list[str]:
-    """Spacing rules the plan breaks. Days fixed by history only count next to a free day,
-    and a weekly cap only fails on free days over it.
+    """Spacing and level rules the plan breaks. Days fixed by history only count next to a
+    free day, and a weekly cap only fails on free days over it.
 
     `hard_before_start` is the history day before the plan (the Sunday before a plan that
     starts today): a hard day there rules out a hard first plan day too.
     """
-    problems = _spacing_problems(kinds, fixed, hard_before_start=hard_before_start)
+    problems = _spacing_problems(kinds, fixed, hard_before_start=hard_before_start, limits=limits)
     return [message for message, _ in problems]
 
 
-def _spacing_size(kinds: list[str], fixed: list[bool], *, hard_before_start: bool) -> int:
+def _spacing_size(
+    kinds: list[str], fixed: list[bool], *, hard_before_start: bool, limits: PlanLimits
+) -> int:
     """How many free days break a rule: dropping one hard day of several shows as progress."""
-    problems = _spacing_problems(kinds, fixed, hard_before_start=hard_before_start)
+    problems = _spacing_problems(kinds, fixed, hard_before_start=hard_before_start, limits=limits)
     return sum(size for _, size in problems)
 
 
@@ -141,22 +257,39 @@ def keeps_logged_today(logged_kind: str, yesterday_kind: str) -> bool:
     return not (logged_kind in HARD_KINDS and yesterday_kind in HARD_KINDS)
 
 
+# Second repair pass: a run day the level cannot fit keeps its strength part or rests.
+RUN_DAY_REPLACEMENT = {"double_run_strength": "strength"}
+
+
+def _replacement(kind: str, run_days_pass: bool) -> str | None:
+    if not run_days_pass:
+        return EASY_REPLACEMENT if kind in HARD_KINDS else None
+    return RUN_DAY_REPLACEMENT.get(kind, "rest") if kind in RUN_DAY_KINDS else None
+
+
 def drop_hard_days(
-    kinds: list[str], fixed: list[bool], *, hard_before_start: bool = False
+    kinds: list[str],
+    fixed: list[bool],
+    *,
+    hard_before_start: bool = False,
+    limits: PlanLimits = PlanLimits(),
 ) -> list[str]:
-    """Turns free hard days into easy runs, in date order, only where that shrinks a broken
-    spacing rule. Days fixed by history never change."""
+    """Turns free hard days into easy runs, then free run days into rest (or strength),
+    in date order, only where that shrinks a broken rule. Days fixed by history never
+    change."""
     repaired = list(kinds)
-    count = _spacing_size(repaired, fixed, hard_before_start=hard_before_start)
-    for day in range(PLAN_DAYS):
-        if count == 0:
-            break
-        if fixed[day] or repaired[day] not in HARD_KINDS:
-            continue
-        candidate = [*repaired[:day], EASY_REPLACEMENT, *repaired[day + 1 :]]
-        candidate_count = _spacing_size(candidate, fixed, hard_before_start=hard_before_start)
-        if candidate_count < count:
-            repaired, count = candidate, candidate_count
+    count = _spacing_size(repaired, fixed, hard_before_start=hard_before_start, limits=limits)
+    for run_days_pass in (False, True):
+        for day in range(PLAN_DAYS):
+            replacement = _replacement(repaired[day], run_days_pass)
+            if count == 0 or fixed[day] or replacement is None:
+                continue
+            candidate = [*repaired[:day], replacement, *repaired[day + 1 :]]
+            candidate_count = _spacing_size(
+                candidate, fixed, hard_before_start=hard_before_start, limits=limits
+            )
+            if candidate_count < count:
+                repaired, count = candidate, candidate_count
     return repaired
 
 

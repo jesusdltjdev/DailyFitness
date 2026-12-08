@@ -3,11 +3,11 @@
 BEGIN;
 
 INSERT INTO users (
-    user_id, display_label, is_demo, is_personal, age_years, sex, weight_kg, height_cm, ffm_kg, hr_max, hr_rest, neat_factor, goal_delta_kcal, target_sleep_hours, protein_g_per_kg, preferred_hrv_metric
+    user_id, display_label, is_demo, is_personal, age_years, sex, weight_kg, height_cm, ffm_kg, hr_max, hr_rest, neat_factor, goal_delta_kcal, target_sleep_hours, protein_g_per_kg, preferred_hrv_metric, runner_level, strength_level
 ) VALUES
-    ('demo-optimo', 'Atleta Óptimo', true, false, 39, 'female', 57.6, 163.0, 45.1, 185, 54, 1.35, 0, 8.0, 1.7, 'rmssd'),
-    ('demo-fatiga', 'Fatiga / VHR Crítica', true, false, 42, 'male', 82.7, 185.0, 70.1, 180, 56, 1.45, 0, 8.0, 1.9, 'rmssd'),
-    ('demo-doble', 'Día Doble Sesión', true, false, 27, 'female', 67.9, 174.0, 54.2, 186, 60, 1.45, 0, 8.0, 1.9, 'rmssd')
+    ('demo-optimo', 'Atleta Óptimo', true, false, 39, 'female', 57.6, 163.0, 45.1, 185, 54, 1.35, 0, 8.0, 1.7, 'rmssd', 'experienced', 'experienced'),
+    ('demo-fatiga', 'Fatiga / VHR Crítica', true, false, 42, 'male', 82.7, 185.0, 70.1, 180, 56, 1.45, 0, 8.0, 1.9, 'rmssd', 'experienced', 'experienced'),
+    ('demo-doble', 'Día Doble Sesión', true, false, 27, 'female', 67.9, 174.0, 54.2, 186, 60, 1.45, 0, 8.0, 1.9, 'rmssd', 'intermediate', 'intermediate')
 ON CONFLICT (user_id) DO UPDATE SET
     display_label = EXCLUDED.display_label,
     age_years = EXCLUDED.age_years,
@@ -21,7 +21,9 @@ ON CONFLICT (user_id) DO UPDATE SET
     goal_delta_kcal = EXCLUDED.goal_delta_kcal,
     target_sleep_hours = EXCLUDED.target_sleep_hours,
     protein_g_per_kg = EXCLUDED.protein_g_per_kg,
-    preferred_hrv_metric = EXCLUDED.preferred_hrv_metric;
+    preferred_hrv_metric = EXCLUDED.preferred_hrv_metric,
+    runner_level = EXCLUDED.runner_level,
+    strength_level = EXCLUDED.strength_level;
 
 INSERT INTO users (
     user_id, display_label, is_demo, is_personal, age_years, sex, weight_kg, height_cm,

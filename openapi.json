@@ -164,13 +164,13 @@
         }
       }
     },
-    "/api/v1/users/{user_id}/runner-level": {
-      "put": {
+    "/api/v1/users/{user_id}/levels": {
+      "get": {
         "tags": [
           "users"
         ],
-        "summary": "Set Runner Level",
-        "operationId": "setRunnerLevel",
+        "summary": "Get Levels",
+        "operationId": "getAthleteLevels",
         "parameters": [
           {
             "name": "user_id",
@@ -183,25 +183,158 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteLevels"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/levels/{discipline}": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Set Level",
+        "description": "A manual choice always wins and blocks automatic changes for 12 weeks.",
+        "operationId": "setAthleteLevel",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "discipline",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "running",
+                "strength"
+              ],
+              "type": "string",
+              "title": "Discipline"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RunnerLevelRequest"
+                "$ref": "#/components/schemas/SetLevelRequest"
               }
             }
           }
         },
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteLevels"
+                }
+              }
+            }
           },
           "403": {
             "description": "Demo profiles are read-only"
           },
           "404": {
             "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/levels/{discipline}/undo": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Undo Level Change",
+        "description": "Restores the level before the last automatic change; it then counts as manual.",
+        "operationId": "undoLevelChange",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "discipline",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "running",
+                "strength"
+              ],
+              "type": "string",
+              "title": "Discipline"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AthleteLevels"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "409": {
+            "description": "The last change was not automatic"
           },
           "422": {
             "description": "Validation Error",
@@ -1064,6 +1197,31 @@
   },
   "components": {
     "schemas": {
+      "AthleteLevel": {
+        "type": "string",
+        "enum": [
+          "beginner",
+          "intermediate",
+          "experienced"
+        ]
+      },
+      "AthleteLevels": {
+        "properties": {
+          "running": {
+            "$ref": "#/components/schemas/DisciplineLevel"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/DisciplineLevel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "running",
+          "strength"
+        ],
+        "title": "AthleteLevels"
+      },
       "BiometricsOverview": {
         "properties": {
           "as_of": {
@@ -1500,6 +1658,60 @@
           "active_recovery",
           "rest"
         ]
+      },
+      "DisciplineLevel": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed On"
+          },
+          "previous_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AthleteLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level",
+          "origin",
+          "changed_on",
+          "previous_level",
+          "can_undo"
+        ],
+        "title": "DisciplineLevel",
+        "description": "The level of one discipline and its last change."
       },
       "ExerciseCatalog": {
         "properties": {
@@ -2645,6 +2857,13 @@
           "local_openai_compatible"
         ]
       },
+      "LevelOrigin": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "auto"
+        ]
+      },
       "LiftRecordItem": {
         "properties": {
           "exercise_id": {
@@ -3661,7 +3880,7 @@
             "title": "Goal Delta Kcal"
           },
           "runner_level": {
-            "$ref": "#/components/schemas/RunnerLevel"
+            "$ref": "#/components/schemas/AthleteLevel"
           },
           "last_data_date": {
             "anyOf": [
@@ -4406,27 +4625,6 @@
         "type": "object",
         "title": "RunTotals"
       },
-      "RunnerLevel": {
-        "type": "string",
-        "enum": [
-          "beginner",
-          "experienced"
-        ]
-      },
-      "RunnerLevelRequest": {
-        "properties": {
-          "runner_level": {
-            "$ref": "#/components/schemas/RunnerLevel"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "runner_level"
-        ],
-        "title": "RunnerLevelRequest",
-        "description": "Closed choice from Perfil (RF-05: no free text)."
-      },
       "RunningEfficiencyResult": {
         "properties": {
           "speed_m_per_min": {
@@ -4668,6 +4866,20 @@
           "records"
         ],
         "title": "SessionSummaryResult"
+      },
+      "SetLevelRequest": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "title": "SetLevelRequest",
+        "description": "Closed choice from Perfil (RF-05: no free text)."
       },
       "SkippedWorkouts": {
         "properties": {

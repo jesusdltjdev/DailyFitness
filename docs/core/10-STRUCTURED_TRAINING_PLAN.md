@@ -49,15 +49,33 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 **Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación y, si no, plan determinista que cumple las reglas):
 
 * `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga), también entre el último día del historial y el primero del plan y, si el plan empieza hoy (lunes), con el domingo anterior (`hard_before_start`).
-* `INTENSITY_DAYS`: más de 2 días de intensidad por semana (1 en la descarga).
+* `INTENSITY_DAYS`: más días de intensidad por semana de los que permite el nivel (intermedio y con experiencia: 2, y 1 en la descarga; principiante: 0 en la semana 1 y 1 después).
 * `LONG_RUNS`: más de 1 tirada larga por semana. `REST_DAYS`: menos de 1 descanso por semana.
+* Por nivel (sección 4.1): `RUN_DAYS` (días con carrera por semana), `INTERVAL_RUN` (principiante), `QUALITY_DAYS` (principiante: exactamente 1 día de calidad suave desde la semana 2) y `RETURN_MODE` (ningún día duro en el modo regreso).
 * `CITATIONS_NOT_GROUNDED` y `FIXED_DAYS`. Los pares formados solo por días del historial no cuentan.
 * Los avisos nombran la semana y el día (`week 2 friday`), como la respuesta del modelo. Cada borrador rechazado se registra en el log con los códigos de regla, sin datos personales.
-* El *fallback* parte de la semana tipo y convierte en carrera suave solo los días duros libres cuya conversión elimina una regla incumplida (`drop_hard_days`).
+* El *fallback* parte de la semana tipo del nivel y convierte en carrera suave los días duros libres, y después en descanso (o fuerza, si era día doble) los días de carrera libres, solo cuando eso elimina una regla incumplida (`drop_hard_days`).
 
-Progresión semanal: 1,0 / 1,05 / 1,1 / 0,7; con `ACWR` en precaución 0,9 / 1,0 / 1,05 / 0,7 y en pico 0,8 / 0,9 / 1,0 / 0,7. Base: distribución polarizada (`knowledge/intensidad-polarizada-ensayo.md`), progresión gradual (`knowledge/gestion-carga-coi.md`) y descarga que recorta volumen manteniendo intensidad (`knowledge/puesta-a-punto-tapering.md`). Las cifras exactas, el umbral de 75 min para contar una carrera grabada como tirada larga y la semana tipo del *fallback* son convenciones DailyFitness.
+Progresión semanal: 1,0 / 1,05 / 1,1 / 0,7 (principiante: 1,0 / 1,0 / 1,05 / 0,7); con `ACWR` en precaución 0,9 / 1,0 / 1,05 / 0,7 y en pico 0,8 / 0,9 / 1,0 / 0,7. Base: distribución polarizada (`knowledge/intensidad-polarizada-ensayo.md`), progresión gradual (`knowledge/gestion-carga-coi.md`) y descarga que recorta volumen manteniendo intensidad (`knowledge/puesta-a-punto-tapering.md`); se usa siempre el factor más bajo entre el del nivel y el del `ACWR`. Las cifras exactas, el umbral de 75 min para contar una carrera grabada como tirada larga y la semana tipo del *fallback* son convenciones DailyFitness.
 
-El *prompt* del plan contiene `plan_request` {`start_date`, `today` y `fixed_days` como semana y día, `day_before_start_hard`}, `safety_decision`, `metrics`, `strength` y `evidence`: solo números y enumerados, sin identificadores (bloqueado por test). La recuperación usa `training_block_periodization` y, como mucho, una plantilla de la bandera de seguridad.
+El *prompt* del plan contiene `plan_request` {`start_date`, `today` y `fixed_days` como semana y día, `day_before_start_hard`, `level_rules`}, `safety_decision`, `metrics`, `strength` y `evidence`: solo números y enumerados, sin identificadores (bloqueado por test). La recuperación usa `training_block_periodization` y, como mucho, una plantilla de la bandera de seguridad.
+
+### 4.1 Nivel del atleta (decisiones del 2026-12-08)
+
+Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerza): `beginner`, `intermediate` o `experienced`; sin definir equivale a `experienced`. Reglas de cambio, modo regreso y fuentes: `docs/core/11-ATHLETE_LEVELS_RESEARCH.md` y `app/domain/athlete_level.py`. Las cifras son propuestas **[P]**.
+
+| Aspecto | Principiante | Intermedio | Con experiencia |
+| :--- | :--- | :--- | :--- |
+| Días con carrera / semana | ≤ 3 | ≤ 5 | ≤ 6 (≥ 1 descanso) |
+| Intensidad | Semana 1 solo `Z2`; después exactamente 1 `quality_run` suave (`Z3`, `RPE` ≤ 6), nunca `interval_run` | ≤ 2 / semana (1 en la descarga) | Igual, con sesiones más específicas |
+| Minutos base (rodaje / tirada / calidad / series / día doble) | 30 / 45 / 30 / — / 20 | 35 / 60 / 45 / 40 / 25 | 40 / 75 / 50 / 45 / 30 |
+| Contenido de carrera | Caminar y correr (4 + 1 min) hasta una carrera de 30 min; calidad suave por dosis: 6 × 30 s, 4 × 2 min, 3 × 5 min en `Z3` | Series de 8 min en `Z4` | Series de 10 min en `Z4`; tirada larga con el último quinto (≤ 15 min) en `Z3` |
+| Fuerza | 4 ejercicios de cuerpo completo, 8-12 rep., `RPE` 7, 2 series las 4 primeras semanas con fuerza y 3 después | Plantillas anteriores (6-10 rep., `RPE` 7) | Básicos a 3-5 rep. y `RPE` 8 (≈ 81 % del e1RM); ≥ 10 series semanales por grupo principal |
+
+* **Todos los niveles:** ninguna carrera supera el 110 % de la más larga de los 30 días anteriores (en minutos), si hay alguna grabada; en el plan cuentan también las carreras ya planificadas antes de ese día.
+* **Modo regreso** (4 semanas o más sin la disciplina): 2 semanas sin días duros y con el factor de volumen limitado a 0,7; el nivel no cambia. En la sesión de hoy, un día duro pasa a rodaje suave corto y la fuerza usa la plantilla de 2 series.
+* **Coach:** el *payload* lleva `planned_session.level` y `metrics.running_level` / `metrics.strength_level`. Comprobaciones nuevas: `LEVEL_ZONE` (principiante o regreso: ninguna zona por encima de la sesión prevista), `LEVEL_STRENGTH` (principiante: `RPE` ≤ 7 y no más series que la plantilla) y `RUN_PEAK` (tope del 110 %). El *fallback* parte de la sesión prevista del nivel, así que las cumple. Ningún *guardrail* se relaja; la deriva sigue sin limitar solo al principiante.
+* **Demo:** nivel fijo en la semilla (`demo-optimo` y `demo-fatiga`: con experiencia; `demo-doble`: intermedio en ambas disciplinas), sin evaluación automática.
 
 **Endpoints**
 
@@ -109,8 +127,8 @@ Todo se calcula en `app/domain/`; el modelo solo los lee. La columna *Prompt* es
 | `EWMA` 7 y 28, `ACWR` y su estado | aviso `OVERLOAD_SPIKE`; estado `caution` o `spike` añade `overload_acwr_spike` | `metrics.ewma_7`, `metrics.ewma_28`, `metrics.acwr`, `metrics.acwr_status` | — |
 | Monotonía y *strain* | aviso `OVERLOAD_SPIKE` | `metrics.monotony_7d`, `metrics.strain_7d` | — |
 | Interferencia fuerza-carrera | aviso `HYBRID_SPACING` | `metrics.interference_high` | sin ejercicios de pierna; plantilla de tren superior |
-| Deriva `Pa:Hr` y `EF` | aviso `MODULATE_TO_Z2` (solo con nivel `experienced`) | `metrics.pa_hr_drift_pct`, `metrics.pa_hr_status`, `metrics.running_ef_overall` | — |
-| Nivel como corredor (Perfil; sin definir = `experienced`) | con `beginner` la deriva no activa avisos | `metrics.runner_level` | la deriva no limita a un principiante |
+| Deriva `Pa:Hr` y `EF` | aviso `MODULATE_TO_Z2` (salvo con nivel `beginner`) | `metrics.pa_hr_drift_pct`, `metrics.pa_hr_status`, `metrics.running_ef_overall` | — |
+| Nivel por disciplina (Perfil o automático; sin definir = `experienced`) | con `beginner` en carrera la deriva no activa avisos | `metrics.running_level`, `metrics.strength_level` | la deriva no limita a un principiante; el plan y la sesión siguen el nivel (sección 4.1) |
 | Ritmo medio reciente | — | `metrics.running_speed_m_per_min` | duración de los pasos por distancia |
 | Zonas de FC (Karvonen) | — | `heart_rate_zones.zones`, `heart_rate_zones.method`, `heart_rate_zones.hr_max_used` | `hr_min_bpm` y `hr_max_bpm` de cada paso |
 | `e1RM` de Epley por ejercicio | — | `strength.e1rm_kg_by_exercise` | `load_kg` |

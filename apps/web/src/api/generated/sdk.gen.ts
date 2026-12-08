@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetRunnerLevelData, SetRunnerLevelErrors, SetRunnerLevelResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetAthleteLevelsData, GetAthleteLevelsErrors, GetAthleteLevelsResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetAthleteLevelData, SetAthleteLevelErrors, SetAthleteLevelResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses, UndoLevelChangeData, UndoLevelChangeErrors, UndoLevelChangeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -39,16 +39,30 @@ export const getBiometrics = <ThrowOnError extends boolean = false>(options: Opt
 export const getProfile = <ThrowOnError extends boolean = false>(options: Options<GetProfileData, ThrowOnError>): RequestResult<GetProfileResponses, GetProfileErrors, ThrowOnError> => (options.client ?? client).get<GetProfileResponses, GetProfileErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/profile', ...options });
 
 /**
- * Set Runner Level
+ * Get Levels
  */
-export const setRunnerLevel = <ThrowOnError extends boolean = false>(options: Options<SetRunnerLevelData, ThrowOnError>): RequestResult<SetRunnerLevelResponses, SetRunnerLevelErrors, ThrowOnError> => (options.client ?? client).put<SetRunnerLevelResponses, SetRunnerLevelErrors, ThrowOnError>({
-    url: '/api/v1/users/{user_id}/runner-level',
+export const getAthleteLevels = <ThrowOnError extends boolean = false>(options: Options<GetAthleteLevelsData, ThrowOnError>): RequestResult<GetAthleteLevelsResponses, GetAthleteLevelsErrors, ThrowOnError> => (options.client ?? client).get<GetAthleteLevelsResponses, GetAthleteLevelsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/levels', ...options });
+
+/**
+ * Set Level
+ *
+ * A manual choice always wins and blocks automatic changes for 12 weeks.
+ */
+export const setAthleteLevel = <ThrowOnError extends boolean = false>(options: Options<SetAthleteLevelData, ThrowOnError>): RequestResult<SetAthleteLevelResponses, SetAthleteLevelErrors, ThrowOnError> => (options.client ?? client).put<SetAthleteLevelResponses, SetAthleteLevelErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/levels/{discipline}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
         ...options.headers
     }
 });
+
+/**
+ * Undo Level Change
+ *
+ * Restores the level before the last automatic change; it then counts as manual.
+ */
+export const undoLevelChange = <ThrowOnError extends boolean = false>(options: Options<UndoLevelChangeData, ThrowOnError>): RequestResult<UndoLevelChangeResponses, UndoLevelChangeErrors, ThrowOnError> => (options.client ?? client).post<UndoLevelChangeResponses, UndoLevelChangeErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/levels/{discipline}/undo', ...options });
 
 /**
  * Prescribe Live

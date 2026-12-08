@@ -21,6 +21,7 @@ from app.agent.query_synthesizer import synthesize_queries
 from app.agent.retriever import MAX_CHUNKS, retrieve_evidence
 from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_content
 from app.config import Settings
+from app.domain.athlete_level import AthleteProfile
 from app.domain.models import (
     GroupStrengthProgression,
     MuscleGroup,
@@ -450,7 +451,7 @@ def test_provider_allowlist() -> None:
 # A new field must be needed for the next session and documented in
 # docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md section 3.
 SENT_TO_PROVIDER = {
-    "planned_session": {"kind", "run_duration_min", "session"},
+    "planned_session": {"kind", "run_duration_min", "session", "level"},
     "safety_decision": {
         "flags",
         "max_allowed_zone",
@@ -460,7 +461,8 @@ SENT_TO_PROVIDER = {
     },
     "metrics": {
         "history_days",
-        "runner_level",
+        "running_level",
+        "strength_level",
         "hrv_status",
         "hrv_low_confidence",
         "hrv_z_score_today",
@@ -524,17 +526,20 @@ def test_provider_receives_only_the_allowed_athlete_fields() -> None:
 # --- Runner level ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("level", "limited"), [("experienced", True), ("beginner", False)])
+@pytest.mark.parametrize(
+    ("level", "limited"), [("experienced", True), ("intermediate", True), ("beginner", False)]
+)
 def test_the_coach_graph_applies_and_reports_the_runner_level(level: str, limited: bool) -> None:
     drift = RunningEfficiencyResult(200.0, 1.4, 1.45, 1.30, 10.69, "drift_alert")
     # EVAL-04: no other guardrail fires that day.
-    context = replace(EVAL_CASES[3].context, running_eff=drift, runner_level=level)
+    athlete = AthleteProfile(running=level)  # type: ignore[arg-type]
+    context = replace(EVAL_CASES[3].context, running_eff=drift, athlete=athlete)
 
     decision = evaluate_safety_guardrails({"context": context})["safety"]
     payload = json.loads(build_user_prompt(context, decision, [chunk("c1")]))
 
     without_run = evaluate_safety_guardrails({"context": replace(context, running_eff=None)})
     assert (decision != without_run["safety"]) is limited
-    assert payload["metrics"]["runner_level"] == level
+    assert payload["metrics"]["running_level"] == level
     assert payload["metrics"]["pa_hr_status"] == "drift_alert"
-    assert "runner_level" in SYSTEM_PROMPT
+    assert "running_level" in SYSTEM_PROMPT

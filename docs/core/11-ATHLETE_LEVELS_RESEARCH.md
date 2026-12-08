@@ -1,11 +1,11 @@
 # Niveles de atleta: principiante, intermedio y con experiencia
 
-* **Estado:** Borrador (propuesta). No cambia código ni contratos.
+* **Estado:** Decidido por el usuario el 2026-12-08 e implementado (sección 6). Las secciones 0 a 5 conservan la investigación y la propuesta inicial.
 * **Fecha:** 2026-12-08
 * **Etiquetas:** **[E]** evidencia (estudio o posicionamiento) · **[C]** convención de entrenadores o programas · **[P]** propuesta de DailyFitness, sin validar.
 * Los números entre corchetes remiten a las fuentes del final. Sin datos de salud de ninguna persona.
 
-## 0. Recomendación
+## 0. Recomendación inicial (sustituida por las decisiones de la sección 6)
 
 1. **Dos niveles** (`beginner`, `experienced`). No añadir «intermedio» todavía.
 2. **Un nivel por disciplina:** correr y fuerza por separado.
@@ -123,6 +123,34 @@ Solo usan lo que ya se guarda: `workouts` (fecha, disciplina, duración) y `dail
 5. ¿El cambio se aplica solo y se puede deshacer (recomendado) o se propone y espera confirmación?
 6. ¿Se acepta que un principiante no tenga ningún día de intensidad en el plan?
 7. ¿Se añade ya el tope por sesión de 2.2 para ambos niveles, aunque no dependa del nivel?
+
+## 6. Decisiones del usuario (2026-12-08) e implementación
+
+Respuestas a la sección 5: **tres niveles**, uno por disciplina; subida por constancia en 26 semanas; cambio automático aplicado al momento, anunciado y reversible; el principiante sí tiene días duros, suaves y progresivos; el tope del 110 % se aplica a todos los niveles.
+
+| Decisión | Implementación |
+| :--- | :--- |
+| `beginner` (< 6 meses entrenando con regularidad), `intermediate` (6 meses a 3 años), `experienced` (3 años o más), por disciplina | Migración `011_athlete_levels.sql` (aditiva): `strength_level` y, por disciplina, fecha y origen (`manual` / `auto`) del último cambio y nivel anterior. `NULL` sigue siendo `experienced` |
+| Subir a intermedio | ≥ 20 de las últimas 26 semanas con 2+ sesiones; en carrera, además ≥ 4 carreras de 30 min o más en 4 semanas |
+| Subir a con experiencia | La misma regla semanal sostenida 156 semanas: **[P]** cada uno de los 6 bloques de 26 semanas cumple ≥ 20 |
+| Bajar un nivel | 0 sesiones en 26 semanas y biometría en ≥ 75 % de esos días; la falta de datos nunca baja |
+| Pausa de 4+ semanas | Modo regreso: 2 semanas de sesiones cortas (factor ≤ 0,7) sin días duros; el nivel no cambia |
+| Bloqueo y prioridad | Ningún cambio automático en 12 semanas tras cualquier cambio; la elección manual manda; deshacer cuenta como manual |
+| Cuándo se evalúa | Tras cada sincronización de Garmin y antes de generar un plan (perfil personal). Demo: nivel fijo, sin evaluación |
+| API | `GET /users/{id}/levels`, `PUT /users/{id}/levels/{discipline}` (enumerado cerrado, solo perfil personal), `POST /users/{id}/levels/{discipline}/undo` (409 si el último cambio no fue automático). Sustituye a `PUT /runner-level` |
+
+**Cifras propuestas para intermedio y con experiencia** (todas **[P]**; con experiencia conserva los valores anteriores para no cambiar a nadie sin nivel definido):
+
+| Aspecto | Intermedio | Con experiencia | Anclaje |
+| :--- | :--- | :--- | :--- |
+| Volumen base (rodaje / tirada / calidad / series / día doble) | 35 / 60 / 45 / 40 / 25 min | 40 / 75 / 50 / 45 / 30 min | Los planes intermedios de [6] suman algo de ritmo y volumen sobre el novato [5]; la diferencia principal es de volumen |
+| Días con carrera por semana | ≤ 5 | ≤ 6 (≥ 1 descanso) | **[C]** [5][6] |
+| Sesiones específicas | Series de 8 min en `Z4` | Series de 10 min en `Z4` y tirada larga con el último quinto (≤ 15 min) en `Z3` | **[C]** [6]; las cuestas no se planifican porque la app no conoce el desnivel |
+| Fuerza | 6-10 rep., `RPE` 7 (plantillas anteriores) | Básicos a 3-5 rep. y `RPE` 8 (≈ 81 % del e1RM, ≥ 80 % de 1RM de [8]); ≥ 10 series semanales por grupo principal [8] | **[E]** [7][8] |
+| Principiante en fuerza | 4 ejercicios de cuerpo completo, 8-12 RM [7], `RPE` ≤ 7, 2 series las 4 primeras semanas [8] | — | **[E]** [7][8] |
+| Principiante en carrera | ≤ 3 salidas [13], caminar y correr hasta 30 min seguidos [13], base 30/45 min, progresión 1,0 / 1,0 / 1,05 / 0,7, semana 1 solo `Z2` y después 1 día de calidad suave por semana (6 × 30 s, 4 × 2 min o 3 × 5 min en `Z3` según la constancia) | — | **[C]** [13]; **[P]** la dosis |
+
+Ningún *guardrail* se relaja: los límites del nivel se suman a los de seguridad (gana el más restrictivo) y la deriva solo deja de limitar al principiante en carrera, como ya estaba decidido.
 
 ## Fuentes (abiertas el 2026-12-08)
 

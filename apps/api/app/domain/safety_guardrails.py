@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.domain.models import (
+    AthleteLevel,
     HRVRecoveryResult,
     HybridLoadResult,
     NutritionPlanResult,
-    RunnerLevel,
     RunningEfficiencyResult,
     SafetyDecision,
     SafetyFlag,
@@ -57,14 +57,14 @@ def evaluate_safety_guardrails(
     sleep_3d_avg: float | None,
     last_session_rpe: int | None,
     post_session_rating: int | None = None,
-    runner_level: RunnerLevel = "experienced",
+    runner_level: AthleteLevel = "experienced",
 ) -> SafetyDecision:
     # `sleep_3d_avg` is part of the contract, but its clause in the spec is already
     # covered by the unconditional "slept under 5 h" veto.
     critical = hrv.hrv_status == "suppressed_critical"
-    # User decision 2026-12-07: heart-rate drift never limits a beginner runner.
+    # User decision 2026-12-07 (kept 2026-12-08): drift never limits a beginner runner.
     drift = (
-        runner_level == "experienced"
+        runner_level != "beginner"
         and running_eff is not None
         and _above(running_eff.pa_hr_pct, 8.0)
     )

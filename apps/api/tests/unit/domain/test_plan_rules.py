@@ -2,6 +2,8 @@ import pytest
 
 from app.domain.plan_rules import (
     HARD_KINDS,
+    RUN_MIN,
+    PlanLimits,
     day_label,
     drop_hard_days,
     fueling_profile,
@@ -207,3 +209,113 @@ def test_recorded_session_kind(run: float, strength: bool, interval: bool, kind:
         recorded_session_kind(run_minutes=run, has_strength=strength, has_interval_run=interval)
         == kind
     )
+
+
+# --- Level limits (owner decisions of 2026-12-08) -------------------------------------------
+
+BEGINNER = PlanLimits("beginner")
+B_FIRST = ["strength", "easy_run", "rest", "easy_run", "strength", "long_run", "rest"]
+B_WEEK = ["strength", "quality_run", "rest", "easy_run", "strength", "long_run", "rest"]
+
+
+def level_codes(kinds: list[str], limits: PlanLimits) -> list[str]:
+    return [v.split(":")[0] for v in spacing_violations(kinds, FREE, limits=limits)]
+
+
+def test_a_beginner_month_passes() -> None:
+    assert level_codes(B_FIRST + B_WEEK * 3, BEGINNER) == []
+
+
+def test_a_beginner_first_week_has_no_quality_day() -> None:
+    assert level_codes(B_WEEK * 4, BEGINNER) == ["INTENSITY_DAYS"]
+
+
+def test_a_beginner_needs_exactly_one_light_quality_day_from_week_two() -> None:
+    two = ["strength", "quality_run", "rest", "quality_run", "strength", "easy_run", "rest"]
+
+    assert level_codes(B_FIRST * 4, BEGINNER) == ["QUALITY_DAYS"] * 3
+    assert level_codes(B_FIRST + two + B_WEEK * 2, BEGINNER) == ["INTENSITY_DAYS"]
+
+
+def test_a_beginner_gets_no_interval_runs_and_at_most_three_run_days() -> None:
+    interval = ["strength", "interval_run", "rest", "easy_run", "strength", "long_run", "rest"]
+    four_runs = ["strength", "quality_run", "rest", "easy_run", "easy_run", "long_run", "rest"]
+
+    assert level_codes(B_FIRST + interval + B_WEEK * 2, BEGINNER) == [
+        "INTERVAL_RUN",
+        "QUALITY_DAYS",
+    ]
+    assert level_codes(B_FIRST + four_runs + B_WEEK * 2, BEGINNER) == ["RUN_DAYS"]
+
+
+def test_intermediate_allows_at_most_five_run_days() -> None:
+    six = ["easy_run", "quality_run", "easy_run", "rest", "easy_run", "long_run", "easy_run"]
+
+    assert level_codes(six + B_FIRST * 3, PlanLimits("intermediate")) == ["RUN_DAYS"]
+    assert level_codes(six + B_FIRST * 3, PlanLimits("experienced")) == []
+
+
+def test_return_mode_keeps_hard_run_days_out_and_drops_the_quality_minimum() -> None:
+    limits = PlanLimits("beginner", easy_until=9)
+
+    assert level_codes(B_FIRST + B_WEEK * 3, limits) == ["RETURN_MODE"] * 2  # days 6 and 9
+    repaired = drop_hard_days(B_FIRST + B_WEEK * 3, FREE, limits=limits)
+    assert (repaired[5], repaired[8]) == ("easy_run", "easy_run")
+    easy = ["strength", "easy_run", "rest", "easy_run", "strength", "easy_run", "rest"]
+    easy_second_week = easy * 2 + B_WEEK * 2
+    assert level_codes(easy_second_week, limits) == []
+
+
+def test_the_repair_drops_run_days_a_level_cannot_fit() -> None:
+    double = ["strength", "quality_run", "rest", "easy_run", "double_run_strength", "long_run"]
+    kinds = B_FIRST + [*double, "rest"] + B_WEEK * 2
+
+    repaired = drop_hard_days(kinds, FREE, limits=BEGINNER)
+
+    assert repaired[10] == "rest"  # the first free run day whose removal fixes the cap
+    assert level_codes(repaired, BEGINNER) == []
+    fixed = [True] * 7 + [False] * 21  # week 1 already happened with four run days
+    history = ["easy_run", "rest", "easy_run", "double_run_strength", "rest", "easy_run", "rest"]
+    planned = drop_hard_days(history + B_WEEK * 3, fixed, limits=BEGINNER)
+    assert planned == history + B_WEEK * 3  # history alone never breaks a cap
+
+
+@pytest.mark.parametrize(
+    ("status", "level", "factors"),
+    [
+        ("optimal", "beginner", (1.0, 1.0, 1.05, 0.7)),
+        ("optimal", "intermediate", (1.0, 1.05, 1.1, 0.7)),
+        ("spike", "beginner", (0.8, 0.9, 1.0, 0.7)),
+        ("caution", "beginner", (0.9, 1.0, 1.05, 0.7)),
+    ],
+)
+def test_the_level_never_raises_the_load_factors(
+    status: str, level: str, factors: tuple[float, ...]
+) -> None:
+    assert week_volume_factors(status, level) == factors  # type: ignore[arg-type]
+
+
+def test_run_minutes_by_level_keep_the_experienced_values() -> None:
+    assert RUN_MIN["experienced"]["long_run"] == 75.0
+    assert (RUN_MIN["beginner"]["easy_run"], RUN_MIN["beginner"]["long_run"]) == (30.0, 45.0)
+    assert all(
+        RUN_MIN["beginner"][k] <= RUN_MIN["intermediate"][k] <= RUN_MIN["experienced"][k]
+        for k in RUN_MIN["experienced"]
+    )
+
+
+def test_a_double_day_over_the_cap_keeps_its_strength_part() -> None:
+    week = [
+        "strength",
+        "quality_run",
+        "rest",
+        "double_run_strength",
+        "easy_run",
+        "long_run",
+        "rest",
+    ]
+
+    repaired = drop_hard_days(B_FIRST + week + B_WEEK * 2, FREE, limits=BEGINNER)
+
+    assert repaired[10] == "strength"
+    assert level_codes(repaired, BEGINNER) == []

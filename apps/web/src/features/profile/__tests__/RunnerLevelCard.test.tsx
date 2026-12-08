@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { client, type RunnerLevel } from "../../../api/client";
+import { type AthleteLevel, client } from "../../../api/client";
 import { RunnerLevelCard } from "../RunnerLevelCard";
 
 afterEach(() => {
@@ -26,7 +26,7 @@ const stub = (status: number) => {
   return sent;
 };
 
-function renderCard(level: RunnerLevel, isDemo = false) {
+function renderCard(level: AthleteLevel, isDemo = false) {
   const onSaved = vi.fn();
   render(
     <RunnerLevelCard userId="personal-garmin" isDemo={isDemo} level={level} onSaved={onSaved} />,
@@ -55,10 +55,17 @@ describe("RunnerLevelCard", () => {
     expect(sent).toEqual([
       {
         method: "PUT",
-        url: expect.stringMatching(/\/api\/v1\/users\/personal-garmin\/runner-level$/),
-        body: { runner_level: "beginner" },
+        url: expect.stringMatching(/\/api\/v1\/users\/personal-garmin\/levels\/running$/),
+        body: { level: "beginner" },
       },
     ]);
+  });
+
+  it("offers the intermediate level, with the drift limit on", () => {
+    renderCard("intermediate");
+
+    expect(pressed("Intermedio")).toBe("true");
+    expect(screen.getByText(/la siguiente sesión se queda en Z2/)).toBeDefined();
   });
 
   it("explains that drift does not limit a beginner", () => {

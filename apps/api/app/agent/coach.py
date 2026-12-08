@@ -13,7 +13,12 @@ from app.agent.contracts import (
 )
 from app.agent.llm import LLMClient
 from app.agent.output_guardrails import check_draft, ground_citations
-from app.agent.session_plans import REFERRAL_NOTICE, fallback_draft, planned_content
+from app.agent.session_plans import (
+    REFERRAL_NOTICE,
+    fallback_draft,
+    max_template_sets,
+    planned_content,
+)
 from app.domain.models import SafetyDecision, SafetyFlag
 from app.services.exercise_catalog import CATALOG
 
@@ -43,11 +48,16 @@ never "modify_intensity".
 - An empty session has run_segments [], strength_exercises [] and mobility_min 0.
 - Never make the session longer than the planned one, minus volume_reduction_pct.
 - With HYBRID_SPACING, no leg (pierna) exercises today.
-- With metrics.runner_level "beginner", heart-rate drift (pa_hr_drift_pct, pa_hr_status) \
+- With metrics.running_level "beginner", heart-rate drift (pa_hr_drift_pct, pa_hr_status) \
 is expected and never a reason to lower intensity or volume or to rest: the safety decision \
 already leaves it out. Do not mention it as a limit.
 - With metrics.hrv_low_confidence true, the HRV figures rest on fewer than 4 nights of \
 the last 7: you may say so in coach_rationale.
+- planned_session.session already fits the athlete's levels (planned_session.level). With \
+running "beginner" or running_return_mode, no run step above the highest zone of \
+planned_session.session (Z2 when it has no run). With strength "beginner" or \
+strength_starter, every exercise at RPE 7 or less and at most planned_session.level.max_sets \
+sets. No run longer than planned_session.level.max_run_min minutes when it is given.
 - Sports guidance only: never diagnose, name conditions or mention medication or treatments.
 - Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
@@ -160,7 +170,8 @@ def metrics_payload(context: CoachContext) -> dict[str, Any]:
     hrv, load, eff = context.hrv, context.load, context.running_eff
     return {
         "history_days": context.history_days,
-        "runner_level": context.runner_level,
+        "running_level": context.athlete.running,
+        "strength_level": context.athlete.strength,
         "hrv_status": hrv.hrv_status,
         "hrv_low_confidence": hrv.low_confidence,
         "hrv_z_score_today": _round(hrv.z_score_today),
@@ -238,6 +249,14 @@ def build_user_prompt(
             "kind": plan.kind,
             "run_duration_min": plan.run_duration_min,
             "session": planned_content(plan, hybrid_spacing=hybrid).model_dump(mode="json"),
+            "level": {
+                "running": plan.profile.running,
+                "strength": plan.profile.strength,
+                "running_return_mode": plan.profile.running_return,
+                "strength_starter": plan.profile.strength_starter,
+                "max_sets": max_template_sets(plan.profile),
+                "max_run_min": plan.profile.max_run_min,
+            },
         },
         "safety_decision": {
             "flags": [flag.value for flag in safety.flags],

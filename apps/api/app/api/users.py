@@ -1,4 +1,4 @@
-"""Profile and dashboard endpoints (CU-01). Only the runner level can be written."""
+"""Profile and dashboard endpoints (CU-01). Only the athlete levels can be written."""
 
 from typing import Annotated
 
@@ -8,12 +8,14 @@ from psycopg_pool import ConnectionPool
 from app.config import Settings
 from app.db.biometrics import fetch_nights, fetch_session_dates
 from app.db.history import fetch_history, fetch_users
-from app.db.profile import save_runner_level
+from app.db.levels import LevelsRow, fetch_levels, save_manual_level, undo_automatic_change
 from app.db.session import rls_transaction
-from app.db.strength import fetch_is_demo
+from app.domain.models import LevelDiscipline
 from app.schemas.biometrics import BiometricsOverview
 from app.schemas.dashboard import Dashboard, ProfileList, ProfileSummary
-from app.schemas.profile import ProfileDetail, RunnerLevelRequest
+from app.schemas.levels import AthleteLevels, SetLevelRequest
+from app.schemas.profile import ProfileDetail
+from app.services.athlete_levels import build_levels
 from app.services.biometrics import build_biometrics, trend_start
 from app.services.dashboard import build_dashboard
 from app.services.profile import build_profile
@@ -102,24 +104,69 @@ def get_profile(user_id: UserId, pool: Pool, settings: AppSettings) -> ProfileDe
     return build_profile(history)
 
 
-@router.put(
-    "/{user_id}/runner-level",
-    operation_id="setRunnerLevel",
-    status_code=204,
-    responses={
-        403: {"description": "Demo profiles are read-only"},
-        404: {"description": "Unknown or hidden profile"},
-    },
+@router.get(
+    "/{user_id}/levels",
+    operation_id="getAthleteLevels",
+    responses={404: {"description": "Unknown or hidden profile"}},
 )
-def set_runner_level(
-    user_id: UserId, body: RunnerLevelRequest, pool: Pool, settings: AppSettings
-) -> None:
+def get_levels(user_id: UserId, pool: Pool, settings: AppSettings) -> AthleteLevels:
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
-        is_demo = fetch_is_demo(conn, user_id)
-        if is_demo is None:
-            raise HTTPException(404, "PROFILE_NOT_FOUND")
-        if is_demo:
-            raise HTTPException(403, "DEMO_READ_ONLY")
-        save_runner_level(conn, user_id, body.runner_level)
+        levels = fetch_levels(conn, user_id)
+    if levels is None:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+    return build_levels(levels)
+
+
+WRITE_RESPONSES: dict[int | str, dict[str, object]] = {
+    403: {"description": "Demo profiles are read-only"},
+    404: {"description": "Unknown or hidden profile"},
+}
+
+
+@router.put(
+    "/{user_id}/levels/{discipline}",
+    operation_id="setAthleteLevel",
+    responses=WRITE_RESPONSES,
+)
+def set_level(
+    user_id: UserId,
+    discipline: LevelDiscipline,
+    body: SetLevelRequest,
+    pool: Pool,
+    settings: AppSettings,
+) -> AthleteLevels:
+    """A manual choice always wins and blocks automatic changes for 12 weeks."""
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        _writable(fetch_levels(conn, user_id))
+        save_manual_level(conn, user_id, discipline, body.level)
+        return build_levels(_writable(fetch_levels(conn, user_id)))
+
+
+@router.post(
+    "/{user_id}/levels/{discipline}/undo",
+    operation_id="undoLevelChange",
+    responses={**WRITE_RESPONSES, 409: {"description": "The last change was not automatic"}},
+)
+def undo_level_change(
+    user_id: UserId, discipline: LevelDiscipline, pool: Pool, settings: AppSettings
+) -> AthleteLevels:
+    """Restores the level before the last automatic change; it then counts as manual."""
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        _writable(fetch_levels(conn, user_id))
+        if not undo_automatic_change(conn, user_id, discipline):
+            raise HTTPException(409, "NO_AUTOMATIC_CHANGE")
+        return build_levels(_writable(fetch_levels(conn, user_id)))
+
+
+def _writable(levels: LevelsRow | None) -> LevelsRow:
+    if levels is None:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+    if levels.is_demo:
+        raise HTTPException(403, "DEMO_READ_ONLY")
+    return levels

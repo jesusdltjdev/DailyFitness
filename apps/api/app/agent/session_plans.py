@@ -1,10 +1,14 @@
-"""Deterministic session shapes (RF-14): the planned session per kind and the safe fallback.
+"""Deterministic session shapes (RF-14): the planned session per kind and level, and the safe
+fallback.
 
-Durations, set and rep schemes are DailyFitness conventions, not literature figures. Exercise
-order follows the ACSM position (knowledge/progresion-fuerza-acsm.md): multi-joint lifts first.
+Durations, set and rep schemes are DailyFitness conventions, not literature figures; the
+differences by level are the proposals [P] of docs/core/11-ATHLETE_LEVELS_RESEARCH.md.
+Exercise order follows the ACSM position (knowledge/progresion-fuerza-acsm.md): multi-joint
+lifts first.
 """
 
 from math import floor
+from typing import Literal
 
 from app.agent.contracts import (
     BlockZone,
@@ -22,24 +26,29 @@ from app.agent.contracts import (
     SessionPart,
     ZoneCeiling,
 )
-from app.domain.models import MuscleGroup, SafetyDecision, SafetyFlag
+from app.domain.athlete_level import SessionProfile
+from app.domain.models import AthleteLevel, MuscleGroup, SafetyDecision, SafetyFlag
+from app.domain.plan_rules import RUN_MIN
 from app.domain.session_targets import exercise_seconds, step_seconds
 from app.services.exercise_catalog import CATALOG
 
-# Run minutes used when the plan gives none (DailyFitness convention).
-DEFAULT_RUN_MIN: dict[str, float] = {
-    "easy_run": 40.0,
-    "long_run": 75.0,
-    "quality_run": 50.0,
-    "interval_run": 45.0,
-    "double_run_strength": 30.0,
-}
 QUALITY_WARMUP_S, QUALITY_COOLDOWN_S = 15 * 60, 10 * 60
-# Repeat units of the quality sessions: (work s, zone, RPE, recovery s).
+# Repeat units of the quality sessions: (work s, zone, RPE, recovery s). Experienced runners
+# get longer threshold repeats.
 REPEAT_UNITS: dict[str, tuple[int, BlockZone, int, int]] = {
     "quality_run": (8 * 60, "Z4", 8, 2 * 60),
     "interval_run": (3 * 60, "Z5", 9, 3 * 60),
 }
+EXPERIENCED_QUALITY_UNIT: tuple[int, BlockZone, int, int] = (10 * 60, "Z4", 8, 2 * 60)
+# Beginner light quality by dose (athlete_level.quality_dose): (repeats, work s, recovery s),
+# work at Z3 and RPE 6. Strides first, then short tempo bits close to intermediate.
+LIGHT_QUALITY: tuple[tuple[int, int, int], ...] = ((6, 30, 90), (4, 120, 120), (3, 300, 120))
+LIGHT_WARMUP_S, LIGHT_MIN_COOLDOWN_S = 10 * 60, 5 * 60
+MAX_REPEATS = 20
+# Walk-run until 30 minutes in a row (Couch to 5K style): run 4 min, walk 1 min.
+WALK_RUN_UNIT_S = (4 * 60, 60)
+# Experienced long run: the last fifth (at most 15 min) at Z3.
+FAST_FINISH_MAX_S = 15 * 60
 MOBILITY_MIN = 20
 MOBILITY_RPE = 2
 EASY_RUN_S_RANGE = (30 * 60, 45 * 60)
@@ -57,7 +66,7 @@ PART_ORDER: tuple[SessionPart, ...] = ("strength", "running", "mobility")
 
 
 def _exercise(
-    exercise_id: str, approach: int, sets: int, reps: tuple[int, int], rest_s: int
+    exercise_id: str, approach: int, sets: int, reps: tuple[int, int], rest_s: int, rpe: int = 7
 ) -> DraftExercise:
     return DraftExercise(
         exercise_id=exercise_id,
@@ -65,7 +74,7 @@ def _exercise(
         sets=sets,
         reps_min=reps[0],
         reps_max=reps[1],
-        target_rpe=7,
+        target_rpe=rpe,
         rest_s=rest_s,
     )
 
@@ -90,6 +99,64 @@ UPPER_BODY = (
     _exercise("lat_pulldown", 0, 2, (10, 12), 90),
 )
 
+
+def _beginner(sets: int) -> tuple[tuple[DraftExercise, ...], ...]:
+    """4-exercise full body at 8-12 reps and RPE 7 (ACSM 2009 novice loads)."""
+    return (
+        (
+            _exercise("leg_press", 1, sets, (8, 12), 90),
+            _exercise("bench_press", 1, sets, (8, 12), 90),
+            _exercise("lat_pulldown", 0, sets, (8, 12), 90),
+            _exercise("romanian_deadlift", 0, sets, (8, 12), 90),
+        ),
+        (
+            _exercise("leg_press", 1, sets, (8, 12), 90),
+            _exercise("bench_press", 1, sets, (8, 12), 90),
+            _exercise("lat_pulldown", 0, sets, (8, 12), 90),
+        ),
+        (
+            _exercise("bench_press", 1, sets, (8, 12), 90),
+            _exercise("lat_pulldown", 0, sets, (8, 12), 90),
+            _exercise("overhead_press", 0, sets, (8, 12), 90),
+            _exercise("barbell_row", 0, sets, (8, 12), 90),
+        ),
+    )
+
+
+# Experienced: main lifts at 3-5 reps and RPE 8 (about 81 % of e1RM, ACSM 2026: >= 80 % for
+# maximal strength) and >= 10 weekly sets per main group over the template week (strength
+# day plus double day).
+EXPERIENCED = (
+    (
+        _exercise("back_squat", 2, 4, (3, 5), 180, 8),
+        _exercise("bench_press", 1, 4, (3, 5), 180, 8),
+        _exercise("barbell_row", 0, 4, (5, 6), 150, 8),
+        _exercise("romanian_deadlift", 0, 3, (6, 8), 120),
+        _exercise("overhead_press", 0, 3, (6, 8), 90),
+        _exercise("lat_pulldown", 0, 3, (8, 10), 90),
+    ),
+    (
+        _exercise("back_squat", 1, 3, (3, 5), 180, 8),
+        _exercise("bench_press", 1, 3, (3, 5), 180, 8),
+        _exercise("barbell_row", 0, 3, (5, 6), 150, 8),
+    ),
+    (
+        _exercise("bench_press", 1, 4, (3, 5), 180, 8),
+        _exercise("barbell_row", 0, 4, (5, 6), 150, 8),
+        _exercise("overhead_press", 0, 3, (6, 8), 90),
+        _exercise("lat_pulldown", 0, 3, (8, 10), 90),
+    ),
+)
+# (full body, double day, upper body) per strength tier: "starter" is a beginner's first
+# 4 weeks with strength sessions, or a return after a break (2 sets).
+type StrengthTier = Literal["starter", "beginner", "intermediate", "experienced"]
+STRENGTH_TEMPLATES: dict[StrengthTier, tuple[tuple[DraftExercise, ...], ...]] = {
+    "starter": _beginner(2),
+    "beginner": _beginner(3),
+    "intermediate": (FULL_BODY, DOUBLE_DAY_FULL, UPPER_BODY),
+    "experienced": EXPERIENCED,
+}
+
 TITLES: dict[SessionKind, str] = {
     "rest": "Descanso total",
     "easy_run": "Rodaje suave",
@@ -102,6 +169,18 @@ TITLES: dict[SessionKind, str] = {
 }
 
 
+def planned_title(plan: PlannedSession) -> str | None:
+    """A title for the level-specific shapes; None keeps the title of the kind."""
+    profile = plan.profile
+    if plan.kind in ("quality_run", "interval_run") and profile.running == "beginner":
+        return "Rodaje con cambios de ritmo suaves"
+    if plan.kind in ("easy_run", "long_run") and profile.walk_run and profile.running == "beginner":
+        return "Correr y caminar"
+    if plan.kind == "long_run" and profile.running == "experienced":
+        return "Tirada larga con final rápido"
+    return None
+
+
 def _step(kind: RunStepType, seconds: int, zone: BlockZone, rpe: int) -> DraftRunStep:
     return DraftRunStep(
         step_type=kind, duration_s=max(30, seconds), distance_m=None, zone=zone, target_rpe=rpe
@@ -112,14 +191,14 @@ def _single(step: DraftRunStep) -> DraftRunSegment:
     return DraftRunSegment(repeat_count=1, steps=[step])
 
 
-def _quality(kind: str, total_s: int) -> list[DraftRunSegment]:
-    work_s, zone, rpe, recovery_s = REPEAT_UNITS[kind]
+def _quality(unit: tuple[int, BlockZone, int, int], total_s: int) -> list[DraftRunSegment]:
+    work_s, zone, rpe, recovery_s = unit
     warmup = min(QUALITY_WARMUP_S, total_s * 3 // 10)
     cooldown = min(QUALITY_COOLDOWN_S, total_s // 5)
     main = total_s - warmup - cooldown
     unit = work_s + recovery_s
     if main >= unit:
-        repeats = min(20, main // unit)
+        repeats = min(MAX_REPEATS, main // unit)
         # Time that does not fill a whole repeat goes to the cooldown: the session lasts
         # exactly the planned minutes.
         cooldown += main - repeats * unit
@@ -136,28 +215,112 @@ def _quality(kind: str, total_s: int) -> list[DraftRunSegment]:
     ]
 
 
+def run_minutes(kind: str, level: AthleteLevel) -> float:
+    return RUN_MIN[level][kind]
+
+
 def _run_seconds(plan: PlannedSession) -> int:
-    return round((plan.run_duration_min or DEFAULT_RUN_MIN[plan.kind]) * 60)
+    minutes = plan.run_duration_min or run_minutes(plan.kind, plan.profile.running)
+    if plan.profile.max_run_min is not None:
+        minutes = min(minutes, plan.profile.max_run_min)
+    return round(minutes * 60)
+
+
+def _walk_run(total_s: int) -> list[DraftRunSegment]:
+    run_s, walk_s = WALK_RUN_UNIT_S
+    repeats = min(MAX_REPEATS, total_s // (run_s + walk_s))
+    rest = total_s - repeats * (run_s + walk_s)
+    if repeats == 0:
+        return [_single(_step("steady", total_s, "Z2", 4))]
+    segments = [
+        DraftRunSegment(
+            repeat_count=repeats,
+            steps=[_step("steady", run_s, "Z2", 4), _step("recovery", walk_s, "Z1", 2)],
+        )
+    ]
+    if rest:
+        segments.append(_single(_step("steady", rest, "Z2", 4)))
+    return segments
+
+
+def _fast_finish(total_s: int) -> list[DraftRunSegment]:
+    finish = min(FAST_FINISH_MAX_S, total_s // 5)
+    return [
+        _single(_step("steady", total_s - finish, "Z2", 5)),
+        _single(_step("work", finish, "Z3", 6)),
+    ]
+
+
+def _steady(plan: PlannedSession, rpe: int) -> list[DraftRunSegment]:
+    total = _run_seconds(plan)
+    profile = plan.profile
+    if profile.walk_run and profile.running == "beginner":
+        return _walk_run(total)
+    if plan.kind == "long_run" and profile.running == "experienced":
+        return _fast_finish(total)
+    return [_single(_step("steady", total, "Z2", rpe))]
+
+
+def _light_quality(total_s: int, dose: int) -> list[DraftRunSegment]:
+    """A beginner's quality day: easy running with short Z3 bits, never Z4 or Z5."""
+    repeats, work_s, recovery_s = LIGHT_QUALITY[max(0, min(dose, len(LIGHT_QUALITY) - 1))]
+    warmup = min(LIGHT_WARMUP_S, total_s * 3 // 10)
+    unit = work_s + recovery_s
+    repeats = min(repeats, (total_s - warmup - LIGHT_MIN_COOLDOWN_S) // unit)
+    if repeats < 1:
+        return [_single(_step("steady", total_s, "Z2", 4))]
+    return [
+        _single(_step("warmup", warmup, "Z2", 3)),
+        DraftRunSegment(
+            repeat_count=repeats,
+            steps=[_step("work", work_s, "Z3", 6), _step("recovery", recovery_s, "Z1", 2)],
+        ),
+        _single(_step("cooldown", total_s - warmup - repeats * unit, "Z1", 2)),
+    ]
+
+
+def _intensity(plan: PlannedSession) -> list[DraftRunSegment]:
+    if plan.profile.running == "beginner":
+        return _light_quality(_run_seconds(plan), plan.profile.quality_dose)
+    unit = REPEAT_UNITS[plan.kind]
+    if plan.kind == "quality_run" and plan.profile.running == "experienced":
+        unit = EXPERIENCED_QUALITY_UNIT
+    return _quality(unit, _run_seconds(plan))
+
+
+def strength_tier(profile: SessionProfile) -> StrengthTier:
+    return "starter" if profile.strength_starter else profile.strength
+
+
+def _lifts(plan: PlannedSession, hybrid_spacing: bool) -> tuple[DraftExercise, ...]:
+    full, double, upper = STRENGTH_TEMPLATES[strength_tier(plan.profile)]
+    if hybrid_spacing:
+        return upper
+    return double if plan.kind == "double_run_strength" else full
 
 
 def planned_content(plan: PlannedSession, *, hybrid_spacing: bool = False) -> SessionContent:
-    """The planned session as executable steps and exercises."""
+    """The planned session as executable steps and exercises, for the athlete's levels."""
     runs: list[DraftRunSegment] = []
     lifts: tuple[DraftExercise, ...] = ()
     match plan.kind:
         case "rest":
             pass
         case "easy_run" | "long_run":
-            rpe = 4 if plan.kind == "easy_run" else 5
-            runs = [_single(_step("steady", _run_seconds(plan), "Z2", rpe))]
+            runs = _steady(plan, 4 if plan.kind == "easy_run" else 5)
         case "quality_run" | "interval_run":
-            runs = _quality(plan.kind, _run_seconds(plan))
+            runs = _intensity(plan)
         case "strength":
-            lifts = UPPER_BODY if hybrid_spacing else FULL_BODY
+            lifts = _lifts(plan, hybrid_spacing)
         case "double_run_strength":
-            lifts = UPPER_BODY if hybrid_spacing else DOUBLE_DAY_FULL
-            runs = [_single(_step("steady", _run_seconds(plan), "Z2", 4))]
+            lifts = _lifts(plan, hybrid_spacing)
+            runs = _steady(plan, 4)
     return SessionContent(run_segments=runs, strength_exercises=list(lifts), mobility_min=0)
+
+
+def max_template_sets(profile: SessionProfile) -> int:
+    full, double, upper = STRENGTH_TEMPLATES[strength_tier(profile)]
+    return max(e.sets for e in (*full, *double, *upper))
 
 
 def _steps(content: SessionContent) -> list[DraftRunStep]:
@@ -315,7 +478,7 @@ def fallback_draft(
     planned = planned_content(plan, hybrid_spacing=hybrid)
     keep = 1 - safety.volume_reduction_pct / 100
     flags = set(safety.flags)
-    title = None
+    title = planned_title(plan)
     if hybrid and plan.kind == "double_run_strength":
         title = "Fuerza de tren superior y rodaje"
     elif hybrid and plan.kind == "strength":

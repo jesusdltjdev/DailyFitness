@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Niveles del atleta por disciplina (`beginner` / `intermediate` / `experienced`): migración `011_athlete_levels.sql` (aditiva; `NULL` sigue siendo `experienced`), módulo puro `app/domain/athlete_level.py` (subida por constancia, bajada solo con datos, bloqueo de 12 semanas, modo regreso, tope de carrera del 110 %), reglas del plan, plantillas, *prompts* y *fallback* por nivel, `GET/PUT /users/{id}/levels[/{discipline}]` y `POST .../undo` (sustituyen a `PUT /runner-level`), cliente web regenerado; niveles fijos en la semilla Demo (`demo-doble` intermedio). Pendiente: aplicar la migración y la semilla en Neon y regenerar los *snapshots* Demo (rama `feat/athlete-levels`).
+
 ## [2026-12-08] — Fuerza del reloj sin RPE guardada «sin valorar» (migración `010`, `PUT .../strength-sessions/{workout_id}/rpe`, fuera de toda cifra de carga hasta valorarla, la sincronización no pisa la valoración) y rangos de Salud en `app/domain/health_bands.py` (documento 02 §2.9, rama `feat/unrated-gym-and-health-ranges`).
 
 ## [2026-12-08] — Decisiones tras la auditoría del motor (#85): proteína 1,6–2,2 g/kg (2,4 en déficit; migración `009` que ajusta sin borrar), `low_confidence` en la VHR (<4 noches/7 días), reposición post-entreno solo con otra sesión en <24 h, redondeo *half-up* en progreso/carreras/récords y semilla Demo regenerada (rama `fix/math-audit-followups`)
