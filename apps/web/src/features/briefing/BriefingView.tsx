@@ -3,7 +3,7 @@ import type { DailyPrescription, Dashboard, NutritionPlanResult } from "../../ap
 import { ACWR_LABELS, ConsistencyCard } from "../summary/ActivityCards";
 import { Card } from "../summary/Card";
 import { FitnessCard } from "../summary/FitnessCard";
-import { formatDay, formatInteger, formatSleep } from "../summary/format";
+import { formatDay, formatFixed, formatInteger, formatSleep } from "../summary/format";
 import { NutritionCard } from "../summary/NutritionCard";
 import { HRV_STATUS, HrvCard, SleepCard } from "../summary/RecoveryCards";
 
@@ -81,7 +81,7 @@ export function BriefingView({
         <Card title="Estado de entreno" titleClass="text-domain-running-ink">
           <dl className="grid gap-3 sm:grid-cols-3">
             {[
-              ["Carga aguda:crónica", load.acwr != null ? load.acwr.toFixed(2) : "—"],
+              ["Carga aguda:crónica", load.acwr != null ? formatFixed(load.acwr, 2) : "—"],
               ["Estado de la carga", ACWR_LABELS[load.acwr_status]],
               ["Intensidad permitida hoy", ZONE_CEILING[safety.max_allowed_zone]],
               ["Carga aguda", load.ewma_7 != null ? formatInteger(load.ewma_7) : "—"],

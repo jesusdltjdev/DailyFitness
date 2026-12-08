@@ -11,6 +11,7 @@ import {
   type StrengthSession,
   summarizeStrengthSession,
 } from "../../api/client";
+import { formatDay } from "../summary/format";
 import { newExercise, newSet, replaceExercise, restsAfter, supersetLabels } from "./draft";
 import { ExerciseTable } from "./ExerciseTable";
 import { fromPlan } from "./fromPlan";
@@ -28,6 +29,12 @@ import { loadDraft, storeDraft } from "./storage";
 export const DEMO_NOTICE =
   "Perfil Demo de solo lectura: puedes probar el registro, pero no se guarda.";
 const CARD = "rounded-[22px] bg-surface-card p-6";
+
+/** Counted as in the history: warm-ups are left out. */
+function workingSets({ sets }: StrengthSession): string {
+  const count = sets.filter((set) => !set.is_warmup).length;
+  return `${count} ${count === 1 ? "serie" : "series"}`;
+}
 
 interface GymViewProps {
   userId: string;
@@ -224,7 +231,7 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
     <div className="grid items-start gap-6 xl:grid-cols-[1fr_24rem]">
       <div className={CARD}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-domain-strength-ink">Modo Gimnasio en Vivo</h2>
+          <h2 className="font-semibold text-domain-strength-ink">Modo gimnasio en vivo</h2>
           <p className="text-sm font-semibold text-text-secondary tabular-nums">
             {running.current && `${clock(elapsed)} en curso · `}
             {done.length} {done.length === 1 ? "serie" : "series"} ·{" "}
@@ -346,9 +353,8 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
           <div className="mt-4 rounded-2xl bg-surface-subtle p-4 text-sm">
             <p className="font-semibold">Última sesión</p>
             <p className="text-text-secondary tabular-nums">
-              {new Date(history[0].started_at).toLocaleDateString("es-ES")} ·{" "}
-              {history[0].duration_min} min · {history[0].sets.length} series · sRPE{" "}
-              {history[0].srpe}
+              {formatDay(localIso(new Date(history[0].started_at)).slice(0, 10))} ·{" "}
+              {history[0].duration_min} min · {workingSets(history[0])} · sRPE {history[0].srpe}
               {history[0].hr_avg_bpm !== null && ` · FC media ${history[0].hr_avg_bpm} lpm`}
             </p>
           </div>

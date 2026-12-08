@@ -33,8 +33,8 @@ const timeOf = (startedAt: string) =>
 function figures(item: HistoryActivity): string {
   return [
     item.distance_m ? formatKm(item.distance_m) : null,
-    // The API pace is in seconds per kilometre.
-    item.pace_s_per_km ? formatPace(item.pace_s_per_km / 60, 1000) : null,
+    // From the same inputs as the run screen: rounding the API's rounded pace can add a second.
+    item.pace_s_per_km && item.distance_m ? formatPace(item.duration_min, item.distance_m) : null,
     item.tonnage_kg ? `${formatInteger(item.tonnage_kg)} kg` : null,
     `${formatInteger(item.duration_min)} min`,
     item.working_sets

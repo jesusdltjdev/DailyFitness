@@ -1,6 +1,6 @@
 import type { DailyPrescription, Dashboard } from "../../api/client";
 import { Card } from "./Card";
-import { formatDay, formatInteger, formatPace, weekOf } from "./format";
+import { formatDay, formatFixed, formatInteger, formatPace, weekOf } from "./format";
 import { LastRunRoute } from "./LastRunRoute";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -57,7 +57,7 @@ export function ConsistencyCard({ dashboard }: { dashboard: Dashboard }) {
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-hairline pt-4 text-sm">
         <span className="font-semibold">Carga aguda:crónica</span>
         <span className="tabular-nums text-text-secondary">
-          {load.acwr != null && `${load.acwr.toFixed(2)} · `}
+          {load.acwr != null && `${formatFixed(load.acwr, 2)} · `}
           {ACWR_LABELS[load.acwr_status]}
         </span>
       </div>
