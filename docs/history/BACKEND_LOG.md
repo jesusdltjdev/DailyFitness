@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
+
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
 - Claude Code (worker): el documento 08 §9 deja de darla por pendiente. Se ejecutó el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos), según confirma el chat coordinador.
 
