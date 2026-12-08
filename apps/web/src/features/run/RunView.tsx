@@ -6,7 +6,17 @@ import { formatKm, RunDetailView } from "./RunDetailView";
 
 const LOAD_ERROR = "No se pudieron cargar las carreras.";
 
-export function RunView({ userId, initialRunId }: { userId: string; initialRunId?: string }) {
+export function RunView({
+  userId,
+  isDemo = false,
+  initialRunId,
+}: {
+  userId: string;
+  isDemo?: boolean;
+  initialRunId?: string;
+}) {
+  // Defense in depth: personal profiles must never request external map tiles.
+  const showMapTiles = isDemo && userId.startsWith("demo-");
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -76,7 +86,7 @@ export function RunView({ userId, initialRunId }: { userId: string; initialRunId
           </select>
         </label>
       )}
-      {run && <RunDetailView run={run} />}
+      {run && <RunDetailView run={run} showMapTiles={showMapTiles} />}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { openView, selectProfile, trackErrors, waitForViewReady } from "./helpers";
+import { openView, selectProfile, stubOsmTiles, trackErrors, waitForViewReady } from "./helpers";
 
 test("history, health, nutrition, progression, profile, and runs render data or clear empty states", async ({
   page,
 }) => {
   const errors = trackErrors(page);
+  const requestedTiles = await stubOsmTiles(page);
   await page.goto("/");
   await selectProfile(page, "demo-optimo");
 
@@ -95,12 +96,22 @@ test("history, health, nutrition, progression, profile, and runs render data or 
     "orientación deportiva, no consejo médico",
   );
 
-  // 6. Runs: either a run selector + detail or the clear empty state.
+  // 6. Runs: either a run selector + detail (with demo OSM tiles) or the clear empty state.
   await openView(page, "Carreras", "Carreras");
   await waitForViewReady(page);
   const runSelector = page.getByRole("combobox", { name: /^Carrera/ });
   const runsEmpty = page.getByText("Todavía no hay carreras registradas.");
   await expect(runSelector.or(runsEmpty)).toBeVisible();
+  if (await runSelector.isVisible()) {
+    await expect(
+      page.getByRole("img", { name: "Recorrido de la carrera sobre mapa de calles" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /© OpenStreetMap contributors/ })).toHaveAttribute(
+      "href",
+      "https://www.openstreetmap.org/copyright",
+    );
+    await expect.poll(() => requestedTiles.length).toBeGreaterThan(0);
+  }
 
   errors.assertNoErrors();
 });

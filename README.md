@@ -198,7 +198,7 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 * La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
 * El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
 * El perfil personal existe solo en local. Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
-* El recorrido de las carreras se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas.
+* El recorrido de tus carreras (perfil personal) se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas; solo los perfiles Demo cargan teselas de OpenStreetMap bajo sus rutas inventadas.
 * El navegador guarda en `localStorage` que se ha cerrado el aviso de la demo y el borrador del gimnasio.
 * La CI falla si se versionan exportaciones de salud, volcados de base de datos, `.env` o valores con forma de credencial.
 
