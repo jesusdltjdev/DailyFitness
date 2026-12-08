@@ -66,7 +66,8 @@ Reglas:
 
 * **Nada se inventa.** Un valor ausente o fuera del rango del esquema queda `NULL`. `sleep_efficiency_pct` siempre queda `NULL`.
 * **UPSERT idempotente**, sin borrados. Un valor que Garmin deja de enviar no borra el ya guardado.
-* `workouts.session_adherence_pct` e `is_interval` toman el valor por defecto del esquema (`100` y `false`).
+* `workouts.session_adherence_pct` toma el valor por defecto del esquema (`100`).
+* **`is_interval`** (solo carreras): `true` si las vueltas del FIT tienen al menos 3 repeticiones de trabajo (`intensity` `active` o `interval`) separadas por vueltas `rest` o `recovery`; vueltas de trabajo seguidas cuentan como una. Repetir la sincronización recalcula el valor.
 * **`speed_cv`:** se calcula según `docs/core/02-DOMAIN_MATH_ENGINE.md` §2.2. El ZIP se procesa en memoria con `garmin-fit-sdk` y no se guarda.
 * `zone_minutes` exige las cinco zonas; `primary_zone` es la zona con más minutos.
 * `users.hr_max` solo se actualiza si está entre 120 y 230 y respeta `hr_max - hr_rest >= 40`.
@@ -89,7 +90,7 @@ Comprobado en vivo el 2026-12-07 (códigos, nombres de campo y recuentos). **No 
 | `unsupported_type` | Tipo de actividad fuera de la lista anterior. |
 | `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). En carreras, también si falta la distancia, la FC media o las cinco zonas. |
 
-Las carreras se guardan con `half_splits`: lo que sigue a los 10 primeros minutos (calentamiento), partido en dos mitades de igual tiempo, de donde sale la deriva `Pa:Hr`. Queda vacío si no hay nada después de ese tramo o a una mitad le falta distancia o pulso. `is_interval` no se deduce de Garmin y queda en `false`.
+Las carreras se guardan con `half_splits`: lo que sigue a los 10 primeros minutos (calentamiento), partido en dos mitades de igual tiempo, de donde sale la deriva `Pa:Hr`. Queda vacío si no hay nada después de ese tramo o a una mitad le falta distancia o pulso. `is_interval` solo sale de las vueltas: una sesión de series sin vueltas de recuperación marcadas (botón de vuelta manual, vuelta automática o fartlek) queda en `false`, igual que una con menos de 3 repeticiones. Las carreras anteriores a la ventana de sincronización (máximo 28 días) no se recalculan.
 
 **Series de fuerza:** de una sesión con RPE se importan del FIT las series activas con equivalente exacto en el catálogo, con repeticiones (1–100) y peso (0–600 kg), hasta 80. Sin peso solo valen los fondos y las dominadas (peso corporal). Se añaden solo si la sesión no tiene series, así que repetir la sincronización no cambia nada.
 

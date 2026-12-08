@@ -18,6 +18,7 @@ class FitRun:
     speeds: list[float] = field(default_factory=list)
     samples: list[RunSample] = field(default_factory=list)
     totals: RunTotals = field(default_factory=RunTotals)
+    lap_intensities: list[str] = field(default_factory=list)
 
 
 def fit_bytes(archive: bytes) -> bytes | None:
@@ -131,4 +132,5 @@ def read_run(archive: bytes) -> FitRun:
         speeds=[speed for r in records if (speed := _speed(r)) is not None],
         samples=_samples(records, messages.get("event_mesgs", [])),
         totals=_totals(sessions[0] if sessions else {}),
+        lap_intensities=[str(lap.get("intensity", "")) for lap in messages.get("lap_mesgs", [])],
     )
