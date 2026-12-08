@@ -14,7 +14,7 @@ No pide cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectu
 | :--- | :--- | :--- |
 | Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
 | Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
-| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Sesión híbrida con intensidad ajustada |
+| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el grafo del proyecto y un modelo local (`qwen3.5-9b-coach`). La demo no llama a ningún modelo mientras se usa.
 

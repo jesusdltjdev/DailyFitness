@@ -73,4 +73,6 @@ Proyecto `dailyfitness-api`, que el 2026-12-08 no tenía configuración propia d
 
 Tras fusionar se comprobó en producción que la web y la API responden, que las nuevas cabeceras están presentes y que un cuerpo mayor de 64 KiB recibe `413`; el recorrido *headless* de las 11 vistas se repitió sin errores (ver PR).
 
-**Pendiente para la segunda tanda (3.1), tras el próximo despliegue:** repetir dos veces `GET /api/v1/users` y ver `x-vercel-cache: HIT` en la segunda; pedir una lectura Demo primero sin `Origin` y después con el de la web, y comprobar que la segunda trae `Access-Control-Allow-Origin` (la documentación de Vercel dice respetar `Vary`, pero no menciona `Origin`); y confirmar `404` en `/docs` y `/openapi.json`.
+**Comprobado el 2026-12-08 en producción (segunda tanda, 3.1):** `HIT` en lecturas repetidas; la copia en caché conserva `Access-Control-Allow-Origin` solo para la web (un origen ajeno no lo recibe); el perfil personal responde `404` con `no-store`; `/docs`, `/redoc` y `/openapi.json` dan `404`; y la regla de *firewall* (aplicada con la CLI) devuelve `429` al superar el límite.
+
+**Lista que se siguió:** repetir dos veces `GET /api/v1/users` y ver `x-vercel-cache: HIT` en la segunda; pedir una lectura Demo primero sin `Origin` y después con el de la web, y comprobar que la segunda trae `Access-Control-Allow-Origin` (la documentación de Vercel dice respetar `Vary`, pero no menciona `Origin`); y confirmar `404` en `/docs` y `/openapi.json`.
