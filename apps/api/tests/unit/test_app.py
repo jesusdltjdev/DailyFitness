@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.main import create_app
+from app.main import API_CSP, MAX_BODY_BYTES, create_app
 from app.schemas.health import HealthResponse
 
 ORIGIN = "http://localhost:5173"
@@ -33,3 +33,49 @@ def test_cors_only_allows_configured_origins(
     response = client.get("/health", headers={"Origin": origin})
 
     assert response.headers.get("access-control-allow-origin") == allowed
+
+
+def test_cors_preflight_allows_put_for_runner_level(client: TestClient) -> None:
+    response = client.options(
+        "/api/v1/users/personal-garmin/runner-level",
+        headers={"Origin": ORIGIN, "Access-Control-Request-Method": "PUT"},
+    )
+
+    assert response.status_code == 200
+    assert "PUT" in response.headers["access-control-allow-methods"]
+
+
+def test_json_responses_carry_security_headers(client: TestClient) -> None:
+    response = client.get("/health")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["content-security-policy"] == API_CSP
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc"])
+def test_docs_pages_keep_their_cdn_scripts(client: TestClient, path: str) -> None:
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert "content-security-policy" not in response.headers
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_oversized_bodies_are_refused_before_parsing(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/nutrition/recalculate",
+        content=b"{" + b" " * MAX_BODY_BYTES + b"}",
+        headers={"Content-Type": "application/json", "Origin": ORIGIN},
+    )
+
+    assert response.status_code == 413
+    assert response.json() == {"detail": "REQUEST_TOO_LARGE"}
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+
+
+def test_bodies_under_the_limit_reach_the_router(client: TestClient) -> None:
+    response = client.post("/health", content=b"{" + b" " * (MAX_BODY_BYTES - 2) + b"}")
+
+    assert response.status_code == 405
