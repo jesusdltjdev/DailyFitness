@@ -119,8 +119,12 @@ def _quality(kind: str, total_s: int) -> list[DraftRunSegment]:
     main = total_s - warmup - cooldown
     unit = work_s + recovery_s
     if main >= unit:
+        repeats = min(20, main // unit)
+        # Time that does not fill a whole repeat goes to the cooldown: the session lasts
+        # exactly the planned minutes.
+        cooldown += main - repeats * unit
         work = DraftRunSegment(
-            repeat_count=min(20, main // unit),
+            repeat_count=repeats,
             steps=[_step("work", work_s, zone, rpe), _step("recovery", recovery_s, "Z1", 2)],
         )
     else:
