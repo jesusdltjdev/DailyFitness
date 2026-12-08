@@ -6,7 +6,7 @@
 ---
 
 ## [2026-12-08] — QA de la demo pública: formato es-ES y textos
-- Claude Code (worker), rama `fix/web-es-copy`: coma decimal (ACWR, RRF, kg), sin códigos internos (`CU-04`, `CU-05`, *stateless*) en pantalla, «Última sesión» de gimnasio cuenta series efectivas como el Historial y el ritmo coincide entre Historial y Carreras.
+- Claude Code (worker), rama `fix/web-es-copy`: coma decimal (ACWR, RRF, kg), sin códigos internos (`CU-04`, `CU-05`, *stateless*) en pantalla, «Última sesión» de gimnasio cuenta series efectivas como el Historial y el ritmo coincide entre Historial y Carreras. Además, corregida una carrera en Gimnasio que podía no guardar la sesión en curso (fallaba de forma intermitente en CI).
 
 ## [2026-12-07] — Una sesión de gimnasio vacía ya no bloquea la de hoy
 - **Chat / Contexto origen:** Claude Code (worker de revisión) — rama `fix/web-gym-empty-draft-trap`

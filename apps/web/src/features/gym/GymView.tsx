@@ -82,7 +82,8 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
         setCatalog(loaded);
         if (loaded.length === 0) return;
         const draft = loadDraft(userId, loaded);
-        if (draft) {
+        // A draft left without exercises has nothing to resume.
+        if (draft && draft.exercises.length > 0) {
           running.current = { sessionId: draft.sessionId, startedAt: draft.startedAt };
           setExercises(draft.exercises);
           setSrpe(draft.srpe);
@@ -98,8 +99,6 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
   // Not before restoring, or the empty first render would erase the stored session.
   useEffect(() => {
     if (!isRestored) return;
-    // A session left without exercises has nothing to finish or discard: it must not block a new one.
-    if (exercises.length === 0) running.current = null;
     storeDraft(
       userId,
       running.current && { ...running.current, exercises, srpe, minutes, restUntil },
@@ -145,6 +144,13 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
     const info = catalog.find((e) => e.exercise_id === exerciseId);
     if (!info) return;
     edit((list) => replaceExercise(list, key, info, previousOf(exerciseId)?.last_sets ?? []));
+  };
+
+  const removeExercise = (key: string) => {
+    // A session left without exercises has nothing to finish or discard: it must not block a new one.
+    // Decided here and not in the storing effect, which can run late with the previous, empty list.
+    if (exercises.every((e) => e.key === key)) running.current = null;
+    edit((list) => list.filter((e) => e.key !== key));
   };
 
   const updateExercise = (key: string, change: (sets: DraftSet[]) => DraftSet[]) =>
@@ -278,7 +284,7 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
             }
             onChangeSet={(setKey, changes) => changeSet(exercise.key, setKey, changes)}
             onAddSet={() => updateExercise(exercise.key, (s) => [...s, newSet(s.at(-1))])}
-            onRemove={() => edit((list) => list.filter((e) => e.key !== exercise.key))}
+            onRemove={() => removeExercise(exercise.key)}
           />
         ))}
 
