@@ -190,6 +190,19 @@ def test_a_logged_hard_today_after_a_hard_yesterday_is_left_to_the_planner() -> 
     assert build_plan_inputs(recorded).fixed[TODAY].kind == "easy_run"
 
 
+def test_a_recorded_session_beats_the_logged_plan_of_a_past_day() -> None:
+    # Friday was planned easy but recorded as intervals: today's logged quality run would be
+    # a second hard day, so the planner decides today.
+    intervals = replace(session(1, discipline="running", minutes=45), is_interval=True)
+    logs = [nutrition_log(1, "easy_run"), nutrition_log(0, "quality_run")]
+    inputs = build_plan_inputs(
+        replace(history(list(range(13, -1, -1)), [intervals]), nutrition=logs)
+    )
+
+    assert inputs.fixed[TODAY - timedelta(days=1)].kind == "interval_run"
+    assert TODAY not in inputs.fixed
+
+
 def test_the_day_before_the_plan_counts_for_spacing() -> None:
     # TODAY is a Saturday: the plan starts on Monday and Sunday the 29th is before it.
     sunday_long_run = [session(6, discipline="running", minutes=90)]

@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
+
 ## [2026-12-08] — Los topes semanales del plan cuentan solo los días libres que sobran: con dos tiradas largas o tres días de intervalos ya en el historial de la semana 1, los borradores del modelo ya no fallan siempre y el *fallback* ya no añade otra tirada larga el sábado (`apps/api/app/domain/plan_rules.py`, rama `fix/api-plan-cap-size`).
 
 ## [2026-12-07] — Cifras inventadas y distintas para los 3 atletas Demo

@@ -37,12 +37,13 @@ def _recorded_day(sessions: list[WorkoutRow]) -> HistoryDay:
 
 
 def _history_day(history: AthleteHistory, day: date) -> HistoryDay:
-    """A past day: its logged plan, or what was recorded when nothing was logged."""
+    """A past day: what was recorded, or its logged plan when nothing was recorded."""
+    recorded = [w for w in history.workouts if w.workout_date == day]
     log = next((n for n in history.nutrition if n.log_date == day), None)
-    if log is not None:
-        kind: PlannedSessionKind = log.planned_session_kind  # type: ignore[assignment]
-        return HistoryDay(kind, log.planned_run_duration_min, log.planned_workout_kcal)
-    return _recorded_day([w for w in history.workouts if w.workout_date == day])
+    if recorded or log is None:
+        return _recorded_day(recorded)
+    kind: PlannedSessionKind = log.planned_session_kind  # type: ignore[assignment]
+    return HistoryDay(kind, log.planned_run_duration_min, log.planned_workout_kcal)
 
 
 def _today(history: AthleteHistory, today: date, yesterday_kind: str) -> HistoryDay | None:
@@ -58,7 +59,7 @@ def _today(history: AthleteHistory, today: date, yesterday_kind: str) -> History
 
 
 def _fixed_days(history: AthleteHistory, start: date, today: date) -> dict[date, HistoryDay]:
-    """Days before today are history: logged plans, or what was recorded."""
+    """Days before today are history: what was recorded, or the logged plan."""
     fixed = {
         start + timedelta(days=offset): _history_day(history, start + timedelta(days=offset))
         for offset in range((today - start).days)
