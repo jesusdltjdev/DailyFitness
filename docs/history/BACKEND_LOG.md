@@ -16,6 +16,8 @@
 
 ## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
 
+## [2026-12-08] — Investigación de detección de intervalos y ritmo ajustado por pendiente
+- Claude Code (worker): propuesta en `docs/core/13-RUN_ANALYSIS_RESEARCH.md`, sin código. Hallazgo: la sincronización Garmin no escribe `is_interval`, así que el plan nunca ve una carrera real como `interval_run`.
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
 - Claude Code (worker): el documento 08 §9 deja de darla por pendiente. Se ejecutó el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos), según confirma el chat coordinador.
 
