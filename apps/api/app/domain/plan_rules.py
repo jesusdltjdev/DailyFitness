@@ -100,6 +100,9 @@ class PlanLimits:
     level: AthleteLevel = "experienced"
     # Return mode: no hard run day up to this plan day index (inclusive); -1 means none.
     easy_until: int = -1
+    # Plan day indexes of recorded days with intervals and gym: their kind is
+    # double_run_strength, but the rules count them as an interval day.
+    interval_gym_days: frozenset[int] = frozenset()
 
     @property
     def rules(self) -> LevelRules:
@@ -200,6 +203,10 @@ def _spacing_problems(
 ) -> list[tuple[str, int]]:
     if len(kinds) != PLAN_DAYS or len(fixed) != PLAN_DAYS:
         raise ValueError(f"a plan has {PLAN_DAYS} days")
+    kinds = [
+        "interval_run" if day in limits.interval_gym_days else kind
+        for day, kind in enumerate(kinds)
+    ]
     problems = []
     if hard_before_start and kinds[0] in HARD_KINDS and not fixed[0]:
         problems.append(
@@ -251,10 +258,10 @@ def _spacing_size(
     return sum(size for _, size in problems)
 
 
-def keeps_logged_today(logged_kind: str, yesterday_kind: str) -> bool:
+def keeps_logged_today(logged_kind: str, *, yesterday_hard: bool) -> bool:
     """A plan logged for today stays fixed unless it is a hard day right after a hard day;
     then the planner decides today under the spacing rules."""
-    return not (logged_kind in HARD_KINDS and yesterday_kind in HARD_KINDS)
+    return not (logged_kind in HARD_KINDS and yesterday_hard)
 
 
 # Second repair pass: a run day the level cannot fit keeps its strength part or rests.
@@ -335,3 +342,13 @@ def recorded_session_kind(*, run_minutes: float, has_strength: bool, has_interva
     if has_interval_run:
         return "interval_run"
     return "long_run" if run_minutes >= LONG_RUN_FROM_MIN else "easy_run"
+
+
+def recorded_day_is_hard(*, run_minutes: float, has_strength: bool, has_interval_run: bool) -> bool:
+    """A hard recorded day: the next one cannot be hard. Intervals count with gym too."""
+    if run_minutes > 0 and has_interval_run:
+        return True
+    kind = recorded_session_kind(
+        run_minutes=run_minutes, has_strength=has_strength, has_interval_run=has_interval_run
+    )
+    return kind in HARD_KINDS

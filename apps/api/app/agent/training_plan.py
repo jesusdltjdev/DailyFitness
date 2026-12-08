@@ -108,7 +108,8 @@ for every day from monday to sunday.
 Hard rules:
 - Days listed in plan_request.fixed_days already happened: copy their kind unchanged.
 - Never put two hard days (quality_run, interval_run, long_run) in a row, also across \
-weeks (sunday then monday) and right after a fixed hard day. If \
+weeks (sunday then monday) and right after a fixed hard day (a fixed day with "hard": true \
+is one too). If \
 plan_request.day_before_start_hard is true, week 1 monday cannot be hard either.
 - Every week: at most 1 long_run and at least 1 rest day.
 - plan_request.level_rules is binding. Week N has at most max_intensity_days_by_week[N-1] \
@@ -163,6 +164,12 @@ class HistoryDay:
     kind: PlannedSessionKind
     run_minutes: float
     workout_kcal: float
+    # Recorded intervals and gym on the same day: hard, whatever `kind` says.
+    intervals_with_gym: bool = False
+
+    @property
+    def is_hard(self) -> bool:
+        return self.intervals_with_gym or self.kind in HARD_KINDS
 
 
 @dataclass(frozen=True)
@@ -183,7 +190,14 @@ class PlanInputs:
         athlete = self.context.athlete
         until = athlete.running_return_until
         easy_until = -1 if until is None else min((until - self.start_date).days, PLAN_DAYS - 1)
-        return PlanLimits(level=athlete.running, easy_until=easy_until)
+        interval_gym_days = frozenset(
+            (day - self.start_date).days
+            for day, fixed in self.fixed.items()
+            if fixed.intervals_with_gym
+        )
+        return PlanLimits(
+            level=athlete.running, easy_until=easy_until, interval_gym_days=interval_gym_days
+        )
 
     def fixed_mask(self) -> list[bool]:
         return [day in self.fixed for day in self.dates()]
@@ -233,6 +247,7 @@ def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str
             "day_before_start_hard": inputs.hard_before_start,
             "fixed_days": [
                 {**_day_ref(i), "kind": inputs.fixed[day].kind}
+                | ({"hard": True} if inputs.fixed[day].intervals_with_gym else {})
                 for i, day in enumerate(dates)
                 if day in inputs.fixed
             ],
@@ -373,7 +388,7 @@ def _history_day(day: date, fixed: HistoryDay) -> PlanDay:
         plan_date=day,
         session_kind=fixed.kind,
         discipline=_discipline(fixed.kind),
-        is_hard=fixed.kind in HARD_KINDS,
+        is_hard=fixed.is_hard,
         run_duration_min=round(fixed.run_minutes, 1),
         planned_workout_kcal=round(min(fixed.workout_kcal, 6000.0), 1),
         fueling_profile=fueling_profile(fixed.kind, fixed.run_minutes),

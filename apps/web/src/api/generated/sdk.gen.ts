@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetAthleteLevelsData, GetAthleteLevelsErrors, GetAthleteLevelsResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, GetWeightLogData, GetWeightLogErrors, GetWeightLogResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, LogWeightData, LogWeightErrors, LogWeightResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetAthleteLevelData, SetAthleteLevelErrors, SetAthleteLevelResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses, UndoLevelChangeData, UndoLevelChangeErrors, UndoLevelChangeResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses } from './types.gen';
+import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetAthleteLevelsData, GetAthleteLevelsErrors, GetAthleteLevelsResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, GetWeightLogData, GetWeightLogErrors, GetWeightLogResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, LogWeightData, LogWeightErrors, LogWeightResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetAthleteLevelData, SetAthleteLevelErrors, SetAthleteLevelResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetRunIntervalData, SetRunIntervalErrors, SetRunIntervalResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses, UndoLevelChangeData, UndoLevelChangeErrors, UndoLevelChangeResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -198,6 +198,20 @@ export const listRuns = <ThrowOnError extends boolean = false>(options: Options<
  * Get Run
  */
 export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/runs/{run_id}', ...options });
+
+/**
+ * Mark Interval
+ *
+ * Marks or unmarks a run as intervals; the sync keeps this value from then on.
+ */
+export const setRunInterval = <ThrowOnError extends boolean = false>(options: Options<SetRunIntervalData, ThrowOnError>): RequestResult<SetRunIntervalResponses, SetRunIntervalErrors, ThrowOnError> => (options.client ?? client).put<SetRunIntervalResponses, SetRunIntervalErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/runs/{run_id}/interval',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Get History

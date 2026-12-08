@@ -1121,6 +1121,69 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/runs/{run_id}/interval": {
+      "put": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Mark Interval",
+        "description": "Marks or unmarks a run as intervals; the sync keeps this value from then on.",
+        "operationId": "setRunInterval",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunIntervalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile or run"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/history": {
       "get": {
         "tags": [
@@ -4487,6 +4550,29 @@
                 "type": "null"
               }
             ]
+          },
+          "is_interval": {
+            "type": "boolean",
+            "title": "Is Interval"
+          },
+          "interval_origin": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Interval Origin"
+          },
+          "gap_s_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap S Per Km"
           }
         },
         "additionalProperties": false,
@@ -4494,7 +4580,10 @@
         "required": [
           "summary",
           "efficiency",
-          "detail"
+          "detail",
+          "is_interval",
+          "interval_origin",
+          "gap_s_per_km"
         ],
         "title": "Run"
       },
@@ -4536,6 +4625,20 @@
           "series"
         ],
         "title": "RunDetail"
+      },
+      "RunIntervalRequest": {
+        "properties": {
+          "is_interval": {
+            "type": "boolean",
+            "title": "Is Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_interval"
+        ],
+        "title": "RunIntervalRequest"
       },
       "RunList": {
         "properties": {

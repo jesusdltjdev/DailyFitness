@@ -48,7 +48,7 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 
 **Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación y, si no, plan determinista que cumple las reglas):
 
-* `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga), también entre el último día del historial y el primero del plan y, si el plan empieza hoy (lunes), con el domingo anterior (`hard_before_start`).
+* `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga), también entre el último día del historial y el primero del plan y, si el plan empieza hoy (lunes), con el domingo anterior (`hard_before_start`). Un día grabado con series y gimnasio cuenta como día de series, aunque su tipo sea día doble. El Coach aplica lo mismo a la sesión de hoy: tras un día duro grabado, una sesión dura pasa a rodaje suave.
 * `INTENSITY_DAYS`: más días de intensidad por semana de los que permite el nivel (intermedio y con experiencia: 2, y 1 en la descarga; principiante: 0 en la semana 1 y 1 después).
 * `LONG_RUNS`: más de 1 tirada larga por semana. `REST_DAYS`: menos de 1 descanso por semana.
 * Por nivel (sección 4.1): `RUN_DAYS` (días con carrera por semana), `INTERVAL_RUN` (principiante), `QUALITY_DAYS` (principiante: exactamente 1 día de calidad suave desde la semana 2) y `RETURN_MODE` (ningún día duro en el modo regreso).

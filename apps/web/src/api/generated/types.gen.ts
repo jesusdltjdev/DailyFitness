@@ -1507,6 +1507,18 @@ export type Run = {
     summary: RunSummary;
     efficiency: RunningEfficiencyResult;
     detail: RunDetail | null;
+    /**
+     * Is Interval
+     */
+    is_interval: boolean;
+    /**
+     * Interval Origin
+     */
+    interval_origin: 'auto' | 'manual';
+    /**
+     * Gap S Per Km
+     */
+    gap_s_per_km: number | null;
 };
 
 /**
@@ -1523,6 +1535,16 @@ export type RunDetail = {
      */
     series: Array<RunSample>;
     intervals?: IntervalSet | null;
+};
+
+/**
+ * RunIntervalRequest
+ */
+export type RunIntervalRequest = {
+    /**
+     * Is Interval
+     */
+    is_interval: boolean;
 };
 
 /**
@@ -3208,6 +3230,48 @@ export type GetRunResponses = {
 };
 
 export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
+
+export type SetRunIntervalData = {
+    body: RunIntervalRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/runs/{run_id}/interval';
+};
+
+export type SetRunIntervalErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or run
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetRunIntervalError = SetRunIntervalErrors[keyof SetRunIntervalErrors];
+
+export type SetRunIntervalResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SetRunIntervalResponse = SetRunIntervalResponses[keyof SetRunIntervalResponses];
 
 export type GetHistoryData = {
     body?: never;

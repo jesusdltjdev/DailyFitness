@@ -10,6 +10,7 @@ from app.domain.plan_rules import (
     kcal_per_minute,
     keeps_logged_today,
     planned_run_minutes,
+    recorded_day_is_hard,
     recorded_session_kind,
     session_kcal,
     spacing_violations,
@@ -156,7 +157,7 @@ def test_week_caps_only_fail_on_free_days_over_history() -> None:
     ],
 )
 def test_keeps_logged_today(logged: str, yesterday: str, kept: bool) -> None:
-    assert keeps_logged_today(logged, yesterday) is kept
+    assert keeps_logged_today(logged, yesterday_hard=yesterday in HARD_KINDS) is kept
 
 
 def test_a_plan_has_28_days() -> None:
@@ -319,3 +320,29 @@ def test_a_double_day_over_the_cap_keeps_its_strength_part() -> None:
 
     assert repaired[10] == "strength"
     assert level_codes(repaired, BEGINNER) == []
+
+
+@pytest.mark.parametrize(
+    ("run", "strength", "interval", "hard"),
+    [
+        (40, True, True, True),
+        (40, False, True, True),
+        (90, False, False, True),
+        (40, True, False, False),
+        (40, False, False, False),
+        (0, True, False, False),
+    ],
+)
+def test_recorded_day_is_hard(run: float, strength: bool, interval: bool, hard: bool) -> None:
+    flags = {"run_minutes": run, "has_strength": strength, "has_interval_run": interval}
+    assert recorded_day_is_hard(**flags) is hard
+
+
+def test_no_hard_day_after_recorded_intervals_with_gym() -> None:
+    kinds = ["double_run_strength", "quality_run", *["rest"] * 26]
+    fixed = [True, *[False] * 27]
+    limits = PlanLimits(interval_gym_days=frozenset({0}))
+
+    assert not any("HARD_DAYS" in v for v in spacing_violations(kinds, fixed))
+    assert any("HARD_DAYS" in v for v in spacing_violations(kinds, fixed, limits=limits))
+    assert drop_hard_days(kinds, fixed, limits=limits)[:2] == ["double_run_strength", "easy_run"]

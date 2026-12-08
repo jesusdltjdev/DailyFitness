@@ -1,4 +1,4 @@
-"""Reads of recorded runs. RLS decides what is visible."""
+"""Recorded runs and their interval mark. RLS decides what is visible."""
 
 from uuid import UUID
 
@@ -21,10 +21,23 @@ LIMIT {MAX_RUNS}
 """
 
 ONE_RUN = f"""
-SELECT {COLUMNS}, run_detail, speed_cv::float8, half_splits
+SELECT {COLUMNS}, run_detail, speed_cv::float8, half_splits, interval_origin
 FROM workouts
 WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
 """
+
+
+# A value set here wins over detection and survives a later sync.
+SET_INTERVAL = """
+UPDATE workouts SET is_interval = %(is_interval)s, interval_origin = 'manual'
+WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
+"""
+
+
+def set_interval(conn: Connection, user_id: str, run_id: UUID, is_interval: bool) -> bool:
+    """False when the profile has no such run."""
+    params = {"user_id": user_id, "run_id": run_id, "is_interval": is_interval}
+    return conn.execute(SET_INTERVAL, params).rowcount == 1
 
 
 def fetch_runs(conn: Connection, user_id: str) -> list[dict]:

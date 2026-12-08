@@ -1,15 +1,18 @@
-"""Read-only recorded runs (route, splits and series)."""
+"""Recorded runs (route, splits and series). Only the interval mark can be changed."""
 
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
 from app.api.users import AppSettings, Pool, UserId
-from app.db.runs import fetch_run, fetch_runs
+from app.db.runs import fetch_run, fetch_runs, set_interval
 from app.db.session import rls_transaction
+from app.db.strength import fetch_is_demo
+from app.domain.grade_adjusted_pace import grade_adjusted_pace
 from app.domain.models import RunningEfficiencyInput
+from app.domain.run_detail import RunSample
 from app.domain.running_efficiency import compute_running_efficiency
-from app.schemas.runs import Run, RunList, RunSummary
+from app.schemas.runs import Run, RunIntervalRequest, RunList, RunSummary
 from app.services.session_names import name_of
 
 router = APIRouter(prefix="/api/v1/users/{user_id}/runs", tags=["runs"])
@@ -46,6 +49,7 @@ def get_run(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) ->
     recorded = {key: row[key] for key in ("is_interval", "primary_zone")}
     recorded["speed_cv"] = row.pop("speed_cv")
     halves = row.pop("half_splits") or {}
+    origin = row.pop("interval_origin")
     efficiency = compute_running_efficiency(
         RunningEfficiencyInput(
             duration_min=row["duration_min"],
@@ -56,4 +60,41 @@ def get_run(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) ->
         )
     )
     summary = _summary(row | {"intervals": (detail or {}).get("intervals")})
-    return Run(summary=summary, efficiency=efficiency, detail=detail)
+    series = [RunSample(**sample) for sample in (detail or {}).get("series", [])]
+    return Run(
+        summary=summary,
+        efficiency=efficiency,
+        detail=detail,
+        is_interval=recorded["is_interval"],
+        interval_origin=origin,
+        gap_s_per_km=grade_adjusted_pace(series),
+    )
+
+
+@router.put(
+    "/{run_id}/interval",
+    operation_id="setRunInterval",
+    status_code=204,
+    responses={
+        403: {"description": "Demo profiles are read-only"},
+        404: {"description": "Unknown or hidden profile or run"},
+    },
+)
+def mark_interval(
+    user_id: UserId,
+    run_id: UUID,
+    body: RunIntervalRequest,
+    pool: Pool,
+    settings: AppSettings,
+) -> None:
+    """Marks or unmarks a run as intervals; the sync keeps this value from then on."""
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        is_demo = fetch_is_demo(conn, user_id)
+        if is_demo is None:
+            raise HTTPException(404, "PROFILE_NOT_FOUND")
+        if is_demo:
+            raise HTTPException(403, "DEMO_READ_ONLY")
+        if not set_interval(conn, user_id, run_id, body.is_interval):
+            raise HTTPException(404, "RUN_NOT_FOUND")

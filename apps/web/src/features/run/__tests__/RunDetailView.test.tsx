@@ -53,7 +53,10 @@ const sample = (distance_m: number) => ({
   hr_bpm: 150,
 });
 
+const MARK = { is_interval: false, interval_origin: "auto" as const, gap_s_per_km: null };
+
 const RUN_WITH_GPS: Run = {
+  ...MARK,
   summary: SUMMARY,
   efficiency: EFFICIENCY,
   detail: {
@@ -93,7 +96,9 @@ describe("RunDetailView", () => {
   });
 
   it("explains a run without a detailed recording", () => {
-    render(<RunDetailView run={{ summary: SUMMARY, efficiency: EFFICIENCY, detail: null }} />);
+    render(
+      <RunDetailView run={{ summary: SUMMARY, efficiency: EFFICIENCY, detail: null, ...MARK }} />,
+    );
 
     expect(screen.getByText(/Sin grabación detallada/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();

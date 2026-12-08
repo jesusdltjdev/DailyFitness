@@ -120,7 +120,8 @@ DO UPDATE SET
     speed_cv = coalesce(EXCLUDED.speed_cv, w.speed_cv),
     run_detail = coalesce(EXCLUDED.run_detail, w.run_detail),
     half_splits = coalesce(EXCLUDED.half_splits, w.half_splits),
-    is_interval = EXCLUDED.is_interval,
+    is_interval = CASE WHEN w.interval_origin = 'manual' THEN w.is_interval
+                       ELSE EXCLUDED.is_interval END,
     source_device = EXCLUDED.source_device
 """
 
