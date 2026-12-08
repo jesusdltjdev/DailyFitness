@@ -17,6 +17,7 @@ from app.api import (
     training_plan,
     users,
 )
+from app.caching import cache_control
 from app.config import Settings, get_settings
 from app.db.session import create_pool
 from app.observability import build_tracer
@@ -62,20 +63,38 @@ async def limit_body_size(request: Request, call_next: CallNext) -> Response:
     return await call_next(request)
 
 
+async def add_cache_headers(request: Request, call_next: CallNext) -> Response:
+    response = await call_next(request)
+    response.headers["Cache-Control"] = cache_control(
+        method=request.method,
+        path=request.url.path,
+        status=response.status_code,
+        personal_profile_enabled=request.app.state.settings.personal_profile_enabled,
+    )
+    return response
+
+
 async def add_security_headers(request: Request, call_next: CallNext) -> Response:
     response = await call_next(request)
     response.headers.update(SECURITY_HEADERS)
-    if request.url.path not in DOCS_PATHS:
+    if request.app.openapi_url is None or request.url.path not in DOCS_PATHS:
         response.headers["Content-Security-Policy"] = API_CSP
     return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="DailyFitness API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="DailyFitness API",
+        version="0.1.0",
+        lifespan=lifespan,
+        # Without a schema URL, /docs and /redoc are not mounted either.
+        openapi_url="/openapi.json" if settings.app_env == "local" else None,
+    )
     app.state.settings = settings
     # Last added runs first: CORS wraps the others so a 413 still reaches the web app.
     app.middleware("http")(limit_body_size)
+    app.middleware("http")(add_cache_headers)
     app.middleware("http")(add_security_headers)
     app.add_middleware(
         CORSMiddleware,
