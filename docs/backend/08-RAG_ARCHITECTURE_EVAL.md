@@ -1,6 +1,11 @@
 # 08 — Arquitectura RAG y evaluación (`CU-03`)
 
-**Estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+**Nota de estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
 **Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
 
 > **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Todas las cifras de este documento se obtuvieron en local con un LLM falso (§7).

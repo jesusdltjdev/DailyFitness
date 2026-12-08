@@ -1,7 +1,7 @@
 # Prompt Maestro para Auditoría Externa y Rediseño Apple-Native de Máxima Calidad (DailyFitness)
 
 > **Cómo usar este archivo:** Copia todo el contenido a partir de `--- INICIO DEL PROMPT ---` y pégalo en tu IA con búsqueda web profunda junto con las **capturas de pantalla actuales de Penpot** (`00_Assets`, `01_DailyBriefing` y `02_Core_Tabs`).  
-> **Dónde guardar la respuesta de la otra IA:** Pega su respuesta completa en `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC.md` (o en este mismo archivo al final) y avísame para que la lea y la ejecute al píxel en Penpot MCP.
+> **Dónde guardar la respuesta de la otra IA:** Pega su respuesta completa en `docs/design/ai-prompts/EXTERNAL_AI_APPLE_DESIGN_SPEC.md` (o en este mismo archivo al final) y avísame para que la lea y la ejecute al píxel en Penpot MCP.
 
 ---
 

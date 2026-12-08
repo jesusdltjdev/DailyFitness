@@ -1,5 +1,10 @@
 # 02 — Motor Matemático de Dominio (`apps/api/app/domain/`)
 
+- **Estado:** Vigente
+- **Versión:** 1.3
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
 | Campo | Valor |
 | :--- | :--- |
 | **Documento** | `docs/core/02-DOMAIN_MATH_ENGINE.md` |

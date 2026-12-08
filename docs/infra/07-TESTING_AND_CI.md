@@ -1,5 +1,10 @@
 # 07 — Estrategia de Testing y CI
 
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
 ## 1. Entorno local
 
 ```bash

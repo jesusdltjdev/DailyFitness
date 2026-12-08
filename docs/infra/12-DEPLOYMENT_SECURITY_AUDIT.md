@@ -1,6 +1,10 @@
 # 12 — Auditoría de seguridad y privacidad del despliegue público
 
-**Fecha:** 2026-12-08  
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
 **Alcance:** solo los dos hosts públicos de la demo: web `https://dailyfitness-sigma.vercel.app` y API `https://dailyfitness-api.vercel.app` (Vercel Hobby, Neon Free UE con datos Demo inventados).  
 **Método:** unas 60 peticiones manuales, espaciadas y no destructivas (`curl` y un navegador *headless*), más la lectura del código y de la configuración de ambos proyectos en Vercel. Sin pruebas de carga ni de denegación de servicio. Sin conexión a Neon ni a la base de datos local.
 

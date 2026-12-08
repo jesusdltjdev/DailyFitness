@@ -1,6 +1,6 @@
 # PROMPT MAESTRO PARA GEMINI — DailyFitness · Auditoría de navegación, pantallas faltantes y Fase 2 (Prototipo)
 
-> Uso: pegar el bloque `PROMPT` completo en Gemini (Deep Research / modo con búsqueda web activada). Adjuntar: `docs/design/Arquitectura UX_UI de DailyFitness.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/frontend/04-UI_UX_GUIDELINES.md` y capturas de `exports/mobile-preview/` (`00`–`32`).
+> Uso: pegar el bloque `PROMPT` completo en Gemini (Deep Research / modo con búsqueda web activada). Adjuntar: `docs/design/UX_UI_ARCHITECTURE.md`, `docs/design/PENPOT_MCP_PLAYBOOK.md`, `docs/frontend/04-UI_UX_GUIDELINES.md` y capturas de `exports/mobile-preview/` (`00`–`32`).
 > Salida esperada: un único `.md` ultra-denso (AI-first) que Antigravity ejecutará en Penpot MCP.
 
 ---
@@ -14,7 +14,7 @@ Eres Director de Producto + Head of Design de una app de fitness móvil premium 
 PROYECTO: DailyFitness — Android + iOS (paridad), solo versión Full (sin paywalls), Light Mode iOS 26, principio Data-First, cero tecnicismos en la UI.
 
 OBJETIVO DE ESTA TAREA (4 entregables)
-A) Reconocer el estado ACTUAL del diseño (sección "ESTADO ACTUAL" más abajo), que ya ha divergido de tu spec anterior ("Arquitectura UX_UI de DailyFitness.md").
+A) Reconocer el estado ACTUAL del diseño (sección "ESTADO ACTUAL" más abajo), que ya ha divergido de tu spec anterior ("UX_UI_ARCHITECTURE.md").
 B) Auditar la navegación completa: mapa de TODAS las pantallas, subpáginas y modales, y detectar cuáles faltan.
 C) Especificar al píxel TODAS las pantallas/flujos nuevos necesarios, siguiendo ESTRICTAMENTE el estilo ya configurado.
 D) Investigar y definir la SIGUIENTE FASE de la app (Fase 2: prototipo interactivo y todo lo que falte antes del código) con un roadmap accionable.

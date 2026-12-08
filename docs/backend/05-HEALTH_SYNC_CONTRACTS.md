@@ -1,6 +1,11 @@
 # 05 — Contratos de sincronización de salud (`RF-03`)
 
-**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07; carreras, series de fuerza y sesiones sin RPE revisadas el 2026-12-08.  
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+**Nota de estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07; carreras, series de fuerza y sesiones sin RPE revisadas el 2026-12-08.  
 **Requisitos relacionados:** `RF-03`, `RF-05`, `RNF-04`.
 
 > **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos y 4 entrenamientos guardados. Las 5 carreras permitieron calcular `speed_cv`; 3 sesiones quedaron fuera por no tener RPE. Los 4 RPE presentes encajan en la escala de decenas. Solo se revisaron códigos, nombres de campo y recuentos, no valores.

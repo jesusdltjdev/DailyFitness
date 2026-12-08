@@ -1,10 +1,9 @@
 # Requisitos y Casos de Uso — DailyFitness (Web MVP)
 
-* **Estado:** Congelado (Fase 0 — Single Source of Truth)
-
-* **Versión:** 1.3
-
-* **Fecha:** 2026-12-08
+- **Estado:** Vigente (congelado — SSOT Fase 0)
+- **Versión:** 1.3
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
 
 * **Alcance:** Web MVP (`apps/web` + `apps/api` + `Neon Free UE` + `LangGraph` + `Langfuse`)
 

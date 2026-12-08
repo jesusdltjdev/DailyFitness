@@ -1,5 +1,10 @@
 # 03 — Esquema de Base de Datos, Búsqueda Híbrida (`pgvector` HNSW + RRF) y Políticas RLS
 
+- **Estado:** Vigente
+- **Versión:** 1.2
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
 | Campo | Valor |
 | :--- | :--- |
 | **Documento** | `docs/backend/03-DATABASE_SCHEMA_RLS.md` |
