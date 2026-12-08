@@ -18,6 +18,11 @@
 
 ---
 
+## [2026-12-08] — Hito: lanzamiento y publicación de `v0.2.0` (niveles, intervalos/GAP, rutinas y portafolio)
+- **Chat / Contexto origen:** Chat principal (Gemini 4 Neon High), coordinando *workers* Gemini.
+- **Qué se cambió:** Etiquetas y *GitHub Releases* `v0.1.0` (backfill en `#93`) y `v0.2.0` (`70b3ab9`); despliegue a producción ejecutado mediante `.github/workflows/deploy.yml` (ejecución `48128503083` con aprobación manual en entorno `production`); verificados en producción `/health`, los 3 perfiles Demo, `/routines`, `404` en `personal-garmin`/`/docs`/`/openapi.json`/`/api/v1/garmin/sync`, caché CDN `HIT`, CORS estricto y recorrido Playwright por los 3 perfiles Demo con `0` errores de consola. Captura `docs/assets/screenshots/calendario.webp` actualizada desde la demo `v0.2.0` (plan regenerado sin doble día exigente en descarga y nombres visibles sin IDs internos). Hito `v0.2.0` cerrado en GitHub.
+- **Archivos afectados:** `docs/assets/screenshots/calendario.webp`, `README.md`, `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`, `docs/history/GLOBAL_LOG.md`.
+
 ## [2026-12-08] — Publicación y lanzamientos SemVer: `CHANGELOG.md` (`v0.1.0` y `v0.2.0`), script stdlib `scripts/release/changelog.py`, `.github/workflows/release.yml` (en etiquetas `v*.*.*`), `.github/workflows/deploy.yml` (`workflow_dispatch` con entorno `production`, migraciones Neon, Vercel CLI fijado y *smoke checks* `curl`) y sección «Publicación» con *rollback* y política de migraciones en `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` (rama `jesusdltjdev/df-release-deploy`)
 
 ## [2026-12-08] — Higiene documental y *backfill* de ADRs: normalización ASCII en `docs/design/` y subcarpeta `docs/design/ai-prompts/`, bloque de control de 4 líneas en documentos activos, nota de privacidad Q55 en `doc 09`, `ADR-004`–`ADR-010` y actualización de `docs/MASTER_INDEX.md` (numeración `01`/`02a`/`02b` e índice de ADRs; rama `jesusdltjdev/df-docs-adrs`)
