@@ -1,4 +1,5 @@
 import type { Dashboard } from "../../api/client";
+import { type Band, RangeLabel } from "../../components/RangeLabel";
 import { Card } from "../summary/Card";
 import { decimal } from "./format";
 
@@ -8,6 +9,15 @@ const STATUS: Record<Dashboard["load"]["acwr_status"], string> = {
   caution: "Precaución",
   spike: "Pico de carga",
   cold_start: "Sin historial suficiente",
+};
+
+/** Math engine section 2.8. */
+const STATUS_BAND: Record<Dashboard["load"]["acwr_status"], Band | null> = {
+  underloaded: "amber",
+  optimal: "green",
+  caution: "amber",
+  spike: "red",
+  cold_start: null,
 };
 
 export function LoadCard({ load }: { load: Dashboard["load"] }) {
@@ -20,11 +30,14 @@ export function LoadCard({ load }: { load: Dashboard["load"] }) {
     ["Monotonía (7 días)", value(load.monotony_7d, 2)],
   ];
 
+  const band = STATUS_BAND[load.acwr_status];
+  const status = STATUS[load.acwr_status];
+
   return (
     <Card
       title="Carga y fatiga combinada"
       titleClass="text-text-primary"
-      aside={STATUS[load.acwr_status]}
+      aside={band ? <RangeLabel band={band}>{status}</RangeLabel> : status}
     >
       <dl className="space-y-2">
         {rows.map(([label, shown]) => (

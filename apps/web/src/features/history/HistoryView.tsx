@@ -6,10 +6,15 @@ import { WeekPanel } from "./WeekPanel";
 
 export function HistoryView({
   userId,
+  isDemo,
   onOpenRun,
+  onRated,
 }: {
   userId: string;
+  isDemo: boolean;
   onOpenRun: (runId: string) => void;
+  /** A rating changes the load figures of the other screens too. */
+  onRated: () => void;
 }) {
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
@@ -30,6 +35,13 @@ export function HistoryView({
     };
   }, [userId]);
 
+  const rated = () => {
+    onRated();
+    getHistory({ path: { user_id: userId } })
+      .then(({ data }) => (data ? setHistory(data) : setFailed(true)))
+      .catch(() => setFailed(true));
+  };
+
   if (failed) return <p role="alert">No se pudo cargar el historial.</p>;
   if (!history) return <p className="text-sm text-text-secondary">Cargando historial…</p>;
   if (!history.as_of || !history.week) {
@@ -44,6 +56,7 @@ export function HistoryView({
         monthSessions={history.month_sessions}
         onOpenRun={onOpenRun}
         focus={focus}
+        rating={isDemo ? undefined : { userId, onRated: rated }}
       />
       <div className="space-y-5 xl:col-span-2">
         <WeekPanel week={history.week} asOf={history.as_of} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { HistoryActivity } from "../../api/client";
+import { RpePicker } from "../gym/RpePicker";
 import { formatKm } from "../run/RunDetailView";
 import { Card } from "../summary/Card";
 import { formatDay, formatInteger, formatPace } from "../summary/format";
@@ -57,12 +58,15 @@ export function ActivityList({
   monthSessions,
   onOpenRun,
   focus,
+  rating,
 }: {
   activities: HistoryActivity[];
   asOf: string;
   monthSessions: number;
   onOpenRun: (runId: string) => void;
   focus: SessionFocus | null;
+  /** Absent on read-only profiles: unrated sessions are then only marked. */
+  rating?: { userId: string; onRated: () => void };
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [shown, setShown] = useState(PAGE);
@@ -133,7 +137,9 @@ export function ActivityList({
             <p className="tabular-nums mt-1 text-sm">{figures(item)}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="tabular-nums rounded-full bg-surface-card px-3 py-1 text-xs font-semibold">
-                Carga {formatInteger(item.load_au)} · sRPE {item.srpe}
+                {item.srpe === null || item.load_au === null
+                  ? "Sin valorar · no cuenta en la carga"
+                  : `Carga ${formatInteger(item.load_au)} · sRPE ${item.srpe}`}
               </span>
               {item.discipline === "running" && (
                 <button
@@ -145,6 +151,13 @@ export function ActivityList({
                 </button>
               )}
             </div>
+            {item.srpe === null && rating && (
+              <RpePicker
+                userId={rating.userId}
+                workoutId={item.workout_id}
+                onRated={rating.onRated}
+              />
+            )}
           </li>
         ))}
       </ul>

@@ -1,9 +1,14 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getHistory, type History, type HistoryActivity } from "../../../api/client";
+import {
+  getHistory,
+  type History,
+  type HistoryActivity,
+  rateStrengthSession,
+} from "../../../api/client";
 import { HistoryView } from "../HistoryView";
 
-vi.mock("../../../api/client", () => ({ getHistory: vi.fn() }));
+vi.mock("../../../api/client", () => ({ getHistory: vi.fn(), rateStrengthSession: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -93,7 +98,7 @@ describe("HistoryView", () => {
   it("lists sessions, filters them and opens a run", async () => {
     respond(history);
     const onOpenRun = vi.fn();
-    render(<HistoryView userId="demo-optimo" onOpenRun={onOpenRun} />);
+    render(<HistoryView userId="demo-optimo" isDemo onOpenRun={onOpenRun} onRated={vi.fn()} />);
 
     expect(await screen.findByText(/5:00 \/km/)).toBeTruthy();
     expect(screen.getByText(/4\.200 kg/)).toBeTruthy();
@@ -109,14 +114,16 @@ describe("HistoryView", () => {
     // 72 min over 11 885 m is 363.47 s/km; the API sends it rounded to 363.5.
     const run = activity({ duration_min: 72, distance_m: 11885, pace_s_per_km: 363.5 });
     respond({ ...history, activities: [run] });
-    render(<HistoryView userId="demo-doble" onOpenRun={vi.fn()} />);
+    render(<HistoryView userId="demo-doble" isDemo onOpenRun={vi.fn()} onRated={vi.fn()} />);
 
     expect(await screen.findByText(/6:03 \/km/)).toBeTruthy();
   });
 
   it("shows an empty state without data", async () => {
     respond({ as_of: null, month_sessions: 0, week: null, activities: [], records: noRecords });
-    render(<HistoryView userId="personal-garmin" onOpenRun={vi.fn()} />);
+    render(
+      <HistoryView userId="personal-garmin" isDemo={false} onOpenRun={vi.fn()} onRated={vi.fn()} />,
+    );
 
     expect(await screen.findByText("Todavía no hay datos registrados.")).toBeTruthy();
   });
@@ -124,7 +131,7 @@ describe("HistoryView", () => {
   it("shows the records with their date and opens their sessions", async () => {
     respond({ ...history, records });
     const onOpenRun = vi.fn();
-    render(<HistoryView userId="demo-optimo" onOpenRun={onOpenRun} />);
+    render(<HistoryView userId="demo-optimo" isDemo onOpenRun={onOpenRun} onRated={vi.fn()} />);
 
     const panel = within(await screen.findByRole("region", { name: "Récords personales" }));
     expect(panel.getByText("Mejor ritmo medio · 5 km o más")).toBeTruthy();
@@ -144,8 +151,50 @@ describe("HistoryView", () => {
 
   it("explains that there are no records yet", async () => {
     respond(history);
-    render(<HistoryView userId="demo-optimo" onOpenRun={vi.fn()} />);
+    render(<HistoryView userId="demo-optimo" isDemo onOpenRun={vi.fn()} onRated={vi.fn()} />);
 
     expect(await screen.findByText(/Todavía no hay récords/)).toBeTruthy();
+  });
+
+  const unrated = activity({
+    workout_id: "gym-2",
+    discipline: "strength",
+    srpe: null,
+    load_au: null,
+    distance_m: null,
+    pace_s_per_km: null,
+  });
+
+  it("rates an unrated gym session and reloads", async () => {
+    respond({ ...history, activities: [unrated] });
+    vi.mocked(rateStrengthSession).mockResolvedValue({ response: { ok: true } } as never);
+    const onRated = vi.fn();
+    render(
+      <HistoryView userId="personal-garmin" isDemo={false} onOpenRun={vi.fn()} onRated={onRated} />,
+    );
+
+    expect(await screen.findByText("Sin valorar · no cuenta en la carga")).toBeTruthy();
+    const save = screen.getByRole("button", { name: "Guardar valoración" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getAllByRole("radio")).toHaveLength(10);
+
+    respond({ ...history, activities: [{ ...unrated, srpe: 7, load_au: 350 }] });
+    fireEvent.click(screen.getByRole("radio", { name: "7" }));
+    fireEvent.click(save);
+
+    expect(await screen.findByText("Carga 350 · sRPE 7")).toBeTruthy();
+    expect(rateStrengthSession).toHaveBeenCalledWith({
+      path: { user_id: "personal-garmin", workout_id: "gym-2" },
+      body: { srpe: 7 },
+    });
+    expect(onRated).toHaveBeenCalledOnce();
+  });
+
+  it("offers no picker on a read-only profile", async () => {
+    respond({ ...history, activities: [unrated] });
+    render(<HistoryView userId="demo-optimo" isDemo onOpenRun={vi.fn()} onRated={vi.fn()} />);
+
+    expect(await screen.findByText("Sin valorar · no cuenta en la carga")).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });

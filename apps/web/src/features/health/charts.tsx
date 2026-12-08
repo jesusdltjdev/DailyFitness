@@ -1,4 +1,5 @@
 import type { BiometricsOverview } from "../../api/client";
+import { BAND, type Band } from "../../components/RangeLabel";
 import { formatSleep } from "../summary/format";
 
 export type Night = BiometricsOverview["nights"][number];
@@ -23,16 +24,30 @@ function Axis({ nights }: { nights: Night[] }) {
   );
 }
 
-export function SleepChart({ nights, target }: { nights: Night[]; target: number }) {
+export const SLEEP_RANGE: Record<Band, string> = {
+  green: "En tu objetivo",
+  amber: "Por debajo de tu objetivo",
+  red: "Noche muy corta",
+};
+
+export function SleepChart({
+  nights,
+  target,
+  short,
+}: {
+  nights: Night[];
+  target: number;
+  short: number;
+}) {
   const max = Math.max(target, ...nights.map((n) => n.sleep_hours ?? 0)) * 1.08;
   const slot = WIDTH / nights.length;
   const y = (hours: number) => HEIGHT - (hours / max) * HEIGHT;
-  const label = nights
-    .map(
-      (n) =>
-        `${shortDate(n.date)}: ${n.sleep_hours == null ? "sin registro" : formatSleep(n.sleep_hours)}`,
-    )
-    .join("; ");
+  const describe = (n: Night) => {
+    if (n.sleep_hours == null) return "sin registro";
+    const range = n.sleep_band ? `, ${SLEEP_RANGE[n.sleep_band].toLowerCase()}` : "";
+    return `${formatSleep(n.sleep_hours)}${range}`;
+  };
+  const label = nights.map((n) => `${shortDate(n.date)}: ${describe(n)}`).join("; ");
 
   return (
     <figure>
@@ -51,9 +66,7 @@ export function SleepChart({ nights, target }: { nights: Night[]; target: number
               width={slot * 0.6}
               height={HEIGHT - y(n.sleep_hours)}
               rx={Math.min(4, slot * 0.3)}
-              className={
-                n.sleep_hours >= target ? "fill-domain-sleep" : "fill-domain-sleep opacity-50"
-              }
+              className={n.sleep_band ? BAND[n.sleep_band].fill : "fill-domain-sleep"}
             />
           ),
         )}
@@ -65,10 +78,19 @@ export function SleepChart({ nights, target }: { nights: Night[]; target: number
           strokeDasharray="4 4"
           className="stroke-domain-sleep"
         />
+        <line
+          x1="0"
+          x2={WIDTH}
+          y1={y(short)}
+          y2={y(short)}
+          strokeDasharray="1 3"
+          className="stroke-text-secondary"
+        />
       </svg>
       <Axis nights={nights} />
       <figcaption className="mt-2 text-xs text-text-secondary">
-        Línea discontinua: objetivo de {formatSleep(target)}. Las barras claras no lo alcanzan.
+        Verde: llega a tu objetivo de {formatSleep(target)} (línea discontinua). Ámbar: por debajo.
+        Rojo: menos de {formatSleep(short)} (línea de puntos).
       </figcaption>
     </figure>
   );

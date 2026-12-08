@@ -109,6 +109,44 @@ describe("figures of the last session", () => {
   });
 });
 
+describe("watch sessions without effort", () => {
+  it("asks for it, saves it and stops asking", async () => {
+    const rated: unknown[] = [];
+    const session = (srpe: number | null) => ({
+      workout_id: "w-1",
+      name: "Fuerza · 40 min",
+      started_at: localIso(new Date(2026, 2, 11, 12, 0)),
+      duration_min: 40,
+      srpe,
+      hr_avg_bpm: null,
+      source_device: "Reloj de prueba",
+      sets: [],
+    });
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/exercises")) return Response.json({ exercises: [EXERCISE] });
+      if (request.url.endsWith("/exercise-history")) return Response.json({ exercises: [] });
+      if (request.method === "PUT") {
+        rated.push([new URL(request.url).pathname, await request.json()]);
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ sessions: [session(rated.length ? 7 : null)] });
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    const onSaved = vi.fn();
+    render(<GymView userId="u" isDemo={false} onSaved={onSaved} />);
+
+    await screen.findByRole("region", { name: "Sesiones sin valorar" });
+    expect(screen.getByText(/0 series · sin valorar/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "7" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar valoración" }));
+
+    await screen.findByText(/0 series · sRPE 7/);
+    expect(screen.queryByRole("region", { name: "Sesiones sin valorar" })).toBeNull();
+    expect(rated).toEqual([["/api/v1/users/u/strength-sessions/w-1/rpe", { srpe: 7 }]]);
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+});
+
 describe("pre-fill from today's plan", () => {
   const gym = () => <GymView userId="u" isDemo={false} onSaved={() => {}} plan={PLAN} />;
 

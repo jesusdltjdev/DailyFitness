@@ -164,7 +164,9 @@ export function LastActivityCard({
               .join(" · ")}
           </p>
           <p className="tabular-nums mt-3 inline-block rounded-full bg-surface-subtle px-3 py-1 text-xs font-semibold text-domain-running-ink">
-            Carga {formatInteger(last.duration_min * last.srpe)}
+            {last.srpe === null
+              ? "Sin valorar"
+              : `Carga ${formatInteger(last.duration_min * last.srpe)}`}
           </p>
         </>
       )}
