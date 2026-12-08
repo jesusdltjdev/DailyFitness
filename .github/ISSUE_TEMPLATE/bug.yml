@@ -1,0 +1,73 @@
+name: Informe de error (Bug)
+description: Reporta un fallo reproducible en la web, la API, el dominio o la CI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No incluyas datos personales reales, exportaciones de salud (`.fit`/`.gpx`/`.tcx`) ni claves API/BYOK.
+        Si se trata de una vulnerabilidad de seguridad, sigue `SECURITY.md` en lugar de abrir un issue público.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afectada
+      options:
+        - apps/web (Front-end)
+        - apps/api (API / Dominio / RAG)
+        - CI / Infraestructura
+        - Documentación
+    validations:
+      required: true
+
+  - type: input
+    id: requirement_id
+    attributes:
+      label: ID de Caso de Uso / Requisito (CU / RF / RNF)
+      description: Referencia en `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` (si aplica).
+      placeholder: "Ej.: CU-02, RF-05, RNF-03"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del error
+      description: Qué ocurre de forma breve y precisa.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Abrir...
+        2. Seleccionar el perfil Demo...
+        3. Observar el error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Comportamiento esperado frente al actual
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Entorno
+      placeholder: "Demo pública / Docker Compose local · Navegador / SO"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Comprobación de privacidad
+      options:
+        - label: Confirmo que este informe no contiene datos personales reales ni credenciales.
+          required: true

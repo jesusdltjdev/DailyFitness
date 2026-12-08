@@ -1,0 +1,34 @@
+# Política de seguridad
+
+## Versiones soportadas
+
+| Rama / versión | Soporte de seguridad |
+| :--- | :--- |
+| `main` (Web MVP actual) | Sí |
+| Ramas de trabajo y fases no implementadas (`ADR-003` móvil) | No |
+
+## Cómo informar de una vulnerabilidad
+
+**No abras un *issue* público** para informar de un fallo de seguridad o privacidad.
+
+1. Usa el canal privado de avisos de GitHub en la pestaña **Security → Advisories → Report a vulnerability** de este repositorio.
+2. Si el canal privado no estuviera disponible, contacta directamente con `@jesusdltjdev` a través de su perfil de GitHub.
+
+Incluye, en la medida de lo posible:
+
+* Descripción del problema e impacto estimado.
+* Componente afectado (`apps/web`, `apps/api`, configuración de despliegue o CI).
+* Pasos mínimos para reproducirlo (sin adjuntar datos reales de salud ni credenciales).
+
+Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avisos se revisan con la mayor diligencia posible; el objetivo de primera respuesta es de 5 días laborables.
+
+## Política de secretos y datos personales
+
+* **Cero secretos en el repositorio:** nunca se versionan claves de API, claves BYOK, archivos `.env`, volcados de base de datos ni sesiones o exportaciones biométricas (`.fit`, `.gpx`, `.tcx`).
+* **Guarda automática en CI:** cada *pull request* ejecuta [`tools/privacy-guard.sh`](tools/privacy-guard.sh) (job `privacy`), que falla ante archivos prohibidos o patrones con forma de credencial.
+* **Demo pública aislada:** la demo desplegada solo contiene perfiles sintéticos de solo lectura protegidos por *Row Level Security* (RLS), no admite claves BYOK ni llamadas a proveedores de IA, y excluye el perfil personal.
+
+## Auditoría y documentación de seguridad
+
+* Auditoría del despliegue público (CORS, CSP, cabeceras, límites de tamaño, caché y *firewall*): [`docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md).
+* Requisitos de privacidad y cumplimiento UE para la app final (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).

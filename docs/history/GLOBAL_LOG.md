@@ -18,6 +18,8 @@
 
 ---
 
+## [2026-12-08] — Gobernanza de repositorio y presentación de portafolio: licencia Apache-2.0 (`LICENSE`, `NOTICE`, SPDX), `SECURITY.md`, `CONTRIBUTING.md`, `.github/` (`dependabot.yml`, `codeql.yml`, `CODEOWNERS`, plantillas de *issues*, cobertura de dominio en `$GITHUB_STEP_SUMMARY`), portada `README.md` (insignias, resumen en inglés, pie de mapa y «Cómo se construyó») y retirada de `neon.ts` sin uso (rama `jesusdltjdev/df-repo-gov`)
+
 ## [2026-12-08] — Economía de tokens para agentes: `CODEBASE_MAP.md` opcional, lectura parcial de docs y logs, lista «Para agentes» en `MASTER_INDEX.md`, entradas anteriores al 2026-12-01 en `docs/history/archive/`, *plugins* de Neon y Vercel desactivados en worktrees y *auto-merge* de PRs (rama `jesusdltjdev/df-tokens`)
 
 ## [2026-12-08] — Hito: segunda publicación de la demo
