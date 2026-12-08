@@ -317,7 +317,10 @@ def fallback_draft(
     elif hybrid and plan.kind == "strength":
         title = "Fuerza de tren superior"
 
-    if plan.kind == "rest" or safety.max_allowed_zone == "REST":
+    # Recovery mobility never lasts longer than the volume limit of the planned session.
+    mobility_min = min(MOBILITY_MIN, int(volume_limit_s(context, safety) // 60))
+
+    if plan.kind == "rest" or safety.max_allowed_zone == "REST" or mobility_min == 0:
         draft = _draft(
             "rest",
             "rest",
@@ -330,7 +333,7 @@ def fallback_draft(
         draft = _draft(
             "active_recovery",
             "mobility",
-            SessionContent(run_segments=[], strength_exercises=[], mobility_min=MOBILITY_MIN),
+            SessionContent(run_segments=[], strength_exercises=[], mobility_min=mobility_min),
             "Tus métricas de recuperación o de carga están fuera de rango, así que se retira "
             "la intensidad prevista. Haz solo movilidad suave y prioriza el sueño.",
             cited_chunk_ids,

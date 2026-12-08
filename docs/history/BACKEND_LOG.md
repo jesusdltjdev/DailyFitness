@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — La movilidad de recuperación bajo un *flag* P0 no dura más que la sesión planificada: un rodaje previsto de 15 min ya no pasa a 20 min de movilidad (`apps/api/app/agent/session_plans.py`, rama `fix/api-p0-mobility-fallback`).
+
 ## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
 
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
