@@ -5,6 +5,7 @@
 
 ---
 
+## [2026-12-08] — Auditoría del motor matemático frente al documento 02: todas las fórmulas y los TC-01..TC-17 coinciden; se fijan con pruebas los valores límite (umbrales exactos, datos ausentes, divisiones por cero, semanas de lunes a domingo). Única corrección: `speed_cv` aplicaba el tope de 1.0 después de redondear y dejaba pasar 1.00001 como 1.0 (`apps/api/app/domain/running_efficiency.py`, rama `fix/domain-spec-audit`).
 ## [2026-12-08] — `EVAL-05`: la sesión prevista sin cambios es `maintain_plan` (rama `fix/eval05-modify-intensity-label`)
 - **Causa:** con `HYBRID_SPACING`, `planned_session.session` ya llega sin pierna y el *flag* no fija tope de zona, RPE ni volumen. El modelo local (`qwen3.5-9b-coach`) servía esa misma sesión, pero la etiquetaba `modify_intensity` («restricción de espaciado híbrido»). El *prompt* decía «`maintain_plan` cuando la decisión de seguridad no la restringe» y ningún *guardrail* comprobaba la etiqueta. El motor, los límites y el *fallback* (que da `maintain_plan`) ya cumplían los documentos 02 y 08.
 - **Qué se cambió:** `STATUS_MISMATCH` rechaza `modify_intensity` cuando el contenido es idéntico a la sesión prevista; el *prompt* aclara que `HYBRID_SPACING` y `REDS_FLOOR` no limitan y que servir la sesión prevista es `maintain_plan`. Sin cambios en límites de seguridad.
