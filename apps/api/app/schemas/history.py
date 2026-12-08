@@ -16,8 +16,9 @@ class HistoryActivity(StrictModel):
     started_at: datetime
     discipline: Literal["running", "strength", "mobility", "other_cardio"]
     duration_min: float
-    srpe: int
-    load_au: float
+    # Both None while the session is unrated.
+    srpe: int | None
+    load_au: float | None
     distance_m: float | None
     pace_s_per_km: float | None
     hr_avg_bpm: float | None

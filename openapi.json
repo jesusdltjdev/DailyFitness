@@ -508,6 +508,72 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/strength-sessions/{workout_id}/rpe": {
+      "put": {
+        "tags": [
+          "strength"
+        ],
+        "summary": "Rate",
+        "description": "Effort of a watch gym session that arrived without one; it then counts as load.",
+        "operationId": "rateStrengthSession",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "workout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile or session"
+          },
+          "409": {
+            "description": "The session already has a rating not given here"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/exercise-history": {
       "get": {
         "tags": [
@@ -1009,6 +1075,10 @@
             "type": "number",
             "title": "Target Sleep Hours"
           },
+          "short_sleep_hours": {
+            "type": "number",
+            "title": "Short Sleep Hours"
+          },
           "nights": {
             "items": {
               "$ref": "#/components/schemas/NightEntry"
@@ -1031,6 +1101,7 @@
         "required": [
           "as_of",
           "target_sleep_hours",
+          "short_sleep_hours",
           "nights",
           "hrv",
           "trends",
@@ -2055,6 +2126,14 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HealthBand": {
+        "type": "string",
+        "enum": [
+          "green",
+          "amber",
+          "red"
+        ]
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -2148,6 +2227,16 @@
             ],
             "title": "Hr Rest Delta Bpm"
           },
+          "hr_rest_band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HealthBand"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hr_rest_range_30d_bpm": {
             "anyOf": [
               {
@@ -2201,6 +2290,7 @@
           "hrv_band_ms",
           "hr_rest_avg_30d_bpm",
           "hr_rest_delta_bpm",
+          "hr_rest_band",
           "hr_rest_range_30d_bpm",
           "steps_total_7d",
           "steps_avg_7d"
@@ -2293,11 +2383,25 @@
             "title": "Duration Min"
           },
           "srpe": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Srpe"
           },
           "load_au": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Load Au"
           },
           "distance_m": {
@@ -2696,6 +2800,16 @@
               }
             ],
             "title": "Sleep Hours"
+          },
+          "sleep_band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HealthBand"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "sleep_efficiency_pct": {
             "anyOf": [
@@ -3663,6 +3777,22 @@
           "strength"
         ],
         "title": "Progression"
+      },
+      "RateSessionRequest": {
+        "properties": {
+          "srpe": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Srpe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "srpe"
+        ],
+        "title": "RateSessionRequest"
       },
       "RecalculateRequest": {
         "properties": {
@@ -4762,6 +4892,11 @@
       },
       "StrengthSession": {
         "properties": {
+          "workout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workout Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -4781,7 +4916,14 @@
             "title": "Duration Min"
           },
           "srpe": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Srpe"
           },
           "hr_avg_bpm": {
@@ -4821,6 +4963,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "workout_id",
           "name",
           "workout_date",
           "started_at",
@@ -5327,7 +5470,14 @@
             "title": "Duration Min"
           },
           "srpe": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Srpe"
           },
           "post_session_rating": {

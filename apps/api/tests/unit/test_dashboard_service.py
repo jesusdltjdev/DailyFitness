@@ -229,3 +229,35 @@ def test_a_protein_target_outside_the_range_is_refused(
     response = TestClient(app).get("/api/v1/users/personal-garmin/dashboard")
 
     assert response.status_code == status
+
+
+@pytest.mark.parametrize("unrated_days_ago", [0, 1, 20])
+def test_an_unrated_session_changes_no_load_figure(unrated_days_ago: int) -> None:
+    nights = list(range(13, -1, -1))
+    rated = [session(days_ago) for days_ago in range(13, 1, -1)]
+    unrated = replace(
+        session(unrated_days_ago, discipline="strength"),
+        srpe=None,
+        zone_minutes={"z4": 30.0},
+    )
+    with_it = sorted([*rated, unrated], key=lambda w: w.started_at)
+
+    before = build_dashboard(history(nights, rated))
+    after = build_dashboard(history(nights, with_it))
+
+    assert before.load.acwr is not None
+    assert (after.load, after.load_through) == (before.load, before.load_through)
+    assert after.safety == before.safety
+    assert after.fitness == before.fitness
+    assert [d.training_load_au for d in after.days] == [d.training_load_au for d in before.days]
+
+
+def test_rating_the_session_makes_it_count() -> None:
+    nights = list(range(13, -1, -1))
+    rated = replace(session(0, discipline="strength"), srpe=7)
+
+    result = build_dashboard(history(nights, [session(d) for d in range(13, 0, -1)] + [rated]))
+
+    assert result.days[-1].training_load_au == 280
+    assert result.load_through == TODAY
+    assert result.load.srpe_strength_today == 280

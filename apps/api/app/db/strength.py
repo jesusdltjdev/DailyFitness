@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from datetime import timedelta
+from uuid import UUID
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -52,8 +53,15 @@ VALUES (%(workout_id)s, %(user_id)s, %(set_order)s, %(exercise_id)s, %(primary_g
         %(load_convention)s, %(is_bilateral_pair)s, %(is_warmup)s)
 """
 
+# Only a missing rating, or one given here, can be set: watch and app log ratings stay.
+RATE_SESSION = """
+UPDATE workouts SET srpe = %(srpe)s, srpe_rated_in_app = true
+WHERE id = %(workout_id)s AND user_id = %(user_id)s AND discipline = 'strength'
+  AND (srpe IS NULL OR srpe_rated_in_app)
+"""
+
 SELECT_SESSIONS = f"""
-SELECT id, workout_date, started_at, duration_min::float8, srpe, hr_avg_bpm::float8,
+SELECT id AS workout_id, workout_date, started_at, duration_min::float8, srpe, hr_avg_bpm::float8,
        estimated_kcal::float8, source_device
 FROM workouts
 WHERE user_id = %(user_id)s AND discipline = 'strength'
@@ -131,17 +139,32 @@ def fetch_sessions(conn: Connection, user_id: str) -> list[dict[str, object]]:
     """Most recent first, each with its sets."""
     with conn.cursor(row_factory=dict_row) as cursor:
         sessions = cursor.execute(SELECT_SESSIONS, {"user_id": user_id}).fetchall()
-        sets = cursor.execute(SELECT_SETS, {"ids": [s["id"] for s in sessions]}).fetchall()
-    by_workout: dict[object, list[dict[str, object]]] = {s["id"]: [] for s in sessions}
+        ids = [s["workout_id"] for s in sessions]
+        sets = cursor.execute(SELECT_SETS, {"ids": ids}).fetchall()
+    by_workout: dict[object, list[dict[str, object]]] = {i: [] for i in ids}
     for item in sets:
         by_workout[item.pop("workout_id")].append(item)
-    return [_with_sets(s, by_workout[s.pop("id")]) for s in sessions]
+    return [_with_sets(s, by_workout[s["workout_id"]]) for s in sessions]
 
 
 def _with_sets(session: dict, sets: list[dict]) -> dict:
     groups = [item["primary_group"] for item in sets if not item["is_warmup"]]
     stored = [{k: v for k, v in item.items() if k != "primary_group"} for item in sets]
     return session | {"name": name_of(session, "strength", groups), "sets": stored}
+
+
+def rate_session(conn: Connection, user_id: str, workout_id: UUID, srpe: int) -> bool:
+    """False when there is no gym session of this athlete that accepts a rating."""
+    params = {"user_id": user_id, "workout_id": workout_id, "srpe": srpe}
+    return conn.execute(RATE_SESSION, params).rowcount == 1
+
+
+def has_strength_session(conn: Connection, user_id: str, workout_id: UUID) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM workouts WHERE id = %s AND user_id = %s AND discipline = 'strength'",
+        (workout_id, user_id),
+    ).fetchone()
+    return row is not None
 
 
 SELECT_ALL_SETS = """

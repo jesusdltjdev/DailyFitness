@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 from app.db.history import AthleteHistory
+from app.domain.health_bands import SHORT_SLEEP_HOURS, sleep_band
 from app.domain.health_trends import (
     TREND_DAYS,
     NightReading,
@@ -28,14 +29,18 @@ def build_biometrics(
     """`history` must hold at least one night; `nights` start at `trend_start`."""
     as_of = history.biometrics[-1].metric_date
     stored = {row["date"]: row for row in nights}
+    target = history.user.target_sleep_hours
     entries = []
     for offset in range(TREND_DAYS):
         day = trend_start(as_of) + timedelta(days=offset)
-        entries.append(NightEntry(**stored.get(day, _missing(day))))
+        row = stored.get(day, _missing(day))
+        band = sleep_band(sleep_hours=row["sleep_hours"], target_sleep_hours=target)
+        entries.append(NightEntry(**row, sleep_band=band))
     hrv = hrv_recovery(history)
     return BiometricsOverview(
         as_of=as_of,
-        target_sleep_hours=history.user.target_sleep_hours,
+        target_sleep_hours=target,
+        short_sleep_hours=SHORT_SLEEP_HOURS,
         nights=entries,
         hrv=hrv,
         trends=compute_health_trends(

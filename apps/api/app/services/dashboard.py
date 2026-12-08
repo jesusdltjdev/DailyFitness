@@ -1,7 +1,8 @@
 """Maps stored history to domain inputs: the dashboard and the coach graph context.
 
 Day conventions: `today` is the latest recorded night. Training load covers completed
-days, so today counts only once it has a session. All arithmetic lives in app/domain/.
+days, so today counts only once it has a rated session. Unrated sessions (no RPE yet) are
+left out of every load input. All arithmetic lives in app/domain/.
 """
 
 from dataclasses import dataclass
@@ -74,7 +75,7 @@ class _Window:
     def load(self, day: date, discipline: str | None = None) -> float:
         return sum(
             w.duration_min * w.srpe
-            for w in self.sessions(day)
+            for w in _rated(self.sessions(day))
             if discipline in (None, w.discipline)
         )
 
@@ -82,12 +83,15 @@ class _Window:
         return next((n for n in self.history.nutrition if n.log_date == day), None)
 
 
+def _rated(workouts: list[WorkoutRow]) -> list[WorkoutRow]:
+    return [w for w in workouts if w.srpe is not None]
+
+
 def _window(history: AthleteHistory) -> _Window:
     today = history.biometrics[-1].metric_date
-    first_day = min(
-        [history.biometrics[0].metric_date, *(w.workout_date for w in history.workouts[:1])]
-    )
-    trained_today = any(w.workout_date == today for w in history.workouts)
+    rated = _rated(history.workouts)
+    first_day = min([history.biometrics[0].metric_date, *(w.workout_date for w in rated[:1])])
+    trained_today = any(w.workout_date == today for w in rated)
     load_through = today if trained_today else today - timedelta(days=1)
     return _Window(history, today, first_day, load_through)
 
@@ -114,7 +118,7 @@ def _hrv(window: _Window) -> HRVRecoveryResult:
 
 def _load(window: _Window) -> HybridLoadResult:
     days = window.days(window.first_day, window.load_through)
-    latest = window.sessions(window.load_through)
+    latest = _rated(window.sessions(window.load_through))
     zones = {
         zone: sum((w.zone_minutes or {}).get(f"z{zone}", 0.0) for w in latest)
         for zone in (1, 2, 3, 4, 5)
@@ -335,7 +339,8 @@ def _fitness(
 ) -> FitnessScoreResult:
     night = window.history.biometrics[-1]
     intake = window.nutrition(window.today)
-    last = window.history.workouts[-1] if window.history.workouts else None
+    rated = _rated(window.history.workouts)
+    last = rated[-1] if rated else None
     return compute_fitness_score(
         sleep_hours=night.sleep_hours,
         target_sleep_hours=window.history.user.target_sleep_hours,
@@ -398,7 +403,8 @@ class _Recent:
 
 
 def _recent(history: AthleteHistory) -> _Recent:
-    last = history.workouts[-1] if history.workouts else None
+    rated = _rated(history.workouts)
+    last = rated[-1] if rated else None
     sleeps = [b.sleep_hours for b in history.biometrics[-3:] if b.sleep_hours is not None]
     return _Recent(
         sleep_hours_today=history.biometrics[-1].sleep_hours,

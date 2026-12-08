@@ -2,12 +2,20 @@
 
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
 from app.api.users import AppSettings, Pool, UserId
 from app.db.session import rls_transaction
-from app.db.strength import fetch_is_demo, fetch_sessions, fetch_set_history, save_session
+from app.db.strength import (
+    fetch_is_demo,
+    fetch_sessions,
+    fetch_set_history,
+    has_strength_session,
+    rate_session,
+    save_session,
+)
 from app.domain.models import MuscleGroup, StrengthSetInput
 from app.domain.strength_records import (
     DatedSet,
@@ -21,6 +29,7 @@ from app.schemas.strength import (
     ExerciseInfo,
     LoggedSet,
     PersonalRecordItem,
+    RateSessionRequest,
     SessionSummaryRequest,
     SessionSummaryResult,
     StoredSet,
@@ -88,6 +97,38 @@ def log_session(
         if is_demo:
             raise HTTPException(403, "DEMO_READ_ONLY")
         save_session(conn, user_id, body)
+
+
+@router.put(
+    "/users/{user_id}/strength-sessions/{workout_id}/rpe",
+    operation_id="rateStrengthSession",
+    status_code=204,
+    responses={
+        403: {"description": "Demo profiles are read-only"},
+        404: {"description": "Unknown or hidden profile or session"},
+        409: {"description": "The session already has a rating not given here"},
+    },
+)
+def rate(
+    user_id: UserId,
+    workout_id: UUID,
+    body: RateSessionRequest,
+    pool: Pool,
+    settings: AppSettings,
+) -> None:
+    """Effort of a watch gym session that arrived without one; it then counts as load."""
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        is_demo = fetch_is_demo(conn, user_id)
+        if is_demo is None:
+            raise HTTPException(404, "PROFILE_NOT_FOUND")
+        if is_demo:
+            raise HTTPException(403, "DEMO_READ_ONLY")
+        if not rate_session(conn, user_id, workout_id, body.srpe):
+            if has_strength_session(conn, user_id, workout_id):
+                raise HTTPException(409, "SESSION_ALREADY_RATED")
+            raise HTTPException(404, "SESSION_NOT_FOUND")
 
 
 def _stored(item: StrengthSetInput) -> StoredSet:

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from math import exp
 from statistics import fmean
 
+from app.domain.health_bands import HealthBand, resting_hr_band
 from app.domain.numeric import round_half_up
 
 WEEK_DAYS = 7
@@ -28,6 +29,7 @@ class HealthTrends:
     hrv_band_ms: tuple[float, float] | None
     hr_rest_avg_30d_bpm: float | None
     hr_rest_delta_bpm: float | None
+    hr_rest_band: HealthBand | None
     hr_rest_range_30d_bpm: tuple[float, float] | None
     steps_total_7d: int | None
     steps_avg_7d: int | None
@@ -62,6 +64,7 @@ def compute_health_trends(
     previous = [n.hr_rest_bpm for n in month if n.date < as_of and n.hr_rest_bpm is not None]
     today = next((n.hr_rest_bpm for n in month if n.date == as_of), None)
     steps = [n.steps for n in week if n.steps is not None]
+    delta = None if today is None or not previous else round_half_up(today - fmean(previous), 1)
     return HealthTrends(
         sleep_avg_7d_hours=_mean([n.sleep_hours for n in week if n.sleep_hours is not None], 2),
         hrv_avg_7d_ms=_mean([n.hrv_ms for n in week if n.hrv_ms is not None], 1),
@@ -71,9 +74,8 @@ def compute_health_trends(
         if ln_hrv_band is None
         else (round_half_up(exp(ln_hrv_band[0]), 1), round_half_up(exp(ln_hrv_band[1]), 1)),
         hr_rest_avg_30d_bpm=_mean(rhr_month, 1),
-        hr_rest_delta_bpm=None
-        if today is None or not previous
-        else round_half_up(today - fmean(previous), 1),
+        hr_rest_delta_bpm=delta,
+        hr_rest_band=resting_hr_band(delta),
         hr_rest_range_30d_bpm=(min(rhr_month), max(rhr_month)) if rhr_month else None,
         steps_total_7d=sum(steps) if steps else None,
         steps_avg_7d=int(round_half_up(fmean(steps), 0)) if steps else None,
