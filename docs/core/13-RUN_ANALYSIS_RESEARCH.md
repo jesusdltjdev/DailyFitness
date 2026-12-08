@@ -1,6 +1,6 @@
 # 13 · Análisis de carrera: detección de intervalos y ritmo ajustado por pendiente
 
-**Estado:** Borrador (propuesta). No está implementado ni aprobado · **Fecha:** 2026-12-08  
+**Estado:** Borrador (propuesta). Solo está implementado el nivel 1 de §3.2 (vueltas); el resto, ni implementado ni aprobado · **Fecha:** 2026-12-08  
 `02-DOMAIN_MATH_ENGINE.md` no define ninguna de las dos cosas y sigue siendo la fuente de verdad.
 
 **Marcas:** **[E]** evidencia (lo dice una fuente de §5 o el código del repositorio) · **[C]** convención (práctica habitual sin validación propia) · **[P]** propuesta de este documento, sin calibrar.
@@ -12,10 +12,10 @@
 | Muestras con `timer_s` (sin pausas), distancia, GPS, FC, velocidad, cadencia, altitud y potencia | `workouts.run_detail.series` | **[E]** Como máximo 600 puntos equiespaciados: en 2 h quedan ~12 s entre puntos. Las muestras completas solo existen en memoria durante la sincronización. |
 | Parciales por km (distancia, duración, FC media) y totales (desnivel ±, cadencia, potencia) | `run_detail.splits`, `.totals` | **[E]** El parcial no guarda altitud. |
 | `speed_cv`, `primary_zone`, `zone_minutes`, `half_splits` | columnas de `workouts` | **[E]** Definidos en doc 02 §2.2. |
-| `is_interval` | columna de `workouts` | **[E]** La sincronización Garmin **no la escribe**: toda carrera real queda en `false`. Solo la semilla Demo pone `true`. |
-| Vueltas (`lap`) y pasos de entrenamiento (`workout_step`) del FIT | no se leen | **[E]** `app/garmin/fit.py` solo lee `record`, `event` y `session`. |
+| `is_interval` | columna de `workouts` | **[E]** La sincronización Garmin la calcula solo con las vueltas del FIT (§3.2, nivel 1; contrato en doc 05). |
+| Vueltas (`lap`) y pasos de entrenamiento (`workout_step`) del FIT | no se guardan | **[E]** `app/garmin/fit.py` lee `record`, `event`, `session` y la `intensity` de cada `lap`; `workout_step` no. |
 
-**[E]** Consecuencia actual: `Pa:Hr` suele descartar los intervalos de todos modos por `speed_cv >= 0.10`, pero el plan (`recorded_session_kind`) nunca clasifica como `interval_run` una carrera sincronizada de Garmin.
+**[E]** Consecuencia: una sesión de series sin vueltas de recuperación sigue sin contar como `interval_run` en el plan (`recorded_session_kind`); `Pa:Hr` suele descartarla de todos modos por `speed_cv >= 0.10`.
 
 ## 2. Métodos publicados
 
@@ -57,7 +57,7 @@ Función pura en `app/domain/`, sin FC: la FC responde con retraso a los cambios
 
 ### 3.2 Intervalos (`is_interval`)
 
-**Nivel 1, vueltas (preferente). [P]** Si el FIT trae pasos con `intensity`: `true` cuando hay ≥ 3 vueltas `active` o `interval` separadas por vueltas `rest` o `recovery`. Si las vueltas no tienen intensidad (autolap por km, botón manual), se pasa al nivel 2.
+**Nivel 1, vueltas (preferente; implementado).** Si el FIT trae pasos con `intensity`: `true` cuando hay ≥ 3 vueltas `active` o `interval` separadas por vueltas `rest` o `recovery`. Si las vueltas no tienen intensidad (autolap por km, botón manual), se pasa al nivel 2.
 
 **Nivel 2, velocidad. [P]**
 
