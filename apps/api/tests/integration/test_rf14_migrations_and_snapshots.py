@@ -46,3 +46,42 @@ def test_committed_demo_snapshots_carry_the_structured_session() -> None:
         assert session.session_date == prescription.prescription_date, user_id
         if variant == "total_rest":
             assert session.session_kind == "rest" and session.parts == []
+
+
+PLANT_STALE_SNAPSHOTS = """
+INSERT INTO training_plans (user_id, start_date, source_mode, template_keys, ai_disclaimer,
+    llm_provider, llm_model, from_fallback, weeks, citations)
+SELECT user_id, start_date + 7, source_mode, template_keys, ai_disclaimer, llm_provider,
+    llm_model, from_fallback, weeks, citations
+FROM training_plans WHERE user_id = 'demo-optimo';
+
+UPDATE daily_prescriptions SET prescription_date = prescription_date + 1
+WHERE user_id = 'demo-doble' AND plan_variant = 'planned_workout';
+"""
+
+
+def stored_snapshots(conn: psycopg.Connection) -> list[tuple[str, ...]]:
+    return conn.execute(
+        "SELECT 'plan', user_id, start_date::text, source_mode::text FROM training_plans"
+        " WHERE user_id LIKE 'demo-%'"
+        " UNION ALL SELECT plan_variant::text, user_id, prescription_date::text,"
+        " source_mode::text FROM daily_prescriptions WHERE user_id LIKE 'demo-%'"
+        " ORDER BY 1, 2, 3, 4"
+    ).fetchall()
+
+
+def test_reseeding_the_snapshots_leaves_no_stale_rows() -> None:
+    snapshots = OUTPUT.read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", "")
+    with psycopg.connect(OWNER_URL) as conn:
+        conn.execute(SEED.read_text(encoding="utf-8"))
+        conn.execute(snapshots)
+        clean = stored_snapshots(conn)
+        conn.execute(PLANT_STALE_SNAPSHOTS)
+        assert stored_snapshots(conn) != clean
+
+        conn.execute(snapshots)
+
+        assert stored_snapshots(conn) == clean
+        conn.rollback()
+
+    assert len(clean) == len(DEMOS) * (1 + len(VARIANTS))
