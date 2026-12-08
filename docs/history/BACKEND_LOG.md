@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
+- Claude Code (worker): el documento 08 §9 deja de darla por pendiente. Se ejecutó el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos), según confirma el chat coordinador.
+
 ## [2026-12-08] — Documentación alineada con el código
 - **Chat / Contexto origen:** Claude Code (worker) — rama `jesusdltjdev/df-docfix`
 - **Qué se cambió (solo documentación):** documento 08 (12 plantillas, 120 s con el proveedor local, *snapshots* cargados en Neon), documento 05 (`half_splits` y series de fuerza del reloj), `ADR-002` (sin TanStack Query, SQLAlchemy ni SDK de Langfuse), API en Vercel en el documento 03 y `RNF-01`, contraseña del rol en `GLOBAL_LOG.md` y `exports/` como carpeta local en el índice.
