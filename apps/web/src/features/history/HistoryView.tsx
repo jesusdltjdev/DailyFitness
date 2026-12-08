@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getHistory, type History } from "../../api/client";
-import { ActivityList } from "./ActivityList";
+import { ActivityList, type SessionFocus } from "./ActivityList";
+import { RecordsPanel } from "./RecordsPanel";
 import { WeekPanel } from "./WeekPanel";
 
 export function HistoryView({
@@ -12,6 +13,8 @@ export function HistoryView({
 }) {
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
+  // A new object on every request, so the same session can be shown twice.
+  const [focus, setFocus] = useState<SessionFocus | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,8 +43,17 @@ export function HistoryView({
         asOf={history.as_of}
         monthSessions={history.month_sessions}
         onOpenRun={onOpenRun}
+        focus={focus}
       />
-      <WeekPanel week={history.week} asOf={history.as_of} />
+      <div className="space-y-5 xl:col-span-2">
+        <WeekPanel week={history.week} asOf={history.as_of} />
+        <RecordsPanel
+          records={history.records}
+          listedIds={new Set(history.activities.map((item) => item.workout_id))}
+          onOpenRun={onOpenRun}
+          onShowSession={(workoutId) => setFocus({ workoutId })}
+        />
+      </div>
     </div>
   );
 }

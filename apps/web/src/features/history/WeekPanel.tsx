@@ -30,11 +30,7 @@ export function WeekPanel({ week, asOf }: { week: WeekSummary; asOf: string }) {
   const active = new Set(week.active_dates);
 
   return (
-    <Card
-      title="Resumen semanal"
-      className="xl:col-span-2"
-      aside={`Del ${shortDay(week.start)} al ${shortDay(week.end)}`}
-    >
+    <Card title="Resumen semanal" aside={`Del ${shortDay(week.start)} al ${shortDay(week.end)}`}>
       <dl className="grid grid-cols-2 gap-3">
         <Tile label="Sesiones" value={String(week.sessions)} note={kinds} />
         <Tile

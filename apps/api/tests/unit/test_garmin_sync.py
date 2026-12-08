@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.api.garmin import get_transport
 from app.api.users import get_pool
 from app.config import Settings
+from app.domain.run_detail import IntervalSet
 from app.garmin import mapping
 from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
 from app.garmin.fit import FitRun, _samples, read_run
@@ -190,6 +191,8 @@ def test_run_is_marked_as_intervals_from_its_fit_laps(
     [run] = run_snapshot(fake).workouts
 
     assert run.is_interval is is_interval
+    # The repetitions are stored too, for the generated session name.
+    assert run.run_detail.intervals == (IntervalSet(3, 400.0) if is_interval else None)
 
 
 @pytest.mark.parametrize("speeds", [[], [3.0], [0.0, 0.0]])

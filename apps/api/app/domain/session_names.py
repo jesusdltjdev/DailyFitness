@@ -1,4 +1,4 @@
-"""Deterministic Spanish names of recorded sessions (requirements document, section 8)."""
+"""Deterministic Spanish names of recorded sessions (math engine section 2.8)."""
 
 from app.domain.models import MuscleGroup, Zone
 from app.domain.numeric import require_positive, round_half_up

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getHistory, type History, type HistoryActivity } from "../../../api/client";
 import { HistoryView } from "../HistoryView";
@@ -10,6 +10,7 @@ afterEach(cleanup);
 // Invented values.
 const activity = (changes: Partial<HistoryActivity>): HistoryActivity => ({
   workout_id: "run-1",
+  name: "Rodaje Z2 · 50 min",
   date: "2026-03-11",
   started_at: "2026-03-11T07:30:00Z",
   discipline: "running",
@@ -25,7 +26,37 @@ const activity = (changes: Partial<HistoryActivity>): HistoryActivity => ({
   ...changes,
 });
 
+const noRecords: History["records"] = { runs: [], longest_week: null, lifts: [] };
+
+const records: History["records"] = {
+  runs: [
+    {
+      kind: "best_pace_5k",
+      workout_id: "run-old",
+      name: "Rodaje Z2 · 40 min",
+      date: "2025-11-02",
+      distance_m: 8000,
+      duration_min: 40,
+      pace_s_per_km: 300,
+    },
+  ],
+  longest_week: { start: "2025-10-27", end: "2025-11-02", distance_m: 21000, runs: 3 },
+  lifts: [
+    {
+      exercise_id: "bench_press",
+      exercise_name: "Press de banca con barra",
+      e1rm_kg: 99,
+      weight_kg: 90,
+      reps: 3,
+      workout_id: "gym-1",
+      name: "Fuerza: tren superior",
+      date: "2026-03-09",
+    },
+  ],
+};
+
 const history: History = {
+  records: noRecords,
   as_of: "2026-03-11",
   month_sessions: 2,
   week: {
@@ -45,6 +76,7 @@ const history: History = {
     activity({}),
     activity({
       workout_id: "gym-1",
+      name: "Fuerza: tren superior",
       discipline: "strength",
       distance_m: null,
       pace_s_per_km: null,
@@ -83,9 +115,37 @@ describe("HistoryView", () => {
   });
 
   it("shows an empty state without data", async () => {
-    respond({ as_of: null, month_sessions: 0, week: null, activities: [] });
+    respond({ as_of: null, month_sessions: 0, week: null, activities: [], records: noRecords });
     render(<HistoryView userId="personal-garmin" onOpenRun={vi.fn()} />);
 
     expect(await screen.findByText("Todavía no hay datos registrados.")).toBeTruthy();
+  });
+
+  it("shows the records with their date and opens their sessions", async () => {
+    respond({ ...history, records });
+    const onOpenRun = vi.fn();
+    render(<HistoryView userId="demo-optimo" onOpenRun={onOpenRun} />);
+
+    const panel = within(await screen.findByRole("region", { name: "Récords personales" }));
+    expect(panel.getByText("Mejor ritmo medio · 5 km o más")).toBeTruthy();
+    expect(panel.getByText("Rodaje Z2 · 40 min · 2 nov 2025")).toBeTruthy();
+    expect(panel.getByText("21 km")).toBeTruthy();
+    expect(panel.getByText(/media de la carrera completa/)).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: /^Ver carrera/ }));
+    expect(onOpenRun).toHaveBeenCalledWith("run-old");
+
+    // The strength record leads to its session even when the list hides it.
+    fireEvent.click(screen.getByRole("button", { name: "Carrera" }));
+    expect(screen.queryByRole("heading", { name: "Fuerza: tren superior" })).toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: /^Ver sesión/ }));
+    const session = screen.getByRole("heading", { name: "Fuerza: tren superior" });
+    expect(document.activeElement).toBe(session.closest("li"));
+  });
+
+  it("explains that there are no records yet", async () => {
+    respond(history);
+    render(<HistoryView userId="demo-optimo" onOpenRun={vi.fn()} />);
+
+    expect(await screen.findByText(/Todavía no hay récords/)).toBeTruthy();
   });
 });

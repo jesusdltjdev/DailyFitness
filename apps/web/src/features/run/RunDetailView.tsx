@@ -11,7 +11,7 @@ const MIN_RUNNING_MPS = 1.5;
 export const formatKm = (metres: number) =>
   `${(metres / 1000).toLocaleString("es-ES", { maximumFractionDigits: 2 })} km`;
 
-const formatClock = (minutes: number) => {
+export const formatClock = (minutes: number) => {
   const seconds = Math.round(minutes * 60);
   const pad = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(seconds / 3600);
@@ -36,6 +36,7 @@ export function RunDetailView({ run }: { run: Run }) {
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-6">
+      <h2 className="text-xl font-semibold xl:col-span-6">{summary.name}</h2>
       <Card title="Recorrido" className="xl:col-span-3" aside={summary.source_device}>
         {detail ? (
           <RouteMap series={detail.series} />

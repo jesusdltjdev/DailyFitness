@@ -8,6 +8,7 @@ afterEach(cleanup);
 // Invented values, with positions in the middle of the ocean.
 const SUMMARY: Run["summary"] = {
   run_id: "00000000-0000-0000-0000-000000000001",
+  name: "Rodaje Z2 · 45 min",
   date: "2026-03-04",
   started_at: "2026-03-04T07:00:00Z",
   duration_min: 7.5,
