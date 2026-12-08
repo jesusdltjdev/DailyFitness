@@ -18,6 +18,7 @@ import { DemoNotice } from "./components/DemoNotice";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
 import { StateNotice } from "./components/StateNotice";
+import { WeightCard } from "./features/body/WeightCard";
 import { BriefingView } from "./features/briefing/BriefingView";
 import { CoachView } from "./features/coach/CoachView";
 import { GymView } from "./features/gym/GymView";
@@ -316,7 +317,12 @@ export function App() {
           )}
 
         {activeView === "perfil" && (
-          <ProfileView key={activeProfileId} userId={activeProfileId} sync={garminSync} />
+          <ProfileView
+            key={activeProfileId}
+            userId={activeProfileId}
+            sync={garminSync}
+            onProfileSaved={() => void loadProfileData(activeProfileId)}
+          />
         )}
 
         {/* Stays mounted so changing view does not lose the session in progress. */}
@@ -403,6 +409,16 @@ export function App() {
             isRecalculating={isRecalculating}
             onPostpone={() => void handlePostponeOrRestore("total_rest")}
             onRestore={() => void handlePostponeOrRestore("planned_workout")}
+          />
+        )}
+
+        {/* Outside the dashboard condition: usable before any data, and kept while it reloads. */}
+        {activeView === "nutricion" && (
+          <WeightCard
+            key={activeProfileId}
+            userId={activeProfileId}
+            isDemo={isDemoProfile}
+            onSaved={() => void loadProfileData(activeProfileId)}
           />
         )}
 

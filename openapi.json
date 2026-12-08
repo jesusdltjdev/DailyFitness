@@ -118,52 +118,6 @@
         }
       }
     },
-    "/api/v1/users/{user_id}/profile": {
-      "get": {
-        "tags": [
-          "users"
-        ],
-        "summary": "Get Profile",
-        "operationId": "getProfile",
-        "parameters": [
-          {
-            "name": "user_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-z0-9-]{3,48}$",
-              "title": "User Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileDetail"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Unknown or hidden profile"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/users/{user_id}/levels": {
       "get": {
         "tags": [
@@ -335,6 +289,264 @@
           },
           "409": {
             "description": "The last change was not automatic"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/profile": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Profile",
+        "operationId": "getProfile",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Update Profile",
+        "operationId": "updateProfile",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/goal": {
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Set Goal",
+        "operationId": "setGoal",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/weight-log": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Weight Log",
+        "operationId": "getWeightLog",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Log Weight",
+        "operationId": "logWeight",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeightEntryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeightHistory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
           },
           "422": {
             "description": "Validation Error",
@@ -2006,6 +2218,23 @@
         ],
         "title": "GarminSyncResult"
       },
+      "GoalRequest": {
+        "properties": {
+          "goal_delta_kcal": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Goal Delta Kcal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal_delta_kcal"
+        ],
+        "title": "GoalRequest",
+        "description": "Daily energy adjustment: negative is a deficit (math engine section 2.6)."
+      },
       "GroupStrengthProgression": {
         "properties": {
           "muscle_group": {
@@ -2695,6 +2924,13 @@
           "source_device"
         ],
         "title": "HistoryActivity"
+      },
+      "HrvMetric": {
+        "type": "string",
+        "enum": [
+          "rmssd",
+          "sdnn"
+        ]
       },
       "HybridLoadResult": {
         "properties": {
@@ -3852,12 +4088,7 @@
             "title": "Age Years"
           },
           "sex": {
-            "type": "string",
-            "enum": [
-              "male",
-              "female"
-            ],
-            "title": "Sex"
+            "$ref": "#/components/schemas/ProfileSex"
           },
           "weight_kg": {
             "type": "number",
@@ -3878,6 +4109,39 @@
           "goal_delta_kcal": {
             "type": "integer",
             "title": "Goal Delta Kcal"
+          },
+          "neat_factor": {
+            "type": "number",
+            "title": "Neat Factor"
+          },
+          "hr_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Max"
+          },
+          "hr_rest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest"
+          },
+          "preferred_hrv_metric": {
+            "$ref": "#/components/schemas/HrvMetric"
+          },
+          "hrv_metric_locked": {
+            "type": "boolean",
+            "title": "Hrv Metric Locked"
           },
           "runner_level": {
             "$ref": "#/components/schemas/AthleteLevel"
@@ -3911,6 +4175,11 @@
           "target_sleep_hours",
           "protein_g_per_kg",
           "goal_delta_kcal",
+          "neat_factor",
+          "hr_max",
+          "hr_rest",
+          "preferred_hrv_metric",
+          "hrv_metric_locked",
           "runner_level",
           "last_data_date",
           "hr_zones"
@@ -3935,6 +4204,13 @@
         ],
         "title": "ProfileList"
       },
+      "ProfileSex": {
+        "type": "string",
+        "enum": [
+          "male",
+          "female"
+        ]
+      },
       "ProfileSummary": {
         "properties": {
           "user_id": {
@@ -3958,6 +4234,100 @@
           "is_demo"
         ],
         "title": "ProfileSummary"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "age_years": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 14.0,
+            "title": "Age Years"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/ProfileSex"
+          },
+          "weight_kg": {
+            "type": "number",
+            "exclusiveMaximum": 250.0,
+            "exclusiveMinimum": 30.0,
+            "title": "Weight Kg"
+          },
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "height_cm": {
+            "type": "number",
+            "exclusiveMaximum": 250.0,
+            "exclusiveMinimum": 100.0,
+            "title": "Height Cm"
+          },
+          "hr_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 230.0,
+                "minimum": 120.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Max"
+          },
+          "hr_rest": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 110.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hr Rest"
+          },
+          "target_sleep_hours": {
+            "type": "number",
+            "maximum": 12.0,
+            "minimum": 5.0,
+            "title": "Target Sleep Hours"
+          },
+          "protein_g_per_kg": {
+            "type": "number",
+            "maximum": 2.4,
+            "minimum": 1.6,
+            "title": "Protein G Per Kg"
+          },
+          "neat_factor": {
+            "type": "number",
+            "maximum": 1.55,
+            "minimum": 1.15,
+            "title": "Neat Factor"
+          },
+          "preferred_hrv_metric": {
+            "$ref": "#/components/schemas/HrvMetric"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "age_years",
+          "sex",
+          "weight_kg",
+          "measured_on",
+          "height_cm",
+          "hr_max",
+          "hr_rest",
+          "target_sleep_hours",
+          "protein_g_per_kg",
+          "neat_factor",
+          "preferred_hrv_metric"
+        ],
+        "title": "ProfileUpdate",
+        "description": "The whole Perfil form (RF-05: no free text)."
       },
       "Progression": {
         "properties": {
@@ -5594,6 +5964,112 @@
           "runs"
         ],
         "title": "WeekVolume"
+      },
+      "WeightEntry": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          },
+          "body_fat_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat Pct"
+          },
+          "fat_free_mass_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat Free Mass Kg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measured_on",
+          "weight_kg",
+          "body_fat_pct",
+          "fat_free_mass_kg"
+        ],
+        "title": "WeightEntry"
+      },
+      "WeightEntryRequest": {
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Measured On"
+          },
+          "weight_kg": {
+            "type": "number",
+            "exclusiveMaximum": 250.0,
+            "exclusiveMinimum": 30.0,
+            "title": "Weight Kg"
+          },
+          "body_fat_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 60.0,
+                "minimum": 3.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measured_on",
+          "weight_kg"
+        ],
+        "title": "WeightEntryRequest"
+      },
+      "WeightHistory": {
+        "properties": {
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          },
+          "goal_delta_kcal": {
+            "type": "integer",
+            "title": "Goal Delta Kcal"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WeightEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_demo",
+          "goal_delta_kcal",
+          "entries"
+        ],
+        "title": "WeightHistory"
       },
       "WorkoutBlock": {
         "properties": {

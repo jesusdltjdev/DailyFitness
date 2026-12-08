@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard, NutritionPlanResult } from "../../../api/client";
-import { NutritionView, type WeightEntry } from "../NutritionView";
+import { NutritionView } from "../NutritionView";
 
 afterEach(cleanup);
 
@@ -38,7 +38,6 @@ const renderView = (
   isRestMode: boolean,
   handlers = { post: vi.fn(), restore: vi.fn() },
   isRestDay = false,
-  weightEntries?: readonly WeightEntry[],
 ) =>
   render(
     <NutritionView
@@ -50,12 +49,11 @@ const renderView = (
       isRecalculating={false}
       onPostpone={handlers.post}
       onRestore={handlers.restore}
-      weightEntries={weightEntries}
     />,
   );
 
 describe("NutritionView (PC_05)", () => {
-  it("shows the budget and week balance, and hides the weight card when empty", () => {
+  it("shows the budget and week balance, and leaves weight to its own card", () => {
     renderView(false);
 
     expect(screen.getByText("Sin ingesta registrada")).toBeDefined();
@@ -64,19 +62,6 @@ describe("NutritionView (PC_05)", () => {
     expect(screen.getByText("-100")).toBeDefined();
     expect(screen.queryByRole("region", { name: "Peso y etapa" })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
-  });
-
-  it("shows the weight card when the profile has weight data", () => {
-    renderView(false, undefined, false, [
-      { date: "2026-02-20", weight_kg: 62.3 },
-      { date: "2026-03-05", weight_kg: 61.5, body_fat_pct: 18.4, lean_mass_kg: 50.2 },
-    ]);
-
-    const card = within(screen.getByRole("region", { name: "Peso y etapa" }));
-    expect(card.getByText("61,5")).toBeDefined();
-    expect(card.getByText(/-0,8 kg/)).toBeDefined();
-    expect(card.getByText("18,4 %")).toBeDefined();
-    expect(card.getByText("50,2 kg")).toBeDefined();
   });
 
   it("has nothing to postpone when today is already rest", () => {

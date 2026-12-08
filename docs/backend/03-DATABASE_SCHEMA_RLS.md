@@ -36,6 +36,7 @@ erDiagram
     users ||--o{ strength_sets : "aislamiento RLS directo"
     users ||--o{ daily_nutrition_logs : "registra macros numericos"
     users ||--o{ daily_prescriptions : "almacena snapshots RAG"
+    users ||--o{ weight_logs : "registra peso (1 por fecha)"
 
     users {
         text user_id PK
@@ -473,6 +474,12 @@ CREATE TABLE daily_prescriptions (
 > **Migración `003_planned_session_kind.sql`:** añade `planned_session_kind` (`rest`, `easy_run`, `quality_run`, `interval_run`, `long_run`, `strength`, `double_run_strength`; `NOT NULL DEFAULT 'rest'`). El Nodo 2 elige plantillas con ella y los *guardrails* de salida comprueban si la sesión planificada supera el techo de seguridad. En `D0`: `demo-optimo` = `quality_run`, `demo-fatiga` = `rest`, `demo-doble` = `double_run_strength`.
 
 > **Migración `010_unrated_strength_sessions.sql`:** `workouts.srpe` admite `NULL` solo en `discipline = 'strength'` (`chk_workouts_unrated_strength`; el `CHECK` de rango `1–10` se mantiene) y se añade `srpe_rated_in_app BOOLEAN NOT NULL DEFAULT false`, que impide que una sincronización sustituya una valoración dada en la app. Aditiva e idempotente.
+>
+> **Migración `012_weight_log.sql` (peso, objetivo y perfil editable, 2026-12-08):**
+> * Tabla `weight_logs (user_id, measured_on, weight_kg, body_fat_pct)` con clave primaria `(user_id, measured_on)`: un registro por fecha. Mismos `CHECK` de peso que `users`; `body_fat_pct` opcional en `[3, 60]`. RLS forzado con las mismas políticas y el mismo *trigger* de inmutabilidad Demo que el resto de tablas de usuario; el rol de runtime tiene `SELECT, INSERT, UPDATE` (no borra).
+> * `users.weight_kg` y `users.ffm_kg` reflejan el registro más reciente (fórmula en `02-DOMAIN_MATH_ENGINE.md` §2.6).
+> * `users.hr_max_manual`: un `hr_max` escrito en Perfil no lo sobrescribe Garmin.
+> * `users.profile_edited_at`: desde la primera edición en la app, `db/local/migrate.sh` deja de aplicar `personal_profile.local.sql`.
 
 ### 3.4 Tablas del Corpus RAG (`knowledge_chunks` y `query_template_embeddings`)
 

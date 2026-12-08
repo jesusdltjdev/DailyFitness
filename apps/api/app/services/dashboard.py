@@ -478,14 +478,14 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
 
 
 def hr_zones(history: AthleteHistory) -> HRZonesResult:
-    """Karvonen with the last 7 nights of resting HR; %HRmax when there is none."""
+    """Karvonen with the last 7 nights of resting HR, else the profile's; else %HRmax."""
     user = history.user
     recent_hr = [b.hr_rest_bpm for b in history.biometrics[-7:] if b.hr_rest_bpm is not None]
     return compute_hr_zones(
         age_years=user.age_years,
         sex=Sex(user.sex),
         hr_max=user.hr_max,
-        hr_rest_7d_mean=fmean(recent_hr) if recent_hr else None,
+        hr_rest_7d_mean=fmean(recent_hr) if recent_hr else user.hr_rest,
     )
 
 

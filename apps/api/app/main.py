@@ -11,6 +11,7 @@ from app.api import (
     garmin,
     history,
     nutrition,
+    profile,
     progression,
     runs,
     strength,
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(OperationalError, database_unavailable)
     app.add_exception_handler(DomainValidationError, invalid_domain_input)
     app.include_router(users.router)
+    app.include_router(profile.router)
     app.include_router(coach.router)
     app.include_router(nutrition.router)
     app.include_router(strength.router)
