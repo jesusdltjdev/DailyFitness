@@ -8,10 +8,12 @@ interface CoachViewProps {
   dashboard: Dashboard;
   citations: Citation[];
   coach: ReactNode;
+  /** No comparison to make when today is already rest. */
+  isRestDay: boolean;
 }
 
 /** PC_14 without key entry or Live mode: the public demo has neither. */
-export function CoachView({ dashboard, citations, coach }: CoachViewProps) {
+export function CoachView({ dashboard, citations, coach, isRestDay }: CoachViewProps) {
   const today = dashboard.days.at(-1);
   const { planned, rest } = dashboard.nutrition;
   const metrics = [
@@ -32,7 +34,7 @@ export function CoachView({ dashboard, citations, coach }: CoachViewProps) {
     <div className="grid items-start gap-5 xl:grid-cols-3">
       <div className="space-y-5 xl:col-span-2">
         {coach}
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className={`grid gap-5 ${isRestDay ? "" : "md:grid-cols-2"}`}>
           <Card title="Métricas de hoy">
             <dl className="grid grid-cols-2 gap-3">
               {metrics.map(([label, value]) => (
@@ -48,21 +50,23 @@ export function CoachView({ dashboard, citations, coach }: CoachViewProps) {
               </p>
             )}
           </Card>
-          <Card title="Si hoy descansas">
-            <dl className="space-y-3">
-              {fuel.map(([label, withSession, atRest, unit]) => (
-                <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
-                  <dt className="font-semibold text-text-secondary">{label}</dt>
-                  <dd className="tabular-nums font-bold">
-                    {formatInteger(withSession)} → {formatInteger(atRest)} {unit}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-xs text-text-secondary">
-              Posponer es reversible y no cambia los datos del perfil.
-            </p>
-          </Card>
+          {!isRestDay && (
+            <Card title="Si hoy descansas">
+              <dl className="space-y-3">
+                {fuel.map(([label, withSession, atRest, unit]) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-2 text-sm">
+                    <dt className="font-semibold text-text-secondary">{label}</dt>
+                    <dd className="tabular-nums font-bold">
+                      {formatInteger(withSession)} → {formatInteger(atRest)} {unit}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-xs text-text-secondary">
+                Posponer es reversible y no cambia los datos del perfil.
+              </p>
+            </Card>
+          )}
         </div>
       </div>
       <Card title="Evidencia utilizada">

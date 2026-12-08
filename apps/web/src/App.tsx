@@ -13,7 +13,7 @@ import {
   type StrengthExercise,
 } from "./api/client";
 import { ByokModal } from "./components/ByokModal";
-import { CoachCard } from "./components/CoachCard";
+import { CoachCard, isRestDay } from "./components/CoachCard";
 import { DemoNotice } from "./components/DemoNotice";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import { type AppMode, type NavView, Sidebar } from "./components/Sidebar";
@@ -367,6 +367,7 @@ export function App() {
             dashboard={dashboard}
             citations={prescription?.citations ?? []}
             coach={coachCard}
+            isRestDay={isRestDay(prescription)}
           />
         )}
 
@@ -376,6 +377,7 @@ export function App() {
             activePlan={activePlan}
             sessionTitle={prescription?.session_title ?? null}
             isRestMode={isRestMode}
+            isRestDay={isRestDay(prescription)}
             isRecalculating={isRecalculating}
             onPostpone={() => void handlePostponeOrRestore("total_rest")}
             onRestore={() => void handlePostponeOrRestore("planned_workout")}

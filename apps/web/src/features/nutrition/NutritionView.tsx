@@ -8,6 +8,7 @@ export function NutritionView({
   activePlan,
   sessionTitle,
   isRestMode,
+  isRestDay,
   isRecalculating,
   onPostpone,
   onRestore,
@@ -16,6 +17,7 @@ export function NutritionView({
   activePlan: NutritionPlanResult;
   sessionTitle: string | null;
   isRestMode: boolean;
+  isRestDay: boolean;
   isRecalculating: boolean;
   onPostpone: () => void;
   onRestore: () => void;
@@ -33,6 +35,7 @@ export function NutritionView({
         asOf={dashboard.as_of}
         budget={dashboard.nutrition}
         isRestMode={isRestMode}
+        isRestDay={isRestDay}
         isRecalculating={isRecalculating}
         onPostpone={onPostpone}
         onRestore={onRestore}

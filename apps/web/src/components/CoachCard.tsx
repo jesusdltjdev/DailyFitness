@@ -18,6 +18,11 @@ function isRestrictedBySafety({ decision_status, safety_flags }: DailyPrescripti
   );
 }
 
+/** Rest already prescribed: there is no session to accept or postpone (CU-05). */
+export function isRestDay(prescription: DailyPrescription | null): boolean {
+  return prescription?.decision_status === "rest" && prescription.duration_min === 0;
+}
+
 interface CoachCardProps {
   prescription: DailyPrescription | null;
   isLoading: boolean;
@@ -128,7 +133,7 @@ export function CoachCard({
             >
               {isRecalculating ? "Restaurando..." : "Restaurar sesión"}
             </button>
-          ) : (
+          ) : isRestDay(prescription) ? null : (
             <>
               <button
                 type="button"

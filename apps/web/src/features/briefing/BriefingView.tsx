@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { DailyPrescription, Dashboard, NutritionPlanResult } from "../../api/client";
+import { isRestDay } from "../../components/CoachCard";
 import { ACWR_LABELS, ConsistencyCard } from "../summary/ActivityCards";
 import { Card } from "../summary/Card";
 import { FitnessCard } from "../summary/FitnessCard";
@@ -54,7 +55,7 @@ export function BriefingView({
           </div>
           <Card title="Agenda de hoy" className="self-start">
             <p className="text-lg font-semibold text-domain-running-ink">{sessionTitle}</p>
-            {prescription && !isRestMode && (
+            {prescription && !isRestMode && !isRestDay(prescription) && (
               <p className="tabular-nums mt-1 text-sm text-text-secondary">
                 {prescription.duration_min} min · {prescription.target_intensity}
               </p>

@@ -34,13 +34,18 @@ const dashboard = {
   },
 } as unknown as Dashboard;
 
-const renderView = (isRestMode: boolean, handlers = { post: vi.fn(), restore: vi.fn() }) =>
+const renderView = (
+  isRestMode: boolean,
+  handlers = { post: vi.fn(), restore: vi.fn() },
+  isRestDay = false,
+) =>
   render(
     <NutritionView
       dashboard={dashboard}
       activePlan={isRestMode ? rest : plan}
       sessionTitle="Series"
       isRestMode={isRestMode}
+      isRestDay={isRestDay}
       isRecalculating={false}
       onPostpone={handlers.post}
       onRestore={handlers.restore}
@@ -57,6 +62,13 @@ describe("NutritionView (PC_05)", () => {
     expect(screen.getByText("-100")).toBeDefined();
     expect(screen.getByText(/historial de peso/)).toBeDefined();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("has nothing to postpone when today is already rest", () => {
+    renderView(false, undefined, true);
+
+    expect(screen.getByText(/Hoy es descanso: tu meta es/)).toBeDefined();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("offers to postpone, then to restore on a rest day without training fuel (CU-05)", () => {

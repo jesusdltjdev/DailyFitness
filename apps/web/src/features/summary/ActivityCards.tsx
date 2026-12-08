@@ -1,4 +1,5 @@
 import type { DailyPrescription, Dashboard } from "../../api/client";
+import { isRestDay } from "../../components/CoachCard";
 import { Card } from "./Card";
 import { formatDay, formatFixed, formatInteger, formatPace, weekOf } from "./format";
 import { LastRunRoute } from "./LastRunRoute";
@@ -72,13 +73,14 @@ export function SessionCard({
   prescription: DailyPrescription | null;
   isRestMode: boolean;
 }) {
-  const blocks = isRestMode ? [] : (prescription?.workout_blocks ?? []);
+  const isRest = isRestMode || isRestDay(prescription);
+  const blocks = isRest ? [] : (prescription?.workout_blocks ?? []);
 
   return (
     <Card title="Entrenamiento" titleClass="text-domain-running-ink">
       {blocks.length === 0 || !prescription ? (
         <p className="text-sm text-text-secondary">
-          {isRestMode ? "Hoy toca descanso." : "No hay bloques de entrenamiento para hoy."}
+          {isRest ? "Hoy toca descanso." : "No hay bloques de entrenamiento para hoy."}
         </p>
       ) : (
         <>

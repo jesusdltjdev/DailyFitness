@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — QA de la demo pública: día de descanso sin acciones de sesión
+- Claude Code (worker), rama `fix/web-rest-day-actions`: con descanso ya prescrito (`demo-fatiga`) desaparecen «Aceptar sesión», «Posponer / Descanso», la comparación «Si hoy descansas» (cifras idénticas) y el «0 min».
+
 ## [2026-12-08] — QA de la demo pública: formato es-ES y textos
 - Claude Code (worker), rama `fix/web-es-copy`: coma decimal (ACWR, RRF, kg), sin códigos internos (`CU-04`, `CU-05`, *stateless*) en pantalla, «Última sesión» de gimnasio cuenta series efectivas como el Historial y el ritmo coincide entre Historial y Carreras. Además, corregida una carrera en Gimnasio que podía no guardar la sesión en curso (fallaba de forma intermitente en CI).
 
