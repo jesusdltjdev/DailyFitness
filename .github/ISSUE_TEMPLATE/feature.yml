@@ -1,0 +1,60 @@
+name: Propuesta de mejora (Feature)
+description: Propón una funcionalidad, mejora técnica o cambio de documentación.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - apps/web (Front-end)
+        - apps/api (API / Dominio)
+        - RAG / Coach IA
+        - CI / Infraestructura
+        - Documentación
+    validations:
+      required: true
+
+  - type: input
+    id: requirement_id
+    attributes:
+      label: ID de Caso de Uso / Requisito (CU / RF / RNF)
+      description: Identificador relacionado en `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` (si existe).
+      placeholder: "Ej.: CU-03, RF-14"
+    validations:
+      required: false
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: Qué caso de uso o limitación resuelve esta propuesta.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solución propuesta
+      description: Describe el comportamiento esperado y, si aplica, el impacto en API/UI/BD.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: |
+        - [ ] Criterio verificable 1
+        - [ ] Criterio verificable 2
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Alineación con guardrails del proyecto
+      options:
+        - label: Respeta RF-05 (sin campos de texto libre) y mantiene los perfiles Demo en solo lectura.
+          required: true

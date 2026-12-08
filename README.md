@@ -1,10 +1,23 @@
 # DailyFitness
 
+[![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
+[![License: Apache-2.0](docs/assets/badges/license-apache-2.0.svg)](LICENSE)
+
 Entrenador híbrido (carrera, fuerza, recuperación y nutrición) en versión web. Un motor determinista en Python calcula las métricas y los límites de seguridad; un grafo RAG redacta la sesión del día y cita las fuentes que ha usado.
 
 **Demo:** <https://dailyfitness-sigma.vercel.app>
 
 > Las sesiones y explicaciones del Coach las genera una inteligencia artificial. Es orientación deportiva, no consejo médico: no diagnostica, no trata y no sustituye a un profesional sanitario.
+
+## English summary
+
+**DailyFitness** is a hybrid training web application covering running, strength, recovery, and nutrition.
+A deterministic Python domain engine (`>= 90%` unit test coverage) computes physiological metrics and hard safety guardrails, while a 4-node LangGraph RAG workflow prescribes the daily session with cited evidence.
+**Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW) and Row Level Security.
+**Live demo (read-only synthetic profiles, no login):** <https://dailyfitness-sigma.vercel.app>
+**Run locally:** `git clone https://github.com/jesusdltjdev/DailyFitness.git && cd DailyFitness && docker compose up --build` (web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`).
+Licensed under [Apache-2.0](LICENSE) · See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
 
 ## La demo
 
@@ -32,7 +45,7 @@ Tomadas de la demo pública el 8 de diciembre de 2026 con el perfil inventado `d
 
 **Detalle de una carrera**
 
-![Detalle de una carrera de 10,59 km: trazado del recorrido dibujado sin mapa de fondo, ritmo, frecuencia cardíaca, desnivel y parciales por kilómetro](docs/assets/screenshots/carrera.webp)
+![Detalle de una carrera de 10,59 km: trazado del recorrido sobre mapa de OpenStreetMap (solo en perfiles Demo), ritmo, frecuencia cardíaca, desnivel y parciales por kilómetro](docs/assets/screenshots/carrera.webp)
 
 **Evidencia del Coach**
 
@@ -202,6 +215,16 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 * El navegador guarda en `localStorage` que se ha cerrado el aviso de la demo y el borrador del gimnasio.
 * La CI falla si se versionan exportaciones de salud, volcados de base de datos, `.env` o valores con forma de credencial.
 
+## Cómo se construyó
+
+El propietario del repositorio actúa como *product owner*, arquitecto técnico y revisor: define los requisitos, las decisiones de arquitectura (`ADR-002`, `ADR-003`), el modelo de datos y los criterios de aceptación, y aprueba cada entrega.
+
+La implementación se apoya en desarrollo asistido por IA (**Claude Code** y **Gemini**), acotado por una gobernanza escrita en [`AGENTS.md`](AGENTS.md) y verificada automáticamente en cada *pull request*:
+
+* **Contratos y reglas explícitas:** motor de dominio 100 % determinista en `apps/api/app/domain/`, contrato `openapi.json` sincronizado con el cliente TypeScript y cero entradas de texto libre (`extra="forbid"`).
+* **Definition of Done y CI obligatoria en `main`:** ningún cambio entra sin superar las cinco comprobaciones requeridas (`api` con `>= 90 %` de cobertura en dominio, `web`, `contracts`, `compose` extremo a extremo y `privacy`), además del análisis estático de CodeQL.
+* **Qué implica para la calidad:** la IA acelera la implementación y las pruebas, pero las decisiones de diseño, los límites de seguridad fisiológica, la privacidad (RLS, datos sintéticos, guarda de secretos) y la coherencia de contratos se imponen por código y verificación automática, no por *prompt*.
+
 ## Futuro: app móvil
 
 La app final prevista es **React Native (Expo)** sobre este mismo back-end, con Apple Salud y Health Connect. Está diseñada y **no implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md) y [requisitos de privacidad en la UE](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
@@ -216,3 +239,7 @@ La app final prevista es **React Native (Expo)** sobre este mismo back-end, con 
 | `tokens/` | Tokens de diseño |
 | `tools/` | Generador del cliente y guarda de privacidad |
 | `docs/` | Especificaciones; empieza por [`MASTER_INDEX.md`](docs/MASTER_INDEX.md) |
+
+## Licencia
+
+Distribuido bajo licencia [Apache-2.0](LICENSE). Consulta [`NOTICE`](NOTICE), [`SECURITY.md`](SECURITY.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md).
