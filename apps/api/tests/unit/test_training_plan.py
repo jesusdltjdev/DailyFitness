@@ -5,6 +5,8 @@ from dataclasses import replace
 from datetime import date, timedelta
 from typing import Any
 
+from app.agent.contracts import PlannedSession
+from app.agent.session_plans import planned_content
 from app.agent.training_plan import (
     HistoryDay,
     PlanInputs,
@@ -13,6 +15,7 @@ from app.agent.training_plan import (
     plan_queries,
 )
 from app.db.history import NutritionRow, PlanDayRow
+from app.domain.athlete_level import AthleteProfile
 from app.domain.models import SafetyFlag
 from app.domain.plan_rules import HARD_KINDS, spacing_violations
 from app.services.dashboard import build_coach_context
@@ -147,7 +150,13 @@ def test_plan_prompt_is_numeric_identifier_free_and_locked() -> None:
 
     assert set(payload) == {"plan_request", "safety_decision", "metrics", "strength", "evidence"}
     request = payload["plan_request"]
-    assert set(request) == {"start_date", "today", "day_before_start_hard", "fixed_days"}
+    assert set(request) == {
+        "start_date",
+        "today",
+        "day_before_start_hard",
+        "fixed_days",
+        "level_rules",
+    }
     assert request["today"] == {"week": 1, "day": "saturday"}
     assert request["day_before_start_hard"] is False
     assert [(d["week"], d["day"]) for d in request["fixed_days"]] == [
@@ -235,3 +244,132 @@ def test_naive_fake_still_answers_daily_prompts() -> None:
             }
         )
     )
+
+
+# --- Athlete levels (owner decisions of 2026-12-08) -----------------------------------------
+
+
+def level_inputs(
+    athlete: AthleteProfile, fixed: dict[date, HistoryDay] | None = None
+) -> PlanInputs:
+    context = replace(CONTEXT, athlete=athlete)
+    return PlanInputs(context, safety(), MONDAY, FIXED if fixed is None else fixed, 10.0, 6.0)
+
+
+def fallback_plan(inputs: PlanInputs) -> Any:
+    return generate_training_plan(
+        inputs, retrieve=retriever, llm=FakeLLM(), source_mode="precalculated"
+    ).plan
+
+
+def planned_zones(plan: Any, inputs: PlanInputs, week: int) -> set[str]:
+    zones = set()
+    for day in plan.weeks[week].days:
+        if day.from_history:
+            continue
+        profile = inputs.context.athlete.session(day.plan_date)
+        session = PlannedSession(day.session_kind, day.run_duration_min, profile)
+        zones |= {s.zone for seg in planned_content(session).run_segments for s in seg.steps}
+    return zones
+
+
+BEGINNER = AthleteProfile(running="beginner", strength="beginner")
+
+
+def test_a_beginner_first_week_stays_in_z2() -> None:
+    inputs = level_inputs(BEGINNER, {})
+    plan = fallback_plan(inputs)
+
+    week_one = [d.session_kind for d in plan.weeks[0].days]
+    assert not {"quality_run", "interval_run"} & set(week_one)
+    assert planned_zones(plan, inputs, 0) <= {"Z1", "Z2"}
+
+
+def test_a_beginner_week_three_has_exactly_one_light_quality_day() -> None:
+    inputs = level_inputs(BEGINNER, {})
+    plan = fallback_plan(inputs)
+
+    for week in plan.weeks[1:]:
+        kinds = [d.session_kind for d in week.days]
+        assert kinds.count("quality_run") == 1 and "interval_run" not in kinds
+        assert sum(d.discipline in ("running", "hybrid") for d in week.days) <= 3
+    zones = planned_zones(plan, inputs, 2)
+    assert "Z3" in zones and not zones & {"Z4", "Z5"}
+    assert [w.volume_factor for w in plan.weeks] == [1.0, 1.0, 1.05, 0.7]
+    assert spacing_violations(kinds_of(plan), [False] * 28, limits=inputs.limits()) == []
+
+
+def test_a_beginner_plan_rejects_a_model_with_intensity_in_week_one() -> None:
+    month = LONG_WEEK * 4  # quality on week 1 tuesday, four run days a week
+    inputs = level_inputs(BEGINNER, {})
+
+    run = generate_training_plan(
+        inputs, retrieve=retriever, llm=FakeLLM(answer(month)), source_mode="live_byok"
+    )
+
+    assert run.outcome == "fallback"
+    assert any(v.startswith("INTENSITY_DAYS: week 1") for v in run.violations)
+    assert any(v.startswith("RUN_DAYS") for v in run.violations)
+
+
+def test_beginner_base_minutes_are_thirty_and_forty_five() -> None:
+    plan = fallback_plan(level_inputs(BEGINNER, {}))
+
+    first = {d.session_kind: d.run_duration_min for d in plan.weeks[0].days}
+    assert (first["easy_run"], first["long_run"]) == (30.0, 45.0)
+
+
+def test_no_planned_run_exceeds_110_percent_of_the_longest_recent_run() -> None:
+    # Longest run of the last 30 days: 50 min. The experienced long run would be 75.
+    athlete = AthleteProfile(recent_runs=((MONDAY - timedelta(days=5), 50.0),))
+    plan = fallback_plan(level_inputs(athlete, {}))
+
+    runs = [
+        (d.plan_date, d.run_duration_min) for w in plan.weeks for d in w.days if d.run_duration_min
+    ]
+    saturday = plan.weeks[0].days[5]
+    assert (saturday.session_kind, saturday.run_duration_min) == ("long_run", 55.0)
+    for day, minutes in runs:
+        earlier = [m for d, m in runs if day - timedelta(days=30) <= d < day] + [50.0]
+        assert minutes <= max(earlier) * 1.1 + 1e-9, day
+
+
+def test_a_plan_that_wants_sixty_minutes_is_capped_at_fifty_five() -> None:
+    athlete = AthleteProfile(
+        running="intermediate", recent_runs=((MONDAY - timedelta(days=3), 50.0),)
+    )
+    month = LONG_WEEK * 4  # long run: 60 min for an intermediate runner in week 1
+    run = generate_training_plan(
+        level_inputs(athlete, {}),
+        retrieve=retriever,
+        llm=FakeLLM(answer(month)),
+        source_mode="live_byok",
+    )
+
+    saturday = run.plan.weeks[0].days[5]
+    assert (saturday.session_kind, saturday.run_duration_min) == ("long_run", 55.0)
+
+
+def test_return_mode_makes_the_first_two_weeks_easy_and_short() -> None:
+    athlete = AthleteProfile(running_return_until=MONDAY + timedelta(days=13))
+    plan = fallback_plan(level_inputs(athlete, {}))
+
+    for week in plan.weeks[:2]:
+        assert not {d.session_kind for d in week.days} & HARD_KINDS
+    easy = [d.run_duration_min for d in plan.weeks[0].days if d.session_kind == "easy_run"]
+    assert easy and max(easy) <= 30.0  # 40 min x 0.7, to the nearest 5
+    assert {d.session_kind for d in plan.weeks[2].days} & HARD_KINDS
+
+
+def test_the_plan_prompt_carries_the_level_rules() -> None:
+    inputs = level_inputs(BEGINNER, {})
+    rules = json.loads(build_plan_prompt(inputs, [chunk("c1")]))["plan_request"]["level_rules"]
+
+    assert rules == {
+        "running_level": "beginner",
+        "max_run_days_per_week": 3,
+        "max_intensity_days_by_week": [0, 1, 1, 1],
+        "quality_run_days_by_week": [0, 1, 1, 1],
+        "interval_run_allowed": False,
+        "easy_runs_until": None,
+    }

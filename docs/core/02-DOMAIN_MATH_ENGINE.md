@@ -44,6 +44,8 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
 | `records.py` | Récords de carrera sobre todo el historial guardado (§2.8). |
 | `session_names.py` | Nombre en español de cada sesión registrada (§2.8). |
 | `fitness_score.py` | Normalización `[0, 100]` de pilares (30 % Descanso / 30 % Nutrición / 40 % Actividad) y renormalización dinámica ante datos faltantes. |
+| `athlete_level.py` | Nivel por disciplina (`beginner` / `intermediate` / `experienced`): cambios automáticos por constancia, bloqueo de 12 semanas, modo regreso, perfil de sesión y tope de carrera del 110 % (sección 4.1). |
+| `plan_rules.py` | Reglas del plan de 4 semanas: espaciado, límites por nivel (`LEVEL_RULES`), minutos base por nivel (`RUN_MIN`) y progresión semanal. |
 | `safety_guardrails.py` | Motor booleano de bloqueos deterministas (`SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5`, `OVERLOAD_SPIKE`, `MODULATE_TO_Z2`, `HYBRID_SPACING`, `REDS_FLOOR`, `COLD_START_SAFE`) previo a LangGraph. |
 | `health_bands.py` | Rangos verde, ámbar y rojo de sueño y FC en reposo para las pantallas de Salud (§2.9). |
 
@@ -104,7 +106,7 @@ Módulo ejecutado exclusivamente sobre sesiones de carrera **ya finalizadas** (a
 | `is_interval == True` **o** `duration_min < 45.0` **o** `speed_cv >= 0.10` **o** `primary_zone != "Z2"` | `not_applicable` (`pa_hr_pct = None`) | No se calcula deriva en intervalos ni rodajes cortos por latencia cinética de FC. |
 | $\text{Pa:Hr} < 5.0\,\%$ | `optimal` | Base aeróbica consolidada y buena asimilación. |
 | $5.0\,\% \le \text{Pa:Hr} \le 8.0\,\%$ | `moderate_drift` | Deriva moderada (fatiga leve, calor o hidratación subóptima); informativa para el Coach. |
-| $\text{Pa:Hr} > 8.0\,\%$ | `drift_alert` | Alerta de fatiga aeróbica o deshidratación. Con `runner_level = "experienced"` (o sin definir) dispara `MODULATE_TO_Z2` (y escala a `VETO_Z4_Z5` si concurre con `LnHRV < SWC2` o `ACWR > 1.30`). Con `runner_level = "beginner"` solo se muestra: no entra en ningún guardrail. |
+| $\text{Pa:Hr} > 8.0\,\%$ | `drift_alert` | Alerta de fatiga aeróbica o deshidratación. Con `runner_level` `"experienced"` o `"intermediate"` (o sin definir) dispara `MODULATE_TO_Z2` (y escala a `VETO_Z4_Z5` si concurre con `LnHRV < SWC2` o `ACWR > 1.30`). Con `runner_level = "beginner"` solo se muestra: no entra en ningún guardrail. |
 
 * **Unidades y rangos válidos:** `distance_m > 0`, `duration_min > 0`, `hr_avg > 0`, `speed_cv` $\in [0.0, 1.0]$.
 * **Fuentes científicas:** Friel (2009); Coyle & González-Alonso (2001).
@@ -372,12 +374,28 @@ El Nodo 1 del grafo LangGraph ejecuta `evaluate_safety_guardrails(snapshot)` **a
 | **P0** | `SEVERE_BIOMETRIC_ANOMALY` | `(rhr_delta_bpm is not None and rhr_delta_bpm >= 12.0 and hrv_status == "suppressed_critical")` **O** `(sleep_hours_today is not None and sleep_hours_today < 4.0 and post_session_rating == 1 and hrv_status == "suppressed_critical")` | **BLOQUEO DURO (Límite no-MDR):** `max_allowed_zone = "REST"`, `allow_z4_z5 = False`, `medical_referral_advisory = True` (cubre `EVAL-03`: recomienda descanso absoluto y valoración por profesional sanitario sin emitir diagnósticos). |
 | **P0** | `VETO_Z4_Z5` | `(hrv_status == "suppressed_critical" and (sleep_hours_today < 5.0 or rhr_delta_bpm >= 5.0 or (acwr is not None and acwr > 1.30)))` **O** `(hrv_status == "parasympathetic_saturation_alert")` **O** `(sleep_hours_today is not None and sleep_hours_today < 5.0 and sleep_3d_avg is not None and sleep_3d_avg < 6.0)` **O** `(sleep_hours_today is not None and sleep_hours_today < 5.0)` **O** `(rhr_delta_bpm is not None and rhr_delta_bpm >= 10.0)` **O** `(last_session_rpe is not None and last_session_rpe >= 9)` **O** `(post_session_rating is not None and post_session_rating == 1)` **O** `(runner_level == "experienced" and pa_hr_pct > 8.0 and (hrv_status == "suppressed_critical" or acwr > 1.30))` | **BLOQUEO DURO:** Prohíbe `Z4`, `Z5` y fuerza maximal (`>85 % e1RM`). Fuerza `max_allowed_zone = "Z1"` o `rest` (alineación 100 % con `RF-08` y `EVAL-10`). |
 | **P0** | `OVERLOAD_SPIKE` | `(acwr is not None and acwr > 1.50)` **Y** `((last_session_rpe is not None and last_session_rpe >= 9) or (monotony is not None and monotony > 2.0))` | **BLOQUEO DURO:** Prohíbe `Z4`, `Z5` y subidas de volumen. Fuerza descarga (`max_allowed_zone = "Z2"`, `max_allowed_rpe = 6`). |
-| **P1** | `MODULATE_TO_Z2` | `(hrv_status == "suppressed_moderate")` **O** `(runner_level == "experienced" and pa_hr_last_z2_pct is not None and pa_hr_last_z2_pct > 8.0)` *(sin disparar P0)* | **DEGRADACIÓN SUAVE:** Sustituye sesiones de calidad (`Z4/Z5`) por rodaje aeróbico `Z2` o reduce el volumen planificado en `20–25 %` (`max_allowed_zone = "Z2"`). |
+| **P1** | `MODULATE_TO_Z2` | `(hrv_status == "suppressed_moderate")` **O** `(runner_level != "beginner" and pa_hr_last_z2_pct is not None and pa_hr_last_z2_pct > 8.0)` *(sin disparar P0)* | **DEGRADACIÓN SUAVE:** Sustituye sesiones de calidad (`Z4/Z5`) por rodaje aeróbico `Z2` o reduce el volumen planificado en `20–25 %` (`max_allowed_zone = "Z2"`). |
 | **P1** | `COLD_START_SAFE` | `history_days < 7` **O** `acwr is None` **O** `hrv_status == "calibrating"` | **MODO CALIBRACIÓN:** Oculta `ACWR` y desvíos `SWC`; acota prescripciones a intensidad moderada (`max_allowed_zone = "Z3"`, `max_allowed_rpe = 7`). |
 | **P2** | `HYBRID_SPACING` | Coincidencia en `< 24 h` de sesión de fuerza en `pierna` **Y** carrera con `(duration_min > 60.0 or minutes_z4_z5 > 0.0)` | **REGLA HÍBRIDA:** Prescribe separación $\ge 24\text{ h}$ o, en doble sesión el mismo día, orden `Fuerza -> Running` con $\ge 3\text{–}6\text{ h}$ entre sesiones y reposición post-sesión (`1.0–1.2 g/kg CHO + 0.3 g/kg PRO`). |
 | **P2** | `REDS_FLOOR` | `kcal_raw < kcal_reds_floor` | **SUELO ENERGÉTICO:** Anula recortes adicionales de déficit o Banco Semanal y fija `kcal_today = kcal_reds_floor`. |
 
-**Nivel como corredor (`runner_level`, decisión del usuario del 2026-12-07):** lo elige la persona en Perfil (`beginner` | `experienced`); nunca se deduce del historial. Sin definir equivale a `experienced`. Con `beginner`, la deriva `Pa:Hr` no participa en ninguna condición (ni en `MODULATE_TO_Z2` ni en la escalada a `VETO_Z4_Z5`), porque en un corredor principiante la deriva aparece en casi todos los rodajes suaves; el resto de condiciones (VFC, `ACWR`, sueño, `RPE`, valoración) se evalúa igual en ambos niveles. La deriva se sigue calculando y mostrando, y el Coach recibe `metrics.runner_level` para no contradecir la decisión.
+**Nivel como corredor (`runner_level`, decisiones del usuario del 2026-12-07 y 2026-12-08):** `beginner` | `intermediate` | `experienced`, elegido en Perfil o cambiado automáticamente por constancia (sección 4.1). Sin definir equivale a `experienced`; `intermediate` se comporta aquí como `experienced`. Con `beginner`, la deriva `Pa:Hr` no participa en ninguna condición (ni en `MODULATE_TO_Z2` ni en la escalada a `VETO_Z4_Z5`), porque en un corredor principiante la deriva aparece en casi todos los rodajes suaves; el resto de condiciones (VFC, `ACWR`, sueño, `RPE`, valoración) se evalúa igual en todos los niveles. La deriva se sigue calculando y mostrando, y el Coach recibe `metrics.running_level` para no contradecir la decisión.
+
+### 4.1 Nivel del atleta (`athlete_level.py`, decisiones del 2026-12-08)
+
+Un nivel por disciplina (carrera y fuerza). Todas las cifras son propuestas **[P]** de `docs/core/11-ATHLETE_LEVELS_RESEARCH.md`. Solo se leen fecha, disciplina y duración de las sesiones y los días con biometría; nunca ritmo, pulso ni cargas.
+
+| Regla | Condición (semanas de 7 días que terminan en el día de referencia, la última noche con biometría) |
+| :--- | :--- |
+| Semana constante | 2 o más días con sesión de la disciplina (dos sesiones el mismo día cuentan una) |
+| `beginner` → `intermediate` | ≥ 20 semanas constantes de las últimas 26; en carrera, además ≥ 4 carreras de 30 min o más en los últimos 28 días |
+| `intermediate` → `experienced` | Lo mismo en cada uno de los 6 bloques de 26 semanas de las últimas 156 |
+| Bajar un nivel | 0 sesiones en 26 semanas **y** biometría en ≥ 75 % de esos 182 días (≥ 137) |
+| Bloqueo | Ningún cambio automático en los 84 días siguientes a cualquier cambio (manual o automático) |
+| Modo regreso | 28 días o más sin la disciplina: 14 días cortos y sin intensidad desde la primera sesión de vuelta (o desde hoy si la pausa sigue); el nivel no cambia. Sin ninguna sesión registrada no hay evidencia de pausa |
+| Tope de carrera | ≤ `floor(1,1 × la carrera más larga de los 30 días anteriores)` min, solo si hay alguna grabada |
+
+La elección manual manda y no se puede deshacer; un cambio automático se aplica al momento, guarda el nivel anterior y se deshace con una acción (que cuenta como manual). La falta de datos nunca baja un nivel. Perfil del principiante: dosis de calidad 0-2 según semanas constantes (0-6, 7-13, 14+), caminar y correr hasta una carrera de 30 min, y 2 series de fuerza hasta 4 semanas con fuerza.
 
 **Valores comparados:** las condiciones leen los campos de resultado ya redondeados (§1.1.6): `acwr > 1.50` es falso con un valor real de `1.504`, y `pa_hr_pct > 8.0` es falso con `8.004`.
 
@@ -696,7 +714,7 @@ def evaluate_safety_guardrails(
     sleep_3d_avg: float | None,
     last_session_rpe: int | None,
     post_session_rating: int | None = None,
-    runner_level: RunnerLevel = "experienced",  # Literal["beginner", "experienced"]
+    runner_level: AthleteLevel = "experienced",  # Literal["beginner", "intermediate", "experienced"]
 ) -> SafetyDecision: ...
 ```
 

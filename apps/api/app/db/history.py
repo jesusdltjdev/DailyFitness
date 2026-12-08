@@ -6,10 +6,12 @@ from datetime import date, datetime
 from psycopg import Connection
 from psycopg.rows import class_row
 
-from app.domain.models import RunnerLevel
+from app.domain.models import AthleteLevel
 
 # The HRV baseline looks back 28 days before today (math engine section 2.4).
 LOOKBACK_DAYS = 28
+# The level rules read up to 156 weeks of sessions (app/domain/athlete_level.py).
+LEVEL_LOOKBACK_DAYS = 156 * 7 - 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,7 +30,8 @@ class UserRow:
     target_sleep_hours: float
     protein_g_per_kg: float
     preferred_hrv_metric: str
-    runner_level: RunnerLevel = "experienced"
+    runner_level: AthleteLevel = "experienced"
+    strength_level: AthleteLevel = "experienced"
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,9 +103,19 @@ class PlanDayRow:
 
 
 @dataclass(frozen=True, slots=True)
+class ActivityRow:
+    """Date, discipline and length of one session over the 156-week level window."""
+
+    workout_date: date
+    discipline: str
+    duration_min: float
+
+
+@dataclass(frozen=True, slots=True)
 class AthleteHistory:
     """Rows are chronological and cover the lookback window ending on the latest night.
-    `plan_days` also holds the following day."""
+    `plan_days` also holds the following day; `activity` covers the 156-week window of the
+    level rules."""
 
     user: UserRow
     biometrics: list[BiometricRow]
@@ -110,19 +123,21 @@ class AthleteHistory:
     strength_sets: list[StrengthSetRow]
     nutrition: list[NutritionRow]
     plan_days: list[PlanDayRow] = field(default_factory=list)
+    activity: list[ActivityRow] = field(default_factory=list)
 
 
 USER_COLUMNS = """
     user_id, display_label, is_demo, age_years, sex::text, weight_kg::float8,
     height_cm::float8, ffm_kg::float8, hr_max, neat_factor::float8, goal_delta_kcal,
     target_sleep_hours::float8, protein_g_per_kg::float8, preferred_hrv_metric::text,
-    COALESCE(runner_level, 'experienced') AS runner_level
+    COALESCE(runner_level, 'experienced') AS runner_level,
+    COALESCE(strength_level, 'experienced') AS strength_level
 """
 
 
-def _window(column: str, days_ahead: int = 0) -> str:
+def _window(column: str, days_ahead: int = 0, days: int = LOOKBACK_DAYS) -> str:
     latest = "(SELECT max(metric_date) FROM daily_biometrics WHERE user_id = %(user_id)s)"
-    return f"{column} BETWEEN {latest} - {LOOKBACK_DAYS} AND {latest} + {days_ahead}"
+    return f"{column} BETWEEN {latest} - {days} AND {latest} + {days_ahead}"
 
 
 BIOMETRICS = f"""
@@ -163,6 +178,14 @@ ORDER BY log_date
 """
 
 
+ACTIVITY = f"""
+SELECT workout_date, discipline::text, duration_min::float8
+FROM workouts
+WHERE user_id = %(user_id)s AND {_window("workout_date", LEVEL_LOOKBACK_DAYS)}
+ORDER BY workout_date
+"""
+
+
 # Days of the latest plan that started on or before the latest night (a live plan wins).
 PLAN_DAYS = f"""
 SELECT (d->>'plan_date')::date AS plan_date, d->>'session_kind' AS session_kind,
@@ -197,16 +220,19 @@ def fetch_history(conn: Connection, user_id: str) -> AthleteHistory | None:
         (StrengthSetRow, STRENGTH_SETS),
         (NutritionRow, NUTRITION),
         (PlanDayRow, PLAN_DAYS),
+        (ActivityRow, ACTIVITY),
     )
-    # One round trip for the six reads (RNF-01).
+    # One round trip for the seven reads (RNF-01).
     with conn.pipeline():
         cursors = [
             conn.cursor(row_factory=class_row(row)).execute(query, {"user_id": user_id})
             for row, query in queries
         ]
-    users, biometrics, workouts, strength_sets, nutrition, plan_days = (
+    users, biometrics, workouts, strength_sets, nutrition, plan_days, activity = (
         c.fetchall() for c in cursors
     )
     if not users:
         return None
-    return AthleteHistory(users[0], biometrics, workouts, strength_sets, nutrition, plan_days)
+    return AthleteHistory(
+        users[0], biometrics, workouts, strength_sets, nutrition, plan_days, activity
+    )

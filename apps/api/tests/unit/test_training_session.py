@@ -10,6 +10,8 @@ from app.agent.coach import run_coach
 from app.agent.contracts import CoachContext, PlannedSession, TrainingSession
 from app.agent.graph import prescribe
 from app.agent.session_plans import ZONE_RANK, content_seconds, planned_content
+from app.domain.athlete_level import SessionProfile
+from app.domain.models import AthleteLevel
 from app.services.exercise_catalog import CATALOG
 from tests.evals.profiles import EVAL_CASES
 from tests.fakes import FakeLLM, naive_draft
@@ -35,8 +37,9 @@ def test_strength_with_history_gets_catalog_exercises_and_loads() -> None:
         assert exercise.sets >= 1 and exercise.reps_min <= exercise.reps_max
         assert exercise.target_rpe and exercise.rest_s
     loads = {e.exercise_id: e.load_kg for e in session.strength_exercises}
-    # 120 / (1 + (8 + 3) / 30) = 87.8 -> 87.5 kg on a 2.5 kg step.
-    assert loads["back_squat"] == 87.5
+    # Experienced: 5 reps at RPE 8. 120 / (1 + (5 + 2) / 30) = 97.3 (81 %) -> 95 kg on a
+    # 2.5 kg step.
+    assert loads["back_squat"] == 95.0
     assert all(loads[e] is not None for e in E1RM)
     assert all(loads[e] is None for e in loads.keys() - E1RM.keys())
 
@@ -131,7 +134,7 @@ def test_summary_blocks_and_headline_are_derived_from_the_session() -> None:
     assert p.training_session.parts == ["strength", "running"]
     assert [b.block_type for b in p.workout_blocks] == ["strength", "main"]
     assert p.discipline == p.training_session.discipline == "hybrid"
-    assert p.target_intensity == "Hasta Z2 · RPE 7"
+    assert p.target_intensity == "Hasta Z2 · RPE 8"  # experienced: heavy upper-body block
     assert abs(sum(b.duration_min for b in p.workout_blocks) - p.duration_min) <= 1
 
 
@@ -172,7 +175,7 @@ def test_distance_steps_are_timed_at_the_athletes_pace() -> None:
 def test_quality_sessions_last_exactly_the_planned_minutes(
     kind: str, minutes: int, repeats: int, cooldown_s: int
 ) -> None:
-    content = planned_content(PlannedSession(kind, minutes))
+    content = planned_content(PlannedSession(kind, minutes, SessionProfile("intermediate")))
 
     _, work, cooldown = content.run_segments
     assert content_seconds(content, None) == minutes * 60
@@ -180,8 +183,107 @@ def test_quality_sessions_last_exactly_the_planned_minutes(
     assert cooldown.steps[0].duration_s == cooldown_s
 
 
-@pytest.mark.parametrize("kind", ["quality_run", "interval_run"])
-def test_every_planned_quality_length_is_kept(kind: str) -> None:
-    for minutes in range(5, 181):
-        content = planned_content(PlannedSession(kind, minutes))
-        assert content_seconds(content, None) == minutes * 60, minutes
+LEVELS: tuple[AthleteLevel, ...] = ("beginner", "intermediate", "experienced")
+
+
+@pytest.mark.parametrize("level", LEVELS)
+@pytest.mark.parametrize("kind", ["quality_run", "interval_run", "easy_run", "long_run"])
+def test_every_planned_run_length_is_kept(kind: str, level: AthleteLevel) -> None:
+    for walk_run in (False, True):
+        profile = SessionProfile(level, walk_run=walk_run)
+        for minutes in range(5, 181):
+            content = planned_content(PlannedSession(kind, minutes, profile))
+            assert content_seconds(content, None) == minutes * 60, (minutes, walk_run)
+
+
+def test_experienced_quality_uses_longer_threshold_repeats() -> None:
+    content = planned_content(PlannedSession("quality_run", 50))
+
+    _, work, _ = content.run_segments
+    assert [(s.duration_s, s.zone) for s in work.steps] == [(600, "Z4"), (120, "Z1")]
+    assert work.repeat_count == 2
+
+
+def test_experienced_long_run_ends_fast() -> None:
+    content = planned_content(PlannedSession("long_run", 75))
+
+    steady, finish = (segment.steps[0] for segment in content.run_segments)
+    assert (steady.zone, steady.duration_s) == ("Z2", 60 * 60)
+    assert (finish.zone, finish.duration_s, finish.target_rpe) == ("Z3", 15 * 60, 6)
+
+
+@pytest.mark.parametrize("dose", [0, 1, 2])
+def test_a_beginner_quality_day_stays_light(dose: int) -> None:
+    profile = SessionProfile("beginner", quality_dose=dose)
+    content = planned_content(PlannedSession("quality_run", 30, profile))
+
+    zones = {s.zone for seg in content.run_segments for s in seg.steps}
+    assert "Z3" in zones and not zones & {"Z4", "Z5"}
+    assert max(s.target_rpe for seg in content.run_segments for s in seg.steps) <= 6
+    work = content.run_segments[1]
+    assert work.repeat_count * work.steps[0].duration_s == [180, 480, 600][dose]
+
+
+def test_a_beginner_interval_day_is_never_z4_or_z5() -> None:
+    content = planned_content(PlannedSession("interval_run", 30, SessionProfile("beginner")))
+
+    assert peak(content) <= ZONE_RANK["Z3"]
+
+
+def test_walk_run_alternates_until_thirty_minutes_in_a_row() -> None:
+    profile = SessionProfile("beginner", walk_run=True)
+    content = planned_content(PlannedSession("easy_run", 30, profile))
+
+    [segment] = content.run_segments
+    assert segment.repeat_count == 6
+    assert [(s.duration_s, s.zone) for s in segment.steps] == [(240, "Z2"), (60, "Z1")]
+
+
+@pytest.mark.parametrize(
+    ("profile", "exercises", "sets", "top_rpe"),
+    [
+        (SessionProfile(strength="beginner", strength_starter=True), 4, 2, 7),
+        (SessionProfile(strength="beginner"), 4, 3, 7),
+        (SessionProfile(strength="intermediate"), 6, 3, 7),
+        (SessionProfile(strength="experienced"), 6, 4, 8),
+    ],
+)
+def test_strength_template_by_level(
+    profile: SessionProfile, exercises: int, sets: int, top_rpe: int
+) -> None:
+    lifts = planned_content(PlannedSession("strength", profile=profile)).strength_exercises
+
+    assert len(lifts) == exercises
+    assert max(e.sets for e in lifts) == sets
+    assert max(e.target_rpe for e in lifts) == top_rpe
+    if profile.strength == "beginner":
+        assert all((e.reps_min, e.reps_max) == (8, 12) for e in lifts)
+
+
+def test_experienced_week_reaches_ten_sets_per_main_group() -> None:
+    week = [
+        *planned_content(PlannedSession("strength")).strength_exercises,
+        *planned_content(PlannedSession("double_run_strength")).strength_exercises,
+    ]
+    sets: dict[str, int] = {}
+    for exercise in week:
+        group = CATALOG[exercise.exercise_id].primary_group
+        sets[group] = sets.get(group, 0) + exercise.sets
+    assert {g: n for g, n in sets.items() if g != "brazos_core"} == {
+        "pierna": 10,
+        "pecho_hombro": 10,
+        "espalda": 10,
+    }
+
+
+def test_the_run_cap_shortens_the_planned_run() -> None:
+    profile = SessionProfile(max_run_min=55.0)
+    content = planned_content(PlannedSession("easy_run", 60, profile))
+
+    assert content_seconds(content, None) == 55 * 60
+
+
+def peak(content: object) -> int:
+    from app.agent.session_plans import peak_zone
+
+    return peak_zone(content)  # type: ignore[arg-type]

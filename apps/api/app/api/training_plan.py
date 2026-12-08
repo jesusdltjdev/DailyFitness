@@ -13,6 +13,7 @@ from app.api.users import AppSettings, Pool, UserId
 from app.db.history import fetch_history
 from app.db.session import rls_transaction
 from app.db.training_plans import fetch_latest_training_plan, upsert_training_plan
+from app.services.athlete_levels import refresh_levels
 from app.services.training_plan import build_plan_inputs
 
 router = APIRouter(tags=["training-plan"])
@@ -62,6 +63,8 @@ def generate_plan(
 
     personal = settings.personal_profile_enabled
     with rls_transaction(pool, user_id=body.user_id, enable_personal_profile=personal) as conn:
+        # The plan uses the levels as of the latest data (demo levels stay fixed).
+        refresh_levels(conn, body.user_id)
         history = fetch_history(conn, body.user_id)
     if history is None or not history.biometrics:
         raise HTTPException(404, "PROFILE_NOT_FOUND")

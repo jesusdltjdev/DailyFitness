@@ -27,6 +27,7 @@ from app.garmin.fit import read_run
 from app.garmin.payloads import Activity
 from app.garmin.strength_sets import read_strength_sets
 from app.schemas.garmin import GarminSyncResult, SkippedWorkouts
+from app.services.athlete_levels import refresh_levels
 
 PERSONAL_USER_ID = "personal-garmin"
 
@@ -143,6 +144,8 @@ def store_snapshot(pool: ConnectionPool, snapshot: GarminSnapshot) -> GarminSync
         hr_max_updated = snapshot.hr_max is not None and update_hr_max(
             conn, PERSONAL_USER_ID, snapshot.hr_max
         )
+        # New data can change a level at once (announced in Perfil, undoable).
+        refresh_levels(conn, PERSONAL_USER_ID)
     total_days = (snapshot.end - snapshot.start).days + 1
     return GarminSyncResult(
         from_date=snapshot.start,

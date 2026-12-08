@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AthleteLevel = 'beginner' | 'intermediate' | 'experienced';
+
+/**
+ * AthleteLevels
+ */
+export type AthleteLevels = {
+    running: DisciplineLevel;
+    strength: DisciplineLevel;
+};
+
 /**
  * BiometricsOverview
  */
@@ -214,6 +224,25 @@ export type DayEntry = {
 };
 
 export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
+
+/**
+ * DisciplineLevel
+ *
+ * The level of one discipline and its last change.
+ */
+export type DisciplineLevel = {
+    level: AthleteLevel;
+    origin: LevelOrigin | null;
+    /**
+     * Changed On
+     */
+    changed_on: string | null;
+    previous_level: AthleteLevel | null;
+    /**
+     * Can Undo
+     */
+    can_undo: boolean;
+};
 
 /**
  * ExerciseCatalog
@@ -735,6 +764,8 @@ export type IntervalSet = {
 };
 
 export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible';
+
+export type LevelOrigin = 'manual' | 'auto';
 
 /**
  * LiftRecordItem
@@ -1283,7 +1314,7 @@ export type ProfileDetail = {
      * Goal Delta Kcal
      */
     goal_delta_kcal: number;
-    runner_level: RunnerLevel;
+    runner_level: AthleteLevel;
     /**
      * Last Data Date
      */
@@ -1649,17 +1680,6 @@ export type RunTotals = {
     power_max_w?: number | null;
 };
 
-export type RunnerLevel = 'beginner' | 'experienced';
-
-/**
- * RunnerLevelRequest
- *
- * Closed choice from Perfil (RF-05: no free text).
- */
-export type RunnerLevelRequest = {
-    runner_level: RunnerLevel;
-};
-
 /**
  * RunningEfficiencyResult
  */
@@ -1783,6 +1803,15 @@ export type SessionSummaryResult = {
      * Records
      */
     records: Array<PersonalRecordItem>;
+};
+
+/**
+ * SetLevelRequest
+ *
+ * Closed choice from Perfil (RF-05: no free text).
+ */
+export type SetLevelRequest = {
+    level: AthleteLevel;
 };
 
 /**
@@ -2389,8 +2418,8 @@ export type GetProfileResponses = {
 
 export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
 
-export type SetRunnerLevelData = {
-    body: RunnerLevelRequest;
+export type GetAthleteLevelsData = {
+    body?: never;
     path: {
         /**
          * User Id
@@ -2398,10 +2427,48 @@ export type SetRunnerLevelData = {
         user_id: string;
     };
     query?: never;
-    url: '/api/v1/users/{user_id}/runner-level';
+    url: '/api/v1/users/{user_id}/levels';
 };
 
-export type SetRunnerLevelErrors = {
+export type GetAthleteLevelsErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAthleteLevelsError = GetAthleteLevelsErrors[keyof GetAthleteLevelsErrors];
+
+export type GetAthleteLevelsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AthleteLevels;
+};
+
+export type GetAthleteLevelsResponse = GetAthleteLevelsResponses[keyof GetAthleteLevelsResponses];
+
+export type SetAthleteLevelData = {
+    body: SetLevelRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Discipline
+         */
+        discipline: 'running' | 'strength';
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/levels/{discipline}';
+};
+
+export type SetAthleteLevelErrors = {
     /**
      * Demo profiles are read-only
      */
@@ -2416,16 +2483,62 @@ export type SetRunnerLevelErrors = {
     422: HttpValidationError;
 };
 
-export type SetRunnerLevelError = SetRunnerLevelErrors[keyof SetRunnerLevelErrors];
+export type SetAthleteLevelError = SetAthleteLevelErrors[keyof SetAthleteLevelErrors];
 
-export type SetRunnerLevelResponses = {
+export type SetAthleteLevelResponses = {
     /**
      * Successful Response
      */
-    204: void;
+    200: AthleteLevels;
 };
 
-export type SetRunnerLevelResponse = SetRunnerLevelResponses[keyof SetRunnerLevelResponses];
+export type SetAthleteLevelResponse = SetAthleteLevelResponses[keyof SetAthleteLevelResponses];
+
+export type UndoLevelChangeData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Discipline
+         */
+        discipline: 'running' | 'strength';
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/levels/{discipline}/undo';
+};
+
+export type UndoLevelChangeErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * The last change was not automatic
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UndoLevelChangeError = UndoLevelChangeErrors[keyof UndoLevelChangeErrors];
+
+export type UndoLevelChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: AthleteLevels;
+};
+
+export type UndoLevelChangeResponse = UndoLevelChangeResponses[keyof UndoLevelChangeResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;

@@ -5,15 +5,19 @@ import re
 from app.agent.contracts import CoachContext, CoachDraft, SessionContent, SessionKind
 from app.agent.session_plans import (
     P0_FLAGS,
+    ZONE_RANK,
     content_seconds,
     exceeds_ceiling,
     is_empty,
     leg_exercises,
+    max_template_sets,
     peak_rpe,
     peak_zone,
     planned_content,
+    strength_tier,
     volume_limit_s,
 )
+from app.domain.athlete_level import SessionProfile
 from app.domain.models import SafetyDecision, SafetyFlag
 from app.services.exercise_catalog import CATALOG
 
@@ -101,6 +105,37 @@ def _structure_violations(draft: CoachDraft, planned: SessionContent) -> list[st
     return violations
 
 
+def _run_peak(content: SessionContent) -> int:
+    return max((ZONE_RANK[s.zone] for seg in content.run_segments for s in seg.steps), default=0)
+
+
+def _run_seconds(content: SessionContent, speed: float | None) -> int:
+    runs = content.model_copy(update={"strength_exercises": [], "mobility_min": 0})
+    return content_seconds(runs, speed)
+
+
+def level_violations(
+    draft: CoachDraft, planned: SessionContent, profile: SessionProfile, speed: float | None
+) -> list[str]:
+    """The level limits of docs/core/11-ATHLETE_LEVELS_RESEARCH.md: beginners and return mode
+    stay at the planned zone, beginner lifts at RPE 7 and the planned sets, and no run
+    above 110 % of the longest run of the last 30 days."""
+    violations = []
+    content = _content(draft)
+    if profile.running == "beginner" or profile.running_return:
+        allowed = _run_peak(planned) or ZONE_RANK["Z2"]
+        if _run_peak(content) > allowed:
+            violations.append(f"LEVEL_ZONE: no run step above Z{allowed} at this level today")
+    if strength_tier(profile) in ("starter", "beginner"):
+        sets = max_template_sets(profile)
+        if any(e.target_rpe > 7 or e.sets > sets for e in draft.strength_exercises):
+            violations.append(f"LEVEL_STRENGTH: every exercise at RPE <= 7 and <= {sets} sets")
+    cap = profile.max_run_min
+    if cap is not None and _run_seconds(content, speed) > cap * 60:
+        violations.append(f"RUN_PEAK: the run must last <= {cap:.0f} min")
+    return violations
+
+
 def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> list[str]:
     plan = context.session
     flags = set(safety.flags)
@@ -137,6 +172,7 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
         violations.append(
             f"STRENGTH_MAXIMAL: exercise RPE must be <= {MAX_STRENGTH_RPE_WITHOUT_Z4}"
         )
+    violations += level_violations(draft, planned, plan.profile, context.run_speed_m_per_min)
     if _title_overpromises(draft):
         violations.append("TITLE_CONTRADICTS: the title names a zone or RPE above the session")
     text = f"{draft.session_title} {draft.coach_rationale}"

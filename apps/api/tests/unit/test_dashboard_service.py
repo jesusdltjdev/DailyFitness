@@ -168,7 +168,7 @@ def drifting_run(days_ago: int) -> WorkoutRow:
 
 @pytest.mark.parametrize(
     ("level", "limited"),
-    [("experienced", True), ("beginner", False)],
+    [("experienced", True), ("intermediate", True), ("beginner", False)],
 )
 def test_drift_is_shown_for_both_levels_and_limits_only_the_experienced(
     level: str, limited: bool

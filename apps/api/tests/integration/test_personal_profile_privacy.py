@@ -49,10 +49,10 @@ BODIES: dict[str, dict[str, Any]] = {
         "sets": [LOGGED_SET],
     },
     "SessionSummaryRequest": {"sets": [LOGGED_SET]},
-    "RunnerLevelRequest": {"runner_level": "beginner"},
+    "SetLevelRequest": {"level": "beginner"},
     "RateSessionRequest": {"srpe": 6},
 }
-PATH_SAMPLES = {"run_id": str(CANARY_RUN), "workout_id": str(CANARY_RUN)}
+PATH_SAMPLES = {"run_id": str(CANARY_RUN), "workout_id": str(CANARY_RUN), "discipline": "running"}
 # Live routes check the key's presence before the profile; this one is invented.
 LIVE_HEADERS = {"X-LLM-Provider": "gemini", "X-LLM-API-Key": "invented-privacy-key"}
 

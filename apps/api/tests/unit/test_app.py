@@ -39,9 +39,9 @@ def test_cors_only_allows_configured_origins(
     assert response.headers.get("access-control-allow-origin") == allowed
 
 
-def test_cors_preflight_allows_put_for_runner_level(client: TestClient) -> None:
+def test_cors_preflight_allows_put_for_athlete_levels(client: TestClient) -> None:
     response = client.options(
-        "/api/v1/users/personal-garmin/runner-level",
+        "/api/v1/users/personal-garmin/levels/running",
         headers={"Origin": ORIGIN, "Access-Control-Request-Method": "PUT"},
     )
 

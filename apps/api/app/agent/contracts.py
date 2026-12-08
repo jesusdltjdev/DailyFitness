@@ -6,14 +6,15 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from app.domain.athlete_level import AthleteProfile, SessionProfile
 from app.domain.models import (
+    AthleteLevel,
     GroupStrengthProgression,
     HRVRecoveryResult,
     HRZonesResult,
     HybridLoadResult,
     MuscleGroup,
     NutritionPlanResult,
-    RunnerLevel,
     RunningEfficiencyResult,
     SafetyFlag,
 )
@@ -58,6 +59,8 @@ AI_DISCLAIMER = "Generado por IA · Orientación deportiva, no consejo médico"
 class PlannedSession:
     kind: PlannedSessionKind
     run_duration_min: float = 0.0
+    # The athlete's levels on that day: they shape the session content.
+    profile: SessionProfile = SessionProfile()
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,13 +96,20 @@ class CoachContext:
     # Best Epley e1RM per catalog exercise over the lookback window.
     e1rm_kg: dict[str, float] = field(default_factory=dict)
     run_speed_m_per_min: float | None = None
-    # Chosen in Perfil. "beginner" turns the heart-rate drift guardrail off.
-    runner_level: RunnerLevel = "experienced"
+    # Levels per discipline, return mode and recent runs (app/domain/athlete_level.py).
+    athlete: AthleteProfile = AthleteProfile()
+
+    @property
+    def runner_level(self) -> AthleteLevel:
+        """The running level: "beginner" turns the heart-rate drift guardrail off."""
+        return self.athlete.running
 
     @property
     def session(self) -> PlannedSession:
         """What is actually on the table: the rest variant drops the planned session."""
-        return PlannedSession("rest") if self.plan_variant == "total_rest" else self.planned
+        if self.plan_variant == "total_rest":
+            return PlannedSession("rest", profile=self.planned.profile)
+        return self.planned
 
 
 @dataclass(frozen=True, slots=True)

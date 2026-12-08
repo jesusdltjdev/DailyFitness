@@ -17,6 +17,12 @@ from app.agent.contracts import (
     PlanVariant,
 )
 from app.db.history import AthleteHistory, NutritionRow, WorkoutRow
+from app.domain.athlete_level import (
+    RETURN_VOLUME_FACTOR,
+    AthleteProfile,
+    TrainingRecord,
+    athlete_profile,
+)
 from app.domain.fitness_score import compute_fitness_score
 from app.domain.hr_zones import compute_hr_zones
 from app.domain.hrv_recovery import compute_hrv_recovery
@@ -36,6 +42,7 @@ from app.domain.models import (
     StrengthSetInput,
 )
 from app.domain.nutrition_engine import compute_dynamic_nutrition
+from app.domain.plan_rules import HARD_KINDS, RUN_MIN, planned_run_minutes
 from app.domain.running_efficiency import compute_running_efficiency
 from app.domain.safety_guardrails import evaluate_safety_guardrails
 from app.domain.session_targets import best_e1rm_by_exercise, recent_run_speed
@@ -414,17 +421,39 @@ def _recent(history: AthleteHistory) -> _Recent:
     )
 
 
+def athlete_of(history: AthleteHistory, as_of: date) -> AthleteProfile:
+    """Levels, return mode and recent runs from the 156-week activity window."""
+    records = [
+        TrainingRecord(a.workout_date, a.discipline, a.duration_min) for a in history.activity
+    ]
+    user = history.user
+    return athlete_profile(user.runner_level, user.strength_level, records, as_of)
+
+
+def _today_session(day: _PlannedDay | None, athlete: AthleteProfile, as_of: date) -> PlannedSession:
+    """Today's planned session for the athlete's levels. In return mode after a break a hard
+    run day becomes a short easy run (docs/core/11-ATHLETE_LEVELS_RESEARCH.md)."""
+    profile = athlete.session(as_of, athlete.max_run_min(as_of))
+    if day is None:
+        return PlannedSession("rest", profile=profile)
+    if athlete.running_return_on(as_of) and day.kind in HARD_KINDS:
+        easy = planned_run_minutes(RUN_MIN[athlete.running]["easy_run"], RETURN_VOLUME_FACTOR)
+        minutes = min(day.run_minutes, easy) if day.run_minutes > 0 else easy
+        return PlannedSession("easy_run", minutes, profile)
+    return PlannedSession(day.kind, day.run_minutes, profile)
+
+
 def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> CoachContext:
     """Numeric, identifier-free input of the coach graph. Same day conventions as above."""
     window = _window(history)
     hrv, load, budget = _hrv(window), _load(window), _budget(window)
     log = window.nutrition(window.today)
-    day = _planned_day(window)
+    athlete = athlete_of(history, window.today)
     recent = _recent(history)
     return CoachContext(
         as_of=window.today,
         plan_variant=plan_variant,
-        planned=PlannedSession(day.kind, day.run_minutes) if day else PlannedSession("rest"),
+        planned=_today_session(_planned_day(window), athlete, window.today),
         weight_kg=history.user.weight_kg,
         history_days=len(history.biometrics),
         hrv=hrv,
@@ -444,7 +473,7 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
         strength=tuple(_strength(window)),
         e1rm_kg=_e1rm(window),
         run_speed_m_per_min=_run_speed(history),
-        runner_level=history.user.runner_level,
+        athlete=athlete,
     )
 
 
