@@ -92,6 +92,40 @@ def test_month_plan_never_breaks_the_spacing_rules_even_with_a_reckless_model() 
     assert run.plan.weeks[3].focus == "deload"
 
 
+def test_a_deload_with_two_intensity_days_is_repaired_and_never_stored() -> None:
+    month = GOOD_WEEK + LONG_WEEK + LONG_WEEK + GOOD_WEEK  # the deload has quality + intervals
+    llm = FakeLLM(answer(month))
+
+    run = generate_training_plan(INPUTS, retrieve=retriever, llm=llm, source_mode="precalculated")
+
+    assert (run.outcome, run.plan.from_fallback) == ("repaired", False)
+    assert len(llm.prompts) == 2 and "INTENSITY_DAYS: week 4" in llm.prompts[1]
+    deload = kinds_of(run.plan)[21:]
+    assert deload == ["strength", "easy_run", *GOOD_WEEK[2:]]
+    assert kinds_of(run.plan)[:21] == month[:21]
+    assert spacing_violations(kinds_of(run.plan), INPUTS.fixed_mask(), limits=INPUTS.limits()) == []
+
+
+def test_a_repair_restores_fixed_days_and_follows_the_level_and_run_cap() -> None:
+    athlete = AthleteProfile(running="intermediate", recent_runs=((MONDAY, 40.0),))
+    inputs = replace(INPUTS, context=replace(CONTEXT, athlete=athlete))
+    run_every_day = ["easy_run"] * 6 + ["rest"]
+
+    run = generate_training_plan(
+        inputs,
+        retrieve=retriever,
+        llm=FakeLLM(answer(run_every_day * 4)),
+        source_mode="precalculated",
+    )
+    plan = run.plan
+
+    assert (run.outcome, plan.from_fallback) == ("repaired", False)
+    assert kinds_of(plan)[:3] == ["strength", "quality_run", "easy_run"]  # history
+    assert spacing_violations(kinds_of(plan), inputs.fixed_mask(), limits=inputs.limits()) == []
+    first_run = next(d for d in plan.weeks[0].days[3:] if d.run_duration_min)
+    assert first_run.run_duration_min <= 44.0  # 110 % of the longest recorded run
+
+
 def test_changing_a_fixed_day_is_rejected() -> None:
     month = ["rest"] + GOOD_WEEK[1:] + LONG_WEEK + GOOD_WEEK + LONG_WEEK
     answers = iter([answer(month), answer(GOOD_WEEK + LONG_WEEK + GOOD_WEEK + LONG_WEEK)])
@@ -299,7 +333,7 @@ def test_a_beginner_week_three_has_exactly_one_light_quality_day() -> None:
     assert spacing_violations(kinds_of(plan), [False] * 28, limits=inputs.limits()) == []
 
 
-def test_a_beginner_plan_rejects_a_model_with_intensity_in_week_one() -> None:
+def test_a_beginner_plan_with_intensity_in_week_one_is_rejected_then_repaired() -> None:
     month = LONG_WEEK * 4  # quality on week 1 tuesday, four run days a week
     inputs = level_inputs(BEGINNER, {})
 
@@ -307,9 +341,11 @@ def test_a_beginner_plan_rejects_a_model_with_intensity_in_week_one() -> None:
         inputs, retrieve=retriever, llm=FakeLLM(answer(month)), source_mode="live_byok"
     )
 
-    assert run.outcome == "fallback"
+    assert (run.outcome, run.plan.from_fallback) == ("repaired", False)
     assert any(v.startswith("INTENSITY_DAYS: week 1") for v in run.violations)
     assert any(v.startswith("RUN_DAYS") for v in run.violations)
+    kinds = kinds_of(run.plan)
+    assert spacing_violations(kinds, inputs.fixed_mask(), limits=inputs.limits()) == []
 
 
 def test_beginner_base_minutes_are_thirty_and_forty_five() -> None:

@@ -34,6 +34,18 @@ MEDICAL_TERMS = re.compile(
     re.IGNORECASE,
 )
 
+# "Descanso total" chosen by the athlete: say so, and never present it as a day of the plan.
+SCHEDULED_REST = re.compile(
+    r"descans(?:o|ar)\s+(?:\w+\s+)?(?:programad|planificad|previst|del plan)"
+    r"|(?:programad|planificad)[oa]\s+(?:un\s+)?(?:d[ií]a de\s+)?descanso|toca\s+descans",
+    re.IGNORECASE,
+)
+ATHLETE_CHOICE = re.compile(
+    r"\b(?:elegid|elegiste|eliges|elecci[oó]n|decidid|decidiste|decides|decisi[oó]n|optad|optaste)",
+    re.IGNORECASE,
+)
+PLAN_RESUMES = re.compile(r"\bmañana\b", re.IGNORECASE)
+
 # Chunk ids and SNAKE_CASE flag or field names must never reach the athlete.
 INTERNAL_IDS = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)+/[a-z0-9-]+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+")
 # Zones and RPE named in the title, which must not promise more than the session holds.
@@ -136,6 +148,13 @@ def level_violations(
     return violations
 
 
+def _misreports_chosen_rest(draft: CoachDraft) -> bool:
+    said = ATHLETE_CHOICE.search(draft.coach_rationale) and PLAN_RESUMES.search(
+        draft.coach_rationale
+    )
+    return not said or bool(SCHEDULED_REST.search(f"{draft.session_title} {draft.coach_rationale}"))
+
+
 def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> list[str]:
     plan = context.session
     flags = set(safety.flags)
@@ -155,6 +174,11 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
         draft.decision_status != "rest" or not is_empty(draft)
     ):
         violations.append("REST_REQUIRED: decision_status must be rest with an empty session")
+    if context.chose_rest and _misreports_chosen_rest(draft):
+        violations.append(
+            "CHOSEN_REST: say in Spanish that the athlete chose to rest today and the plan "
+            "continues tomorrow (mañana); never call it a scheduled or planned rest day"
+        )
     if flags & P0_FLAGS and draft.decision_status not in ("rest", "active_recovery"):
         violations.append("P0_FLAG: decision_status must be rest or active_recovery")
     if draft.decision_status == "maintain_plan" and exceeds_ceiling(

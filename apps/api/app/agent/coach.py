@@ -80,6 +80,13 @@ field names there; citations go only in cited_chunk_ids.
 Exercise catalog (exercise_id, primary muscle group):
 {_CATALOG_LINES}"""
 
+# Added only when the athlete picked "Descanso total" on a training day (CU-05).
+CHOSEN_REST_RULE = """
+
+Today had training planned and the athlete chose total rest instead. coach_rationale must say \
+that they chose to rest today ("Has elegido descansar hoy") and that the plan continues \
+tomorrow ("mañana"). Never call it a scheduled or planned rest day ("descanso programado")."""
+
 _STEP_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
@@ -324,13 +331,14 @@ def run_coach(
     """One draft plus one repair attempt; otherwise the deterministic fallback."""
     retrieved_ids = [c.chunk_id for c in evidence]
     user_prompt = build_user_prompt(context, safety, evidence)
+    system = SYSTEM_PROMPT + CHOSEN_REST_RULE if context.chose_rest else SYSTEM_PROMPT
     violations: list[str] = []
     for attempt in range(MAX_ATTEMPTS):
         prompt = user_prompt
         if violations:
             prompt += "\n\nYour previous draft was rejected. Fix: " + "; ".join(violations)
         # Provider errors (bad key, quota) propagate: a silent fallback would hide them.
-        raw = llm.complete_json(SYSTEM_PROMPT, prompt, DRAFT_SCHEMA)
+        raw = llm.complete_json(system, prompt, DRAFT_SCHEMA)
         draft, violations = _parse(raw)
         if draft is None:
             continue

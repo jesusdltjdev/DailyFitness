@@ -12,6 +12,7 @@ import pytest
 from app.agent.contracts import DailyPrescription, TrainingPlan
 from app.db.prescriptions import fetch_latest_prescription
 from app.db.training_plans import fetch_latest_training_plan
+from app.domain.plan_rules import INTENSITY_KINDS
 from scripts.generate_demo_snapshots import DEMOS, OUTPUT, VARIANTS
 from tests.integration.test_cu01_demo_metrics import SEED
 
@@ -62,6 +63,15 @@ def test_committed_demo_snapshots_carry_the_structured_session() -> None:
         assert session.session_date == prescription.prescription_date, user_id
         if variant == "total_rest":
             assert session.session_kind == "rest" and session.parts == []
+            if found[user_id, "planned_workout"].training_session.session_kind != "rest":
+                assert "elegido descansar" in prescription.coach_rationale, user_id
+                assert "programad" not in prescription.coach_rationale, user_id
+    assert not plans["demo-optimo"].from_fallback
+    for user_id, plan in plans.items():
+        deload = [day.session_kind for day in plan.weeks[-1].days]
+        assert sum(kind in INTENSITY_KINDS for kind in deload) <= 1, user_id
+    assert found["demo-doble", "planned_workout"].decision_status == "maintain_plan"
+    assert found["demo-fatiga", "planned_workout"].decision_status == "rest"
 
 
 PLANT_STALE_SNAPSHOTS = """
