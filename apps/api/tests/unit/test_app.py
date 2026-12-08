@@ -39,14 +39,15 @@ def test_cors_only_allows_configured_origins(
     assert response.headers.get("access-control-allow-origin") == allowed
 
 
-def test_cors_preflight_allows_put_for_athlete_levels(client: TestClient) -> None:
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_cors_preflight_allows_the_write_methods(client: TestClient, method: str) -> None:
     response = client.options(
-        "/api/v1/users/personal-garmin/levels/running",
-        headers={"Origin": ORIGIN, "Access-Control-Request-Method": "PUT"},
+        "/api/v1/users/personal-garmin/runs/00000000-0000-0000-0000-000000000001/interval",
+        headers={"Origin": ORIGIN, "Access-Control-Request-Method": method},
     )
 
     assert response.status_code == 200
-    assert "PUT" in response.headers["access-control-allow-methods"]
+    assert method in response.headers["access-control-allow-methods"]
 
 
 def test_json_responses_carry_security_headers(client: TestClient) -> None:

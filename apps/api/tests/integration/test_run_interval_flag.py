@@ -89,6 +89,49 @@ def test_a_manual_mark_survives_a_re_sync(
     assert (run["is_interval"], run["interval_origin"]) == (manual, "manual")
 
 
+def clear(client: TestClient, run_id: str, base: str = RUNS) -> int:  # noqa: F811
+    return client.delete(f"{base}/{run_id}/interval").status_code
+
+
+@pytest.mark.parametrize("detected", [False, True])
+def test_clearing_a_mark_restores_the_automatic_result(
+    client: TestClient,  # noqa: F811
+    fake: FakeGarmin,
+    detected: bool,
+) -> None:
+    fake.laps = INTERVAL_LAPS if detected else ()
+    run_id = synced_run(client)["summary"]["run_id"]
+    # Marked twice: the second mark must not overwrite the kept automatic result.
+    assert mark(client, run_id, {"is_interval": not detected}) == 204
+    assert mark(client, run_id, {"is_interval": not detected}) == 204
+
+    assert clear(client, run_id) == 204
+    run = client.get(f"{RUNS}/{run_id}").json()
+
+    assert (run["is_interval"], run["interval_origin"]) == (detected, "auto")
+
+
+def test_clearing_restores_what_the_latest_sync_detected(
+    client: TestClient,  # noqa: F811
+    fake: FakeGarmin,
+) -> None:
+    fake.laps = ()
+    run_id = synced_run(client)["summary"]["run_id"]
+    assert mark(client, run_id, {"is_interval": False}) == 204
+    fake.laps = INTERVAL_LAPS
+    synced_run(client)
+
+    assert clear(client, run_id) == 204
+
+    assert client.get(f"{RUNS}/{run_id}").json()["is_interval"] is True
+
+
+def test_clearing_an_unknown_run_is_not_found(client: TestClient) -> None:  # noqa: F811
+    synced_run(client)
+
+    assert clear(client, str(uuid4())) == 404
+
+
 def test_only_a_boolean_for_an_existing_run_is_accepted(client: TestClient) -> None:  # noqa: F811
     run_id = synced_run(client)["summary"]["run_id"]
 
@@ -105,4 +148,6 @@ def test_a_demo_run_cannot_be_marked(client: TestClient) -> None:  # noqa: F811
 
     assert mark(client, run_id, {"is_interval": not before[0][0]}, demo) == 403
     assert mark(client, run_id, {"is_interval": True}) == 404
+    assert clear(client, run_id, demo) == 403
+    assert clear(client, run_id) == 404
     assert owner_query(stored, run_id) == before

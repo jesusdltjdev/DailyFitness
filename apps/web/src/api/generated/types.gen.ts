@@ -3231,6 +3231,48 @@ export type GetRunResponses = {
 
 export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
 
+export type ClearRunIntervalData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/runs/{run_id}/interval';
+};
+
+export type ClearRunIntervalErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or run
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ClearRunIntervalError = ClearRunIntervalErrors[keyof ClearRunIntervalErrors];
+
+export type ClearRunIntervalResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClearRunIntervalResponse = ClearRunIntervalResponses[keyof ClearRunIntervalResponses];
+
 export type SetRunIntervalData = {
     body: RunIntervalRequest;
     path: {

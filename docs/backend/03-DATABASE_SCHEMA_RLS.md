@@ -476,6 +476,8 @@ CREATE TABLE daily_prescriptions (
 > **Migración `010_unrated_strength_sessions.sql`:** `workouts.srpe` admite `NULL` solo en `discipline = 'strength'` (`chk_workouts_unrated_strength`; el `CHECK` de rango `1–10` se mantiene) y se añade `srpe_rated_in_app BOOLEAN NOT NULL DEFAULT false`, que impide que una sincronización sustituya una valoración dada en la app. Aditiva e idempotente.
 >
 > **Migración `013_manual_interval_flag.sql`:** `workouts.interval_origin TEXT NOT NULL DEFAULT 'auto'` (`auto` o `manual`); una sincronización no sustituye un `is_interval` manual. Aditiva e idempotente.
+>
+> **Migración `014_auto_interval_result.sql`:** `workouts.auto_is_interval BOOLEAN` guarda el último resultado automático (se rellena donde el origen es `auto`); `DELETE .../runs/{run_id}/interval` lo restaura y devuelve el origen a `auto`. Si es `NULL` se conserva el valor actual hasta la siguiente sincronización. Aditiva e idempotente.
 
 > **Migración `012_weight_log.sql` (peso, objetivo y perfil editable, 2026-12-08):**
 > * Tabla `weight_logs (user_id, measured_on, weight_kg, body_fat_pct)` con clave primaria `(user_id, measured_on)`: un registro por fecha. Mismos `CHECK` de peso que `users`; `body_fat_pct` opcional en `[3, 60]`. RLS forzado con las mismas políticas y el mismo *trigger* de inmutabilidad Demo que el resto de tablas de usuario; el rol de runtime tiene `SELECT, INSERT, UPDATE` (no borra).

@@ -27,9 +27,12 @@ WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
 """
 
 
-# A value set here wins over detection and survives a later sync.
+# A value set here wins over detection and survives a later sync. The automatic result is kept
+# aside (SET reads the old row) so the mark can be cleared.
 SET_INTERVAL = """
-UPDATE workouts SET is_interval = %(is_interval)s, interval_origin = 'manual'
+UPDATE workouts SET is_interval = %(is_interval)s, interval_origin = 'manual',
+    auto_is_interval = CASE WHEN interval_origin = 'auto' THEN is_interval
+                            ELSE auto_is_interval END
 WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
 """
 
@@ -38,6 +41,19 @@ def set_interval(conn: Connection, user_id: str, run_id: UUID, is_interval: bool
     """False when the profile has no such run."""
     params = {"user_id": user_id, "run_id": run_id, "is_interval": is_interval}
     return conn.execute(SET_INTERVAL, params).rowcount == 1
+
+
+# An unknown automatic result keeps the current value until the next sync.
+CLEAR_INTERVAL = """
+UPDATE workouts SET is_interval = coalesce(auto_is_interval, is_interval),
+    interval_origin = 'auto'
+WHERE user_id = %(user_id)s AND discipline = 'running' AND id = %(run_id)s
+"""
+
+
+def clear_interval(conn: Connection, user_id: str, run_id: UUID) -> bool:
+    """False when the profile has no such run."""
+    return conn.execute(CLEAR_INTERVAL, {"user_id": user_id, "run_id": run_id}).rowcount == 1
 
 
 def fetch_runs(conn: Connection, user_id: str) -> list[dict]:
