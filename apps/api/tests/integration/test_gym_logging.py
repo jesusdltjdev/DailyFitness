@@ -1,12 +1,13 @@
 """Gym logging and its merge with the watch recording, against PostgreSQL as the runtime role."""
 
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import strength as strength_api
 from app.schemas.strength import LoggedSet
 from app.services import garmin_sync
 from tests.garmin_fixtures import FakeGarmin
@@ -23,8 +24,18 @@ pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not se
 
 SYNC = "/api/v1/garmin/sync"
 URL = f"/api/v1/users/{PERSONAL}/strength-sessions"
-# Yesterday: the API rejects future sessions, so this one is in the past at any hour.
-SESSION_DAY = date.today() - timedelta(days=1)
+SESSION_DAY = date(2026, 3, 15)
+NOW = datetime(2026, 3, 15, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None) -> datetime:
+            return NOW if tz is None else NOW.astimezone(tz)
+
+    monkeypatch.setattr(strength_api, "datetime", FrozenDateTime)
 
 
 @pytest.fixture
@@ -109,7 +120,7 @@ def test_demo_profiles_are_read_only(client: TestClient) -> None:  # noqa: F811
     [
         {"note": "texto"},
         {"sets": [{"exercise_id": "my_lift", "weight_kg": 10, "reps": 5}]},
-        {"started_at": "2999-01-01T10:00:00+00:00"},
+        {"started_at": (NOW + timedelta(minutes=15)).isoformat()},
         {"srpe": 11},
         {"sets": []},
     ],

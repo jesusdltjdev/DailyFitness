@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import garmin as garmin_api
 from app.api.garmin import get_transport
 from app.db.history import fetch_history
 from app.services.training_plan import build_plan_inputs
@@ -17,6 +18,7 @@ pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not se
 
 URL = "/api/v1/garmin/sync"
 PERSONAL = "personal-garmin"
+TODAY = date(2026, 3, 15)
 DISPLAY_VALUES = {
     "sleep_score": 81,
     "sleep_deep_min": 90,
@@ -63,11 +65,17 @@ def seeded() -> Iterator[None]:
 
 @pytest.fixture
 def fake() -> FakeGarmin:
-    return FakeGarmin(date.today())
+    return FakeGarmin(TODAY)
 
 
 @pytest.fixture
-def client(fake: FakeGarmin) -> Iterator[TestClient]:
+def client(fake: FakeGarmin, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    class FrozenDate(date):
+        @classmethod
+        def today(cls) -> date:
+            return fake.today
+
+    monkeypatch.setattr(garmin_api, "date", FrozenDate)
     with client_for(
         app_env="local", enable_personal_profile=True, garmin_personal_api_token=API_KEY
     ) as test_client:
@@ -121,9 +129,7 @@ def test_values_missing_in_a_later_sync_do_not_erase_stored_ones(
 
 def test_run_is_stored_with_its_speed_cv(client: TestClient, fake: FakeGarmin) -> None:
     zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
-    fake.activities = [
-        activity(9, "running", date.today(), distance=10000.0, averageHR=140.0, **zones)
-    ]
+    fake.activities = [activity(9, "running", TODAY, distance=10000.0, averageHR=140.0, **zones)]
     fake.rpe = {9: 50}
 
     response = client.post(URL, json={})
@@ -137,9 +143,7 @@ def test_run_is_stored_with_its_speed_cv(client: TestClient, fake: FakeGarmin) -
 
 def test_run_detail_is_served_only_to_its_owner(client: TestClient, fake: FakeGarmin) -> None:
     zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
-    fake.activities = [
-        activity(9, "running", date.today(), distance=10000.0, averageHR=140.0, **zones)
-    ]
+    fake.activities = [activity(9, "running", TODAY, distance=10000.0, averageHR=140.0, **zones)]
     fake.rpe = {9: 60}
 
     assert client.post(URL, json={}).status_code == 200
@@ -165,7 +169,7 @@ def planned_kind_of(day: date) -> str:
 def test_a_re_sync_corrects_the_interval_mark_of_the_same_row(
     client: TestClient, fake: FakeGarmin
 ) -> None:
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = TODAY - timedelta(days=1)
     zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
     fake.activities = [
         activity(9, "running", yesterday, distance=10000.0, averageHR=140.0, **zones)

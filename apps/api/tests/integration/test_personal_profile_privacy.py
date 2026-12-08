@@ -8,6 +8,7 @@ route is swept automatically; one that needs a sample the sweep does not have fa
 
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import strength as strength_api
 from app.config import Settings
 from app.main import create_app
 
@@ -31,6 +33,7 @@ PERSONAL = "personal-garmin"
 UNKNOWN = "privacy-nobody"
 MARKER = "PRIVACY-CANARY"
 CANARY_DATE = "2099-01-04"
+FIXED_NOW = datetime(2026, 3, 15, 12, 0, tzinfo=UTC)
 CANARY_RUN = UUID("00000000-0000-4000-8000-00000000c0de")
 SESSION_ID = "00000000-0000-4000-8000-00000000beef"
 LOGGED_SET = {"exercise_id": "bench_press", "weight_kg": 60.0, "reps": 8}
@@ -40,7 +43,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "RecalculateRequest": {"user_id": "{user_id}", "plan_variant": "total_rest"},
     "StrengthSessionRequest": {
         "session_id": SESSION_ID,
-        "started_at": "2099-01-04T10:00:00+01:00",
+        "started_at": "2020-01-04T10:00:00+00:00",
         "duration_min": 30,
         "srpe": 6,
         "sets": [LOGGED_SET],
@@ -151,9 +154,19 @@ def canary_rows() -> Iterator[None]:
 
 @pytest.fixture(scope="module", params=sorted(DEPLOYMENTS))
 def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None) -> datetime:
+            return FIXED_NOW if tz is None else FIXED_NOW.astimezone(tz)
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(strength_api, "datetime", FrozenDateTime)
     settings = Settings(database_url=app_role_url(), **DEPLOYMENTS[request.param])
-    with TestClient(create_app(settings)) as test_client:
-        yield test_client
+    try:
+        with TestClient(create_app(settings)) as test_client:
+            yield test_client
+    finally:
+        monkeypatch.undo()
 
 
 def body_schema_name(operation: dict[str, Any]) -> str | None:
