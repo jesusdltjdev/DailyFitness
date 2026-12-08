@@ -6,7 +6,7 @@
 ---
 
 ## [2026-12-08] — QA de la demo pública: teclado, contraste e icono
-- Claude Code (worker), rama `fix/web-a11y`: foco visible en los selectores, enlace «Saltar al contenido», contraste del día elegido en el calendario y de los días sin sesión, y *favicon* (antes respondía 404).
+- Claude Code (worker), rama `fix/web-a11y`: foco visible en los selectores, enlace «Saltar al contenido», contraste del día elegido en el calendario y de los días sin sesión, y *favicon* (antes respondía 404). Se quita `interest-cohort` de `Permissions-Policy`, que dejaba un aviso en la consola.
 
 ## [2026-12-08] — QA de la demo pública: día de descanso sin acciones de sesión
 - Claude Code (worker), rama `fix/web-rest-day-actions`: con descanso ya prescrito (`demo-fatiga`) desaparecen «Aceptar sesión», «Posponer / Descanso», la comparación «Si hoy descansas» (cifras idénticas) y el «0 min».
