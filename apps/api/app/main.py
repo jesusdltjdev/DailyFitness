@@ -13,6 +13,7 @@ from app.api import (
     nutrition,
     profile,
     progression,
+    routines,
     runs,
     strength,
     training_plan,
@@ -115,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(coach.router)
     app.include_router(nutrition.router)
     app.include_router(strength.router)
+    app.include_router(routines.router)
     app.include_router(runs.router)
     app.include_router(history.router)
     app.include_router(progression.router)

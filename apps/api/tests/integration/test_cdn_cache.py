@@ -43,9 +43,12 @@ def personal() -> Iterator[TestClient]:
 def demo_reads(client: TestClient) -> list[str]:
     """The profile list and every GET under a profile, taken from the app's own schema."""
     run_id = client.get(f"/api/v1/users/{DEMO}/runs").json()["runs"][0]["run_id"]
+    routine_id = client.get(f"/api/v1/users/{DEMO}/routines").json()["routines"][0]["routine_id"]
     schema = create_app(Settings(app_env="local")).openapi()
     urls = [
-        path.replace("{user_id}", DEMO).replace("{run_id}", run_id)
+        path.replace("{user_id}", DEMO)
+        .replace("{run_id}", run_id)
+        .replace("{routine_id}", routine_id)
         for path, operations in schema["paths"].items()
         if "get" in operations and path.startswith("/api/v1/users")
     ]
