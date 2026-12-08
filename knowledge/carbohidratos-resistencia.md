@@ -9,10 +9,10 @@ ref: 21660838 | Burke LM et al. J Sports Sci. 2011;29(Suppl 1):S17-S27 (revisió
 ---
 
 ## Durante sesiones de más de una hora
-En esfuerzos intensos y prolongados se sugieren unos 30 a 60 g de carbohidrato por hora. Para actividades de alrededor de una hora basta con cantidades pequeñas o incluso un enjuague bucal, y en un rodaje corto y suave no hace falta tomar nada.
+En esfuerzos intensos y prolongados se sugieren unos 30 a 60 g de carbohidrato por hora. En esfuerzos intensos de alrededor de una hora, cantidades pequeñas o incluso un enjuague bucal ya mejoran el rendimiento. Cuando la intensidad absoluta es baja se oxida menos carbohidrato, así que las cantidades recomendadas pueden ajustarse a la baja.
 
 ## Tiradas muy largas
 Por encima de unas dos horas y media puede interesar llegar hasta unos 90 g por hora. Una sola fuente (glucosa o maltodextrina) se oxida hasta unos 60 g por hora, así que las dosis mayores requieren mezclar carbohidratos con distinto transportador, como glucosa y fructosa.
 
 ## Llenar las reservas
-La posición de nutrición deportiva recomienda ajustar cantidad y momento de la ingesta a la sesión prevista. Las reservas de glucógeno se maximizan con dietas altas en carbohidrato, de 8 a 12 g por kilo y día, propias de bloques de mucho volumen y no de días de descanso.
+La posición conjunta del ACSM y las asociaciones de dietistas de Estados Unidos y Canadá recomienda ajustar el tipo, la cantidad y el momento de la ingesta a cada escenario de entrenamiento o competición. Según la ISSN, las reservas de glucógeno se maximizan con dietas altas en carbohidrato, de 8 a 12 g por kilo y día, y el ejercicio de mucho volumen es el que más las vacía.

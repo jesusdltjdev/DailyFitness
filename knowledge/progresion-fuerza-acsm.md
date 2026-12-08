@@ -1,12 +1,13 @@
 ---
-title: Modelos de progresión en el entrenamiento de fuerza
+title: Prescripción y progresión del entrenamiento de fuerza
 domain: strength
 evidence_level: guideline
-ref: 19204579 | American College of Sports Medicine. Med Sci Sports Exerc. 2009;41(3):687-708 | 10.1249/MSS.0b013e3181915670
+ref: 41843416 | Currier BS et al. (ACSM). Med Sci Sports Exerc. 2026;58(4):851-872 | 10.1249/MSS.0000000000003897
+ref: 19204579 | American College of Sports Medicine. Med Sci Sports Exerc. 2009;41(3):687-708 (posición anterior, sustituida en 2026) | 10.1249/MSS.0b013e3181915670
 ---
 
 ## Cargas y frecuencia según experiencia
-La posición del ACSM propone para principiantes cargas de 8 a 12 repeticiones máximas y para intermedios y avanzados un rango más amplio, de 1 a 12, periodizado. La frecuencia orientativa es de 2 a 3 días por semana en principiantes, 3 a 4 en intermedios y 4 a 5 en avanzados.
+La posición del ACSM de 2026, una revisión de 137 revisiones sistemáticas, actualiza la de 2009 y da recomendaciones comunes para adultos sanos, desde principiantes hasta personas con experiencia. Pocas variables cambian los resultados: la fuerza mejora más con cargas altas (80 % de la repetición máxima o más), recorrido completo, 2 o 3 series y al menos dos sesiones por semana, y la hipertrofia con 10 o más series semanales. Llegar al fallo y la periodización no mejoraron los resultados de forma consistente.
 
 ## Cuándo subir el peso y cómo ordenar la sesión
-Cuando se superan en una o dos las repeticiones objetivo con la carga actual, se sugiere aumentarla entre un 2 y un 10 %. En la sesión van primero los ejercicios de grandes grupos musculares y multiarticulares, y los de mayor intensidad antes que los ligeros.
+La sobrecarga progresiva es un principio básico, y aumentar la carga relativa es una forma de aplicarla. Para la fuerza, la posición de 2026 encontró más mejora cuando el ejercicio se hace al principio de la sesión; para la hipertrofia, el orden no influyó. La posición anterior de 2009 sugería subir la carga entre un 2 y un 10 % cuando se superan en una o dos las repeticiones objetivo, y empezar por los ejercicios de grandes grupos musculares y multiarticulares.
