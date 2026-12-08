@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Los topes semanales del plan cuentan solo los días libres que sobran: con dos tiradas largas o tres días de intervalos ya en el historial de la semana 1, los borradores del modelo ya no fallan siempre y el *fallback* ya no añade otra tirada larga el sábado (`apps/api/app/domain/plan_rules.py`, rama `fix/api-plan-cap-size`).
+
 ## [2026-12-07] — Cifras inventadas y distintas para los 3 atletas Demo
 - Claude Code (rama `jesusdltjdev/df-demo-athletes`): perfil, historial, planes y prescripciones Demo regenerados con semilla fija (modelo local `qwen3.5-9b-coach`); mismas decisiones y *flags* que antes; basta re-ejecutar los dos seeds.
 
