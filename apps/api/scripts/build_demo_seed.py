@@ -27,6 +27,7 @@ from app.domain.run_detail import (  # noqa: E402
     compute_half_splits,
     compute_intervals,
 )
+from app.services.exercise_catalog import CATALOG  # noqa: E402
 from scripts.demo_run_recording import RunShape, laps_of, record_run, totals_of  # noqa: E402
 
 OUTPUT = API_ROOT / "db" / "seed_base.sql"
@@ -396,7 +397,7 @@ def literal(value: object) -> str:
             return str(value)
         case tuple():
             return literal("{" + ",".join(value) + "}")
-        case dict():
+        case dict() | list():
             return literal(json.dumps(value, separators=(", ", ": "))) + "::jsonb"
         case _:
             return "'" + str(value).replace("'", "''") + "'"
@@ -411,6 +412,18 @@ def upsert(table: str, rows: list[dict[str, object]], conflict: str, keys: tuple
     return (
         f"INSERT INTO {table} (\n    {', '.join(columns)}\n) VALUES\n{values}\n"
         f"ON CONFLICT {conflict} DO UPDATE SET\n{updates};\n"
+    )
+
+
+def only_if_table_exists(table: str, statement: str) -> str:
+    """Skips a statement while its table does not exist yet.
+
+    The compose image runs this seed at init time after migrations 001-008 only; the
+    migrate service re-runs it after every migration, so the rows still arrive there.
+    """
+    return (
+        f"DO $seed$\nBEGIN\n  IF to_regclass('public.{table}') IS NOT NULL THEN\n"
+        f"{statement}  END IF;\nEND\n$seed$;\n"
     )
 
 
@@ -716,6 +729,60 @@ def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
     return [nutrition_row(scenario, day) for day in range(1, DAYS + 1)]
 
 
+# Example routines of every demo, invented: (name, is a fixed name, exercises). Each exercise
+# is (id, reference kg, reps per set); loads follow the athlete's share of the reference.
+ROUTINES: tuple[tuple[str, bool, tuple[tuple[str, float, tuple[int, ...]], ...]], ...] = (
+    (
+        "Cuerpo completo",
+        True,
+        (
+            ("back_squat", 80.0, (8, 8, 8)),
+            ("bench_press", 60.0, (8, 8, 8)),
+            ("barbell_row", 55.0, (10, 10, 10)),
+        ),
+    ),
+    (
+        "Pierna y glúteo · A",
+        False,
+        (
+            ("leg_press", 120.0, (10, 10, 10)),
+            ("romanian_deadlift", 70.0, (10, 8, 8)),
+            ("walking_lunge", 15.0, (12, 12)),
+        ),
+    ),
+)
+ROUTINE_RPE, ROUTINE_REST_S = 7, 120
+
+
+def routine_sets(
+    scenario: Scenario, exercise_id: str, reference_kg: float, set_reps: tuple[int, ...]
+) -> list[dict[str, object]]:
+    build = scenario.build
+    lower = CATALOG[exercise_id].primary_group == "pierna"
+    weight = to_step(reference_kg * (build.lower_load if lower else build.upper_load), 2.5)
+    return [
+        {"weight_kg": weight, "reps": reps, "target_rpe": ROUTINE_RPE, "rest_s": ROUTINE_REST_S}
+        for reps in set_reps
+    ]
+
+
+def routine_rows(scenario: Scenario) -> list[dict[str, object]]:
+    return [
+        {
+            "id": str(uuid5(NAMESPACE_URL, f"{scenario.user_id}/routine/{position}")),
+            "user_id": scenario.user_id,
+            "position": position,
+            "name": name,
+            "is_fixed_name": is_fixed,
+            "exercises": [
+                {"exercise_id": lift, "sets": routine_sets(scenario, lift, kg, reps)}
+                for lift, kg, reps in exercises
+            ],
+        }
+        for position, (name, is_fixed, exercises) in enumerate(ROUTINES, start=1)
+    ]
+
+
 def _in_list(values: list[object]) -> str:
     return ", ".join(literal(value) for value in values)
 
@@ -801,6 +868,15 @@ def build_sql() -> str:
             [row for s in SCENARIOS for row in nutrition_rows(s)],
             "(user_id, log_date)",
             ("user_id", "log_date"),
+        ),
+        only_if_table_exists(
+            "gym_routines",
+            upsert(
+                "gym_routines",
+                [row for s in SCENARIOS for row in routine_rows(s)],
+                "(id)",
+                ("id", "user_id"),
+            ),
         ),
     ]
     header = (

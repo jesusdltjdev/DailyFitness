@@ -2,7 +2,7 @@
 
 * **Estado:** Congelado (Fase 0 — Single Source of Truth)
 
-* **Versión:** 1.2
+* **Versión:** 1.3
 
 * **Fecha:** 2026-12-08
 
@@ -41,13 +41,14 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 * **Registro de gimnasio** (ampliación pedida el 2026-12-07, `RF-13`): ejercicios de un catálogo cerrado, peso, repeticiones y `sRPE`.
 
 * **Ampliaciones del 2026-12-07:** la web sigue los 15 tableros de `03_Web_MVP_Desktop` (no solo 3 vistas); plan de entrenamiento estructurado del día y del mes (`RF-14`); la **demo pública no ofrece Modo Live ni pide claves** (`RF-09` y `RNF-03` se aplican solo al entorno local).
+* **Constructor de rutinas de gimnasio** (`PC_09`, ampliación pedida el 2026-12-08, `RF-16`): rutinas propias con objetivos por serie, sobre el catálogo cerrado de ejercicios.
 * **Orden de trabajo:** primero el front-end, todo en local; el despliegue es el último paso.
 
 ### Fuera de alcance (Diferido / No MVP)
 
 * Integraciones con `Apple Health` y `Google Health Connect`.
 
-* Buscador/registro manual de alimentos por nombre, constructor avanzado de rutinas y creación de ejercicios propios.
+* Buscador/registro manual de alimentos por nombre, creación de ejercicios propios.
 
 * Interacción conversacional en texto libre, registro/autenticación pública de usuarios y Dark Mode.
 
@@ -70,6 +71,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-13** | Registro de gimnasio | Registrar series (ejercicio de catálogo cerrado, peso, repeticiones) y `sRPE` en el perfil personal; los perfiles Demo son de solo lectura. Si Garmin tiene la misma sesión (solapamiento horario), se guarda una sola: el reloj aporta lo que la app no mide y en conflicto gana la app. | Must | — | 
 | **RF-14** | Plan estructurado | La sesión del día y el plan de 4 semanas se entregan como datos ejecutables por la aplicación (pasos de carrera; ejercicios, series, repeticiones y cargas de fuerza), nunca como un mensaje para mostrar. Contrato y casos en `docs/core/10-STRUCTURED_TRAINING_PLAN.md`. |
 | **RF-15** | Peso, objetivo y perfil | Solo en el perfil personal: registrar peso (uno por fecha, el nuevo sustituye al anterior; % graso opcional), fijar el objetivo como ajuste diario de kcal (`goal_delta_kcal`) y editar edad, sexo, peso, altura, FC máxima y en reposo, horas de sueño objetivo, proteína g/kg, factor NEAT y métrica de VHR (fija si ya hay noches con VHR). Todo con entradas cerradas y rangos (`RF-05`); guardar recalcula nutrición y zonas. Los perfiles Demo responden `403` y no muestran controles. | Must | `CU-01`, `CU-05` |
+| **RF-16** | Rutinas de gimnasio (`PC_09`) | Solo en el perfil personal: crear, renombrar, editar, ordenar y borrar hasta 10 rutinas de 1 a 12 ejercicios del catálogo, con 1 a 6 series cada uno; cada serie tiene su carga (0–500 kg en pasos de 0,5) y repeticiones (1–50), y opcionalmente `RPE` (5–10) y descanso (30, 60, 90, 120, 150, 180, 240 o 300 s). El nombre se genera con los grupos musculares y una letra («Pierna y glúteo · A») o se elige de una lista cerrada (`RF-05`). Hay sugerencias por nivel de fuerza (documento 11), nunca obligatorias. Empezar una rutina precarga sus series; en un día con veto de descanso (`SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE`) se permite con aviso y la sesión se guarda con `against_advice`, contando con normalidad. Las rutinas no cambian el plan ni los *guardrails*. Los perfiles Demo tienen 2 rutinas de ejemplo de solo lectura (`403` al escribir). | Must | — |
 
 ## 3. Requisitos No Funcionales (RNF)
 

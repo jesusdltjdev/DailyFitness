@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from app.api.users import AppSettings, Pool, UserId
+from app.db.history import fetch_history
 from app.db.session import rls_transaction
 from app.db.strength import (
     fetch_is_demo,
@@ -37,6 +38,7 @@ from app.schemas.strength import (
     StrengthSessionRequest,
 )
 from app.services.exercise_catalog import CATALOG
+from app.services.routines import rest_veto
 
 router = APIRouter(prefix="/api/v1", tags=["strength"])
 
@@ -96,7 +98,9 @@ def log_session(
             raise HTTPException(404, "PROFILE_NOT_FOUND")
         if is_demo:
             raise HTTPException(403, "DEMO_READ_ONLY")
-        save_session(conn, user_id, body)
+        history = fetch_history(conn, user_id) if body.from_routine else None
+        against_advice = history is not None and rest_veto(history, body.started_at) is not None
+        save_session(conn, user_id, body, against_advice=against_advice)
 
 
 @router.put(

@@ -88,7 +88,7 @@ Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerz
 **«Descanso total» elegido en un día con entrenamiento** (`plan_variant = total_rest`): el Coach dice que el atleta ha elegido descansar hoy y que el plan continúa mañana. No lo llama descanso programado, no mueve la sesión a mañana ni describe el día siguiente (el modelo no lo recibe), y el título es siempre «Descanso total». La instrucción se añade al *prompt* de sistema solo en ese caso (no cambia la lista de datos enviados), el *guardrail* `CHOSEN_REST` lo comprueba y el *fallback* usa un texto fijo. En un día de descanso del plan el texto no cambia.
 
 * **Resumen / Entreno:** muestran la sesión a partir de los campos, no del texto.
-* **Gimnasio en vivo:** «Empezar» precarga ejercicios, series, repeticiones, cargas y descansos. El usuario ajusta con controles numéricos (`RF-05`).
+* **Gimnasio en vivo:** «Empezar» precarga ejercicios, series, repeticiones, cargas y descansos. El usuario ajusta con controles numéricos (`RF-05`). También puede empezar una rutina propia (`RF-16`): no cambia el plan ni las reglas.
 * **Calendario (`PC_15`):** pinta las 4 semanas del plan.
 
 ## 6. Persistencia y modos

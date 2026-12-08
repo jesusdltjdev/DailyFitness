@@ -21,7 +21,7 @@ ADOPT_WATCH_SESSION = """
 UPDATE workouts SET
     external_activity_id = %(external_id)s, workout_date = %(workout_date)s,
     started_at = %(started_at)s, duration_min = %(duration_min)s, srpe = %(srpe)s,
-    source_device = %(source_device)s
+    source_device = %(source_device)s, against_advice = %(against_advice)s
 WHERE id = (
     SELECT id FROM workouts
     WHERE user_id = %(user_id)s AND discipline = 'strength'
@@ -37,9 +37,9 @@ RETURNING id
 INSERT_SESSION = """
 INSERT INTO workouts
     (user_id, external_activity_id, workout_date, started_at, discipline, duration_min, srpe,
-     source_device)
+     source_device, against_advice)
 VALUES (%(user_id)s, %(external_id)s, %(workout_date)s, %(started_at)s, 'strength',
-        %(duration_min)s, %(srpe)s, %(source_device)s)
+        %(duration_min)s, %(srpe)s, %(source_device)s, %(against_advice)s)
 ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL DO NOTHING
 RETURNING id
 """
@@ -62,7 +62,7 @@ WHERE id = %(workout_id)s AND user_id = %(user_id)s AND discipline = 'strength'
 
 SELECT_SESSIONS = f"""
 SELECT id AS workout_id, workout_date, started_at, duration_min::float8, srpe, hr_avg_bpm::float8,
-       estimated_kcal::float8, source_device
+       estimated_kcal::float8, source_device, against_advice
 FROM workouts
 WHERE user_id = %(user_id)s AND discipline = 'strength'
 ORDER BY started_at DESC
@@ -83,7 +83,9 @@ def fetch_is_demo(conn: Connection, user_id: str) -> bool | None:
     return row[0] if row else None
 
 
-def save_session(conn: Connection, user_id: str, session: StrengthSessionRequest) -> None:
+def save_session(
+    conn: Connection, user_id: str, session: StrengthSessionRequest, *, against_advice: bool
+) -> None:
     """Saving the same session_id again changes nothing."""
     external_id = f"app:{session.session_id}"
     exists = conn.execute(
@@ -101,6 +103,7 @@ def save_session(conn: Connection, user_id: str, session: StrengthSessionRequest
         "duration_min": session.duration_min,
         "srpe": session.srpe,
         "source_device": SOURCE_APP,
+        "against_advice": against_advice,
     }
     row = (
         conn.execute(ADOPT_WATCH_SESSION, params).fetchone()

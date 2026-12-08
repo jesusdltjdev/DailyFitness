@@ -1022,6 +1022,396 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/routines": {
+      "get": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "List Routines",
+        "operationId": "listRoutines",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Create",
+        "operationId": "createRoutine",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "409": {
+            "description": "The athlete already has 10 routines"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/routines/{routine_id}": {
+      "put": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Update",
+        "operationId": "updateRoutine",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "routine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Routine Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Routine"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Delete",
+        "operationId": "deleteRoutine",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "routine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Routine Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/routine-order": {
+      "put": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Reorder",
+        "operationId": "reorderRoutines",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "409": {
+            "description": "The list is not the athlete's routines"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/routines/{routine_id}/start": {
+      "get": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Start",
+        "description": "Stateless. A rest veto never blocks: it warns, and the logged session is marked.",
+        "operationId": "startRoutine",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "routine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Routine Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineStart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/routine-suggestions": {
+      "get": {
+        "tags": [
+          "routines"
+        ],
+        "summary": "Suggestions",
+        "operationId": "listRoutineSuggestions",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineSuggestions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile or routine"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/runs": {
       "get": {
         "tags": [
@@ -2177,6 +2567,63 @@
           "load_convention"
         ],
         "title": "ExerciseInfo"
+      },
+      "ExerciseSuggestion": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "sets": {
+            "type": "integer",
+            "title": "Sets"
+          },
+          "reps_min": {
+            "type": "integer",
+            "title": "Reps Min"
+          },
+          "reps_max": {
+            "type": "integer",
+            "title": "Reps Max"
+          },
+          "target_rpe": {
+            "type": "integer",
+            "enum": [
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "title": "Target Rpe"
+          },
+          "rest_s": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              90,
+              120,
+              150,
+              180,
+              240,
+              300
+            ],
+            "title": "Rest S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "sets",
+          "reps_min",
+          "reps_max",
+          "target_rpe",
+          "rest_s"
+        ],
+        "title": "ExerciseSuggestion"
       },
       "FitnessScoreResult": {
         "properties": {
@@ -4584,6 +5031,298 @@
         ],
         "title": "Reference"
       },
+      "Routine": {
+        "properties": {
+          "routine_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Routine Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fixed_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Cuerpo completo",
+                  "Torso",
+                  "Pierna",
+                  "Empuje",
+                  "Tir\u00f3n",
+                  "Rutina A",
+                  "Rutina B",
+                  "Rutina C"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Name"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/RoutineExercise"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routine_id",
+          "name",
+          "fixed_name",
+          "exercises"
+        ],
+        "title": "Routine"
+      },
+      "RoutineExercise": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "enum": [
+              "bench_press",
+              "incline_dumbbell_press",
+              "overhead_press",
+              "lateral_raise",
+              "dip",
+              "barbell_row",
+              "lat_pulldown",
+              "pull_up",
+              "back_squat",
+              "romanian_deadlift",
+              "leg_press",
+              "walking_lunge",
+              "dumbbell_curl",
+              "triceps_pushdown"
+            ],
+            "title": "Exercise Id"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/RoutineSet"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "sets"
+        ],
+        "title": "RoutineExercise"
+      },
+      "RoutineList": {
+        "properties": {
+          "routines": {
+            "items": {
+              "$ref": "#/components/schemas/Routine"
+            },
+            "type": "array",
+            "title": "Routines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routines"
+        ],
+        "title": "RoutineList"
+      },
+      "RoutineOrderRequest": {
+        "properties": {
+          "routine_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Routine Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routine_ids"
+        ],
+        "title": "RoutineOrderRequest"
+      },
+      "RoutineRequest": {
+        "properties": {
+          "fixed_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Cuerpo completo",
+                  "Torso",
+                  "Pierna",
+                  "Empuje",
+                  "Tir\u00f3n",
+                  "Rutina A",
+                  "Rutina B",
+                  "Rutina C"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Name"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/RoutineExercise"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercises"
+        ],
+        "title": "RoutineRequest",
+        "description": "The whole routine: saving replaces name and exercises."
+      },
+      "RoutineSet": {
+        "properties": {
+          "weight_kg": {
+            "type": "number",
+            "multipleOf": 0.5,
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Reps"
+          },
+          "target_rpe": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Rpe"
+          },
+          "rest_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  30,
+                  60,
+                  90,
+                  120,
+                  150,
+                  180,
+                  240,
+                  300
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weight_kg",
+          "reps"
+        ],
+        "title": "RoutineSet"
+      },
+      "RoutineStart": {
+        "properties": {
+          "routine": {
+            "$ref": "#/components/schemas/Routine"
+          },
+          "against_advice": {
+            "type": "boolean",
+            "title": "Against Advice"
+          },
+          "warning_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning Reason"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "title": "Safety Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routine",
+          "against_advice",
+          "warning_reason",
+          "safety_flags"
+        ],
+        "title": "RoutineStart"
+      },
+      "RoutineSuggestions": {
+        "properties": {
+          "strength_level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "strength_level",
+          "suggestions"
+        ],
+        "title": "RoutineSuggestions",
+        "description": "Pre-fill values by strength level (doc 11). Suggestions only, never enforced."
+      },
       "Run": {
         "properties": {
           "summary": {
@@ -5688,6 +6427,10 @@
             "type": "string",
             "title": "Source Device"
           },
+          "against_advice": {
+            "type": "boolean",
+            "title": "Against Advice"
+          },
           "sets": {
             "items": {
               "$ref": "#/components/schemas/StoredSet"
@@ -5708,6 +6451,7 @@
           "hr_avg_bpm",
           "estimated_kcal",
           "source_device",
+          "against_advice",
           "sets"
         ],
         "title": "StrengthSession"
@@ -5761,6 +6505,11 @@
             "maxItems": 80,
             "minItems": 1,
             "title": "Sets"
+          },
+          "from_routine": {
+            "type": "boolean",
+            "title": "From Routine",
+            "default": false
           }
         },
         "additionalProperties": false,

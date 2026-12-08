@@ -37,6 +37,7 @@ erDiagram
     users ||--o{ daily_nutrition_logs : "registra macros numericos"
     users ||--o{ daily_prescriptions : "almacena snapshots RAG"
     users ||--o{ weight_logs : "registra peso (1 por fecha)"
+    users ||--o{ gym_routines : "guarda rutinas (máx. 10)"
 
     users {
         text user_id PK
@@ -481,6 +482,7 @@ CREATE TABLE daily_prescriptions (
 
 > **Migración `012_weight_log.sql` (peso, objetivo y perfil editable, 2026-12-08):**
 > * Tabla `weight_logs (user_id, measured_on, weight_kg, body_fat_pct)` con clave primaria `(user_id, measured_on)`: un registro por fecha. Mismos `CHECK` de peso que `users`; `body_fat_pct` opcional en `[3, 60]`. RLS forzado con las mismas políticas y el mismo *trigger* de inmutabilidad Demo que el resto de tablas de usuario; el rol de runtime tiene `SELECT, INSERT, UPDATE` (no borra).
+> * Migración `015_gym_routines.sql` (`RF-16`): `workouts.against_advice` (`false` por defecto; sesión de rutina en un día con veto de descanso) y tabla `gym_routines (id, user_id, position 1–10, name, is_fixed_name, exercises JSONB)`. Los ejercicios y sus series se leen y sustituyen enteros y los valida la API contra el catálogo cerrado. `UNIQUE (user_id, position)` diferida para reordenar; RLS forzado con las mismas políticas y *trigger* Demo; el rol de runtime tiene `SELECT, INSERT, UPDATE, DELETE`. Las sesiones no referencian la rutina: borrarla no las toca. `seed_base.sql` siembra 2 rutinas inventadas por perfil Demo.
 > * `users.weight_kg` y `users.ffm_kg` reflejan el registro más reciente (fórmula en `02-DOMAIN_MATH_ENGINE.md` §2.6).
 > * `users.hr_max_manual`: un `hr_max` escrito en Perfil no lo sobrescribe Garmin.
 > * `users.profile_edited_at`: desde la primera edición en la app, `db/local/migrate.sh` deja de aplicar `personal_profile.local.sql`.

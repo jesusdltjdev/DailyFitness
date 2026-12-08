@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Constructor de rutinas de gimnasio (`RF-16`, `PC_09`): migración `015_gym_routines.sql` (aditiva), `.../routines` (CRUD, `start`), `routine-order`, `routine-suggestions`, `from_routine` / `against_advice` en las sesiones y 2 rutinas Demo sembradas. Neon necesita la migración y el *seed* antes de publicar (rama `jesusdltjdev/df-routines-api`).
+
 ## [2026-12-08] — `DELETE .../runs/{run_id}/interval` («volver a automático»): migración `014_auto_interval_result.sql` (aditiva), CORS admite `DELETE`, cliente regenerado. Neon necesita la migración antes de publicar (rama `jesusdltjdev/df-intervals-web`).
 
 ## [2026-12-08] — «Descanso total» elegido ya no se presenta como descanso programado (`CHOSEN_REST`), el plan casi válido del modelo se repara por código antes de la plantilla (máximo 4 días) y *snapshots* Demo regenerados con `qwen3.5-9b-coach`: el plan de `demo-optimo` vuelve a ser del modelo. Pendiente: volver a sembrar Neon (`seed_demo_prescriptions.sql`) y rehacer la captura del calendario (rama `fix/demo-coach-wording-and-plan-check`).

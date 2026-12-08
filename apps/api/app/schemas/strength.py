@@ -38,6 +38,8 @@ class StrengthSessionRequest(StrictModel):
     duration_min: float = Field(ge=1, le=600)
     srpe: int = Field(ge=1, le=10)
     sets: list[LoggedSet] = Field(min_length=1, max_length=80)
+    # Started from a routine: on a rest-veto day it is stored as done against advice.
+    from_routine: bool = False
 
 
 class StoredSet(StrictModel):
@@ -63,6 +65,8 @@ class StrengthSession(StrictModel):
     hr_avg_bpm: float | None
     estimated_kcal: float | None
     source_device: str
+    # Done from a routine on a day with a safety rest veto.
+    against_advice: bool
     sets: list[StoredSet]
 
 
