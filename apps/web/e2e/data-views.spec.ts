@@ -100,7 +100,7 @@ test("history, health, nutrition, progression, profile, and runs render data or 
   // 6. Runs: either a run selector + detail or the clear empty state.
   await openView(page, "Carreras", "Carreras");
   await waitForViewReady(page);
-  const runSelector = page.getByLabel("Carrera");
+  const runSelector = page.getByRole("combobox", { name: /^Carrera/ });
   const runsEmpty = page.getByText("Todavía no hay carreras registradas.");
   await expect(runSelector.or(runsEmpty)).toBeVisible();
 
