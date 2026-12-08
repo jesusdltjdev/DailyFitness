@@ -18,6 +18,26 @@ No pide cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectu
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el grafo del proyecto y un modelo local (`qwen3.5-9b-coach`). La demo no llama a ningún modelo mientras se usa.
 
+## Capturas
+
+Tomadas de la demo pública el 8 de diciembre de 2026 con el perfil inventado `demo-optimo`. El recorrido, los parciales y las series de la carrera también son sintéticos.
+
+**Resumen**
+
+![Pantalla Resumen: Fitness Score de 88, sesión de intervalos en Z4 propuesta por el Coach IA, constancia semanal y última actividad](docs/assets/screenshots/resumen.webp)
+
+**Calendario del plan**
+
+![Calendario del plan de 4 semanas con días de fuerza, series, rodaje, tirada larga y descanso, y el detalle del día seleccionado](docs/assets/screenshots/calendario.webp)
+
+**Detalle de una carrera**
+
+![Detalle de una carrera de 10,59 km: trazado del recorrido dibujado sin mapa de fondo, ritmo, frecuencia cardíaca, desnivel y parciales por kilómetro](docs/assets/screenshots/carrera.webp)
+
+**Evidencia del Coach**
+
+![Cajón «Evidencia utilizada» del Coach IA con dos fragmentos citados, su puntuación RRF y las referencias bibliográficas](docs/assets/screenshots/coach-evidencia.webp)
+
 ## Qué hace
 
 | Pantalla | Contenido |
@@ -102,7 +122,6 @@ Detalle: [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHIT
 
 * El plan de 4 semanas del modelo local periodiza mal y sus reglas no comprueban la decisión de seguridad del día: el calendario puede mostrar un día duro con un veto activo.
 * La web no tiene pantalla para generar un plan nuevo; solo existe el endpoint.
-* Las carreras de la demo no incluyen recorrido GPS ni parciales.
 
 **No implementado:** cuentas de usuario, Apple Salud, Health Connect, app móvil, modo oscuro, envío de sesiones al reloj y edición manual del plan.
 
