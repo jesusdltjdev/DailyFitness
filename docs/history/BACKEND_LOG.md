@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Auditoría del motor matemático frente al documento 02: todas las fórmulas y los TC-01..TC-17 coinciden; se fijan con pruebas los valores límite (umbrales exactos, datos ausentes, divisiones por cero, semanas de lunes a domingo). Única corrección: `speed_cv` aplicaba el tope de 1.0 después de redondear y dejaba pasar 1.00001 como 1.0 (`apps/api/app/domain/running_efficiency.py`, rama `fix/domain-spec-audit`).
+
 ## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
 
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha

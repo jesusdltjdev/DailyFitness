@@ -96,7 +96,8 @@ def test_pa_hr_applicability_limits(overrides: dict, applies: bool) -> None:
 @pytest.mark.parametrize(
     ("second_half_hr", "pa_hr_pct", "status"),
     [
-        # Equal speed in both halves: Pa:Hr = 1 - HR1 / HR2.
+        # Equal speed in both halves: Pa:Hr = 1 - HR1 / HR2. The band reads the reported
+        # (2-decimal) value, the same one the guardrails compare with 8.0.
         (105.0, 4.76, "optimal"),
         (105.263157894737, 5.0, "moderate_drift"),
         (108.695652173913, 8.0, "moderate_drift"),
@@ -284,7 +285,9 @@ def test_one_kcal_under_the_floor_triggers_reds() -> None:
 
 
 def test_intra_fuel_at_exactly_75_minutes_is_zero() -> None:
-    result = nutrition(day_fueling_profile="high_intensity_or_double", planned_run_duration_min=75.0)
+    result = nutrition(
+        day_fueling_profile="high_intensity_or_double", planned_run_duration_min=75.0
+    )
 
     assert result.planned_intra_cho_g_per_h_range == (0.0, 0.0)
 

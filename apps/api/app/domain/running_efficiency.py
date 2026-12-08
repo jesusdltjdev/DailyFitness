@@ -27,8 +27,9 @@ def compute_speed_cv(speeds: list[float]) -> float | None:
         raise DomainValidationError("speeds must be >= 0")
     if len(speeds) < 2 or (mean := fmean(speeds)) == 0:
         return None
-    speed_cv = round_half_up(pstdev(speeds, mean) / mean, 4)
-    return speed_cv if speed_cv <= 1.0 else None
+    # The limit applies to the raw value: 1.00001 is over 1.0 even though it rounds to 1.0.
+    speed_cv = pstdev(speeds, mean) / mean
+    return round_half_up(speed_cv, 4) if speed_cv <= 1.0 else None
 
 
 def _half_efficiencies(payload: RunningEfficiencyInput) -> tuple[float, float] | None:
