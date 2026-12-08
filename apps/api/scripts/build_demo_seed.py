@@ -22,8 +22,12 @@ sys.path.insert(0, str(API_ROOT))
 
 from app.domain.models import NutritionProfileInput, Sex  # noqa: E402
 from app.domain.nutrition_engine import compute_dynamic_nutrition  # noqa: E402
-from app.domain.run_detail import build_run_detail, compute_half_splits  # noqa: E402
-from scripts.demo_run_recording import RunShape, record_run, totals_of  # noqa: E402
+from app.domain.run_detail import (  # noqa: E402
+    build_run_detail,
+    compute_half_splits,
+    compute_intervals,
+)
+from scripts.demo_run_recording import RunShape, laps_of, record_run, totals_of  # noqa: E402
 
 OUTPUT = API_ROOT / "db" / "seed_base.sql"
 SEED_KEY = "dailyfitness-demo-athletes-1"
@@ -526,7 +530,9 @@ def recording_columns(scenario: Scenario, session: Session) -> dict[str, object]
     rng = draw(external_id(scenario, session), "recording")
     samples = record_run(shape, athlete(scenario).weight_kg, rng)
     return {
-        "run_detail": asdict(build_run_detail(samples, totals_of(samples))),
+        "run_detail": asdict(
+            build_run_detail(samples, totals_of(samples), compute_intervals(laps_of(shape)))
+        ),
         "half_splits": asdict(compute_half_splits(samples)),
     }
 

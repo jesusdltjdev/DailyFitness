@@ -5,11 +5,13 @@ from typing import Literal
 from uuid import UUID
 
 from app.domain.history import WeekSummary
+from app.domain.records import RunningWeek, RunRecordKind
 from app.schemas.base import StrictModel
 
 
 class HistoryActivity(StrictModel):
     workout_id: UUID
+    name: str
     date: date
     started_at: datetime
     discipline: Literal["running", "strength", "mobility", "other_cardio"]
@@ -25,9 +27,40 @@ class HistoryActivity(StrictModel):
     source_device: str
 
 
+class RunRecordItem(StrictModel):
+    kind: RunRecordKind
+    workout_id: UUID
+    name: str
+    date: date
+    distance_m: float
+    duration_min: float
+    # Average of the whole run, not of a stretch inside it.
+    pace_s_per_km: float
+
+
+class LiftRecordItem(StrictModel):
+    exercise_id: str
+    exercise_name: str
+    # Epley estimate from one working set.
+    e1rm_kg: float
+    weight_kg: float
+    reps: int
+    workout_id: UUID
+    name: str
+    date: date
+
+
+class Records(StrictModel):
+    runs: list[RunRecordItem]
+    # None while no run is recorded.
+    longest_week: RunningWeek | None
+    lifts: list[LiftRecordItem]
+
+
 class History(StrictModel):
     # None while nothing at all is recorded.
     as_of: date | None
     month_sessions: int
     week: WeekSummary | None
     activities: list[HistoryActivity]
+    records: Records

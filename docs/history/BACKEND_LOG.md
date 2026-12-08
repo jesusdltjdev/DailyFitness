@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Récords personales y nombres de sesión deterministas (documento 02 §2.8): `records` en `GET /history`, `name` en carreras y fuerza, y repeticiones de las series en `run_detail` sin migración. Semilla Demo regenerada: **volver a sembrar Neon** para ver «Series 8 × 2 min» (rama `feat/history-records-names`).
+
 ## [2026-12-08] — Protección de la API pública: caché CDN de 5 min en las lecturas Demo (`app/caching.py`, resto `no-store`), `/docs`, `/redoc` y `/openapi.json` fuera de producción y regla de límite de frecuencia preparada sin aplicar (documento 12 §4.1, rama `fix/api-traffic-protection`).
 
 ## [2026-12-08] — Datos Demo coherentes: calendario y Coach con los mismos minutos, *snapshots* regenerados y sin filas antiguas (rama `fix/demo-data-consistency`)

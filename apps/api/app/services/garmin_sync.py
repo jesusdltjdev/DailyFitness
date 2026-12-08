@@ -14,7 +14,12 @@ from app.db.garmin import (
     upsert_workouts,
 )
 from app.db.session import rls_transaction
-from app.domain.run_detail import build_run_detail, compute_half_splits, is_interval_run
+from app.domain.run_detail import (
+    build_run_detail,
+    compute_half_splits,
+    compute_intervals,
+    is_interval_run,
+)
 from app.domain.running_efficiency import compute_speed_cv
 from app.garmin import mapping
 from app.garmin.client import GarminClient
@@ -88,9 +93,10 @@ def _workout(
         if speed_cv is None:
             skipped.running_without_speed_cv += 1
             return None
-        detail_of_run = build_run_detail(recorded.samples, recorded.totals)
+        sets_of_reps = compute_intervals(recorded.laps)
+        detail_of_run = build_run_detail(recorded.samples, recorded.totals, sets_of_reps)
         halves = compute_half_splits(recorded.samples)
-        intervals = is_interval_run(recorded.lap_intensities)
+        intervals = is_interval_run(recorded.laps)
     record = mapping.workout(activity, kind, rpe, speed_cv, detail_of_run, halves, intervals)
     if kind == "strength" and rpe is not None:
         sets = read_strength_sets(client.activity_file(activity.activityId))

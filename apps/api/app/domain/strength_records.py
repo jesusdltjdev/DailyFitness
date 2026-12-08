@@ -24,6 +24,18 @@ class ExerciseHistory:
 
 
 @dataclass(frozen=True, slots=True)
+class LiftRecord:
+    """The set with the best estimated 1RM of one exercise, and where it happened."""
+
+    exercise_id: str
+    e1rm_kg: float
+    weight_kg: float
+    reps: int
+    workout_date: date
+    session_key: str
+
+
+@dataclass(frozen=True, slots=True)
 class PersonalRecord:
     exercise_id: str
     weight_kg: float
@@ -79,6 +91,30 @@ def compute_exercise_history(
             )
         )
     return tuple(result)
+
+
+def compute_lift_records(
+    history: tuple[DatedSet, ...] | list[DatedSet],
+) -> tuple[LiftRecord, ...]:
+    """`history` is ordered oldest first, so an equalled best keeps its first date.
+
+    Warm-ups, unloaded sets and sets above 10 repetitions give no estimate.
+    """
+    best: dict[str, LiftRecord] = {}
+    for entry in history:
+        item = entry.item
+        e1rm = None if item.is_warmup else _e1rm(item)
+        held = best.get(item.exercise_id)
+        if e1rm and (held is None or e1rm > held.e1rm_kg):
+            best[item.exercise_id] = LiftRecord(
+                item.exercise_id,
+                e1rm,
+                item.weight_kg,
+                item.reps,
+                entry.workout_date,
+                entry.session_key,
+            )
+    return tuple(best.values())
 
 
 def _gain(now: float | None, before: float | None) -> float | None:

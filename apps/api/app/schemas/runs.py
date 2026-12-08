@@ -10,6 +10,8 @@ from app.schemas.base import StrictModel
 
 class RunSummary(StrictModel):
     run_id: UUID
+    # Generated from zone, duration and interval laps; never typed by a person.
+    name: str
     date: date
     started_at: datetime
     duration_min: float

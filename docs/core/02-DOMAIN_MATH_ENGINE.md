@@ -40,6 +40,8 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
 | `hrv_recovery.py` | Normalización logarítmica (`LnRMSSD`/`LnSDNN`), media 7D, línea base móvil, bandas `SWC1`/`SWC2`, `CV 7D` y estrés combinado con sueño/`hr_rest`. |
 | `strength_progression.py` | `Epley e1RM` (`reps 1..10`), series fraccionadas (`1.0`/`0.5`) y progreso relativo por los 4 grupos musculares. |
 | `nutrition_engine.py` | `Mifflin-St Jeor`, presupuesto reactivo diario (`CU-05`), `Banco Semanal` acotado, suelo `RED-S` y guía planificada pre/intra/post (Jeukendrup/ACSM). |
+| `records.py` | Récords de carrera sobre todo el historial guardado (§2.8). |
+| `session_names.py` | Nombre en español de cada sesión registrada (§2.8). |
 | `fitness_score.py` | Normalización `[0, 100]` de pilares (30 % Descanso / 30 % Nutrición / 40 % Actividad) y renormalización dinámica ante datos faltantes. |
 | `safety_guardrails.py` | Motor booleano de bloqueos deterministas (`SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5`, `OVERLOAD_SPIKE`, `MODULATE_TO_Z2`, `HYBRID_SPACING`, `REDS_FLOOR`, `COLD_START_SAFE`) previo a LangGraph. |
 
@@ -271,6 +273,47 @@ Sea $A = \{i \in \{\text{rest}, \text{nutrition}, \text{activity}\} \mid S_i \ne
   $$w_{\text{new}, i} = \frac{w_i}{\sum_{j \in A} w_j}, \qquad \text{FitnessScore} = \sum_{i \in A} w_{\text{new}, i} \cdot S_i, \qquad \text{status} = \text{"partial\_renormalized"}$$
   *(Ejemplo sin Descanso: $w_{\text{nutrition}} = 0.30/0.70 = 0.4286$, $w_{\text{activity}} = 0.40/0.70 = 0.5714$).*
 * Si $|A| \le 1$ (faltan 2 o más pilares): `fitness_score = None`, `status = "insufficient_data"`.
+
+---
+
+### 2.8 Récords personales y nombres de sesión (`records.py`, `session_names.py`)
+
+Decisión del propietario (2026-12-08). Todo sale de datos ya guardados: no hay texto libre ni LLM. Racha, resumen semanal ampliado y búsqueda por texto **no** están aprobados.
+
+#### Récords (Historial)
+
+Se calculan sobre **todas** las sesiones guardadas, no solo las listadas. Ante un empate gana la primera fecha.
+
+| Récord | Regla |
+| :--- | :--- |
+| Carrera más larga (distancia y tiempo) | Máximo de `distance_m` y de `duration_min`. |
+| Mejor ritmo medio, 5 km o más y 10 km o más | Menor ritmo **medio de la carrera completa** entre las que llegan a la distancia. No es un parcial: un tramo rápido dentro de una carrera no cuenta. |
+| Semana con más distancia | Suma de carrera de lunes a domingo. No enlaza con una sesión. |
+| Mejor 1RM estimado por ejercicio | Epley (§2.5) sobre series de trabajo: sin calentamientos, sin carga `0 kg` ni más de 10 repeticiones (`strength_records.py`). |
+
+Un tipo de récord sin ninguna sesión válida no aparece; sin carreras ni series, la pantalla lo dice.
+
+#### Nombres de sesión
+
+| Caso | Nombre |
+| :--- | :--- |
+| Carrera `is_interval` con repeticiones de la misma distancia | `Series 6 × 400 m` |
+| Carrera `is_interval` con repeticiones del mismo tiempo | `Series 5 × 2 min`, `Series 8 × 90 s` |
+| Carrera `is_interval` con repeticiones distintas | `Series · 6 repeticiones` |
+| Carrera `is_interval` sin vueltas guardadas | `Series · 50 min` |
+| Otra carrera de `75 min` o más (`LONG_RUN_FROM_MIN`) | `Tirada larga · 1 h 20` |
+| Otra carrera en `Z1`/`Z2` | `Rodaje Z2 · 45 min` |
+| Otra carrera en `Z3`–`Z5` (o sin zona) | `Carrera Z4 · 40 min` (`Carrera · 40 min`) |
+| Fuerza: pierna ≥ 2/3 de las series de pierna y torso | `Fuerza: tren inferior` |
+| Fuerza: pierna ≤ 1/3 | `Fuerza: tren superior` |
+| Fuerza: reparto intermedio | `Fuerza: cuerpo completo` |
+| Fuerza: solo brazos y core | `Fuerza: brazos y core` |
+| Fuerza sin series registradas | `Fuerza · 1 h` |
+| Movilidad y otro cardio | `Movilidad · 20 min`, `Cardio · 30 min` |
+
+Torso = `pecho_hombro` + `espalda`; `brazos_core` no inclina el reparto. Solo cuentan las series de trabajo.
+
+**Repeticiones** (`run_detail.py`, guardadas en `workouts.run_detail.intervals` al sincronizar): las vueltas de trabajo seguidas forman una repetición y hacen falta al menos 3. Son **por tiempo** si todas duran lo mismo (múltiplo de 15 s, ±1,5 s); si no, **por distancia** si todas caen cerca del mismo múltiplo de 100 m (±3 %); si no, no se indica la longitud. Estos umbrales son convenciones de DailyFitness. Las carreras ya sincronizadas obtienen las repeticiones al volver a sincronizarlas.
 
 ---
 

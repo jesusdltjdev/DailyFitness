@@ -62,6 +62,12 @@ export function RunView({ userId, initialRunId }: { userId: string; initialRunId
             onChange={(event) => setRunId(event.target.value)}
             className="ml-3 rounded-xl border border-border-hairline bg-surface-card px-3 py-2 font-medium"
           >
+            {/* A record can point to a run older than the listed ones. */}
+            {run && !runs.some((item) => item.run_id === runId) && (
+              <option value={runId}>
+                {formatDay(run.summary.date)} · {formatKm(run.summary.distance_m)}
+              </option>
+            )}
             {runs.map((item) => (
               <option key={item.run_id} value={item.run_id}>
                 {formatDay(item.date)} · {formatKm(item.distance_m)}

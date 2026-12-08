@@ -10,6 +10,7 @@ from app.domain.models import MuscleGroup, StrengthSetInput
 from app.domain.strength_records import DatedSet
 from app.schemas.strength import LoggedSet, StrengthSessionRequest
 from app.services.exercise_catalog import CATALOG
+from app.services.session_names import name_of
 
 SOURCE_APP = "DailyFitness Web"
 RECENT_SESSIONS = 30
@@ -61,7 +62,7 @@ LIMIT {RECENT_SESSIONS}
 """
 
 SELECT_SETS = """
-SELECT workout_id, exercise_id, weight_kg::float8, reps, is_warmup
+SELECT workout_id, exercise_id, primary_group::text, weight_kg::float8, reps, is_warmup
 FROM strength_sets
 WHERE workout_id = ANY(%(ids)s)
 ORDER BY set_order
@@ -134,7 +135,13 @@ def fetch_sessions(conn: Connection, user_id: str) -> list[dict[str, object]]:
     by_workout: dict[object, list[dict[str, object]]] = {s["id"]: [] for s in sessions}
     for item in sets:
         by_workout[item.pop("workout_id")].append(item)
-    return [s | {"sets": by_workout[s.pop("id")]} for s in sessions]
+    return [_with_sets(s, by_workout[s.pop("id")]) for s in sessions]
+
+
+def _with_sets(session: dict, sets: list[dict]) -> dict:
+    groups = [item["primary_group"] for item in sets if not item["is_warmup"]]
+    stored = [{k: v for k, v in item.items() if k != "primary_group"} for item in sets]
+    return session | {"name": name_of(session, "strength", groups), "sets": stored}
 
 
 SELECT_ALL_SETS = """

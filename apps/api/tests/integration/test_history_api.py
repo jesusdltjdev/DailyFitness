@@ -52,3 +52,29 @@ def test_demo_progression_serves_six_weeks_and_every_group(client: TestClient) -
     assert len(body["running_weeks"]) == 6
     assert len(body["strength"]) == 4
     assert client.get("/api/v1/users/nobody-here/progression").status_code == 404
+
+
+def test_demo_history_names_sessions_and_holds_records(client: TestClient) -> None:  # noqa: F811
+    body = client.get("/api/v1/users/demo-optimo/history").json()
+    records = body["records"]
+    runs = [a for a in body["activities"] if a["discipline"] == "running"]
+
+    longest = next(r for r in records["runs"] if r["kind"] == "longest_distance")
+    assert longest["distance_m"] == max(a["distance_m"] for a in runs)
+    assert records["longest_week"]["distance_m"] > 0
+    assert any(lift["name"].startswith("Fuerza") for lift in records["lifts"])
+    assert any(a["name"].startswith("Series") and " × " in a["name"] for a in runs)
+    assert all(a["name"] for a in body["activities"])
+
+
+def test_run_and_strength_screens_use_the_same_names(client: TestClient) -> None:  # noqa: F811
+    base = "/api/v1/users/demo-optimo"
+    activities = client.get(f"{base}/history").json()["activities"]
+    names = {a["workout_id"]: a["name"] for a in activities}
+    runs = client.get(f"{base}/runs").json()["runs"]
+
+    assert all(r["name"] == names[r["run_id"]] for r in runs)
+    summary = client.get(f"{base}/runs/{runs[0]['run_id']}").json()["summary"]
+    assert summary["name"] == names[runs[0]["run_id"]]
+    session = client.get(f"{base}/strength-sessions").json()["sessions"][0]
+    assert session["name"].startswith("Fuerza")

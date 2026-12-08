@@ -580,6 +580,7 @@ export type History = {
      * Activities
      */
     activities: Array<HistoryActivity>;
+    records: Records;
 };
 
 /**
@@ -590,6 +591,10 @@ export type HistoryActivity = {
      * Workout Id
      */
     workout_id: string;
+    /**
+     * Name
+     */
+    name: string;
     /**
      * Date
      */
@@ -698,7 +703,65 @@ export type HybridLoadResult = {
     interference_high: boolean;
 };
 
+/**
+ * IntervalSet
+ *
+ * The repetitions of an interval run. At most one of the two lengths is set.
+ */
+export type IntervalSet = {
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * Rep Distance M
+     */
+    rep_distance_m?: number | null;
+    /**
+     * Rep Duration S
+     */
+    rep_duration_s?: number | null;
+};
+
 export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible';
+
+/**
+ * LiftRecordItem
+ */
+export type LiftRecordItem = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Exercise Name
+     */
+    exercise_name: string;
+    /**
+     * E1Rm Kg
+     */
+    e1rm_kg: number;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Reps
+     */
+    reps: number;
+    /**
+     * Workout Id
+     */
+    workout_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Date
+     */
+    date: string;
+};
 
 /**
  * LoggedSet
@@ -1276,6 +1339,21 @@ export type RecalculateRequest = {
 };
 
 /**
+ * Records
+ */
+export type Records = {
+    /**
+     * Runs
+     */
+    runs: Array<RunRecordItem>;
+    longest_week: RunningWeek | null;
+    /**
+     * Lifts
+     */
+    lifts: Array<LiftRecordItem>;
+};
+
+/**
  * Reference
  */
 export type Reference = {
@@ -1315,6 +1393,7 @@ export type RunDetail = {
      * Series
      */
     series: Array<RunSample>;
+    intervals?: IntervalSet | null;
 };
 
 /**
@@ -1326,6 +1405,39 @@ export type RunList = {
      */
     runs: Array<RunSummary>;
 };
+
+/**
+ * RunRecordItem
+ */
+export type RunRecordItem = {
+    kind: RunRecordKind;
+    /**
+     * Workout Id
+     */
+    workout_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Distance M
+     */
+    distance_m: number;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    /**
+     * Pace S Per Km
+     */
+    pace_s_per_km: number;
+};
+
+export type RunRecordKind = 'longest_distance' | 'longest_duration' | 'best_pace_5k' | 'best_pace_10k';
 
 /**
  * RunSample
@@ -1442,6 +1554,10 @@ export type RunSummary = {
      */
     run_id: string;
     /**
+     * Name
+     */
+    name: string;
+    /**
      * Date
      */
     date: string;
@@ -1550,6 +1666,28 @@ export type RunningEfficiencyResult = {
      * Pa Hr Status
      */
     pa_hr_status: 'optimal' | 'moderate_drift' | 'drift_alert' | 'not_applicable';
+};
+
+/**
+ * RunningWeek
+ */
+export type RunningWeek = {
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Distance M
+     */
+    distance_m: number;
+    /**
+     * Runs
+     */
+    runs: number;
 };
 
 /**
@@ -1748,6 +1886,10 @@ export type StrengthGroup = {
  * StrengthSession
  */
 export type StrengthSession = {
+    /**
+     * Name
+     */
+    name: string;
     /**
      * Workout Date
      */

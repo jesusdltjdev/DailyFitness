@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HistoryActivity } from "../../api/client";
 import { formatKm } from "../run/RunDetailView";
 import { Card } from "../summary/Card";
@@ -46,20 +46,46 @@ function figures(item: HistoryActivity): string {
     .join(" · ");
 }
 
+/** A session asked to be shown, from the records. */
+export interface SessionFocus {
+  workoutId: string;
+}
+
 export function ActivityList({
   activities,
   asOf,
   monthSessions,
   onOpenRun,
+  focus,
 }: {
   activities: HistoryActivity[];
   asOf: string;
   monthSessions: number;
   onOpenRun: (runId: string) => void;
+  focus: SessionFocus | null;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [shown, setShown] = useState(PAGE);
   const matching = activities.filter((item) => filter === "all" || item.discipline === filter);
+  const list = useRef<HTMLUListElement>(null);
+  const pending = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!focus) return;
+    pending.current = focus.workoutId;
+    const index = activities.findIndex((item) => item.workout_id === focus.workoutId);
+    setFilter("all");
+    setShown((current) => Math.max(current, index + 1));
+  }, [focus, activities]);
+
+  // After every render: the session may only appear once the filter and page have changed.
+  useEffect(() => {
+    if (!pending.current) return;
+    const item = list.current?.querySelector<HTMLElement>(`[data-session="${pending.current}"]`);
+    if (!item) return;
+    item.focus();
+    pending.current = null;
+  });
 
   return (
     <Card
@@ -89,16 +115,22 @@ export function ActivityList({
       {matching.length === 0 && (
         <p className="text-sm text-text-secondary">No hay actividades de este tipo.</p>
       )}
-      <ul className="space-y-3">
+      <ul ref={list} className="space-y-3">
         {matching.slice(0, shown).map((item) => (
-          <li key={item.workout_id} className="rounded-2xl bg-surface-subtle p-4">
+          <li
+            key={item.workout_id}
+            data-session={item.workout_id}
+            tabIndex={-1}
+            className="rounded-2xl bg-surface-subtle p-4 focus:ring-2 focus:ring-domain-running"
+          >
             <p className="text-xs text-text-secondary">
               <span className={`mr-2 font-semibold ${DISCIPLINE[item.discipline].className}`}>
                 {DISCIPLINE[item.discipline].label}
               </span>
               {formatDay(item.date)} · {timeOf(item.started_at)} · {item.source_device}
             </p>
-            <p className="tabular-nums mt-2 text-sm font-semibold">{figures(item)}</p>
+            <h3 className="mt-2 text-sm font-semibold">{item.name}</h3>
+            <p className="tabular-nums mt-1 text-sm">{figures(item)}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="tabular-nums rounded-full bg-surface-card px-3 py-1 text-xs font-semibold">
                 Carga {formatInteger(item.load_au)} · sRPE {item.srpe}

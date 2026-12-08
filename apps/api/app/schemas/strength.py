@@ -48,6 +48,8 @@ class StoredSet(StrictModel):
 
 
 class StrengthSession(StrictModel):
+    # Generated from the muscle groups worked; never typed by a person.
+    name: str
     workout_date: date
     started_at: datetime
     duration_min: float

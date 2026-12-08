@@ -1,6 +1,7 @@
 """Per-kilometre splits and a size-bounded series of one recorded run."""
 
 from dataclasses import dataclass
+from statistics import median
 
 SPLIT_M = 1000.0
 MAX_SERIES_POINTS = 600
@@ -12,6 +13,11 @@ WARMUP_S = 600.0
 WORK_LAPS = frozenset({"active", "interval"})
 BREAK_LAPS = frozenset({"rest", "recovery"})
 MIN_INTERVAL_REPS = 3
+# DailyFitness conventions to read the length of the repetitions.
+REP_TIME_STEP_S = 15
+REP_TIME_TOLERANCE_S = 1.5
+REP_DISTANCE_STEP_M = 100
+REP_DISTANCE_TOLERANCE = 0.03
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,10 +53,30 @@ class RunTotals:
 
 
 @dataclass(frozen=True, slots=True)
+class RunLap:
+    """One watch lap. `intensity` is the FIT value."""
+
+    intensity: str
+    distance_m: float | None = None
+    duration_s: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IntervalSet:
+    """The repetitions of an interval run. At most one of the two lengths is set."""
+
+    reps: int
+    rep_distance_m: float | None = None
+    rep_duration_s: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class RunDetail:
     totals: RunTotals
     splits: list[RunSplit]
     series: list[RunSample]
+    # None for steady runs and for recordings synced before it was stored.
+    intervals: IntervalSet | None = None
 
 
 def _split(distance_m: float, duration_s: float, heart_rates: list[float]) -> RunSplit:
@@ -122,19 +148,66 @@ def compute_half_splits(samples: list[RunSample]) -> HalfSplits | None:
     return HalfSplits(*halves)
 
 
-def is_interval_run(lap_intensities: list[str]) -> bool:
+def _repetitions(laps: list[RunLap]) -> list[list[RunLap]]:
+    """Consecutive work laps are one repetition; only a break lap closes it."""
+    repetitions: list[list[RunLap]] = []
+    recovered = True
+    for lap in laps:
+        if lap.intensity in BREAK_LAPS:
+            recovered = True
+        elif lap.intensity in WORK_LAPS:
+            if recovered:
+                repetitions.append([])
+            repetitions[-1].append(lap)
+            recovered = False
+    return repetitions
+
+
+def is_interval_run(laps: list[RunLap]) -> bool:
     """Whether the watch recorded repeated work laps separated by recovery laps.
 
-    Auto and manual laps carry no recovery, so they never count; consecutive work laps
-    are one repetition.
+    Auto and manual laps carry no recovery, so they never count.
     """
-    repetitions, recovered = 0, True
-    for intensity in lap_intensities:
-        if intensity in BREAK_LAPS:
-            recovered = True
-        elif intensity in WORK_LAPS and recovered:
-            repetitions, recovered = repetitions + 1, False
-    return repetitions >= MIN_INTERVAL_REPS
+    return len(_repetitions(laps)) >= MIN_INTERVAL_REPS
+
+
+def _rep_totals(repetitions: list[list[RunLap]], field: str) -> list[float]:
+    """One total per repetition; empty when any lap lacks the value."""
+    values = [[getattr(lap, field) for lap in laps] for laps in repetitions]
+    if any(value is None or value <= 0 for group in values for value in group):
+        return []
+    return [sum(group) for group in values]
+
+
+def _timed_length(durations: list[float]) -> float | None:
+    """The watch ends a timed repetition on the exact second."""
+    if not durations:
+        return None
+    length = round(median(durations) / REP_TIME_STEP_S) * REP_TIME_STEP_S
+    exact = all(abs(value - length) <= REP_TIME_TOLERANCE_S for value in durations)
+    return float(length) if length > 0 and exact else None
+
+
+def _measured_length(distances: list[float]) -> float | None:
+    """A distance repetition lands close to a round figure, within GPS error."""
+    if not distances:
+        return None
+    length = round(median(distances) / REP_DISTANCE_STEP_M) * REP_DISTANCE_STEP_M
+    close = all(abs(value - length) <= REP_DISTANCE_TOLERANCE * length for value in distances)
+    return float(length) if length > 0 and close else None
+
+
+def compute_intervals(laps: list[RunLap]) -> IntervalSet | None:
+    """None when the laps are not an interval workout.
+
+    Both lengths stay empty when the repetitions differ from each other (pyramids, hills).
+    """
+    repetitions = _repetitions(laps)
+    if len(repetitions) < MIN_INTERVAL_REPS:
+        return None
+    seconds = _timed_length(_rep_totals(repetitions, "duration_s"))
+    metres = None if seconds else _measured_length(_rep_totals(repetitions, "distance_m"))
+    return IntervalSet(len(repetitions), metres, seconds)
 
 
 def downsample(samples: list[RunSample]) -> list[RunSample]:
@@ -145,8 +218,10 @@ def downsample(samples: list[RunSample]) -> list[RunSample]:
     return [samples[round(index * step)] for index in range(MAX_SERIES_POINTS)]
 
 
-def build_run_detail(samples: list[RunSample], totals: RunTotals) -> RunDetail | None:
+def build_run_detail(
+    samples: list[RunSample], totals: RunTotals, intervals: IntervalSet | None = None
+) -> RunDetail | None:
     """None when the recording has no distance to describe."""
     if len(samples) < 2 or samples[-1].distance_m <= 0:
         return None
-    return RunDetail(totals, compute_splits(samples), downsample(samples))
+    return RunDetail(totals, compute_splits(samples), downsample(samples), intervals)

@@ -357,7 +357,7 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
 
         {history[0] && (
           <div className="mt-4 rounded-2xl bg-surface-subtle p-4 text-sm">
-            <p className="font-semibold">Última sesión</p>
+            <p className="font-semibold">Última sesión · {history[0].name}</p>
             <p className="text-text-secondary tabular-nums">
               {formatDay(localIso(new Date(history[0].started_at)).slice(0, 10))} ·{" "}
               {history[0].duration_min} min · {workingSets(history[0])} · sRPE {history[0].srpe}
