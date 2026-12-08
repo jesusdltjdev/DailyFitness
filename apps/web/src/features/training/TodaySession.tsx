@@ -51,7 +51,9 @@ export function TodaySession({ session, onStartStrength }: TodaySessionProps) {
         </span>
         {session.title}
       </h2>
-      <p className="text-sm text-text-secondary">{session.duration_min} min</p>
+      {session.duration_min > 0 && (
+        <p className="text-sm text-text-secondary">{session.duration_min} min</p>
+      )}
 
       {segments.length > 0 && (
         <>

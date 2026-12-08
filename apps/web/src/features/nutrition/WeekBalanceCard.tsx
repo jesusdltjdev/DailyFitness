@@ -9,6 +9,7 @@ export function WeekBalanceCard({
   asOf,
   budget,
   isRestMode,
+  isRestDay,
   isRecalculating,
   onPostpone,
   onRestore,
@@ -17,6 +18,7 @@ export function WeekBalanceCard({
   asOf: string;
   budget: Dashboard["nutrition"];
   isRestMode: boolean;
+  isRestDay: boolean;
   isRecalculating: boolean;
   onPostpone: () => void;
   onRestore: () => void;
@@ -78,17 +80,21 @@ export function WeekBalanceCard({
       <div className="mt-5 rounded-2xl bg-surface-subtle p-4">
         <h3 className="text-sm font-semibold">Ajuste en días de descanso</h3>
         <p className="tabular-nums mt-1 text-xs text-text-secondary" aria-live="polite">
-          {isRestMode ? "Hoy es descanso: tu meta es " : "Si pospones hoy, tu meta pasa a "}
+          {isRestMode || isRestDay
+            ? "Hoy es descanso: tu meta es "
+            : "Si pospones hoy, tu meta pasa a "}
           {formatInteger(rest.kcal_today)} kcal · {formatInteger(rest.carbs_g)} g CH.
         </p>
-        <button
-          type="button"
-          disabled={isRecalculating}
-          onClick={isRestMode ? onRestore : onPostpone}
-          className="mt-3 rounded-xl border border-border-hairline bg-surface-card px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-border-hairline disabled:opacity-50"
-        >
-          {isRestMode ? "Restaurar sesión" : "Posponer / Descanso"}
-        </button>
+        {(isRestMode || !isRestDay) && (
+          <button
+            type="button"
+            disabled={isRecalculating}
+            onClick={isRestMode ? onRestore : onPostpone}
+            className="mt-3 rounded-xl border border-border-hairline bg-surface-card px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-border-hairline disabled:opacity-50"
+          >
+            {isRestMode ? "Restaurar sesión" : "Posponer / Descanso"}
+          </button>
+        )}
       </div>
     </Card>
   );

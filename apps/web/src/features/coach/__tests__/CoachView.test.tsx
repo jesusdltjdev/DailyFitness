@@ -17,7 +17,9 @@ const DASHBOARD = {
 } as unknown as Dashboard;
 
 it("shows empty metrics and evidence, the rest comparison and no key entry", () => {
-  const { container } = render(<CoachView dashboard={DASHBOARD} citations={[]} coach={null} />);
+  const { container } = render(
+    <CoachView dashboard={DASHBOARD} citations={[]} coach={null} isRestDay={false} />,
+  );
 
   expect(screen.getAllByText("Sin datos")).toHaveLength(4);
   expect(screen.getByText("No hay citas registradas para esta prescripción.")).toBeTruthy();
