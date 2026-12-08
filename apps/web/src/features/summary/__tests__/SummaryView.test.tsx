@@ -1,6 +1,12 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type Dashboard, getRun, listRuns, type NutritionPlanResult } from "../../../api/client";
+import {
+  type DailyPrescription,
+  type Dashboard,
+  getRun,
+  listRuns,
+  type NutritionPlanResult,
+} from "../../../api/client";
 import { formatPace, formatSleep, weekOf } from "../format";
 import { SummaryView } from "../SummaryView";
 
@@ -39,12 +45,12 @@ const dashboard = (overrides: object = {}) =>
     ...overrides,
   }) as unknown as Dashboard;
 
-const renderSummary = (data: Dashboard) =>
+const renderSummary = (data: Dashboard, prescription: DailyPrescription | null = null) =>
   render(
     <SummaryView
       dashboard={data}
       activePlan={PLAN}
-      prescription={null}
+      prescription={prescription}
       isRestMode={false}
       coach={null}
     />,
@@ -115,6 +121,84 @@ describe("SummaryView", () => {
     );
 
     expect(await screen.findByRole("img", { name: "Recorrido de la carrera" })).toBeDefined();
+  });
+
+  it("labels workout bars in Spanish with no English block or discipline names", () => {
+    const prescription = {
+      session_title: "Intervalos y fuerza",
+      duration_min: 65,
+      target_intensity: "Hasta Z4 · RPE 8",
+      decision_status: "maintain_plan",
+      workout_blocks: [
+        {
+          block_type: "warmup",
+          discipline: "running",
+          duration_min: 10,
+          zone: "Z1",
+          target_rpe: 3,
+          muscle_groups: [],
+        },
+        {
+          block_type: "main",
+          discipline: "running",
+          duration_min: 20,
+          zone: "Z4",
+          target_rpe: 8,
+          muscle_groups: [],
+        },
+        {
+          block_type: "cooldown",
+          discipline: "running",
+          duration_min: 10,
+          zone: "Z1",
+          target_rpe: 2,
+          muscle_groups: [],
+        },
+        {
+          block_type: "strength",
+          discipline: "strength",
+          duration_min: 20,
+          zone: null,
+          target_rpe: 7,
+          muscle_groups: [],
+        },
+        {
+          block_type: "mobility",
+          discipline: "mobility",
+          duration_min: 5,
+          zone: null,
+          target_rpe: 2,
+          muscle_groups: [],
+        },
+      ],
+    } as unknown as DailyPrescription;
+
+    renderSummary(dashboard(), prescription);
+    const list = card("Entrenamiento").getByRole("list", { name: "Bloques de entrenamiento" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+
+    const ariaLabels = items.map((item) => item.getAttribute("aria-label") ?? "");
+    const titles = items.map((item) => item.getAttribute("title") ?? "");
+
+    expect(ariaLabels).toEqual([
+      "Calentamiento · Carrera · Z1 · 10 min · RPE 3",
+      "Parte principal · Carrera · Z4 · 20 min · RPE 8",
+      "Vuelta a la calma · Carrera · Z1 · 10 min · RPE 2",
+      "Fuerza · Libre · 20 min · RPE 7",
+      "Movilidad · Libre · 5 min · RPE 2",
+    ]);
+    expect(titles).toEqual([
+      "Calentamiento · 10 min · RPE 3",
+      "Parte principal · 20 min · RPE 8",
+      "Vuelta a la calma · 10 min · RPE 2",
+      "Fuerza · 20 min · RPE 7",
+      "Movilidad · 5 min · RPE 2",
+    ]);
+
+    for (const label of [...ariaLabels, ...titles]) {
+      expect(label).not.toMatch(/\b(warmup|main|cooldown|running|strength|mobility)\b/i);
+    }
   });
 
   it.each([

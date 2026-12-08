@@ -41,6 +41,8 @@ it("walks the six steps with empty states and closes at the end", () => {
   );
   const next = () => fireEvent.click(screen.getByRole("button", { name: /^Siguiente/ }));
 
+  expect(screen.getByRole("button", { name: "Cerrar el resumen diario" })).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Pasos del resumen diario" })).toBeTruthy();
   expect(screen.getByText(/Paso 1 de 6/)).toBeTruthy();
   next();
   expect(screen.getByText("Sin registro de sueño.")).toBeTruthy();

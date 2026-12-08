@@ -1,6 +1,6 @@
 import type { Citation } from "../api/client";
-import { formatFixed } from "../features/summary/format";
 import { useModalDialog } from "../hooks/useModalDialog";
+import { collectEvidenceGlossary, formatEvidenceExcerpt } from "./evidencePlainText";
 
 interface EvidenceDrawerProps {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export function EvidenceDrawer({ isOpen, onClose, citations }: EvidenceDrawerPro
           <div>
             <h2 className="text-lg font-semibold text-text-primary">Evidencia utilizada</h2>
             <p className="text-xs text-text-secondary">
-              Fragmentos recuperados de pgvector (HNSW + tsvector RRF)
+              Estudios y criterios deportivos en los que se apoya la recomendación de hoy.
             </p>
           </div>
           <button
@@ -49,6 +49,7 @@ export function EvidenceList({ citations }: { citations: Citation[] }) {
   const references = [
     ...new Map(citations.flatMap((c) => c.references).map((ref) => [ref.pmid, ref])).values(),
   ];
+  const glossary = collectEvidenceGlossary(citations);
 
   return (
     <div className="space-y-3">
@@ -62,23 +63,31 @@ export function EvidenceList({ citations }: { citations: Citation[] }) {
             key={citation.chunk_id}
             className="rounded-2xl border border-border-hairline bg-surface-subtle p-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="tabular-nums rounded-lg bg-surface-card px-2 py-0.5 font-mono text-[11px] font-semibold text-domain-running-ink">
-                {citation.chunk_id}
-              </span>
-              <span className="tabular-nums text-xs font-medium text-text-muted">
-                RRF {formatFixed(citation.rrf_score, 3)}
-              </span>
-            </div>
-            <h3 className="mt-2 text-sm font-semibold text-text-primary">
-              {citation.source_title}
-            </h3>
+            <h3 className="text-sm font-semibold text-text-primary">{citation.source_title}</h3>
             {citation.section_title && (
-              <p className="text-xs text-text-muted">{citation.section_title}</p>
+              <p className="mt-0.5 text-xs text-text-muted">{citation.section_title}</p>
             )}
-            <p className="mt-2 text-xs leading-relaxed text-text-secondary">{citation.excerpt}</p>
+            <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+              {formatEvidenceExcerpt(citation.excerpt)}
+            </p>
           </article>
         ))
+      )}
+
+      {glossary.length > 0 && (
+        <div className="border-t border-border-hairline pt-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            Qué significa cada término
+          </h3>
+          <dl className="space-y-2 text-xs text-text-secondary">
+            {glossary.map((entry) => (
+              <div key={entry.key}>
+                <dt className="font-semibold text-text-primary">{entry.label}</dt>
+                <dd className="mt-0.5 leading-relaxed">{entry.explanation}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
 
       {references.length > 0 && (
@@ -89,7 +98,7 @@ export function EvidenceList({ citations }: { citations: Citation[] }) {
           <ul className="space-y-1.5 text-xs text-text-secondary">
             {references.map((ref) => (
               <li key={ref.pmid}>
-                <span className="font-semibold text-text-primary">[PMID {ref.pmid}]</span>{" "}
+                <span className="font-semibold text-text-primary">[PubMed {ref.pmid}]</span>{" "}
                 {ref.citation}
               </li>
             ))}

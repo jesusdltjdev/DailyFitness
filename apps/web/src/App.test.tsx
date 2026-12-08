@@ -36,18 +36,47 @@ describe("App (Web MVP)", () => {
     expect(screen.queryByText(/No se pudo conectar/)).toBeNull();
   });
 
-  it("renders DailyFitness shell, demo profiles, and Art. 50 EU AI Act notice", () => {
+  it("renders DailyFitness shell, demo profiles with display names only, and Art. 50 notice", async () => {
+    vi.stubGlobal("fetch", async (request: Request) =>
+      request.url.endsWith("/api/v1/profiles")
+        ? json(200, {
+            profiles: [
+              { user_id: "demo-optimo", display_label: "Atleta Óptimo", is_demo: true },
+              { user_id: "demo-fatiga", display_label: "Fatiga / VHR Crítica", is_demo: true },
+              { user_id: "demo-doble", display_label: "Día Doble Sesión", is_demo: true },
+              { user_id: "personal-garmin", display_label: "Perfil Personal", is_demo: false },
+            ],
+          })
+        : json(404, { detail: "NOT_FOUND" }),
+    );
+    client.setConfig({ fetch: globalThis.fetch });
     render(<App />);
 
     expect(screen.getByText("DailyFitness")).toBeDefined();
     expect(screen.getByText(AI_NOTICE)).toBeDefined();
 
     const selector = screen.getByLabelText("Perfil fisiológico") as HTMLSelectElement;
+    await waitFor(() => {
+      const optionLabels = Array.from(selector.options).map((opt) => opt.textContent);
+      expect(optionLabels).toEqual(["Atleta Óptimo", "Fatiga / VHR Crítica", "Día Doble Sesión"]);
+    });
+
     const optionValues = Array.from(selector.options).map((opt) => opt.value);
     expect(optionValues).toContain("demo-optimo");
     expect(optionValues).toContain("demo-fatiga");
     expect(optionValues).toContain("demo-doble");
     expect(optionValues).not.toContain("personal-garmin");
+
+    const renderedText = document.body.textContent ?? "";
+    expect(renderedText).toContain("Perfil activo: Atleta Óptimo");
+    expect(renderedText).not.toContain("demo-optimo");
+    expect(renderedText).not.toContain("demo-fatiga");
+    expect(renderedText).not.toContain("demo-doble");
+    expect(renderedText).not.toContain("personal-garmin");
+
+    fireEvent.change(selector, { target: { value: "demo-fatiga" } });
+    expect(document.body.textContent).toContain("Perfil activo: Fatiga / VHR Crítica");
+    expect(document.body.textContent).not.toContain("demo-fatiga");
   });
 
   it("lets the keyboard skip the menu", () => {

@@ -132,7 +132,7 @@ export function BriefingView({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar el briefing"
+          aria-label="Cerrar el resumen diario"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-card font-bold shadow-xs"
         >
           ×
@@ -167,7 +167,7 @@ export function BriefingView({
         </button>
       </div>
 
-      <nav aria-label="Pasos del briefing">
+      <nav aria-label="Pasos del resumen diario">
         <ol className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {steps.map(({ title, headline, detail }, position) => (
             <li key={title} className="grid">

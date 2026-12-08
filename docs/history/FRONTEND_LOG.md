@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — QA de la demo pública: perfiles, evidencia clara, peso y etiquetas en español
+- Gemini / Antigravity (worker), rama `fix/web-qa-fixes`: el selector y la cabecera muestran solo el nombre visible del perfil sin identificadores internos; el cajón de evidencia sustituye jerga técnica (`pgvector`, `RRF`, `ACWR`, `VHR`, `Pa:Hr`) por español llano con glosario contextual manteniendo títulos y citas; «Peso y etapa» se oculta mientras no haya registros de peso; y las barras de entrenamiento y etiquetas accesibles pasan a español.
+
 ## [2026-12-08] — QA de la demo pública: teclado, contraste e icono
 - Claude Code (worker), rama `fix/web-a11y`: foco visible en los selectores, enlace «Saltar al contenido», contraste del día elegido en el calendario y de los días sin sesión, y *favicon* (antes respondía 404). Se quita `interest-cohort` de `Permissions-Policy`, que dejaba un aviso en la consola.
 

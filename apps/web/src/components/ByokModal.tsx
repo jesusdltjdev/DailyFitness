@@ -98,7 +98,7 @@ export function ByokModal({
                 autoComplete="off"
                 value={apiKey}
                 onChange={(e) => onChangeApiKey(e.target.value)}
-                placeholder="Introduce tu API key..."
+                placeholder="Introduce tu clave API..."
                 className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink"
               />
             </div>

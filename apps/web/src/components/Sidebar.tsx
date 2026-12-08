@@ -129,7 +129,7 @@ export function Sidebar({
           >
             {profiles.map((profile) => (
               <option key={profile.user_id} value={profile.user_id}>
-                {profile.display_label} ({profile.user_id})
+                {profile.display_label}
               </option>
             ))}
           </select>
