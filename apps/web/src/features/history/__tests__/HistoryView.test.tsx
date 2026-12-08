@@ -4,11 +4,16 @@ import {
   getHistory,
   type History,
   type HistoryActivity,
+  listStrengthSessions,
   rateStrengthSession,
 } from "../../../api/client";
 import { HistoryView } from "../HistoryView";
 
-vi.mock("../../../api/client", () => ({ getHistory: vi.fn(), rateStrengthSession: vi.fn() }));
+vi.mock("../../../api/client", () => ({
+  getHistory: vi.fn(),
+  listStrengthSessions: vi.fn(),
+  rateStrengthSession: vi.fn(),
+}));
 
 afterEach(cleanup);
 
@@ -91,8 +96,17 @@ const history: History = {
   ],
 };
 
-const respond = (data: History) =>
+const respond = (data: History, againstAdviceWorkoutIds: string[] = []) => {
   vi.mocked(getHistory).mockResolvedValue({ data } as Awaited<ReturnType<typeof getHistory>>);
+  vi.mocked(listStrengthSessions).mockResolvedValue({
+    data: {
+      sessions: againstAdviceWorkoutIds.map((workout_id) => ({
+        workout_id,
+        against_advice: true,
+      })),
+    },
+  } as Awaited<ReturnType<typeof listStrengthSessions>>);
+};
 
 describe("HistoryView", () => {
   it("lists sessions, filters them and opens a run", async () => {
@@ -196,5 +210,19 @@ describe("HistoryView", () => {
 
     expect(await screen.findByText("Sin valorar · no cuenta en la carga")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("shows the against-advice badge only on flagged strength sessions", async () => {
+    respond(history, ["gym-1"]);
+    render(
+      <HistoryView userId="personal-garmin" isDemo={false} onOpenRun={vi.fn()} onRated={vi.fn()} />,
+    );
+
+    const badges = await screen.findAllByText("Hecho contra la recomendación");
+    expect(badges).toHaveLength(1);
+    const gymItem = screen.getByRole("heading", { name: "Fuerza: tren superior" }).closest("li");
+    const runItem = screen.getByRole("heading", { name: "Rodaje Z2 · 50 min" }).closest("li");
+    expect(within(gymItem as HTMLElement).getByText("Hecho contra la recomendación")).toBeTruthy();
+    expect(within(runItem as HTMLElement).queryByText("Hecho contra la recomendación")).toBeNull();
   });
 });

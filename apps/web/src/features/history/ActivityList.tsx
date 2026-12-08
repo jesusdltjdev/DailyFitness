@@ -58,6 +58,7 @@ export function ActivityList({
   monthSessions,
   onOpenRun,
   focus,
+  againstAdviceIds,
   rating,
 }: {
   activities: HistoryActivity[];
@@ -65,6 +66,7 @@ export function ActivityList({
   monthSessions: number;
   onOpenRun: (runId: string) => void;
   focus: SessionFocus | null;
+  againstAdviceIds?: Set<string>;
   /** Absent on read-only profiles: unrated sessions are then only marked. */
   rating?: { userId: string; onRated: () => void };
 }) {
@@ -136,11 +138,18 @@ export function ActivityList({
             <h3 className="mt-2 text-sm font-semibold">{item.name}</h3>
             <p className="tabular-nums mt-1 text-sm">{figures(item)}</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="tabular-nums rounded-full bg-surface-card px-3 py-1 text-xs font-semibold">
-                {item.srpe === null || item.load_au === null
-                  ? "Sin valorar · no cuenta en la carga"
-                  : `Carga ${formatInteger(item.load_au)} · sRPE ${item.srpe}`}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tabular-nums rounded-full bg-surface-card px-3 py-1 text-xs font-semibold">
+                  {item.srpe === null || item.load_au === null
+                    ? "Sin valorar · no cuenta en la carga"
+                    : `Carga ${formatInteger(item.load_au)} · sRPE ${item.srpe}`}
+                </span>
+                {againstAdviceIds?.has(item.workout_id) && (
+                  <span className="rounded-full bg-macro-protein/10 px-3 py-1 text-xs font-semibold text-macro-protein">
+                    Hecho contra la recomendación
+                  </span>
+                )}
+              </div>
               {item.discipline === "running" && (
                 <button
                   type="button"
