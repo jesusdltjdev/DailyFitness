@@ -1,5 +1,49 @@
 # Índice Maestro de Documentación — DailyFitness
 
+## Para agentes
+
+Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índice es para personas. Leer solo las secciones necesarias.
+
+- `AGENTS.md` — reglas de agentes (`CLAUDE.md` apunta aquí) — siempre (se carga solo)
+- `.agents/rules/00-project-governance.md` — regla `always_on` de Antigravity — al cambiar políticas globales
+- `README.md` — portada pública y arranque local — al cambiar demo, stack, alcance, comandos o métricas
+- `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
+- `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` — arquitectura del Web MVP — decisiones de arquitectura, infra, CORS/BYOK o RAG
+- `docs/core/02-DOMAIN_MATH_ENGINE.md` — motor matemático y nivel del atleta — al tocar `app/domain/` o sus tests
+- `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md` — privacidad y cumplimiento UE (borrador) — antes de añadir datos, proveedores, cuentas o lanzar
+- `docs/core/10-STRUCTURED_TRAINING_PLAN.md` — sesión del día y plan de 4 semanas — Coach, plan, Entreno, calendario o Gimnasio en vivo
+- `docs/core/11-ATHLETE_LEVELS_RESEARCH.md` — niveles del atleta — al tocar niveles o adaptar sesiones por nivel
+- `docs/core/13-RUN_ANALYSIS_RESEARCH.md` — intervalos y GAP (propuesta) — antes de GAP, `is_interval` o vueltas FIT
+- `docs/core/adr/ADR-003-mobile-react-native-final-app.md` — app móvil final (sin implementar) — trabajo móvil, cuentas o proveedor de IA
+- `docs/backend/03-DATABASE_SCHEMA_RLS.md` — esquema, RLS y búsqueda vectorial — antes de migraciones, repositorios o *retriever*
+- `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` — contrato de sincronización Garmin — al tocar `app/garmin/`
+- `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` — RAG, LangGraph y evaluación — ingesta, `app/agent/`, trazas o métricas
+- `docs/frontend/06-COMPONENT_SPECS.md` — tokens en Tailwind v4 y vistas — al maquetar en `apps/web`
+- `docs/infra/07-TESTING_AND_CI.md` — entorno local, DoD y CI — al tocar CI, compose o E2E
+- `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` — auditoría de la demo pública — antes de `vercel.json`, CORS, middleware o rutas nuevas
+- `.env.example` — plantilla de variables — al añadir variables de entorno
+- `.worktreeinclude` — archivos locales copiados a worktrees — al añadir configuración local
+- `tokens/dailyfitness.tokens.json` — SSOT de 32 tokens — al mapear tokens o auditar contraste
+- `.agents/rules/penpot-ai-feedback.md` — flujo `AI_FEEDBACK` — al trabajar con Penpot MCP
+- `.agents/workflows/review-penpot-feedback.md` — `/review-penpot-feedback` — revisiones visuales en Penpot
+- `docs/design/PENPOT_MCP_PLAYBOOK.md` — playbook Penpot MCP — antes de editar en Penpot
+- `docs/design/PENPOT_MCP_ANTIGRAVITY_SETUP.md` — conexión Penpot MCP — al configurar o diagnosticar el puente
+- `docs/design/Especificación AI-First Comprimida (Lossless).md` — SSOT de diseño móvil — por secciones al adaptar vistas
+- `docs/design/00_ASSETS_BLUEPRINT.md` — blueprint de `00_Assets` — antes de auditar o extender `00_Assets`
+- `docs/design/EXTERNAL_AI_APPLE_DESIGN_SPEC..md` — spec visual iOS 26 — referencia visual (saltar líneas 453/455)
+- `docs/design/SeccionEntreno.md` — constancia, carrera y mapa GPS — métricas de carrera o entreno
+- `docs/design/Arquitectura UX_UI de DailyFitness.md` — arquitectura UX/UI — tarjetas de actividad y nutrición
+- `assets/icons/solar/` y `assets/icons/garmin/` — iconos SVG — al integrar iconos
+- `docs/history/BACKEND_LOG.md` — historial de `apps/api` — primeras ~40 líneas al abrir/cerrar rama
+- `docs/history/FRONTEND_LOG.md` — historial de `apps/web` — primeras ~40 líneas al abrir/cerrar rama
+- `docs/history/GLOBAL_LOG.md` — hitos transversales — tareas cross-area o hitos
+- `docs/history/DESIGN_LOG.md` — historial de Penpot — sesiones de Penpot
+- `docs/history/archive/` — entradas anteriores al 2026-12-01 — solo consulta histórica (con grep)
+
+No cargar: `docs/design/backups/`, `docs/design/DontRead-*`. El código se busca con grep/glob.
+
+---
+
 **Última actualización:** 2026-12-08  
 **Alcance activo:** Web MVP (`React 19 + Vite 8 + TS 7` · `Python 3.14 + FastAPI + LangGraph` · `Neon Free UE pgvector HNSW`)  
 **Alcance móvil futuro:** `ADR-003` (Expo / React Native sobre el back-end FastAPI), diseñado y sin implementar.
@@ -10,8 +54,8 @@
 
 Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**, **Claude / Claude Code** y los **2 workers locales Bonsai 2.5**):
 
-1. **Primer paso obligatorio:** Leer únicamente `AGENTS.md`, este `docs/MASTER_INDEX.md` y el mapa AST de código `.ai-bus/CODEBASE_MAP.md` (cuando exista código en `apps/`).
-2. **Carga selectiva:** Abrir exclusivamente los 2–4 documentos de la fila correspondiente a la tarea actual y el log de su área (`FRONTEND_LOG.md`, `BACKEND_LOG.md` o `DESIGN_LOG.md`), además de los 2–3 archivos fuente exactos a modificar.
+1. **Primer paso obligatorio:** Leer únicamente `AGENTS.md` y la lista «Para agentes» de este índice. El código se busca con grep/glob; el mapa AST `.ai-bus/CODEBASE_MAP.md` es opcional, solo para orientación amplia.
+2. **Carga selectiva:** Abrir exclusivamente los 2–4 documentos de la fila correspondiente a la tarea actual y las primeras ~40 líneas del log de su área (`FRONTEND_LOG.md`, `BACKEND_LOG.md` o `DESIGN_LOG.md`), además de los 2–3 archivos fuente exactos a modificar.
 3. **Prohibido cargar en contexto completo:**
    * `docs/design/backups/dark-mode-v1/penpot_dark_snapshot.json` (`4.5 MB`).
    * `docs/design/DontRead-Auditoría UI_UX DailyFitness iOS 26.md` (archivo de auditoría histórica explícitamente excluido).
@@ -27,10 +71,11 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para **Claude (Claude Code)**, **Gemini (Antigravity)** y 2 workers locales (Bonsai 2.5): división flexible de dominio, Orca, `.ai-bus/`, *Session Relay*, *merge* autónomo de PRs, mapa AST, arquitectura bloqueada y DoD. | Activo | 2026-12-07 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
+| `AGENTS.md` | Infra/Agentes | Reglas compartidas (en inglés, ≤45 líneas) para **Claude (Claude Code)**, **Gemini (Antigravity)** y 2 workers locales (Bonsai 2.5): división flexible de dominio, Orca, `.ai-bus/`, *Session Relay*, *auto-merge* de PRs, economía de tokens, mapa AST opcional, arquitectura bloqueada y DoD. | Activo | 2026-12-08 | **Siempre**, inyectado automáticamente al abrir cualquier sesión de código. |
 | `CLAUDE.md` | Infra/Agentes | Puntero mínimo (`@AGENTS.md`) para cargar automáticamente las reglas de gobernanza en Claude Code. | Activo | 2026-12-07 | Cargado automáticamente por Claude Code al abrir el repositorio. |
 | `docs/MASTER_INDEX.md` | Core | Índice maestro de documentación, mapa de dependencias y reglas de *Lazy Context Loading*. | Activo | 2026-12-08 | **Siempre**, como primer paso de cualquier chat o tarea. |
-| `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-06 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
+| `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-08 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
+| `.claude/settings.json` | Infra/Agentes | Ajustes de Claude Code versionados: desactiva los *plugins* de Neon y Vercel en las sesiones de worktrees. | Activo | 2026-12-08 | Al cambiar qué *plugins* cargan los agentes. |
 | `README.md` | Core | Portada pública del repositorio: demo, pantallas, casos de uso, arquitectura, estado real (incluidos los límites de `eval-rag`), arranque local, pruebas y privacidad. | Activo | 2026-12-08 | Al cambiar la demo, el stack, el alcance implementado, los comandos o al publicar métricas. |
 | `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` | Core / QA | **SSOT de Requisitos y Casos de Uso Web MVP:** `RF-01..RF-15`, `RNF-01..RNF-11` (RGPD, BYOK, Art. 50 EU AI Act, `RF-05` cero texto libre), 4 usuarios `seed.sql`, `CU-01..CU-05` y 10 perfiles `eval-rag`. | Activo (v1.2) | 2026-12-08 | **Obligatorio** antes de implementar endpoints, UI, tests de aceptación o `eval-rag`. |
 | `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` | Core / Arq | **ADR activo (Web MVP):** Monorepo React 19 + FastAPI + LangGraph (4 nodos) + Neon Free UE (`pgvector` HNSW `384d` + `query_template_embeddings`) + API en Vercel (`fra1`) + BYOK puro + Langfuse EU. | Aceptado (Activo — Web MVP) | 2026-12-08 | Antes de tomar decisiones de arquitectura, infraestructura, CORS/BYOK o RAG. |
@@ -90,7 +135,8 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | `docs/history/GLOBAL_LOG.md` | Historial | Registro transversal de hitos y decisiones globales (se actualiza solo al integrar hitos en `main`). | Activo | 2026-12-08 | Al abrir una tarea cross-area o cerrar un hito en `main`. |
 | `docs/history/FRONTEND_LOG.md` | Historial | Registro evolutivo de `apps/web` (React/Vite/TS/Tailwind/OpenAPI SDK) y diseño previo. | Activo | 2026-12-08 | Antes de abrir y al cerrar cualquier rama de Frontend. |
 | `docs/history/BACKEND_LOG.md` | Historial | Registro evolutivo de `apps/api` (FastAPI, `domain/`, LangGraph, Neon `pgvector`, Garmin Personal API). | Activo | 2026-12-08 | Antes de abrir y al cerrar cualquier rama de Backend/BD/RAG. |
-| `docs/history/DESIGN_LOG.md` | Historial | Registro evolutivo de Penpot, tableros `03_Web_MVP_Desktop` y rondas `AI_FEEDBACK`. | Activo | 2026-12-07 | Antes y después de sesiones en Penpot. |
+| `docs/history/DESIGN_LOG.md` | Historial | Registro evolutivo de Penpot, tableros `03_Web_MVP_Desktop` y rondas `AI_FEEDBACK`. | Activo | 2026-12-08 | Antes y después de sesiones en Penpot. |
+| `docs/history/archive/` | Historial | Entradas anteriores al 2026-12-01 de los cuatro logs (`<NOMBRE>-2026-11.md`), copiadas sin cambios. | Archivo | 2026-12-08 | Solo consulta histórica, con grep. |
 
 ---
 
