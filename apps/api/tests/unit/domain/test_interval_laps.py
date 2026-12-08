@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.domain.run_detail import is_interval_run
+from app.domain.run_detail import RunLap, is_interval_run
 
 
 @pytest.mark.parametrize(
@@ -33,4 +33,4 @@ from app.domain.run_detail import is_interval_run
     ],
 )
 def test_interval_laps(laps: list[str], expected: bool) -> None:
-    assert is_interval_run(laps) is expected
+    assert is_interval_run([RunLap(intensity) for intensity in laps]) is expected

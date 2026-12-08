@@ -60,7 +60,14 @@ def fit_zip(speeds: list[float], *, pause_s: int = 0, laps: tuple[str, ...] = ()
             }
         )
     for intensity in laps:
-        encoder.write_mesg({"mesg_num": Profile["mesg_num"]["LAP"], "intensity": intensity})
+        encoder.write_mesg(
+            {
+                "mesg_num": Profile["mesg_num"]["LAP"],
+                "intensity": intensity,
+                "total_distance": 400.0,
+                "total_timer_time": 97.4,
+            }
+        )
     encoder.write_mesg(
         {"mesg_num": Profile["mesg_num"]["SESSION"], "total_ascent": 12, "total_descent": 9}
     )

@@ -7,14 +7,16 @@ from fastapi import APIRouter, HTTPException
 from app.api.users import AppSettings, Pool, UserId
 from app.db.activity_log import (
     fetch_activities,
+    fetch_all_runs,
     fetch_last_night,
     fetch_sets,
+    fetch_strength_durations,
     fetch_week_nights,
 )
 from app.db.session import rls_transaction
-from app.db.strength import fetch_is_demo
+from app.db.strength import fetch_is_demo, fetch_set_history
 from app.schemas.history import History
-from app.services.history import build_history, reference_day
+from app.services.history import build_history, build_records, reference_day
 
 router = APIRouter(prefix="/api/v1/users/{user_id}/history", tags=["history"])
 
@@ -38,4 +40,9 @@ def get_history(user_id: UserId, pool: Pool, settings: AppSettings) -> History:
             if as_of
             else []
         )
-    return build_history(activities, sets, nights, as_of)
+        records = build_records(
+            fetch_all_runs(conn, user_id),
+            fetch_set_history(conn, user_id),
+            fetch_strength_durations(conn, user_id),
+        )
+    return build_history(activities, sets, nights, as_of, records)

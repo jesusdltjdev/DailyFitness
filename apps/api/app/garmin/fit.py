@@ -7,7 +7,7 @@ from datetime import datetime
 
 from garmin_fit_sdk import Decoder, Stream
 
-from app.domain.run_detail import RunSample, RunTotals
+from app.domain.run_detail import RunLap, RunSample, RunTotals
 
 MAX_FIT_BYTES = 20 * 1024 * 1024
 SEMICIRCLE_DEGREES = 180 / 2**31
@@ -18,7 +18,7 @@ class FitRun:
     speeds: list[float] = field(default_factory=list)
     samples: list[RunSample] = field(default_factory=list)
     totals: RunTotals = field(default_factory=RunTotals)
-    lap_intensities: list[str] = field(default_factory=list)
+    laps: list[RunLap] = field(default_factory=list)
 
 
 def fit_bytes(archive: bytes) -> bytes | None:
@@ -118,6 +118,14 @@ def _totals(session: dict) -> RunTotals:
     )
 
 
+def _lap(lap: dict) -> RunLap:
+    return RunLap(
+        intensity=str(lap.get("intensity", "")),
+        distance_m=lap.get("total_distance"),
+        duration_s=lap.get("total_timer_time"),
+    )
+
+
 def read_run(archive: bytes) -> FitRun:
     """Empty when the file cannot be fully read."""
     content = fit_bytes(archive)
@@ -132,5 +140,5 @@ def read_run(archive: bytes) -> FitRun:
         speeds=[speed for r in records if (speed := _speed(r)) is not None],
         samples=_samples(records, messages.get("event_mesgs", [])),
         totals=_totals(sessions[0] if sessions else {}),
-        lap_intensities=[str(lap.get("intensity", "")) for lap in messages.get("lap_mesgs", [])],
+        laps=[_lap(lap) for lap in messages.get("lap_mesgs", [])],
     )

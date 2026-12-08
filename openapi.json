@@ -2236,6 +2236,9 @@
             },
             "type": "array",
             "title": "Activities"
+          },
+          "records": {
+            "$ref": "#/components/schemas/Records"
           }
         },
         "additionalProperties": false,
@@ -2244,7 +2247,8 @@
           "as_of",
           "month_sessions",
           "week",
-          "activities"
+          "activities",
+          "records"
         ],
         "title": "History"
       },
@@ -2254,6 +2258,10 @@
             "type": "string",
             "format": "uuid",
             "title": "Workout Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
           },
           "date": {
             "type": "string",
@@ -2351,6 +2359,7 @@
         "type": "object",
         "required": [
           "workout_id",
+          "name",
           "date",
           "started_at",
           "discipline",
@@ -2482,6 +2491,43 @@
         ],
         "title": "HybridLoadResult"
       },
+      "IntervalSet": {
+        "properties": {
+          "reps": {
+            "type": "integer",
+            "title": "Reps"
+          },
+          "rep_distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rep Distance M"
+          },
+          "rep_duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rep Duration S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reps"
+        ],
+        "title": "IntervalSet",
+        "description": "The repetitions of an interval run. At most one of the two lengths is set."
+      },
       "LLMProviderName": {
         "type": "string",
         "enum": [
@@ -2489,6 +2535,57 @@
           "openai",
           "local_openai_compatible"
         ]
+      },
+      "LiftRecordItem": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "title": "Exercise Id"
+          },
+          "exercise_name": {
+            "type": "string",
+            "title": "Exercise Name"
+          },
+          "e1rm_kg": {
+            "type": "number",
+            "title": "E1Rm Kg"
+          },
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps"
+          },
+          "workout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workout Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "exercise_name",
+          "e1rm_kg",
+          "weight_kg",
+          "reps",
+          "workout_id",
+          "name",
+          "date"
+        ],
+        "title": "LiftRecordItem"
       },
       "LoggedSet": {
         "properties": {
@@ -3582,6 +3679,42 @@
         "title": "RecalculateRequest",
         "description": "Closed inputs only (RF-05). `planned_workout` restores the planned session."
       },
+      "Records": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunRecordItem"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "longest_week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunningWeek"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifts": {
+            "items": {
+              "$ref": "#/components/schemas/LiftRecordItem"
+            },
+            "type": "array",
+            "title": "Lifts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "runs",
+          "longest_week",
+          "lifts"
+        ],
+        "title": "Records"
+      },
       "Reference": {
         "properties": {
           "pmid": {
@@ -3659,6 +3792,16 @@
             },
             "type": "array",
             "title": "Series"
+          },
+          "intervals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntervalSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -3686,6 +3829,60 @@
           "runs"
         ],
         "title": "RunList"
+      },
+      "RunRecordItem": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RunRecordKind"
+          },
+          "workout_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workout Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "duration_min": {
+            "type": "number",
+            "title": "Duration Min"
+          },
+          "pace_s_per_km": {
+            "type": "number",
+            "title": "Pace S Per Km"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "workout_id",
+          "name",
+          "date",
+          "distance_m",
+          "duration_min",
+          "pace_s_per_km"
+        ],
+        "title": "RunRecordItem"
+      },
+      "RunRecordKind": {
+        "type": "string",
+        "enum": [
+          "longest_distance",
+          "longest_duration",
+          "best_pace_5k",
+          "best_pace_10k"
+        ]
       },
       "RunSample": {
         "properties": {
@@ -3924,6 +4121,10 @@
             "format": "uuid",
             "title": "Run Id"
           },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
           "date": {
             "type": "string",
             "format": "date",
@@ -3984,6 +4185,7 @@
         "type": "object",
         "required": [
           "run_id",
+          "name",
           "date",
           "started_at",
           "duration_min",
@@ -4155,6 +4357,37 @@
           "pa_hr_status"
         ],
         "title": "RunningEfficiencyResult"
+      },
+      "RunningWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "distance_m",
+          "runs"
+        ],
+        "title": "RunningWeek"
       },
       "SafetyDecision": {
         "properties": {
@@ -4524,6 +4757,10 @@
       },
       "StrengthSession": {
         "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
           "workout_date": {
             "type": "string",
             "format": "date",
@@ -4579,6 +4816,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "name",
           "workout_date",
           "started_at",
           "duration_min",

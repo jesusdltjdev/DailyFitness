@@ -12,7 +12,7 @@ from math import cos, hypot, pi, radians, sin
 from random import Random
 from statistics import fmean
 
-from app.domain.run_detail import WARMUP_S, RunSample, RunTotals
+from app.domain.run_detail import WARMUP_S, RunLap, RunSample, RunTotals
 
 SAMPLE_S = 30
 PARK_LAT, PARK_LON = 40.4153, -3.6844
@@ -166,6 +166,16 @@ def record_run(shape: RunShape, weight_kg: float, rng: Random) -> list[RunSample
             )
         )
     return samples
+
+
+def laps_of(shape: RunShape) -> list[RunLap]:
+    """The timed laps a watch would record for the same phases."""
+    segments = _segments(round(shape.duration_min * 60) // SAMPLE_S, shape.is_interval)
+    intensity = {"work": "interval", "rest": "recovery"}
+    return [
+        RunLap(intensity.get(phase, phase), duration_s=float(length * SAMPLE_S))
+        for phase, length in segments
+    ]
 
 
 def totals_of(samples: list[RunSample]) -> RunTotals:
