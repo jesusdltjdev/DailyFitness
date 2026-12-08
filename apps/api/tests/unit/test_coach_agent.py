@@ -163,6 +163,25 @@ def test_fallback_always_passes_its_own_guardrails() -> None:
 @pytest.mark.parametrize(
     "decision",
     [
+        safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3),
+        safety(SafetyFlag.OVERLOAD_SPIKE, zone="Z2", rpe=4, cut=20),
+    ],
+)
+def test_p0_mobility_fallback_never_outlasts_a_short_planned_run(
+    decision: SafetyDecision,
+) -> None:
+    context = replace(CASES["EVAL-04"], planned=PlannedSession("easy_run", 15.0))
+
+    fallback = fallback_draft(context, decision, ["doc/a"])
+
+    assert fallback.decision_status == "active_recovery"
+    assert 0 < fallback.mobility_min <= 15
+    assert check_draft(fallback, context, decision) == []
+
+
+@pytest.mark.parametrize(
+    "decision",
+    [
         safety(SafetyFlag.HYBRID_SPACING),
         safety(SafetyFlag.HYBRID_SPACING, SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20),
     ],
