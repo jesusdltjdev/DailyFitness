@@ -3,9 +3,10 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
+from psycopg import Connection
 
 from app.api.users import AppSettings, Pool, UserId
-from app.db.runs import fetch_run, fetch_runs, set_interval
+from app.db.runs import clear_interval, fetch_run, fetch_runs, set_interval
 from app.db.session import rls_transaction
 from app.db.strength import fetch_is_demo
 from app.domain.grade_adjusted_pace import grade_adjusted_pace
@@ -71,14 +72,25 @@ def get_run(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) ->
     )
 
 
+MARK_RESPONSES: dict[int | str, dict[str, str]] = {
+    403: {"description": "Demo profiles are read-only"},
+    404: {"description": "Unknown or hidden profile or run"},
+}
+
+
+def _require_editable(conn: Connection, user_id: str) -> None:
+    is_demo = fetch_is_demo(conn, user_id)
+    if is_demo is None:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+    if is_demo:
+        raise HTTPException(403, "DEMO_READ_ONLY")
+
+
 @router.put(
     "/{run_id}/interval",
     operation_id="setRunInterval",
     status_code=204,
-    responses={
-        403: {"description": "Demo profiles are read-only"},
-        404: {"description": "Unknown or hidden profile or run"},
-    },
+    responses=MARK_RESPONSES,
 )
 def mark_interval(
     user_id: UserId,
@@ -91,10 +103,22 @@ def mark_interval(
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
-        is_demo = fetch_is_demo(conn, user_id)
-        if is_demo is None:
-            raise HTTPException(404, "PROFILE_NOT_FOUND")
-        if is_demo:
-            raise HTTPException(403, "DEMO_READ_ONLY")
+        _require_editable(conn, user_id)
         if not set_interval(conn, user_id, run_id, body.is_interval):
+            raise HTTPException(404, "RUN_NOT_FOUND")
+
+
+@router.delete(
+    "/{run_id}/interval",
+    operation_id="clearRunInterval",
+    status_code=204,
+    responses=MARK_RESPONSES,
+)
+def clear_interval_mark(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) -> None:
+    """Drops the manual mark: the run goes back to the automatic result."""
+    with rls_transaction(
+        pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
+    ) as conn:
+        _require_editable(conn, user_id)
+        if not clear_interval(conn, user_id, run_id):
             raise HTTPException(404, "RUN_NOT_FOUND")

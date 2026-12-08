@@ -38,6 +38,10 @@ export function EvidenceDrawer({ isOpen, onClose, citations }: EvidenceDrawerPro
 
         <div className="mt-4 flex-1 overflow-y-auto pr-1">
           <EvidenceList citations={citations} />
+          <p className="mt-4 border-t border-border-hairline pt-4 text-xs text-text-secondary">
+            El ritmo ajustado por desnivel de Carreras es solo informativo: no se usa en el
+            análisis.
+          </p>
         </div>
       </div>
     </div>

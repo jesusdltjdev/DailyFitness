@@ -1,6 +1,6 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getRun, listRuns, type Run } from "../../../api/client";
+import { clearRunInterval, getRun, listRuns, type Run, setRunInterval } from "../../../api/client";
 import {
   buildTileMapLayout,
   MAX_ZOOM,
@@ -14,6 +14,8 @@ import { RunView } from "../RunView";
 vi.mock("../../../api/client", () => ({
   listRuns: vi.fn(),
   getRun: vi.fn(),
+  setRunInterval: vi.fn(),
+  clearRunInterval: vi.fn(),
 }));
 
 afterEach(() => {
@@ -102,6 +104,93 @@ describe("RunDetailView", () => {
 
     expect(screen.getByText(/Sin grabación detallada/)).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
+  });
+});
+
+describe("grade-adjusted pace", () => {
+  it("is shown next to the pace as an estimate", () => {
+    render(<RunDetailView run={{ ...RUN_WITH_GPS, gap_s_per_km: 285 }} />);
+
+    const label = screen.getByText("Ritmo ajustado por desnivel");
+    expect(label.nextElementSibling?.textContent).toBe("4:45 /km");
+    expect(screen.getByText(/es una estimación/)).toBeTruthy();
+  });
+
+  it("is hidden without elevation data", () => {
+    render(<RunDetailView run={RUN_WITH_GPS} />);
+
+    expect(screen.queryByText(/ajustado por desnivel/)).toBeNull();
+  });
+});
+
+describe("RunView interval switch", () => {
+  const saved = (ok: boolean) =>
+    ({ response: { ok } }) as Awaited<ReturnType<typeof setRunInterval>>;
+  const marked: Run = {
+    ...RUN_WITH_GPS,
+    summary: { ...SUMMARY, name: "Series · 45 min" },
+    is_interval: true,
+    interval_origin: "manual",
+  };
+  const path = { user_id: "personal-garmin", run_id: SUMMARY.run_id };
+  const findSwitch = () => screen.findByRole("switch", { name: "Series / intervalos" });
+
+  it("saves a hand-made mark and reloads the run and the list", async () => {
+    mockRunApi(RUN_WITH_GPS);
+    vi.mocked(setRunInterval).mockResolvedValue(saved(true));
+    render(<RunView userId="personal-garmin" />);
+
+    const toggle = await findSwitch();
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("Detectado automáticamente")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Volver a automático" })).toBeNull();
+    mockRunApi(marked);
+    fireEvent.click(toggle);
+
+    expect(await screen.findByText("Marcado a mano")).toBeTruthy();
+    expect(setRunInterval).toHaveBeenCalledWith({ path, body: { is_interval: true } });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("heading", { name: "Series · 45 min" })).toBeTruthy();
+    expect(listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes back to the automatic result from a manual mark", async () => {
+    mockRunApi(marked);
+    vi.mocked(clearRunInterval).mockResolvedValue(saved(true));
+    render(<RunView userId="personal-garmin" />);
+
+    const back = await screen.findByRole("button", { name: "Volver a automático" });
+    mockRunApi(RUN_WITH_GPS);
+    fireEvent.click(back);
+
+    expect(await screen.findByText("Detectado automáticamente")).toBeTruthy();
+    expect(clearRunInterval).toHaveBeenCalledWith({ path });
+    expect((await findSwitch()).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it.each([
+    ["a rejected save", () => Promise.resolve(saved(false))],
+    ["a network failure", () => Promise.reject(new Error("offline"))],
+  ])("reverts the switch and explains %s", async (_case, answer) => {
+    mockRunApi(RUN_WITH_GPS);
+    vi.mocked(setRunInterval).mockImplementation(answer as unknown as typeof setRunInterval);
+    render(<RunView userId="personal-garmin" />);
+
+    const toggle = await findSwitch();
+    fireEvent.click(toggle);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("No se pudo guardar");
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+    expect(listRuns).toHaveBeenCalledTimes(1);
+  });
+
+  it("is hidden on demo profiles", async () => {
+    mockRunApi(marked);
+    render(<RunView userId="demo-optimo" isDemo />);
+
+    await screen.findByRole("heading", { name: "Series · 45 min" });
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Volver a automático" })).toBeNull();
   });
 });
 

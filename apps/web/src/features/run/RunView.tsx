@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getRun, listRuns, type Run, type RunSummary } from "../../api/client";
 import { StateNotice } from "../../components/StateNotice";
 import { formatDay } from "../summary/format";
+import { IntervalControl } from "./IntervalControl";
 import { formatKm, RunDetailView } from "./RunDetailView";
 
 const LOAD_ERROR = "No se pudieron cargar las carreras.";
@@ -17,6 +18,7 @@ export function RunView({
 }) {
   // Defense in depth: personal profiles must never request external map tiles.
   const showMapTiles = isDemo && userId.startsWith("demo-");
+  const canEdit = !isDemo && !userId.startsWith("demo-");
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -54,6 +56,23 @@ export function RunView({
     };
   }, [userId, runId]);
 
+  // After a change of the interval mark: the run's name follows it.
+  const reload = async (changedId: string) => {
+    try {
+      const [detail, list] = await Promise.all([
+        getRun({ path: { user_id: userId, run_id: changedId } }),
+        listRuns({ path: { user_id: userId } }),
+      ]);
+      if (!detail.data || !list.data) return setFailed(true);
+      const fresh = detail.data;
+      setRuns(list.data.runs);
+      // Another run may have been picked while this one was being saved.
+      setRun((current) => (current?.summary.run_id === changedId ? fresh : current));
+    } catch {
+      setFailed(true);
+    }
+  };
+
   if (runs?.length === 0) {
     return <StateNotice kind="empty" message="Todavía no hay carreras registradas." />;
   }
@@ -86,7 +105,24 @@ export function RunView({
           </select>
         </label>
       )}
-      {run && <RunDetailView run={run} showMapTiles={showMapTiles} />}
+      {run && (
+        <RunDetailView
+          run={run}
+          showMapTiles={showMapTiles}
+          intervalControl={
+            canEdit && (
+              <IntervalControl
+                key={run.summary.run_id}
+                userId={userId}
+                runId={run.summary.run_id}
+                isInterval={run.is_interval}
+                origin={run.interval_origin}
+                onSaved={() => reload(run.summary.run_id)}
+              />
+            )
+          }
+        />
+      )}
     </div>
   );
 }

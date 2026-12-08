@@ -25,6 +25,7 @@ services:
       - ./apps/api/db/migrations/011_athlete_levels.sql:/docker-entrypoint-initdb.d/011_athlete_levels.sql:ro
       - ./apps/api/db/migrations/012_weight_log.sql:/docker-entrypoint-initdb.d/012_weight_log.sql:ro
       - ./apps/api/db/migrations/013_manual_interval_flag.sql:/docker-entrypoint-initdb.d/013_manual_interval_flag.sql:ro
+      - ./apps/api/db/migrations/014_auto_interval_result.sql:/docker-entrypoint-initdb.d/014_auto_interval_result.sql:ro
       - ./apps/api/db/local/002_local_app_login.sh:/docker-entrypoint-initdb.d/010_local_app_login.sh:ro
       - ./apps/api/db/seed_base.sql:/docker-entrypoint-initdb.d/020_seed_base.sql:ro
       - ./apps/api/db/seed_demo_prescriptions.sql:/docker-entrypoint-initdb.d/030_seed_demo_prescriptions.sql:ro

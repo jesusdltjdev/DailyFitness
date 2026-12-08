@@ -98,12 +98,12 @@ INSERT INTO workouts AS w
     (user_id, external_activity_id, workout_date, started_at, discipline, duration_min, srpe,
      estimated_kcal, distance_m, hr_avg_bpm, hr_max_bpm, primary_zone, zone_minutes,
      speed_cv, source_device, run_detail,
-     half_splits, is_interval)
+     half_splits, is_interval, auto_is_interval)
 VALUES (%(user_id)s, %(external_activity_id)s, %(workout_date)s, %(started_at)s,
         %(discipline)s, %(duration_min)s, %(srpe)s, %(estimated_kcal)s, %(distance_m)s,
         %(hr_avg_bpm)s, %(hr_max_bpm)s, %(primary_zone)s, %(zone_minutes)s,
         %(speed_cv)s, %(source_device)s, %(run_detail)s,
-        %(half_splits)s, %(is_interval)s)
+        %(half_splits)s, %(is_interval)s, %(is_interval)s)
 ON CONFLICT (user_id, external_activity_id) WHERE external_activity_id IS NOT NULL
 DO UPDATE SET
     workout_date = EXCLUDED.workout_date,
@@ -122,6 +122,7 @@ DO UPDATE SET
     half_splits = coalesce(EXCLUDED.half_splits, w.half_splits),
     is_interval = CASE WHEN w.interval_origin = 'manual' THEN w.is_interval
                        ELSE EXCLUDED.is_interval END,
+    auto_is_interval = EXCLUDED.auto_is_interval,
     source_device = EXCLUDED.source_device
 """
 

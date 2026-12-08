@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Run } from "../../api/client";
 import { Card } from "../summary/Card";
 import { formatInteger, formatPace } from "../summary/format";
@@ -29,14 +30,25 @@ const known = (entries: Array<[string, number | null | undefined, (value: number
 
 const unit = (suffix: string) => (value: number) => `${formatInteger(value)} ${suffix}`;
 
-export function RunDetailView({ run, showMapTiles = false }: { run: Run; showMapTiles?: boolean }) {
+export function RunDetailView({
+  run,
+  showMapTiles = false,
+  intervalControl,
+}: {
+  run: Run;
+  showMapTiles?: boolean;
+  intervalControl?: ReactNode;
+}) {
   const { summary, detail, efficiency } = run;
   const pace = formatPace(summary.duration_min, summary.distance_m);
   const zoneTotal = Object.values(summary.zone_minutes).reduce((sum, value) => sum + value, 0);
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-6">
-      <h2 className="text-xl font-semibold xl:col-span-6">{summary.name}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 xl:col-span-6">
+        <h2 className="text-xl font-semibold">{summary.name}</h2>
+        {intervalControl}
+      </div>
       <Card title="Recorrido" className="xl:col-span-3" aside={summary.source_device}>
         {detail ? (
           <RouteMap series={detail.series} showTiles={showMapTiles} />
@@ -51,6 +63,9 @@ export function RunDetailView({ run, showMapTiles = false }: { run: Run; showMap
             { label: "Distancia", value: formatKm(summary.distance_m) },
             { label: "Tiempo", value: formatClock(summary.duration_min) },
             { label: "Ritmo medio", value: pace },
+            ...known([
+              ["Ritmo ajustado por desnivel", run.gap_s_per_km, (value) => `${paceOf(value)} /km`],
+            ]),
             { label: "FC media", value: unit("lpm")(summary.hr_avg_bpm) },
             {
               label: "Desacople Pa:Hr",
@@ -66,6 +81,11 @@ export function RunDetailView({ run, showMapTiles = false }: { run: Run; showMap
             ]),
           ]}
         />
+        {run.gap_s_per_km != null && (
+          <p className="mt-3 text-xs text-text-secondary">
+            El ritmo ajustado por desnivel es una estimación.
+          </p>
+        )}
         {efficiency.pa_hr_pct == null && (
           <p className="mt-3 text-xs text-text-secondary">
             Pa:Hr solo se calcula en rodajes continuos en Z2 de 45 min o más con datos de pulso.
