@@ -1,0 +1,127 @@
+name: Deploy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Release tag to deploy (e.g. v0.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Migrate Neon and deploy to Vercel
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://dailyfitness-sigma.vercel.app
+    steps:
+      - name: Validate release tag format
+        env:
+          DEPLOY_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DEPLOY_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Input 'ref' must be a SemVer tag matching vX.Y.Z (got '$DEPLOY_REF')."
+            exit 1
+          fi
+
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.ref }}
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.12.0"
+
+      - name: Run Neon migrations and demo seed
+        working-directory: apps/api
+        env:
+          # setup_database.py reads DATABASE_URL_UNPOOLED (owner) and requires DATABASE_URL.
+          # Keeping APP_DATABASE_URL non-empty prevents rotating the dailyfitness_app password
+          # already stored in Vercel. Never echo any database URL.
+          DATABASE_URL_UNPOOLED: ${{ secrets.NEON_DATABASE_OWNER_URL }}
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_OWNER_URL }}
+          APP_DATABASE_URL: managed-in-vercel
+        run: uv run --locked python scripts/setup_database.py
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install pinned Vercel CLI
+        run: npm install --global vercel@68.7.0
+
+      - name: Deploy API to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Deploy Web to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Production smoke checks
+        env:
+          API_URL: https://dailyfitness-api.vercel.app
+          WEB_URL: https://dailyfitness-sigma.vercel.app
+        run: |
+          set -euo pipefail
+
+          expect_status() {
+            local url="$1"
+            local expected="$2"
+            local code=""
+            for attempt in 1 2 3 4 5; do
+              code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$url" || true)
+              if [[ "$code" == "$expected" ]]; then
+                echo "OK  $expected  $url"
+                return 0
+              fi
+              echo "Attempt $attempt/5: expected $expected from $url, got ${code:-ERR}" >&2
+              sleep 3
+            done
+            echo "::error::Expected HTTP $expected from $url, got ${code:-ERR}"
+            return 1
+          }
+
+          expect_status "$API_URL/health" 200
+          expect_status "$API_URL/api/v1/users" 200
+          expect_status "$API_URL/api/v1/users/demo-optimo/dashboard" 200
+          expect_status "$API_URL/api/v1/users/demo-fatiga/dashboard" 200
+          expect_status "$API_URL/api/v1/users/demo-doble/dashboard" 200
+          expect_status "$API_URL/docs" 404
+          expect_status "$API_URL/openapi.json" 404
+          expect_status "$API_URL/api/v1/users/personal-garmin/dashboard" 404
+          expect_status "$WEB_URL" 200
+
+          allowed_headers=$(curl --silent --show-error --dump-header - --output /dev/null \
+            -H "Origin: $WEB_URL" \
+            "$API_URL/api/v1/users" | tr -d '\r')
+          if ! printf '%s\n' "$allowed_headers" | grep -Fixq "access-control-allow-origin: ${WEB_URL}"; then
+            echo "::error::Missing or wrong Access-Control-Allow-Origin for $WEB_URL"
+            exit 1
+          fi
+          echo "OK  CORS allowed for $WEB_URL"
+
+          denied_headers=$(curl --silent --show-error --dump-header - --output /dev/null \
+            -H "Origin: https://evil.example" \
+            "$API_URL/api/v1/users" | tr -d '\r')
+          if printf '%s\n' "$denied_headers" | grep -iq "^access-control-allow-origin:"; then
+            echo "::error::Unexpected Access-Control-Allow-Origin for untrusted origin"
+            exit 1
+          fi
+          echo "OK  CORS blocked for untrusted origin"
