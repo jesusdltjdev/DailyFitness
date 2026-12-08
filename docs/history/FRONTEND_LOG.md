@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Selector de RPE en las sesiones «sin valorar» (Gimnasio e Historial, solo perfil personal) y rangos verde/ámbar/rojo con texto en Salud y en la carga de Progresión (rama `feat/unrated-gym-and-health-ranges`). Sin umbrales todavía en las barras de Nutrición (`PC_05`).
+
 ## [2026-12-08] — Aviso de VHR poco fiable y reposición solo cuando toca
 - Claude Code (worker), rama `fix/math-audit-followups`: Salud avisa junto a la VHR si hay menos de 4 noches en 7 días; «Antes de entrenar» ya no desaparece cuando no hay reposición posterior.
 

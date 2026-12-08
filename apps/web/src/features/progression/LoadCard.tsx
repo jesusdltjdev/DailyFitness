@@ -11,7 +11,7 @@ const STATUS: Record<Dashboard["load"]["acwr_status"], string> = {
   cold_start: "Sin historial suficiente",
 };
 
-/** Math engine section 2.8. */
+/** Math engine section 2.9. */
 const STATUS_BAND: Record<Dashboard["load"]["acwr_status"], Band | null> = {
   underloaded: "amber",
   optimal: "green",

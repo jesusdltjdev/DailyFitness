@@ -1,4 +1,4 @@
-"""Green, amber and red ranges of the Salud screens (math engine section 2.8)."""
+"""Green, amber and red ranges of the Salud screens (math engine section 2.9)."""
 
 from typing import Literal
 

@@ -1,6 +1,6 @@
 # 05 — Contratos de sincronización de salud (`RF-03`)
 
-**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07; carreras y series de fuerza revisadas el 2026-12-08.  
+**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07; carreras, series de fuerza y sesiones sin RPE revisadas el 2026-12-08.  
 **Requisitos relacionados:** `RF-03`, `RF-05`, `RNF-04`.
 
 > **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos y 4 entrenamientos guardados. Las 5 carreras permitieron calcular `speed_cv`; 3 sesiones quedaron fuera por no tener RPE. Los 4 RPE presentes encajan en la escala de decenas. Solo se revisaron códigos, nombres de campo y recuentos, no valores.
@@ -57,9 +57,9 @@ Rutas tomadas de [`garmin/connect-personal-api-python`](https://github.com/garmi
 | `v2/dailysummaries` (misma llamada) | `data[].movement.steps.{value,goal,distanceInMeters}` | `steps`, `step_goal`, `steps_distance_m` |
 | `GET /fitnessage-service/fitnessage/v2/{fecha}` | `fitnessAge` | `fitness_age` |
 | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `startTimeLocal`, `startTimeGMT`, `duration`, `distance`, `calories`, `averageHR`, `maxHR`, `hrTimeInZone_1..5`, `manufacturer` | `workouts` (`external_activity_id = garmin:<id>`) |
-| `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` |
+| `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` (vacío en fuerza sin RPE) |
 | `GET /download-service/files/activity/{id}` (carreras) | `enhanced_speed` (o `speed`) y demás campos de cada registro del FIT | `workouts.speed_cv`, `run_detail`, `half_splits` |
-| `GET /download-service/files/activity/{id}` (fuerza con RPE) | Mensajes `set` del FIT (ejercicio, repeticiones, peso) | `strength_sets` |
+| `GET /download-service/files/activity/{id}` (fuerza) | Mensajes `set` del FIT (ejercicio, repeticiones, peso) | `strength_sets` |
 | `GET /biometric-service/heartRateZones/v2` | `maxHeartRateUsed` (`sport = DEFAULT`) | `users.hr_max` |
 
 Reglas:
@@ -86,17 +86,19 @@ Comprobado en vivo el 2026-12-07 (códigos, nombres de campo y recuentos). **No 
 | Contador | Motivo |
 | :--- | :--- |
 | `running_without_speed_cv` | Del archivo FIT de la carrera no se puede obtener `speed_cv` (ilegible, menos de 2 muestras, sin movimiento o valor mayor que 1). |
-| `without_rpe` | `workouts.srpe` es obligatorio: sin esfuerzo percibido anotado en Garmin la sesión no se guarda. |
+| `without_rpe` | Sin esfuerzo percibido anotado en Garmin, una carrera, movilidad u otro cardio no se guarda. Las de fuerza sí (ver «Sesiones sin valorar»). |
 | `unsupported_type` | Tipo de actividad fuera de la lista anterior. |
 | `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). En carreras, también si falta la distancia, la FC media o las cinco zonas. |
 
 Las carreras se guardan con `half_splits`: lo que sigue a los 10 primeros minutos (calentamiento), partido en dos mitades de igual tiempo, de donde sale la deriva `Pa:Hr`. Queda vacío si no hay nada después de ese tramo o a una mitad le falta distancia o pulso. `is_interval` solo sale de las vueltas: una sesión de series sin vueltas de recuperación marcadas (botón de vuelta manual, vuelta automática o fartlek) queda en `false`, igual que una con menos de 3 repeticiones. Las carreras anteriores a la ventana de sincronización (máximo 28 días) no se recalculan.
 
-**Series de fuerza:** de una sesión con RPE se importan del FIT las series activas con equivalente exacto en el catálogo, con repeticiones (1–100) y peso (0–600 kg), hasta 80. Sin peso solo valen los fondos y las dominadas (peso corporal). Se añaden solo si la sesión no tiene series, así que repetir la sincronización no cambia nada.
+**Sesiones sin valorar:** una sesión de fuerza sin RPE se guarda con `workouts.srpe` vacío (migración `010`, que solo lo permite en fuerza) y no cuenta en la carga hasta valorarla (`docs/core/02-DOMAIN_MATH_ENGINE.md` §2.3). Se valora en Gimnasio o Historial con `PUT /api/v1/users/{id}/strength-sessions/{workout_id}/rpe` y `{"srpe": 1..10}` (`204`; `403` en Demo; `404` si no existe; `409 SESSION_ALREADY_RATED` si la valoración vino del reloj o del registro de la app). Una valoración dada así se puede corregir por la misma ruta y **ninguna sincronización la sustituye** (`srpe_rated_in_app`). Si no se ha valorado en la app y Garmin trae un RPE después, se toma el de Garmin.
+
+**Series de fuerza:** de una sesión de fuerza se importan del FIT las series activas con equivalente exacto en el catálogo, con repeticiones (1–100) y peso (0–600 kg), hasta 80. Sin peso solo valen los fondos y las dominadas (peso corporal). Se añaden solo si la sesión no tiene series, así que repetir la sincronización no cambia nada.
 
 No se sincronizan nutrición ni peso.
 
-**Fusión con el registro de la app (`RF-13`):** una sesión de fuerza de Garmin que solapa en horario con una registrada en la app no crea otra fila; solo aporta calorías, FC, distancia y zonas (aunque no tenga RPE). Si Garmin se sincronizó antes, el registro de la app ocupa esa fila. En una sesión fusionada no se importan las series del reloj: quedan las registradas en la app.
+**Fusión con el registro de la app (`RF-13`):** una sesión de fuerza de Garmin que solapa en horario con una registrada en la app no crea otra fila; solo aporta calorías, FC, distancia y zonas (el RPE es el de la app). Si Garmin se sincronizó antes, el registro de la app ocupa esa fila. En una sesión fusionada no se importan las series del reloj: quedan las registradas en la app.
 
 ## 5. Pendiente de verificar con la API real
 

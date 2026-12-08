@@ -45,6 +45,7 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
 | `session_names.py` | Nombre en español de cada sesión registrada (§2.8). |
 | `fitness_score.py` | Normalización `[0, 100]` de pilares (30 % Descanso / 30 % Nutrición / 40 % Actividad) y renormalización dinámica ante datos faltantes. |
 | `safety_guardrails.py` | Motor booleano de bloqueos deterministas (`SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5`, `OVERLOAD_SPIKE`, `MODULATE_TO_Z2`, `HYBRID_SPACING`, `REDS_FLOOR`, `COLD_START_SAFE`) previo a LangGraph. |
+| `health_bands.py` | Rangos verde, ámbar y rojo de sueño y FC en reposo para las pantallas de Salud (§2.9). |
 
 ---
 
@@ -123,6 +124,8 @@ Para cada sesión $k$ completada el día $t$:
 $$L_{\text{sRPE}, k} = \text{duration\_min}_k \times \text{rpe}_k \quad (\text{AU}), \qquad \text{rpe}_k \in \{1, 2, \dots, 10\}$$
 $$L_{\text{day}, t} = \sum_{k \in \text{sessions}(t)} L_{\text{sRPE}, k}, \qquad \text{sRPE}_{\text{strength}, 7\text{d}} = \sum_{i=t-6}^{t} L_{\text{sRPE, strength}, i}$$
 Los días sin entrenamiento se registran explícitamente como $L_{\text{day}, t} = 0.0\text{ AU}$.
+
+**Sesiones sin valorar (decisión del usuario, 2026-12-08):** una sesión de fuerza llegada del reloj sin `rpe` se guarda con `srpe` vacío y la app la marca «sin valorar». Hasta que la persona la valora no existe para la carga: no entra en $L_{\text{day}}$, `sRPE` de fuerza, `Edwards TRIMP`, monotonía, tensión ni `ACWR`; no hace que `D0` cuente como día completado ni alarga la serie; y la «última sesión» de los *guardrails* (`RPE`, valoración) y del cumplimiento del *Fitness Score* es la última valorada. Sí cuenta lo que no depende del esfuerzo: la sesión en el historial y la constancia, sus series (volumen, `e1RM`, interferencia de pierna) y sus calorías.
 
 #### Monotonía y Tensión semanal (ventana 7 días con descansos = `0.0 AU`)
 $$\mu_{7\text{d}} = \frac{1}{7}\sum_{i=t-6}^{t} L_{\text{day}, i}, \qquad \sigma_{7\text{d}} = \sqrt{\frac{1}{7}\sum_{i=t-6}^{t} (L_{\text{day}, i} - \mu_{7\text{d}})^2}$$
@@ -320,6 +323,21 @@ Un tipo de récord sin ninguna sesión válida no aparece; sin carreras ni serie
 Torso = `pecho_hombro` + `espalda`; `brazos_core` no inclina el reparto. Solo cuentan las series de trabajo.
 
 **Repeticiones** (`run_detail.py`, guardadas en `workouts.run_detail.intervals` al sincronizar): las vueltas de trabajo seguidas forman una repetición y hacen falta al menos 3. Son **por tiempo** si todas duran lo mismo (múltiplo de 15 s, ±1,5 s); si no, **por distancia** si todas caen cerca del mismo múltiplo de 100 m (±3 %); si no, no se indica la longitud. Estos umbrales son convenciones de DailyFitness. Las carreras ya sincronizadas obtienen las repeticiones al volver a sincronizarlas.
+
+---
+
+### 2.9 Rangos de color de Salud (`health_bands.py`)
+
+Verde: dentro de lo habitual o del objetivo. Ámbar: desviación a vigilar. Rojo: desviación marcada. El color va siempre acompañado del nombre del rango y de un texto («Ámbar · Por debajo de tu objetivo»): nunca es la única señal. Son orientativos, no cambian ningún *guardrail* (§4) y no diagnostican. **[P]** marca una convención de DailyFitness, sin validar.
+
+| Dato | Verde | Ámbar | Rojo | Base |
+| :--- | :--- | :--- | :--- | :--- |
+| **Sueño** de una noche, frente al objetivo de la persona (8 h por defecto) | $\ge$ objetivo | $\ge 5$ h y por debajo del objetivo | $< 5$ h | Watson et al. (2015): adultos 7 h o más de forma habitual; Walsh et al. (2021): individualizar la necesidad. Medir contra el objetivo propio **[P]**. Corte de 5 h: el de `VETO_Z4_Z5` **[P]**. |
+| **VFC** (`hrv_status`, §2.4) | `optimal` | `suppressed_moderate`, `parasympathetic_saturation_alert` | `suppressed_critical` | Basal individual y cambio mínimo relevante: Plews et al. (2013); Buchheit (2014). Cortes de $0.5\sigma$, $1\sigma$ y $z < -1.5$, y su color **[P]**. |
+| **FC en reposo**, $\Delta$ frente a la media de las noches anteriores | $< +5$ lpm (también si baja) | $+5$ a $< +10$ lpm | $\ge +10$ lpm | Seguimiento frente al basal individual: Buchheit (2014). Cortes: los de los *guardrails* **[P]**. |
+| **ACWR** (`acwr_status`, §2.3), en Entreno › Progresión | `optimal` $[0.80, 1.30]$ | `caution` $(1.30, 1.50]$ y `underloaded` $< 0.80$ | `spike` $> 1.50$ | EWMA: Williams et al. (2017); evitar picos de carga: Soligard et al. (2016). Cortes **[P]**; no predice lesiones: Impellizzeri et al. (2020). |
+
+Sin lectura, en calibración (`calibrating`, `cold_start`) o sin noches anteriores no hay rango. Con `low_confidence` (§2.4) el rango de VFC se muestra junto al aviso «Poco fiable». En el caso de prueba, 6 h con objetivo de 8 h es **ámbar**.
 
 ---
 
@@ -734,6 +752,10 @@ Tabla determinista lista para traducir directamente a pruebas parametrizadas en 
 * Mifflin, M. D., et al. (1990). *A new predictive equation for resting energy expenditure in healthy individuals.* AJCN, 51(2), 241–247.
 * Milewski, M. D., et al. (2014). *Chronic lack of sleep is associated with increased sports injuries in adolescent athletes.* JPO, 34(2), 129–133.
 * Mountjoy, M., et al. (2023). *2023 IOC consensus statement on Relative Energy Deficiency in Sport (REDs).* BJSM, 57(17), 1073–1097.
+* Soligard, T., et al. (2016). *How much is too much? IOC consensus statement on load in sport and risk of injury.* BJSM, 50(17), 1030–1041.
+* Walsh, N. P., et al. (2021). *Sleep and the athlete: narrative review and 2021 expert consensus recommendations.* BJSM, 55(7), 356–368.
+* Watson, N. F., et al. (2015). *Recommended amount of sleep for a healthy adult (AASM and SRS).* Sleep, 38(6), 843–844.
+* Williams, S., et al. (2017). *Better way to determine the acute:chronic workload ratio?* BJSM, 51(3), 209–210.
 * Pelland, J. C., et al. (2026). *The Resistance Training Dose-Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains.* Sports Medicine.
 * Petré, H., et al. (2021). *Development of maximal dynamic strength during concurrent resistance and endurance training in untrained, moderately trained, and trained individuals.* Sports Medicine, 51(5), 991–1010.
 * Plews, D. J., et al. (2013, 2014). *Training adaptation and heart rate variability in elite endurance athletes.* Sports Medicine, 43(9), 773–781.

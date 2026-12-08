@@ -32,7 +32,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Math engine section 2.8. No range while calibrating. */
+/** Math engine section 2.9. No range while calibrating. */
 const HRV_BAND: Record<BiometricsOverview["hrv"]["hrv_status"], Band | null> = {
   calibrating: null,
   optimal: "green",
