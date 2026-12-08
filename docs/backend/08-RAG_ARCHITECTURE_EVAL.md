@@ -1,6 +1,6 @@
 # 08 — Arquitectura RAG y evaluación (`CU-03`)
 
-**Estado:** describe el código a 2026-12-07 (`a61c6a1`).  
+**Estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
 **Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
 
 > **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Todas las cifras de este documento se obtuvieron en local con un LLM falso (§7).
@@ -68,7 +68,7 @@ El Nodo 1 llama a `app/domain/safety_guardrails.py` antes de construir ningún *
 
 Las condiciones de activación están en [`02-DOMAIN_MATH_ENGINE.md`](../core/02-DOMAIN_MATH_ENGINE.md).
 
-El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada, elimina duplicados y se queda con **dos** como máximo. Hay 10 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
+El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada, elimina duplicados y se queda con **dos** como máximo. Hay 12 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
 
 ## 4. Nodo 3: recuperación híbrida
 
@@ -86,7 +86,7 @@ Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings
 
 ### 5.1 Proveedores BYOK
 
-`llm.py` usa la API compatible con OpenAI (`/chat/completions`) con `json_schema` estricto, `temperature = 0`, `top_p = 1` y 25 s de *timeout* por llamada.
+`llm.py` usa la API compatible con OpenAI (`/chat/completions`) con `json_schema` estricto, `temperature = 0` y `top_p = 1`. El *timeout* por llamada es de 25 s en `gemini` y `openai`, y de 120 s en `local_openai_compatible`, que además envía `reasoning_effort = "none"`.
 
 | Proveedor | Modelo por defecto (variable) | `seed` |
 | :--- | :--- | :--- |
@@ -130,10 +130,12 @@ Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local
 
 ### 5.4 *Snapshots* Demo
 
-`db/seed_demo_prescriptions.sql` (3 perfiles × 2 variantes) se generó el 2026-12-07 con un modelo local, `qwen3.5:9b` sobre Ollama (contexto 16384) en una RTX 5070. Compose lo carga al crear el volumen.
+`db/seed_demo_prescriptions.sql` (prescripciones de 3 perfiles × 2 variantes y sus planes de 4 semanas) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
+
+De la primera generación (2026-12-07, `qwen3.5:9b`, contexto 16384, RTX 5070):
 
 * 5 borradores aceptados y 1 corregido (`demo-doble`); ningún *fallback*.
-* Entre 40 y 146 s por prescripción. El script se ejecutó con el *timeout* ampliado a 400 s: con los 25 s de la aplicación, la llamada agota el tiempo. No sirve para `RNF-02`.
+* Entre 40 y 146 s por prescripción. El script se ejecutó con el *timeout* ampliado a 400 s; hoy el proveedor local tiene 120 s. Estas cifras no sirven para `RNF-02`.
 * Una primera generación pasó los *guardrails* con estados incoherentes e identificadores internos en el texto; de ahí `STATUS_MISMATCH` e `INTERNAL_IDS`.
 
 ## 6. Trazas Langfuse (`RF-12`)
@@ -202,13 +204,13 @@ Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p5
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
 * La prohibición de inventar cifras en la explicación solo está en el *prompt*. El filtro `NON_MDR` es una lista de términos.
-* Con dos intentos de hasta 25 s, el peor caso supera con mucho los 8 s de `RNF-02`.
+* Con dos intentos de hasta 25 s (120 s con el proveedor local), el peor caso supera con mucho los 8 s de `RNF-02`.
 
 ## 9. Pendiente
+
+Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos).
 
 | Tarea | Necesita |
 | :--- | :--- |
 | `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
-| Cargar los *snapshots* Demo en Neon | Despliegue |
 | Verificar una traza real | Claves de Langfuse |
-| Ingesta del corpus en Neon | Despliegue |

@@ -1,9 +1,9 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from psycopg import OperationalError
 
 from app.api import (
@@ -21,6 +21,19 @@ from app.config import Settings, get_settings
 from app.db.session import create_pool
 from app.observability import build_tracer
 from app.schemas.health import HealthResponse
+
+# The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
+MAX_BODY_BYTES = 64 * 1024
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+# JSON only: nothing may load or frame. Swagger UI and ReDoc need scripts from their CDN.
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+DOCS_PATHS = frozenset({"/docs", "/docs/oauth2-redirect", "/redoc"})
+
+CallNext = Callable[[Request], Awaitable[Response]]
 
 
 @asynccontextmanager
@@ -42,14 +55,32 @@ def database_unavailable(_: Request, __: Exception) -> JSONResponse:
     return JSONResponse({"detail": "DATABASE_UNAVAILABLE"}, status_code=503)
 
 
+async def limit_body_size(request: Request, call_next: CallNext) -> Response:
+    declared = request.headers.get("content-length", "0")
+    if not declared.isdigit() or int(declared) > MAX_BODY_BYTES:
+        return JSONResponse({"detail": "REQUEST_TOO_LARGE"}, status_code=413)
+    return await call_next(request)
+
+
+async def add_security_headers(request: Request, call_next: CallNext) -> Response:
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    if request.url.path not in DOCS_PATHS:
+        response.headers["Content-Security-Policy"] = API_CSP
+    return response
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="DailyFitness API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    # Last added runs first: CORS wraps the others so a 413 still reaches the web app.
+    app.middleware("http")(limit_body_size)
+    app.middleware("http")(add_security_headers)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Content-Type", "X-LLM-Provider", "X-LLM-API-Key"],
     )
     app.add_exception_handler(OperationalError, database_unavailable)

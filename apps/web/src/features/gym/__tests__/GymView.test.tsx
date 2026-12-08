@@ -69,6 +69,45 @@ const PLAN = [
   },
 ];
 
+describe("figures of the last session", () => {
+  it("writes them in Spanish and counts working sets only", async () => {
+    const set = (weight_kg: number, is_warmup: boolean) => ({
+      exercise_id: EXERCISE.exercise_id,
+      weight_kg,
+      reps: 10,
+      is_warmup,
+    });
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/exercises")) return Response.json({ exercises: [EXERCISE] });
+      if (request.url.endsWith("/exercise-history")) {
+        const last_sets = [set(37.5, false)];
+        return Response.json({
+          exercises: [{ exercise_id: EXERCISE.exercise_id, last_sets }],
+        });
+      }
+      return Response.json({
+        sessions: [
+          {
+            started_at: "2026-03-11T12:00:00Z",
+            duration_min: 40,
+            srpe: 6,
+            hr_avg_bpm: null,
+            sets: [set(5, true), set(12, false)],
+          },
+        ],
+      });
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    render(<GymView userId="u" isDemo={true} onSaved={() => {}} />);
+
+    await screen.findByText(/miércoles, 11 de marzo · 40 min · 1 serie · sRPE 6/);
+    fireEvent.change(screen.getByLabelText("Añadir ejercicio"), {
+      target: { value: EXERCISE.exercise_id },
+    });
+    expect(screen.getByText("37,5 kg × 10")).toBeTruthy();
+  });
+});
+
 describe("pre-fill from today's plan", () => {
   const gym = () => <GymView userId="u" isDemo={false} onSaved={() => {}} plan={PLAN} />;
 

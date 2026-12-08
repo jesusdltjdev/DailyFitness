@@ -51,7 +51,7 @@ describe("CU-04 Evidence Drawer", () => {
       expect(screen.getByText(`Fuente ${id}`)).toBeDefined();
       expect(screen.getByText(`Extracto ${id}`)).toBeDefined();
     }
-    expect(screen.getAllByText("RRF 0.033")).toHaveLength(2);
+    expect(screen.getAllByText("RRF 0,033")).toHaveLength(2);
   });
 
   it("lists a reference shared by two citations only once", () => {

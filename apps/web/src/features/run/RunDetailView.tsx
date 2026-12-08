@@ -35,7 +35,7 @@ export function RunDetailView({ run }: { run: Run }) {
   const zoneTotal = Object.values(summary.zone_minutes).reduce((sum, value) => sum + value, 0);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-6">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-6">
       <Card title="Recorrido" className="xl:col-span-3" aside={summary.source_device}>
         {detail ? (
           <RouteMap series={detail.series} />
@@ -85,10 +85,10 @@ export function RunDetailView({ run }: { run: Run }) {
       </Card>
       {detail && (
         <>
-          <div className="grid content-start xl:col-span-3">
+          <div className="grid grid-cols-1 content-start xl:col-span-3">
             <SplitsCard splits={detail.splits} />
           </div>
-          <div className="grid gap-5 md:grid-cols-2 xl:col-span-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:col-span-6 xl:grid-cols-3">
             <SeriesCard
               title="Frecuencia cardíaca"
               unit="lpm"

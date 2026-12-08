@@ -73,6 +73,15 @@ describe("HistoryView", () => {
     expect(screen.getByText(/12 series/)).toBeTruthy();
   });
 
+  it("shows the same pace as the run screen", async () => {
+    // 72 min over 11 885 m is 363.47 s/km; the API sends it rounded to 363.5.
+    const run = activity({ duration_min: 72, distance_m: 11885, pace_s_per_km: 363.5 });
+    respond({ ...history, activities: [run] });
+    render(<HistoryView userId="demo-doble" onOpenRun={vi.fn()} />);
+
+    expect(await screen.findByText(/6:03 \/km/)).toBeTruthy();
+  });
+
   it("shows an empty state without data", async () => {
     respond({ as_of: null, month_sessions: 0, week: null, activities: [] });
     render(<HistoryView userId="personal-garmin" onOpenRun={vi.fn()} />);

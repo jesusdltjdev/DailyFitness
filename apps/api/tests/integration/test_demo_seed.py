@@ -52,6 +52,18 @@ def test_demo_strength_covers_every_muscle_group(conn: psycopg.Connection, user_
     assert {row[0] for row in rows} == {group.value for group in MuscleGroup}
 
 
+def test_reseeding_restores_runs_seeded_without_a_recording(conn: psycopg.Connection) -> None:
+    clean = snapshot(conn)
+    conn.execute(
+        "UPDATE workouts SET run_detail = NULL, half_splits = NULL"
+        " WHERE user_id LIKE 'demo-%' AND discipline = 'running'"
+    )
+
+    conn.execute(SEED.read_text(encoding="utf-8"))
+
+    assert snapshot(conn) == clean
+
+
 STALE_WORKOUT = "demo-optimo-pull-d12"
 PERSONAL_WORKOUT = "seed-test-personal-lift"
 

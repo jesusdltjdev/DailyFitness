@@ -1,4 +1,5 @@
 import type { Citation } from "../api/client";
+import { formatFixed } from "../features/summary/format";
 import { useModalDialog } from "../hooks/useModalDialog";
 
 interface EvidenceDrawerProps {
@@ -21,9 +22,9 @@ export function EvidenceDrawer({ isOpen, onClose, citations }: EvidenceDrawerPro
       <div className="flex h-full w-full max-w-lg flex-col border-l border-border-hairline bg-surface-card p-6 shadow-xl">
         <div className="flex items-center justify-between border-b border-border-hairline pb-4">
           <div>
-            <h2 className="text-lg font-semibold text-text-primary">Evidencia utilizada (CU-04)</h2>
+            <h2 className="text-lg font-semibold text-text-primary">Evidencia utilizada</h2>
             <p className="text-xs text-text-secondary">
-              Chunks recuperados de pgvector (HNSW + tsvector RRF)
+              Fragmentos recuperados de pgvector (HNSW + tsvector RRF)
             </p>
           </div>
           <button
@@ -66,7 +67,7 @@ export function EvidenceList({ citations }: { citations: Citation[] }) {
                 {citation.chunk_id}
               </span>
               <span className="tabular-nums text-xs font-medium text-text-muted">
-                RRF {citation.rrf_score.toFixed(3)}
+                RRF {formatFixed(citation.rrf_score, 3)}
               </span>
             </div>
             <h3 className="mt-2 text-sm font-semibold text-text-primary">

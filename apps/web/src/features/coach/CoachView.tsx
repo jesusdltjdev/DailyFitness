@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Citation, Dashboard } from "../../api/client";
 import { EvidenceList } from "../../components/EvidenceDrawer";
 import { Card } from "../summary/Card";
-import { formatInteger, formatSleep } from "../summary/format";
+import { formatFixed, formatInteger, formatSleep } from "../summary/format";
 
 interface CoachViewProps {
   dashboard: Dashboard;
@@ -17,7 +17,7 @@ export function CoachView({ dashboard, citations, coach }: CoachViewProps) {
   const metrics = [
     ["VHR nocturna", today?.hrv_ms != null ? `${Math.round(today.hrv_ms)} ms` : "Sin datos"],
     ["Sueño", today?.sleep_hours != null ? formatSleep(today.sleep_hours) : "Sin datos"],
-    ["Carga ACWR", dashboard.load.acwr != null ? dashboard.load.acwr.toFixed(2) : "Sin datos"],
+    ["Carga ACWR", dashboard.load.acwr != null ? formatFixed(dashboard.load.acwr, 2) : "Sin datos"],
     [
       "FC en reposo",
       today?.hr_rest_bpm != null ? `${Math.round(today.hr_rest_bpm)} lpm` : "Sin datos",

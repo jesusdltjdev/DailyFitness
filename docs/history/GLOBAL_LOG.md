@@ -22,7 +22,7 @@
 - **Chat / Contexto origen:** Chat principal (Claude Code).
 - **Qué se cambió:** PR #41–#66 integrados (plan y calendario, progresión, `Daily Briefing`, nivel como corredor, guardas de privacidad, atletas Demo con cifras inventadas). Demo publicada: web en https://dailyfitness-sigma.vercel.app y API en https://dailyfitness-api.vercel.app (`fra1`), con Neon solo con datos Demo.
 - **Por qué se decidió así:** Google Cloud exigía un prepago, así que `apps/api` pasa de Cloud Run a Vercel Functions (enmienda de `ADR-002`).
-- **Operación:** cada merge en `main` se despliega solo. Las migraciones y los *seeds* **no**: hay que ejecutar `scripts/setup_database.py`, que además rota la contraseña del rol de ejecución, así que después hay que actualizar `APP_DATABASE_URL` en Vercel y redesplegar la API.
+- **Operación:** cada merge en `main` se despliega solo. Las migraciones y los *seeds* **no**: hay que ejecutar `scripts/setup_database.py`. Si `APP_DATABASE_URL` ya está definida, conserva la contraseña del rol de ejecución; solo cuando falta crea una nueva, y entonces hay que actualizar `APP_DATABASE_URL` en Vercel y redesplegar la API.
 - **Archivos afectados:** `apps/api/vercel.json`, `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md`, `apps/api/db/seed_*.sql`.
 - **Ideas / Pendientes:** README (describe todavía la fase móvil), fallos del generador de planes, investigación de niveles de corredor.
 
