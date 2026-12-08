@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-12-08] — Hito: segunda publicación de la demo
+- **Chat / Contexto origen:** Chat principal (Claude Code), con tareas en chats separados.
+- **Qué se cambió:** PR #67–#92 integrados y publicados (commit `724b299`). Entre lo último: series detectadas en las carreras sincronizadas de Garmin (#88), datos Demo coherentes (#89), pruebas sin dependencia del reloj (#90), caché de 5 min y `/docs` oculto en producción (#91) y parches de dependencias (#92).
+- **Operación:** Neon resembrado y regla de *firewall* en `dailyfitness-api` (120 peticiones por minuto e IP en `/api/*`). El MCP de Vercel no tiene permiso para el *firewall*; se aplicó con `vercel api`.
+- **Archivos afectados:** `README.md`, `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`.
+- **Ideas / Pendientes:** niveles de corredor (doc 11), análisis de carrera (doc 13) y preguntas abiertas al responsable.
+
 ## [2026-12-07] — Hito: demo pública desplegada
 - **Chat / Contexto origen:** Chat principal (Claude Code).
 - **Qué se cambió:** PR #41–#66 integrados (plan y calendario, progresión, `Daily Briefing`, nivel como corredor, guardas de privacidad, atletas Demo con cifras inventadas). Demo publicada: web en https://dailyfitness-sigma.vercel.app y API en https://dailyfitness-api.vercel.app (`fra1`), con Neon solo con datos Demo.
