@@ -1,7 +1,11 @@
 # Niveles de atleta: principiante, intermedio y con experiencia
 
-* **Estado:** Decidido por el usuario el 2026-12-08 e implementado (sección 6). Las secciones 0 a 5 conservan la investigación y la propuesta inicial.
-* **Fecha:** 2026-12-08
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+* **Nota de estado:** Decidido por el usuario el 2026-12-08 e implementado (sección 6). Las secciones 0 a 5 conservan la investigación y la propuesta inicial.
 * **Etiquetas:** **[E]** evidencia (estudio o posicionamiento) · **[C]** convención de entrenadores o programas · **[P]** propuesta de DailyFitness, sin validar.
 * Los números entre corchetes remiten a las fuentes del final. Sin datos de salud de ninguna persona.
 

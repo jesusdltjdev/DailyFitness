@@ -18,6 +18,8 @@
 
 ---
 
+## [2026-12-08] — Higiene documental y *backfill* de ADRs: normalización ASCII en `docs/design/` y subcarpeta `docs/design/ai-prompts/`, bloque de control de 4 líneas en documentos activos, nota de privacidad Q55 en `doc 09`, `ADR-004`–`ADR-010` y actualización de `docs/MASTER_INDEX.md` (numeración `01`/`02a`/`02b` e índice de ADRs; rama `jesusdltjdev/df-docs-adrs`)
+
 ## [2026-12-08] — Gobernanza de repositorio y presentación de portafolio: licencia Apache-2.0 (`LICENSE`, `NOTICE`, SPDX), `SECURITY.md`, `CONTRIBUTING.md`, `.github/` (`dependabot.yml`, `codeql.yml`, `CODEOWNERS`, plantillas de *issues*, cobertura de dominio en `$GITHUB_STEP_SUMMARY`), portada `README.md` (insignias, resumen en inglés, pie de mapa y «Cómo se construyó») y retirada de `neon.ts` sin uso (rama `jesusdltjdev/df-repo-gov`)
 
 ## [2026-12-08] — Economía de tokens para agentes: `CODEBASE_MAP.md` opcional, lectura parcial de docs y logs, lista «Para agentes» en `MASTER_INDEX.md`, entradas anteriores al 2026-12-01 en `docs/history/archive/`, *plugins* de Neon y Vercel desactivados en worktrees y *auto-merge* de PRs (rama `jesusdltjdev/df-tokens`)

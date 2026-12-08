@@ -1,6 +1,11 @@
 # 13 · Análisis de carrera: detección de intervalos y ritmo ajustado por pendiente
 
-**Estado:** Implementado en la API (§3.1 y §3.2) con las decisiones de §6; la interfaz está pendiente · **Fecha:** 2026-12-08  
+- **Estado:** Vigente
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+**Nota de estado:** Implementado en la API y en el detalle de carrera (§3.1 y §3.2) con las decisiones de §6.  
 `02-DOMAIN_MATH_ENGINE.md` no define ninguna de las dos cosas y sigue siendo la fuente de verdad.
 
 **Marcas:** **[E]** evidencia (lo dice una fuente de §5 o el código del repositorio) · **[C]** convención (práctica habitual sin validación propia) · **[P]** propuesta de este documento, sin calibrar.

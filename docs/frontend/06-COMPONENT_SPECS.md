@@ -1,7 +1,10 @@
 # Especificación de Componentes y Tokens — DailyFitness Web MVP
 
-**Estado:** Activo (Web MVP)  
-**Última actualización:** 2026-12-07  
+- **Estado:** Vigente
+- **Versión:** 1.0
+- **Última revisión:** 2026-12-07
+- **Responsable:** `jesusdltjdev`
+
 **Fuente de verdad de tokens:** `tokens/dailyfitness.tokens.json` (32 tokens W3C DTCG · `DailyFitness_iOS26_Light`)  
 **Diseño de referencia:** `03_Web_MVP_Desktop` (Penpot MCP · Apple Light Mode)
 

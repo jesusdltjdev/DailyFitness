@@ -1,6 +1,11 @@
 # Plan de entrenamiento estructurado — DailyFitness (`RF-14`)
 
-* **Estado:** Aprobado para implementar (decisión del usuario, 2026-12-07)
+- **Estado:** Vigente
+- **Versión:** 1.2
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+* **Nota de estado:** Aprobado e implementado (sesión, plan de 4 semanas y niveles).
 * **Alcance:** sesión del día y plan del mes, en `apps/api` y `apps/web`
 
 ## 1. Regla principal

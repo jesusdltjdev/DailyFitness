@@ -1,7 +1,11 @@
 # 09 — App final: privacidad y cumplimiento en la UE
 
-**Estado:** borrador de trabajo (2026-12-07). Describe lo que la app final debe cumplir; casi nada está implementado todavía.
-**Responsable del documento:** Claude Code. Se revisa en cada cambio de datos, proveedor o funcionalidad, y antes de cada lanzamiento.
+- **Estado:** Vigente (borrador de trabajo — app final)
+- **Versión:** 1.1
+- **Última revisión:** 2026-12-08
+- **Responsable:** `jesusdltjdev`
+
+Describe lo que la app final debe cumplir; casi nada está implementado todavía. Se revisa en cada cambio de datos, proveedor o funcionalidad, y antes de cada lanzamiento.
 
 > **No es asesoramiento jurídico.** Antes de publicar la app, un profesional de protección de datos debe revisarlo. Las fechas normativas proceden en parte de fuentes secundarias (§10): confirmarlas en EUR-Lex y BOE.
 
@@ -43,6 +47,8 @@ Lista cerrada, comprobada por `test_provider_receives_only_the_allowed_athlete_f
 | Evidencia | fragmentos del corpus propio | Fundamentar (no son datos del usuario) |
 
 Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y la información al usuario.
+
+**Instrucción de sistema para descanso elegido (Q55, 2026-12-08):** cuando el atleta elige descanso total en un día de entrenamiento, la indicación `"you chose to rest"` / `"elegiste descansar"` llega al proveedor de IA únicamente como instrucción de sistema, no como un nuevo campo de datos personales almacenado ni transmitido.
 
 **Datos que se guardan y no se envían (2026-12-07):** puntuación, fases y horarios de sueño, FC media, respiración y SpO₂ nocturnas, pasos y edad *fitness*. Son datos de salud (los horarios revelan además rutinas): entran en `PRIV-01`, `PRIV-02`, `PRIV-06` y `PRIV-07`. Se muestran tal como los da el reloj, sin rangos ni avisos clínicos (`MDR-01`).
 
