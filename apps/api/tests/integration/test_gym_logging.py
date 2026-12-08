@@ -1,7 +1,7 @@
 """Gym logging and its merge with the watch recording, against PostgreSQL as the runtime role."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 
 from app.schemas.strength import LoggedSet
 from app.services import garmin_sync
+from tests.garmin_fixtures import FakeGarmin
 from tests.integration.test_rf03_garmin_sync import (
     OWNER_URL,
     PERSONAL,
     clean_personal_rows,
     client,  # noqa: F401  (fixture)
-    fake,  # noqa: F401  (fixture)
     owner_query,
     seeded,  # noqa: F401  (fixture)
 )
@@ -23,6 +23,14 @@ pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not se
 
 SYNC = "/api/v1/garmin/sync"
 URL = f"/api/v1/users/{PERSONAL}/strength-sessions"
+# Yesterday: the API rejects future sessions, so this one is in the past at any hour.
+SESSION_DAY = date.today() - timedelta(days=1)
+
+
+@pytest.fixture
+def fake() -> FakeGarmin:
+    """The invented watch session happens on the same day as the app one."""
+    return FakeGarmin(SESSION_DAY)
 
 
 @pytest.fixture(autouse=True)
@@ -32,10 +40,10 @@ def clean() -> Iterator[None]:
 
 
 def session(**changes: object) -> dict[str, object]:
-    """Overlaps the invented watch session, which starts today at 07:30 UTC."""
+    """Overlaps the invented watch session, which starts on SESSION_DAY at 07:30 UTC."""
     return {
         "session_id": str(uuid4()),
-        "started_at": f"{date.today().isoformat()}T07:25:00+00:00",
+        "started_at": f"{SESSION_DAY.isoformat()}T07:25:00+00:00",
         "duration_min": 55,
         "srpe": 8,
         "sets": [{"exercise_id": "bench_press", "weight_kg": 80, "reps": 8}],
@@ -79,7 +87,7 @@ def test_watch_and_app_become_one_session_with_the_app_values(
 
 def test_watch_session_without_rpe_still_completes_the_app_one(
     client: TestClient,  # noqa: F811
-    fake,  # noqa: F811
+    fake,
 ) -> None:
     fake.rpe = {}
     client.post(URL, json=session())
