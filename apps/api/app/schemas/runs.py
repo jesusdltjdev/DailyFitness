@@ -1,7 +1,10 @@
 """Recorded runs of one athlete."""
 
 from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
+
+from pydantic import StrictBool
 
 from app.domain.models import RunningEfficiencyResult
 from app.domain.run_detail import RunDetail
@@ -32,3 +35,12 @@ class Run(StrictModel):
     efficiency: RunningEfficiencyResult
     # None when the run was not synced from a watch recording.
     detail: RunDetail | None
+    is_interval: bool
+    # "manual" once the athlete marked or unmarked the run; a sync never changes it then.
+    interval_origin: Literal["auto", "manual"]
+    # Grade-adjusted pace, informative only. None without elevation data.
+    gap_s_per_km: float | None
+
+
+class RunIntervalRequest(StrictModel):
+    is_interval: StrictBool

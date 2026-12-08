@@ -42,7 +42,12 @@ from app.domain.models import (
     StrengthSetInput,
 )
 from app.domain.nutrition_engine import compute_dynamic_nutrition
-from app.domain.plan_rules import HARD_KINDS, RUN_MIN, planned_run_minutes
+from app.domain.plan_rules import (
+    HARD_KINDS,
+    RUN_MIN,
+    planned_run_minutes,
+    recorded_day_is_hard,
+)
 from app.domain.running_efficiency import compute_running_efficiency
 from app.domain.safety_guardrails import evaluate_safety_guardrails
 from app.domain.session_targets import best_e1rm_by_exercise, recent_run_speed
@@ -430,14 +435,29 @@ def athlete_of(history: AthleteHistory, as_of: date) -> AthleteProfile:
     return athlete_profile(user.runner_level, user.strength_level, records, as_of)
 
 
-def _today_session(day: _PlannedDay | None, athlete: AthleteProfile, as_of: date) -> PlannedSession:
-    """Today's planned session for the athlete's levels. In return mode after a break a hard
-    run day becomes a short easy run (docs/core/11-ATHLETE_LEVELS_RESEARCH.md)."""
+def _was_hard(workouts: list[WorkoutRow], day: date) -> bool:
+    sessions = [w for w in workouts if w.workout_date == day]
+    runs = [w for w in sessions if w.discipline == "running"]
+    return recorded_day_is_hard(
+        run_minutes=sum(w.duration_min for w in runs),
+        has_strength=any(w.discipline == "strength" for w in sessions),
+        has_interval_run=any(w.is_interval for w in runs),
+    )
+
+
+def _today_session(
+    day: _PlannedDay | None, athlete: AthleteProfile, as_of: date, *, after_hard_day: bool = False
+) -> PlannedSession:
+    """Today's planned session for the athlete's levels. A hard run day becomes an easy run
+    after a recorded hard day, and a short one in return mode after a break
+    (docs/core/11-ATHLETE_LEVELS_RESEARCH.md)."""
     profile = athlete.session(as_of, athlete.max_run_min(as_of))
     if day is None:
         return PlannedSession("rest", profile=profile)
-    if athlete.running_return_on(as_of) and day.kind in HARD_KINDS:
-        easy = planned_run_minutes(RUN_MIN[athlete.running]["easy_run"], RETURN_VOLUME_FACTOR)
+    returning = athlete.running_return_on(as_of)
+    if (returning or after_hard_day) and day.kind in HARD_KINDS:
+        factor = RETURN_VOLUME_FACTOR if returning else 1.0
+        easy = planned_run_minutes(RUN_MIN[athlete.running]["easy_run"], factor)
         minutes = min(day.run_minutes, easy) if day.run_minutes > 0 else easy
         return PlannedSession("easy_run", minutes, profile)
     return PlannedSession(day.kind, day.run_minutes, profile)
@@ -453,7 +473,12 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
     return CoachContext(
         as_of=window.today,
         plan_variant=plan_variant,
-        planned=_today_session(_planned_day(window), athlete, window.today),
+        planned=_today_session(
+            _planned_day(window),
+            athlete,
+            window.today,
+            after_hard_day=_was_hard(history.workouts, window.today - timedelta(days=1)),
+        ),
         weight_kg=history.user.weight_kg,
         history_days=len(history.biometrics),
         hrv=hrv,

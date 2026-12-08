@@ -373,3 +373,40 @@ def test_the_plan_prompt_carries_the_level_rules() -> None:
         "interval_run_allowed": False,
         "easy_runs_until": None,
     }
+
+
+def intervals_with_gym(days_ago: int) -> list[Any]:
+    intervals = replace(session(days_ago, discipline="running", minutes=45), is_interval=True)
+    return [intervals, session(days_ago, discipline="strength", minutes=50)]
+
+
+def test_no_hard_day_after_intervals_with_gym_in_plan_coach_and_fallback() -> None:
+    # Friday had intervals and gym; today's logged quality run would be a second hard day.
+    logs = [nutrition_log(0, "quality_run")]
+    athlete = history(list(range(13, -1, -1)), intervals_with_gym(1))
+    athlete = replace(athlete, nutrition=logs)
+    inputs = build_plan_inputs(athlete)
+    yesterday = inputs.fixed[TODAY - timedelta(days=1)]
+
+    assert (yesterday.kind, yesterday.is_hard) == ("double_run_strength", True)
+    assert TODAY not in inputs.fixed
+    assert build_coach_context(athlete, "planned_workout").planned.kind == "easy_run"
+    run = generate_training_plan(
+        inputs, retrieve=retriever, llm=FakeLLM(lambda _: {}), source_mode="live_byok"
+    )
+    today = next(d for w in run.plan.weeks for d in w.days if d.plan_date == TODAY)
+    assert run.outcome == "fallback" and not today.is_hard
+    prompt = json.loads(build_plan_prompt(inputs, []))["plan_request"]["fixed_days"]
+    assert [day.get("hard") for day in prompt if day["kind"] == "double_run_strength"] == [True]
+
+
+def test_the_coach_keeps_a_hard_day_after_an_easy_run_with_gym() -> None:
+    easy = [
+        session(1, discipline="running", minutes=40),
+        session(1, discipline="strength", minutes=50),
+    ]
+    athlete = replace(
+        history(list(range(13, -1, -1)), easy), nutrition=[nutrition_log(0, "quality_run")]
+    )
+
+    assert build_coach_context(athlete, "planned_workout").planned.kind == "quality_run"

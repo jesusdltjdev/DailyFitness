@@ -9,6 +9,8 @@ import app.domain
 from app.domain.models import RunningEfficiencyResult, SafetyFlag
 
 ALLOWED_IMPORTS = {
+    "bisect",
+    "itertools",
     "app",
     "dataclasses",
     "datetime",

@@ -51,6 +51,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "SessionSummaryRequest": {"sets": [LOGGED_SET]},
     "SetLevelRequest": {"level": "beginner"},
     "RateSessionRequest": {"srpe": 6},
+    "RunIntervalRequest": {"is_interval": True},
     "GoalRequest": {"goal_delta_kcal": -300},
     "WeightEntryRequest": {"measured_on": date.today().isoformat(), "weight_kg": 61.0},
     "ProfileUpdate": {
