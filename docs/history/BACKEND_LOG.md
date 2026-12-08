@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Fuerza del reloj sin RPE guardada «sin valorar» (migración `010`, `PUT .../strength-sessions/{workout_id}/rpe`, fuera de toda cifra de carga hasta valorarla, la sincronización no pisa la valoración) y rangos de Salud en `app/domain/health_bands.py` (documento 02 §2.9, rama `feat/unrated-gym-and-health-ranges`).
+
 ## [2026-12-08] — Decisiones tras la auditoría del motor (#85): proteína 1,6–2,2 g/kg (2,4 en déficit; migración `009` que ajusta sin borrar), `low_confidence` en la VHR (<4 noches/7 días), reposición post-entreno solo con otra sesión en <24 h, redondeo *half-up* en progreso/carreras/récords y semilla Demo regenerada (rama `fix/math-audit-followups`)
 
 ## [2026-12-08] — Récords personales y nombres de sesión deterministas (documento 02 §2.8): `records` en `GET /history`, `name` en carreras y fuerza, y repeticiones de las series en `run_detail` sin migración. Semilla Demo regenerada: **volver a sembrar Neon** para ver «Series 8 × 2 min» (rama `feat/history-records-names`).

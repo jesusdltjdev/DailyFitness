@@ -82,7 +82,7 @@ Solo usan lo que ya se guarda: `workouts` (fecha, disciplina, duración) y `dail
 
 * **[P]** Tras cualquier cambio, manual o automático, no hay otro automático en 12 semanas (evita vaivenes).
 * **[P]** La elección manual siempre manda. Un cambio automático se anuncia, dice qué cambia y se deshace con un toque.
-* **[P]** Falta de datos nunca baja el nivel. La importación de Garmin descarta actividades sin `RPE` y trae como máximo 28 días (`docs/backend/05-HEALTH_SYNC_CONTRACTS.md`): quien empiece a usar la app tardará 6 meses en subir solo, aunque pueda cambiarlo a mano.
+* **[P]** Falta de datos nunca baja el nivel. La importación de Garmin descarta actividades sin `RPE` (salvo las de fuerza) y trae como máximo 28 días (`docs/backend/05-HEALTH_SYNC_CONTRACTS.md`): quien empiece a usar la app tardará 6 meses en subir solo, aunque pueda cambiarlo a mano.
 
 | Caso | Entrada | Resultado esperado |
 | :--- | :--- | :--- |

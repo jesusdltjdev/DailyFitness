@@ -72,3 +72,14 @@ def test_session_volume_skips_warmups_and_doubles_paired_dumbbells() -> None:
     sets = (item(), item(load_convention="per_hand", is_bilateral_pair=True), item(is_warmup=True))
 
     assert compute_session_volume(sets) == (600.0, 2)
+
+
+def test_an_unrated_session_is_counted_but_adds_no_load() -> None:
+    sessions = (
+        SessionRecord(date(2026, 3, 9), "strength", 60, 7),
+        SessionRecord(date(2026, 3, 10), "strength", 45, None),
+    )
+
+    week = compute_week_summary(sessions=sessions, nights=(), as_of=AS_OF)
+
+    assert (week.sessions, week.strength_sessions, week.training_load_au) == (2, 2, 420)

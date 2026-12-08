@@ -81,7 +81,7 @@ def _workout(
         return None
     detail = client.activity_detail(activity.activityId)
     rpe = mapping.session_rpe(detail.summaryDTO.directWorkoutRpe)
-    # A gym session without RPE may still complete one logged in the app.
+    # A gym session without RPE is stored unrated; other sessions need one.
     if rpe is None and kind != "strength":
         skipped.without_rpe += 1
         return None
@@ -98,7 +98,7 @@ def _workout(
         halves = compute_half_splits(recorded.samples)
         intervals = is_interval_run(recorded.laps)
     record = mapping.workout(activity, kind, rpe, speed_cv, detail_of_run, halves, intervals)
-    if kind == "strength" and rpe is not None:
+    if kind == "strength":
         sets = read_strength_sets(client.activity_file(activity.activityId))
         record = replace(record, strength_sets=sets)
     return record
@@ -139,7 +139,7 @@ def store_snapshot(pool: ConnectionPool, snapshot: GarminSnapshot) -> GarminSync
             else [replace(r, hrv_ms=None) for r in snapshot.biometrics]
         )
         upsert_biometrics(conn, PERSONAL_USER_ID, metric, biometrics)
-        without_rpe = upsert_workouts(conn, PERSONAL_USER_ID, snapshot.workouts)
+        upsert_workouts(conn, PERSONAL_USER_ID, snapshot.workouts)
         hr_max_updated = snapshot.hr_max is not None and update_hr_max(
             conn, PERSONAL_USER_ID, snapshot.hr_max
         )
@@ -149,9 +149,7 @@ def store_snapshot(pool: ConnectionPool, snapshot: GarminSnapshot) -> GarminSync
         to_date=snapshot.end,
         biometric_days_upserted=len(biometrics),
         biometric_days_without_data=total_days - len(biometrics),
-        workouts_upserted=len(snapshot.workouts) - without_rpe,
-        workouts_skipped=snapshot.skipped.model_copy(
-            update={"without_rpe": snapshot.skipped.without_rpe + without_rpe}
-        ),
+        workouts_upserted=len(snapshot.workouts),
+        workouts_skipped=snapshot.skipped,
         hr_max_updated=hr_max_updated,
     )

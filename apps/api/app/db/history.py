@@ -47,7 +47,8 @@ class WorkoutRow:
     started_at: datetime
     discipline: str
     duration_min: float
-    srpe: int
+    # None for a watch gym session not rated yet.
+    srpe: int | None
     post_session_rating: int | None
     session_adherence_pct: float
     estimated_kcal: float | None

@@ -472,6 +472,8 @@ CREATE TABLE daily_prescriptions (
 >
 > **Migración `003_planned_session_kind.sql`:** añade `planned_session_kind` (`rest`, `easy_run`, `quality_run`, `interval_run`, `long_run`, `strength`, `double_run_strength`; `NOT NULL DEFAULT 'rest'`). El Nodo 2 elige plantillas con ella y los *guardrails* de salida comprueban si la sesión planificada supera el techo de seguridad. En `D0`: `demo-optimo` = `quality_run`, `demo-fatiga` = `rest`, `demo-doble` = `double_run_strength`.
 
+> **Migración `010_unrated_strength_sessions.sql`:** `workouts.srpe` admite `NULL` solo en `discipline = 'strength'` (`chk_workouts_unrated_strength`; el `CHECK` de rango `1–10` se mantiene) y se añade `srpe_rated_in_app BOOLEAN NOT NULL DEFAULT false`, que impide que una sincronización sustituya una valoración dada en la app. Aditiva e idempotente.
+
 ### 3.4 Tablas del Corpus RAG (`knowledge_chunks` y `query_template_embeddings`)
 
 ```sql

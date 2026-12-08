@@ -1,8 +1,9 @@
 import type { BiometricsOverview } from "../../api/client";
+import { type Band, RangeLabel } from "../../components/RangeLabel";
 import { Card } from "../summary/Card";
 import { formatSleep } from "../summary/format";
 import { HRV_STATUS } from "../summary/RecoveryCards";
-import { type Night, SleepChart, TrendChart } from "./charts";
+import { type Night, SLEEP_RANGE, SleepChart, TrendChart } from "./charts";
 import { decimal } from "./format";
 
 interface RangeProps {
@@ -30,6 +31,21 @@ function Stat({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+/** Math engine section 2.9. No range while calibrating. */
+const HRV_BAND: Record<BiometricsOverview["hrv"]["hrv_status"], Band | null> = {
+  calibrating: null,
+  optimal: "green",
+  suppressed_moderate: "amber",
+  suppressed_critical: "red",
+  parasympathetic_saturation_alert: "amber",
+};
+
+const HR_REST_RANGE: Record<Band, string> = {
+  green: "En tu rango habitual",
+  amber: "Algo elevada",
+  red: "Muy elevada",
+};
 
 const STAGES = [
   { label: "Profundo", field: "sleep_deep_min" },
@@ -91,10 +107,19 @@ export function SleepTrendCard({ data, days, title }: RangeProps) {
               </p>
             )}
           </div>
+          {today?.sleep_band && (
+            <p className="mb-2">
+              <RangeLabel band={today.sleep_band}>{SLEEP_RANGE[today.sleep_band]}</RangeLabel>
+            </p>
+          )}
           {night.length > 0 && (
             <p className="tabular-nums mb-3 text-sm text-text-secondary">{night.join(" · ")}</p>
           )}
-          <SleepChart nights={nights} target={data.target_sleep_hours} />
+          <SleepChart
+            nights={nights}
+            target={data.target_sleep_hours}
+            short={data.short_sleep_hours}
+          />
           <SleepStages night={today} />
         </>
       ) : (
@@ -114,6 +139,7 @@ export function HrvTrendCard({
   const today = nights.at(-1)?.hrv_ms;
   const { hrv_avg_7d_ms: average, hrv_peak_30d_ms: peak, hrv_band_ms: band } = data.trends;
   const status = HRV_STATUS[data.hrv.hrv_status];
+  const rangeBand = HRV_BAND[data.hrv.hrv_status];
   const range = band && `${Math.round(band[0] ?? 0)}–${Math.round(band[1] ?? 0)} ms`;
   const ms = (value: number | null) => (value == null ? "—" : `${Math.round(value)} ms`);
 
@@ -121,7 +147,13 @@ export function HrvTrendCard({
     <Card
       title={title}
       titleClass="text-domain-running-ink"
-      aside={<span className={`font-semibold ${status.className}`}>{status.label}</span>}
+      aside={
+        rangeBand ? (
+          <RangeLabel band={rangeBand}>{status.label}</RangeLabel>
+        ) : (
+          <span className={`font-semibold ${status.className}`}>{status.label}</span>
+        )
+      }
     >
       <Headline value={today == null ? "—" : String(Math.round(today))} unit="ms" />
       {data.hrv.low_confidence && (
@@ -153,11 +185,17 @@ export function RestingHrCard({ data, days, title }: RangeProps) {
     hr_rest_avg_30d_bpm: average,
     hr_rest_delta_bpm: delta,
     hr_rest_range_30d_bpm: range,
+    hr_rest_band: band,
   } = data.trends;
 
   return (
     <Card title={title} titleClass="text-domain-hr">
       <Headline value={today == null ? "—" : String(Math.round(today))} unit="lpm" />
+      {band && (
+        <p className="mb-2">
+          <RangeLabel band={band}>{HR_REST_RANGE[band]}</RangeLabel>
+        </p>
+      )}
       {delta != null && (
         <p className="tabular-nums mb-3 text-sm text-text-secondary">
           {signed(delta)} lpm frente a la media de las noches anteriores

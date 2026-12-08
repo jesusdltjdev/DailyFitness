@@ -325,6 +325,7 @@ export function App() {
             key={activeProfileId}
             userId={activeProfileId}
             isDemo={isDemoProfile}
+            isVisible={activeView === "gimnasio"}
             plan={gymPlan}
             onPlanHandled={clearGymPlan}
             onSaved={() => void loadProfileData(activeProfileId)}
@@ -339,6 +340,8 @@ export function App() {
           <HistoryView
             key={activeProfileId}
             userId={activeProfileId}
+            isDemo={isDemoProfile}
+            onRated={() => void loadProfileData(activeProfileId)}
             onOpenRun={(runId) => {
               setOpenRunId(runId);
               setActiveView("carreras");

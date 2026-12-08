@@ -47,13 +47,19 @@ class StoredSet(StrictModel):
     is_warmup: bool
 
 
+class RateSessionRequest(StrictModel):
+    srpe: int = Field(ge=1, le=10)
+
+
 class StrengthSession(StrictModel):
+    workout_id: UUID
     # Generated from the muscle groups worked; never typed by a person.
     name: str
     workout_date: date
     started_at: datetime
     duration_min: float
-    srpe: int
+    # None while the watch session is unrated.
+    srpe: int | None
     hr_avg_bpm: float | None
     estimated_kcal: float | None
     source_device: str

@@ -44,7 +44,9 @@ def _activity(row: dict, sets: list[StrengthSetInput]) -> HistoryActivity:
         **values,
         workout_id=row["id"],
         name=name_of(row, row["discipline"], groups),
-        load_au=session_load_au(duration_min=row["duration_min"], srpe=row["srpe"]),
+        load_au=None
+        if row["srpe"] is None
+        else session_load_au(duration_min=row["duration_min"], srpe=row["srpe"]),
         pace_s_per_km=pace_s_per_km(duration_min=row["duration_min"], distance_m=row["distance_m"])
         if row["discipline"] == "running" and row["distance_m"]
         else None,

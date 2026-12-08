@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 
+from app.domain.health_bands import HealthBand
 from app.domain.health_trends import HealthTrends, MonthConsistency
 from app.domain.models import HRVRecoveryResult
 from app.schemas.base import StrictModel
@@ -10,6 +11,8 @@ from app.schemas.base import StrictModel
 class NightEntry(StrictModel):
     date: date
     sleep_hours: float | None
+    # Range against the person's target; None without a reading.
+    sleep_band: HealthBand | None = None
     sleep_efficiency_pct: float | None
     hrv_ms: float | None
     hr_rest_bpm: float | None
@@ -33,6 +36,8 @@ class NightEntry(StrictModel):
 class BiometricsOverview(StrictModel):
     as_of: date
     target_sleep_hours: float
+    # Below this a night is in the red range.
+    short_sleep_hours: float
     nights: list[NightEntry]
     hrv: HRVRecoveryResult
     trends: HealthTrends

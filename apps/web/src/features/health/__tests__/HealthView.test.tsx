@@ -12,9 +12,11 @@ function overview(filled: boolean): BiometricsOverview {
   return {
     as_of: "2026-03-30",
     target_sleep_hours: 8,
+    short_sleep_hours: 5,
     nights: Array.from({ length: 30 }, (_, index) => ({
       date: `2026-03-${String(index + 1).padStart(2, "0")}`,
       sleep_hours: filled ? 7.5 : null,
+      sleep_band: filled ? "amber" : null,
       sleep_efficiency_pct: null,
       hrv_ms: filled ? 60 : null,
       hr_rest_bpm: filled ? 50 : null,
@@ -35,6 +37,7 @@ function overview(filled: boolean): BiometricsOverview {
       hrv_band_ms: filled ? [55, 66] : null,
       hr_rest_avg_30d_bpm: filled ? 50 : null,
       hr_rest_delta_bpm: filled ? -1 : null,
+      hr_rest_band: filled ? "green" : null,
       hr_rest_range_30d_bpm: filled ? [47, 54] : null,
       steps_total_7d: filled ? 56000 : null,
       steps_avg_7d: filled ? 8000 : null,
@@ -85,6 +88,23 @@ describe("HealthView", () => {
 
     await screen.findByRole("region", { name: "Variabilidad (VHR)" });
     expect(card("Variabilidad (VHR)").getByText(/Poco fiable: menos de 4 noches/)).toBeDefined();
+  });
+
+  it("writes the range of each reading next to its colour", async () => {
+    const data = overview(true);
+    const night = data.nights.at(-1);
+    if (night) night.sleep_hours = 6;
+    respond(data);
+    renderView();
+
+    const sleep = within(await screen.findByRole("region", { name: "Sueño · 7 días" }));
+    expect(sleep.getByText("Ámbar · Por debajo de tu objetivo")).toBeDefined();
+    expect(sleep.getByRole("img").getAttribute("aria-label")).toContain(
+      "6h 00m, por debajo de tu objetivo",
+    );
+    expect(sleep.getByText(/Rojo: menos de 5h 00m/)).toBeDefined();
+    expect(card("Variabilidad (VHR)").getByText("Verde · Equilibrado")).toBeDefined();
+    expect(card("FC en reposo · 7 días").getByText("Verde · En tu rango habitual")).toBeDefined();
   });
 
   it("uses empty states for missing readings", async () => {

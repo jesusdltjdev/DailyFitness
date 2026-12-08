@@ -12,7 +12,8 @@ class SessionRecord:
     date: date
     discipline: str
     duration_min: float
-    srpe: int
+    # None while the session is unrated: it counts as a session but adds no load.
+    srpe: int | None
     distance_m: float | None = None
 
 
@@ -78,7 +79,12 @@ def compute_week_summary(
         other_sessions=len(week) - sum(count.values()),
         running_distance_m=round_half_up(sum(distances), 1) if distances else None,
         training_load_au=round_half_up(
-            sum(session_load_au(duration_min=s.duration_min, srpe=s.srpe) for s in week), 1
+            sum(
+                session_load_au(duration_min=s.duration_min, srpe=s.srpe)
+                for s in week
+                if s.srpe is not None
+            ),
+            1,
         ),
         active_dates=tuple(sorted({s.date for s in week})),
         sleep_avg_hours=_mean([n.sleep_hours for n in slept if n.sleep_hours is not None], 2),

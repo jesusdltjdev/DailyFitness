@@ -48,7 +48,8 @@ class WorkoutEntry(StrictModel):
     date: date
     discipline: Literal["running", "strength", "mobility", "other_cardio"]
     duration_min: float
-    srpe: int
+    # None while the session is unrated.
+    srpe: int | None
     post_session_rating: int | None
     estimated_kcal: float | None
     distance_m: float | None

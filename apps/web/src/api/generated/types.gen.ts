@@ -17,6 +17,10 @@ export type BiometricsOverview = {
      */
     target_sleep_hours: number;
     /**
+     * Short Sleep Hours
+     */
+    short_sleep_hours: number;
+    /**
      * Nights
      */
     nights: Array<NightEntry>;
@@ -509,6 +513,8 @@ export type HttpValidationError = {
     detail?: Array<ValidationError>;
 };
 
+export type HealthBand = 'green' | 'amber' | 'red';
+
 /**
  * HealthResponse
  */
@@ -550,6 +556,7 @@ export type HealthTrends = {
      * Hr Rest Delta Bpm
      */
     hr_rest_delta_bpm: number | null;
+    hr_rest_band: HealthBand | null;
     /**
      * Hr Rest Range 30D Bpm
      */
@@ -618,11 +625,11 @@ export type HistoryActivity = {
     /**
      * Srpe
      */
-    srpe: number;
+    srpe: number | null;
     /**
      * Load Au
      */
-    load_au: number;
+    load_au: number | null;
     /**
      * Distance M
      */
@@ -824,6 +831,7 @@ export type NightEntry = {
      * Sleep Hours
      */
     sleep_hours: number | null;
+    sleep_band?: HealthBand | null;
     /**
      * Sleep Efficiency Pct
      */
@@ -1327,6 +1335,16 @@ export type Progression = {
      * Strength
      */
     strength: Array<StrengthGroup>;
+};
+
+/**
+ * RateSessionRequest
+ */
+export type RateSessionRequest = {
+    /**
+     * Srpe
+     */
+    srpe: number;
 };
 
 /**
@@ -1891,6 +1909,10 @@ export type StrengthGroup = {
  */
 export type StrengthSession = {
     /**
+     * Workout Id
+     */
+    workout_id: string;
+    /**
      * Name
      */
     name: string;
@@ -1909,7 +1931,7 @@ export type StrengthSession = {
     /**
      * Srpe
      */
-    srpe: number;
+    srpe: number | null;
     /**
      * Hr Avg Bpm
      */
@@ -2214,7 +2236,7 @@ export type WorkoutEntry = {
     /**
      * Srpe
      */
-    srpe: number;
+    srpe: number | null;
     /**
      * Post Session Rating
      */
@@ -2609,6 +2631,52 @@ export type LogStrengthSessionResponses = {
 };
 
 export type LogStrengthSessionResponse = LogStrengthSessionResponses[keyof LogStrengthSessionResponses];
+
+export type RateStrengthSessionData = {
+    body: RateSessionRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+        /**
+         * Workout Id
+         */
+        workout_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/strength-sessions/{workout_id}/rpe';
+};
+
+export type RateStrengthSessionErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile or session
+     */
+    404: unknown;
+    /**
+     * The session already has a rating not given here
+     */
+    409: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RateStrengthSessionError = RateStrengthSessionErrors[keyof RateStrengthSessionErrors];
+
+export type RateStrengthSessionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RateStrengthSessionResponse = RateStrengthSessionResponses[keyof RateStrengthSessionResponses];
 
 export type ListExerciseHistoryData = {
     body?: never;

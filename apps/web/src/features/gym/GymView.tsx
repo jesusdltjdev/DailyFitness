@@ -15,6 +15,7 @@ import { formatDay } from "../summary/format";
 import { newExercise, newSet, replaceExercise, restsAfter, supersetLabels } from "./draft";
 import { ExerciseTable } from "./ExerciseTable";
 import { fromPlan } from "./fromPlan";
+import { RpePicker } from "./RpePicker";
 import { SummaryPanel } from "./SummaryPanel";
 import {
   clock,
@@ -29,6 +30,11 @@ import { loadDraft, storeDraft } from "./storage";
 export const DEMO_NOTICE =
   "Perfil Demo de solo lectura: puedes probar el registro, pero no se guarda.";
 const CARD = "rounded-[22px] bg-surface-card p-6";
+/** The rest can be rated in the history. */
+const UNRATED_SHOWN = 3;
+
+const dayOf = (session: StrengthSession) =>
+  formatDay(localIso(new Date(session.started_at)).slice(0, 10));
 
 /** Counted as in the history: warm-ups are left out. */
 function workingSets({ sets }: StrengthSession): string {
@@ -40,6 +46,8 @@ interface GymViewProps {
   userId: string;
   isDemo: boolean;
   onSaved: () => void;
+  /** The view stays mounted: stored sessions are read again each time it is shown. */
+  isVisible?: boolean;
   /** Today's prescribed strength work, asked to start from Entreno. */
   plan?: StrengthExercise[] | null;
   onPlanHandled?: () => void;
@@ -51,7 +59,14 @@ interface Running {
 }
 
 /** Mount with `key={userId}`: the draft belongs to one athlete. */
-export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymViewProps) {
+export function GymView({
+  userId,
+  isDemo,
+  onSaved,
+  isVisible = true,
+  plan,
+  onPlanHandled,
+}: GymViewProps) {
   const [catalog, setCatalog] = useState<ExerciseInfo[]>([]);
   const [history, setHistory] = useState<StrengthSession[]>([]);
   const [past, setPast] = useState<ExerciseHistoryItem[]>([]);
@@ -93,8 +108,11 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
         setIsRestored(true);
       })
       .catch(() => setMessage("No se pudo cargar el catálogo de ejercicios."));
-    loadHistory().catch(() => setHistory([]));
-  }, [loadHistory, userId]);
+  }, [userId]);
+
+  useEffect(() => {
+    if (isVisible) loadHistory().catch(() => setHistory([]));
+  }, [isVisible, loadHistory]);
 
   // Not before restoring, or the empty first render would erase the stored session.
   useEffect(() => {
@@ -229,6 +247,12 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
     }
   };
 
+  const rated = () => {
+    loadHistory().catch(() => setHistory([]));
+    onSaved();
+  };
+
+  const unrated = history.filter((session) => session.srpe === null);
   const labels = supersetLabels(exercises);
   const nameOf = (id: string) => catalog.find((e) => e.exercise_id === id)?.name ?? id;
   const canSave = !isDemo && !isSaving && done.length > 0 && duration >= 1 && duration <= 600;
@@ -359,11 +383,30 @@ export function GymView({ userId, isDemo, onSaved, plan, onPlanHandled }: GymVie
           <div className="mt-4 rounded-2xl bg-surface-subtle p-4 text-sm">
             <p className="font-semibold">Última sesión · {history[0].name}</p>
             <p className="text-text-secondary tabular-nums">
-              {formatDay(localIso(new Date(history[0].started_at)).slice(0, 10))} ·{" "}
-              {history[0].duration_min} min · {workingSets(history[0])} · sRPE {history[0].srpe}
+              {dayOf(history[0])} · {history[0].duration_min} min · {workingSets(history[0])} ·{" "}
+              {history[0].srpe === null ? "sin valorar" : `sRPE ${history[0].srpe}`}
               {history[0].hr_avg_bpm !== null && ` · FC media ${history[0].hr_avg_bpm} lpm`}
             </p>
           </div>
+        )}
+
+        {unrated.length > 0 && (
+          <section aria-label="Sesiones sin valorar" className="mt-4 text-sm">
+            <h3 className="font-semibold">Sesiones sin valorar ({unrated.length})</h3>
+            <p className="text-text-secondary">No cuentan en la carga hasta que las valores.</p>
+            <ul className="mt-2 space-y-2">
+              {unrated.slice(0, UNRATED_SHOWN).map((session) => (
+                <li key={session.workout_id} className="rounded-2xl bg-surface-subtle p-4">
+                  <p className="tabular-nums font-semibold">
+                    {session.name} · {dayOf(session)} · {session.duration_min} min
+                  </p>
+                  {!isDemo && (
+                    <RpePicker userId={userId} workoutId={session.workout_id} onRated={rated} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     </div>

@@ -45,7 +45,7 @@ class WorkoutRecord:
     started_at: datetime
     discipline: str
     duration_min: float
-    # None only for a gym session, which can still complete one logged in the app.
+    # None only for a gym session: stored unrated, to be rated in the app.
     srpe: int | None
     estimated_kcal: float | None
     distance_m: float | None
@@ -110,7 +110,7 @@ DO UPDATE SET
     started_at = EXCLUDED.started_at,
     discipline = EXCLUDED.discipline,
     duration_min = EXCLUDED.duration_min,
-    srpe = EXCLUDED.srpe,
+    srpe = CASE WHEN w.srpe_rated_in_app THEN w.srpe ELSE coalesce(EXCLUDED.srpe, w.srpe) END,
     estimated_kcal = coalesce(EXCLUDED.estimated_kcal, w.estimated_kcal),
     distance_m = coalesce(EXCLUDED.distance_m, w.distance_m),
     hr_avg_bpm = coalesce(EXCLUDED.hr_avg_bpm, w.hr_avg_bpm),
@@ -167,9 +167,7 @@ def upsert_biometrics(
         cursor.executemany(UPSERT_BIOMETRICS, [asdict(r) | owner for r in records])
 
 
-def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]) -> int:
-    """Returns how many gym sessions were dropped: no RPE and no app session to complete."""
-    without_rpe = 0
+def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]) -> None:
     with conn.cursor() as cursor:
         for record in records:
             zones = Jsonb(record.zone_minutes) if record.zone_minutes else None
@@ -181,16 +179,14 @@ def upsert_workouts(conn: Connection, user_id: str, records: list[WorkoutRecord]
                 "run_detail": detail,
                 "half_splits": halves,
             }
-            if record.discipline == "strength":
-                if cursor.execute(MERGE_INTO_APP_SESSION, row).rowcount:
-                    continue
-                if record.srpe is None:
-                    without_rpe += 1
-                    continue
+            if (
+                record.discipline == "strength"
+                and cursor.execute(MERGE_INTO_APP_SESSION, row).rowcount
+            ):
+                continue
             cursor.execute(UPSERT_WORKOUT, row)
             if record.strength_sets:
                 _add_watch_sets(conn, user_id, record)
-    return without_rpe
 
 
 def _add_watch_sets(conn: Connection, user_id: str, record: WorkoutRecord) -> None:

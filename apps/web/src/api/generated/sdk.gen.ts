@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetRunnerLevelData, SetRunnerLevelErrors, SetRunnerLevelResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
+import type { GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, SetRunnerLevelData, SetRunnerLevelErrors, SetRunnerLevelResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -94,6 +94,20 @@ export const listStrengthSessions = <ThrowOnError extends boolean = false>(optio
  */
 export const logStrengthSession = <ThrowOnError extends boolean = false>(options: Options<LogStrengthSessionData, ThrowOnError>): RequestResult<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError> => (options.client ?? client).post<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/strength-sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Rate
+ *
+ * Effort of a watch gym session that arrived without one; it then counts as load.
+ */
+export const rateStrengthSession = <ThrowOnError extends boolean = false>(options: Options<RateStrengthSessionData, ThrowOnError>): RequestResult<RateStrengthSessionResponses, RateStrengthSessionErrors, ThrowOnError> => (options.client ?? client).put<RateStrengthSessionResponses, RateStrengthSessionErrors, ThrowOnError>({
+    url: '/api/v1/users/{user_id}/strength-sessions/{workout_id}/rpe',
     ...options,
     headers: {
         'Content-Type': 'application/json',
