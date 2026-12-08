@@ -5,7 +5,7 @@
 | **Documento** | `docs/backend/03-DATABASE_SCHEMA_RLS.md` |
 | **Estado** | Congelado (Fase 0 — Single Source of Truth de Persistencia y RAG) |
 | **Motor & Hosting** | Neon Free (`PostgreSQL 17`, región **UE**, PgBouncer *transaction pooling*) + Docker Compose local (`compose.yaml`) |
-| **Consumidor** | `apps/api` (FastAPI + Psycopg 3 / SQLAlchemy en Google Cloud Run `europe-southwest1` Madrid) |
+| **Consumidor** | `apps/api` (FastAPI + Psycopg 3 en Vercel Functions, región `fra1` Fráncfort) |
 | **Extensión Vectorial** | `pgvector 0.8.7` — Índice **HNSW únicamente** (`vector(384)`, `vector_cosine_ops`, `hnsw.iterative_scan`) · **Veto absoluto a `IVFFlat`** |
 | **Modelo Embeddings Offline** | `intfloat/multilingual-e5-small` (`384` dims, normalizado L2, ejecutado en local por `ingest_knowledge.py`) |
 | **Cumplimiento & Seguridad** | RGPD (región UE) · Art. 50 EU AI Act · Cero texto libre (`RF-05`) · Cero claves BYOK en BD · Demo inmutable |
@@ -658,7 +658,7 @@ AS $$
     LIMIT p_match_count;
 $$;
 
--- Wrapper de 1 único roundtrip para el Nodo 3 de LangGraph (Cloud Run Madrid -> Neon UE)
+-- Wrapper de 1 único roundtrip para el Nodo 3 de LangGraph (Vercel fra1 -> Neon UE)
 CREATE OR REPLACE FUNCTION match_knowledge_chunks_by_template(
     p_template_key     TEXT,
     p_match_count      INT DEFAULT 5,
@@ -715,7 +715,7 @@ El script offline `scripts/ingest_knowledge.py` genera los vectores `384d` de `k
 
 ## 5. Aislamiento RLS e Inmutabilidad Demo (Compatible con Neon PgBouncer)
 
-En **Neon Free**, las conexiones desde Cloud Run atraviesan **PgBouncer en modo *transaction pooling***. Por ello, queda prohibido usar variables de sesión (`SET app.current_user_id = ...`). Toda variable de contexto se inyecta con alcance estrictamente transaccional mediante `set_config(..., true)` (equivalente parametrizado a `SET LOCAL`).
+En **Neon Free**, las conexiones desde la API atraviesan **PgBouncer en modo *transaction pooling***. Por ello, queda prohibido usar variables de sesión (`SET app.current_user_id = ...`). Toda variable de contexto se inyecta con alcance estrictamente transaccional mediante `set_config(..., true)` (equivalente parametrizado a `SET LOCAL`).
 
 ### 5.1 Helpers *Fail-Closed* y Trigger de Inmutabilidad Demo
 

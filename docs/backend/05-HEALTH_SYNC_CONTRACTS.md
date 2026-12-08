@@ -1,6 +1,6 @@
 # 05 — Contratos de sincronización de salud (`RF-03`)
 
-**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07.  
+**Estado:** describe el código de `POST /api/v1/garmin/sync` a 2026-12-07; carreras y series de fuerza revisadas el 2026-12-08.  
 **Requisitos relacionados:** `RF-03`, `RF-05`, `RNF-04`.
 
 > **Verificado en vivo el 2026-12-07** (ventana de 28 días, base desechable): respuesta `200`, 26 días biométricos y 4 entrenamientos guardados. Las 5 carreras permitieron calcular `speed_cv`; 3 sesiones quedaron fuera por no tener RPE. Los 4 RPE presentes encajan en la escala de decenas. Solo se revisaron códigos, nombres de campo y recuentos, no valores.
@@ -58,7 +58,8 @@ Rutas tomadas de [`garmin/connect-personal-api-python`](https://github.com/garmi
 | `GET /fitnessage-service/fitnessage/v2/{fecha}` | `fitnessAge` | `fitness_age` |
 | `GET /activitylist-service/activities/search/activities` | `activityId`, `activityType.typeKey`, `startTimeLocal`, `startTimeGMT`, `duration`, `distance`, `calories`, `averageHR`, `maxHR`, `hrTimeInZone_1..5`, `manufacturer` | `workouts` (`external_activity_id = garmin:<id>`) |
 | `GET /activity-service/activity/{id}` | `summaryDTO.directWorkoutRpe` | `workouts.srpe` |
-| `GET /download-service/files/activity/{id}` (solo carreras) | `enhanced_speed` (o `speed`) de cada registro del FIT | `workouts.speed_cv` |
+| `GET /download-service/files/activity/{id}` (carreras) | `enhanced_speed` (o `speed`) y demás campos de cada registro del FIT | `workouts.speed_cv`, `run_detail`, `half_splits` |
+| `GET /download-service/files/activity/{id}` (fuerza con RPE) | Mensajes `set` del FIT (ejercicio, repeticiones, peso) | `strength_sets` |
 | `GET /biometric-service/heartRateZones/v2` | `maxHeartRateUsed` (`sport = DEFAULT`) | `users.hr_max` |
 
 Reglas:
@@ -88,11 +89,13 @@ Comprobado en vivo el 2026-12-07 (códigos, nombres de campo y recuentos). **No 
 | `unsupported_type` | Tipo de actividad fuera de la lista anterior. |
 | `incomplete_data` | Falta la hora de inicio o la duración está fuera de rango (más de 600 min). En carreras, también si falta la distancia, la FC media o las cinco zonas. |
 
-Las carreras se guardan sin `half_splits` y con `is_interval = false`, así que no se calcula su deriva `Pa:Hr`.
+Las carreras se guardan con `half_splits`: lo que sigue a los 10 primeros minutos (calentamiento), partido en dos mitades de igual tiempo, de donde sale la deriva `Pa:Hr`. Queda vacío si no hay nada después de ese tramo o a una mitad le falta distancia o pulso. `is_interval` no se deduce de Garmin y queda en `false`.
 
-Tampoco se sincronizan series de fuerza (`strength_sets`), nutrición ni peso.
+**Series de fuerza:** de una sesión con RPE se importan del FIT las series activas con equivalente exacto en el catálogo, con repeticiones (1–100) y peso (0–600 kg), hasta 80. Sin peso solo valen los fondos y las dominadas (peso corporal). Se añaden solo si la sesión no tiene series, así que repetir la sincronización no cambia nada.
 
-**Fusión con el registro de la app (`RF-13`):** una sesión de fuerza de Garmin que solapa en horario con una registrada en la app no crea otra fila; solo aporta calorías, FC, distancia y zonas (aunque no tenga RPE). Si Garmin se sincronizó antes, el registro de la app ocupa esa fila. Las series de una sesión hecha solo con el reloj aún no se importan del FIT.
+No se sincronizan nutrición ni peso.
+
+**Fusión con el registro de la app (`RF-13`):** una sesión de fuerza de Garmin que solapa en horario con una registrada en la app no crea otra fila; solo aporta calorías, FC, distancia y zonas (aunque no tenga RPE). Si Garmin se sincronizó antes, el registro de la app ocupa esa fila. En una sesión fusionada no se importan las series del reloj: quedan las registradas en la app.
 
 ## 5. Pendiente de verificar con la API real
 
