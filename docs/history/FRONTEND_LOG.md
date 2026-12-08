@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — Niveles por disciplina (Carrera y Fuerza), aviso automático con «Deshacer» y primer uso
+- Gemini / Antigravity (worker), rama `feat/web-athlete-levels`: la tarjeta de Perfil pasa a «Nivel» (`AthleteLevelsCard`) con selección cerrada de tres niveles y definición de una línea para Carrera y Fuerza; los cambios automáticos muestran qué cambió, el motivo y botón «Deshacer» (`AutoLevelNotice`); el perfil personal sin niveles elegidos bloquea con tarjeta de primer uso sin opción preseleccionada ni omisión (`FirstUseLevelsCard`); y los perfiles Demo muestran los niveles en solo lectura sin botones.
+
 ## [2026-12-08] — «Peso y etapa» en Nutrición (registrar peso, fijar objetivo, historial con Recharts) y datos del perfil editables en Perfil; solo el perfil personal (rama `feat/weight-goal-profile`).
 
 ## [2026-12-08] — Mapa de calles OpenStreetMap solo bajo rutas de carreras Demo

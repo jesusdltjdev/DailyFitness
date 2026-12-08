@@ -39,6 +39,26 @@ const PROFILE = {
   },
 };
 const PERSONAL = { ...PROFILE, user_id: "personal-garmin", is_demo: false };
+const LEVELS = {
+  running: {
+    level: "experienced",
+    origin: "manual",
+    changed_on: "2026-12-01",
+    previous_level: null,
+    can_undo: false,
+  },
+  strength: {
+    level: "experienced",
+    origin: "manual",
+    changed_on: "2026-12-01",
+    previous_level: null,
+    can_undo: false,
+  },
+};
+const UNSET_LEVELS = {
+  running: { ...LEVELS.running, origin: null, changed_on: null },
+  strength: { ...LEVELS.strength, origin: null, changed_on: null },
+};
 
 const stub = (handler: (url: string) => [number, unknown]) => {
   vi.stubGlobal("fetch", async (request: Request) => {
@@ -58,20 +78,28 @@ function Harness({ onSynced }: { onSynced: () => void }) {
 }
 
 describe("ProfileView (PC_12)", () => {
-  it("shows a read-only demo profile with API zones and no sync action", async () => {
-    stub(() => [200, PROFILE]);
+  it("shows a read-only demo profile with API zones, read-only levels, and no sync action", async () => {
+    stub((url) => (url.endsWith("/levels") ? [200, LEVELS] : [200, PROFILE]));
     render(<ProfileView userId="demo-optimo" sync={IDLE} />);
 
     expect(await screen.findByText("115 – 128 lpm")).toBeDefined();
-    expect(screen.getByText("Demo · solo lectura")).toBeDefined();
+    expect(screen.getAllByText("Demo · solo lectura").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "Sincronizar Garmin" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Editar datos" })).toBeNull();
+    const levelCard = screen.getByRole("region", { name: "Nivel" });
+    expect(levelCard.querySelectorAll("button")).toHaveLength(0);
   });
 
   it("edits the personal profile and shows the recalculated zones", async () => {
     const onProfileSaved = vi.fn();
     let sent: unknown;
     vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/levels")) {
+        return new Response(JSON.stringify(LEVELS), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
       const isSave = request.method === "PUT";
       if (isSave) sent = await request.json();
       const zones = [{ zone: "Z1", min_bpm: 119, max_bpm: 133 }];
@@ -100,24 +128,36 @@ describe("ProfileView (PC_12)", () => {
     expect(sent).toMatchObject({ hr_max: 188, weight_kg: 61.5, preferred_hrv_metric: "rmssd" });
   });
 
+  it("blocks a personal profile until first-use levels are answered", async () => {
+    stub((url) => (url.endsWith("/levels") ? [200, UNSET_LEVELS] : [200, PERSONAL]));
+    render(<ProfileView userId="personal-garmin" sync={IDLE} />);
+
+    expect(await screen.findByText("Elige tu nivel inicial")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Sincronizar Garmin" })).toBeNull();
+    expect(
+      (screen.getByRole("button", { name: "Guardar niveles" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   it("syncs Garmin for the personal profile and summarises the result", async () => {
     const onSynced = vi.fn();
-    stub((url) =>
-      url.endsWith("/garmin/sync")
-        ? [
-            200,
-            {
-              from_date: "2026-01-01",
-              to_date: "2026-01-14",
-              biometric_days_upserted: 12,
-              biometric_days_without_data: 2,
-              workouts_upserted: 3,
-              workouts_skipped: { without_rpe: 1 },
-              hr_max_updated: false,
-            },
-          ]
-        : [200, PERSONAL],
-    );
+    stub((url) => {
+      if (url.endsWith("/garmin/sync")) {
+        return [
+          200,
+          {
+            from_date: "2026-01-01",
+            to_date: "2026-01-14",
+            biometric_days_upserted: 12,
+            biometric_days_without_data: 2,
+            workouts_upserted: 3,
+            workouts_skipped: { without_rpe: 1 },
+            hr_max_updated: false,
+          },
+        ];
+      }
+      return url.endsWith("/levels") ? [200, LEVELS] : [200, PERSONAL];
+    });
     render(<Harness onSynced={onSynced} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Sincronizar Garmin" }));
@@ -128,9 +168,10 @@ describe("ProfileView (PC_12)", () => {
   });
 
   it("explains a failed sync", async () => {
-    stub((url) =>
-      url.endsWith("/garmin/sync") ? [503, { detail: "GARMIN_NOT_CONFIGURED" }] : [200, PERSONAL],
-    );
+    stub((url) => {
+      if (url.endsWith("/garmin/sync")) return [503, { detail: "GARMIN_NOT_CONFIGURED" }];
+      return url.endsWith("/levels") ? [200, LEVELS] : [200, PERSONAL];
+    });
     render(<Harness onSynced={vi.fn()} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Sincronizar Garmin" }));
@@ -139,7 +180,14 @@ describe("ProfileView (PC_12)", () => {
 
   it("offers a retry when the profile cannot be loaded", async () => {
     let status = 503;
-    stub(() => [status, status === 200 ? PROFILE : { detail: "DATABASE_UNAVAILABLE" }]);
+    stub((url) => [
+      status,
+      status === 200
+        ? url.endsWith("/levels")
+          ? LEVELS
+          : PROFILE
+        : { detail: "DATABASE_UNAVAILABLE" },
+    ]);
     render(<ProfileView userId="demo-optimo" sync={IDLE} />);
 
     const retry = await screen.findByRole("button", { name: "Reintentar" });

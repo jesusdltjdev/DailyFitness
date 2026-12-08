@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { getProfile, type ProfileDetail } from "../../api/client";
+import {
+  type AthleteLevels,
+  getAthleteLevels,
+  getProfile,
+  type ProfileDetail,
+} from "../../api/client";
 import { StateNotice } from "../../components/StateNotice";
 import { goalLabel } from "../body/format";
 import { Card } from "../summary/Card";
+import { AthleteLevelsCard } from "./AthleteLevelsCard";
+import { needsFirstUseLevels } from "./athleteLevels";
 import { ConnectionsCard } from "./ConnectionsCard";
+import { FirstUseLevelsCard } from "./FirstUseLevelsCard";
 import { ProfileForm } from "./ProfileForm";
-import { RunnerLevelCard } from "./RunnerLevelCard";
 import type { GarminSync } from "./useGarminSync";
 
-type State = { status: "loading" } | { status: "error" } | { status: "ready"; data: ProfileDetail };
+type State =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; data: ProfileDetail; levels: AthleteLevels };
 
 const HR_MAX_SOURCES: Record<ProfileDetail["hr_zones"]["hr_max_source"], string> = {
   observed: "registrada",
@@ -28,24 +38,35 @@ const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 const precise = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
 const bpm = (value: number) => Math.round(value);
 
-/** PC_12. Only the personal profile can be edited. */
+/** PC_12. Only the personal profile and its athlete levels can be edited. */
 export function ProfileView({
   userId,
   sync,
   onProfileSaved,
+  onLevelsUpdated,
 }: {
   userId: string;
   sync: GarminSync;
   /** The nutrition budget and the zones elsewhere depend on these values. */
   onProfileSaved?: () => void;
+  onLevelsUpdated?: (levels: AthleteLevels) => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   const load = useCallback(
     async (isStale: () => boolean = () => false) => {
       try {
-        const { data } = await getProfile({ path: { user_id: userId } });
-        if (!isStale()) setState(data ? { status: "ready", data } : { status: "error" });
+        const [profileRes, levelsRes] = await Promise.all([
+          getProfile({ path: { user_id: userId } }),
+          getAthleteLevels({ path: { user_id: userId } }),
+        ]);
+        if (!isStale()) {
+          setState(
+            profileRes.data && levelsRes.data
+              ? { status: "ready", data: profileRes.data, levels: levelsRes.data }
+              : { status: "error" },
+          );
+        }
       } catch {
         if (!isStale()) setState({ status: "error" });
       }
@@ -53,7 +74,7 @@ export function ProfileView({
     [userId],
   );
 
-  // Reload after a sync: it can change the maximum heart rate and the last data date.
+  // Reload after a sync: it can change max heart rate, last data date, and automatic levels.
   const syncStatus = sync.state.status;
   useEffect(() => {
     if (syncStatus === "running") return;
@@ -80,7 +101,19 @@ export function ProfileView({
     );
   }
 
-  const { data } = state;
+  const { data, levels } = state;
+  const handleLevelsUpdated = (next: AthleteLevels) => {
+    setState({
+      status: "ready",
+      data: { ...data, runner_level: next.running.level },
+      levels: next,
+    });
+    onLevelsUpdated?.(next);
+  };
+
+  if (!data.is_demo && needsFirstUseLevels(levels)) {
+    return <FirstUseLevelsCard userId={userId} levels={levels} onCompleted={handleLevelsUpdated} />;
+  }
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
@@ -91,15 +124,15 @@ export function ProfileView({
         <ProfileCard
           profile={data}
           onSaved={(next) => {
-            setState({ status: "ready", data: next });
+            setState({ status: "ready", data: next, levels });
             onProfileSaved?.();
           }}
         />
-        <RunnerLevelCard
+        <AthleteLevelsCard
           userId={userId}
           isDemo={data.is_demo}
-          level={data.runner_level}
-          onSaved={(runner_level) => setState({ status: "ready", data: { ...data, runner_level } })}
+          levels={levels}
+          onUpdated={handleLevelsUpdated}
         />
       </div>
       <ZonesCard zones={data.hr_zones} />

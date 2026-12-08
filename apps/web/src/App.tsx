@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  type AthleteLevels,
   type DailyPrescription,
   type Dashboard,
+  getAthleteLevels,
   getDashboard,
   getPrescription,
   type LlmProviderName,
@@ -25,6 +27,9 @@ import { GymView } from "./features/gym/GymView";
 import { HealthView } from "./features/health/HealthView";
 import { HistoryView } from "./features/history/HistoryView";
 import { NutritionView } from "./features/nutrition/NutritionView";
+import { AutoLevelNotice } from "./features/profile/AutoLevelNotice";
+import { needsFirstUseLevels } from "./features/profile/athleteLevels";
+import { FirstUseLevelsCard } from "./features/profile/FirstUseLevelsCard";
 import { ProfileView } from "./features/profile/ProfileView";
 import { useGarminSync } from "./features/profile/useGarminSync";
 import { TrainingTabs } from "./features/progression/TrainingTabs";
@@ -33,6 +38,12 @@ import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
 import { PlanCalendar } from "./features/training/PlanCalendar";
 import { TodaySession } from "./features/training/TodaySession";
+
+type PersonalLevelsState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; data: AthleteLevels }
+  | { status: "error" };
 
 const API_UNREACHABLE =
   "No se pudo conectar con la API de DailyFitness. Verifica que el backend esté activo.";
@@ -85,6 +96,7 @@ export function App() {
 
   const [isLoadingPrescription, setIsLoadingPrescription] = useState<boolean>(true);
   const [hasNoData, setHasNoData] = useState<boolean>(false);
+  const [personalLevels, setPersonalLevels] = useState<PersonalLevelsState>({ status: "idle" });
   // Responses that arrive after a profile switch belong to another athlete: drop them.
   const activeProfileRef = useRef(activeProfileId);
 
@@ -107,50 +119,79 @@ export function App() {
     };
   }, []);
 
-  const loadProfileData = useCallback(async (userId: string) => {
-    activeProfileRef.current = userId;
-    setDashboard(null);
-    setPrescription(null);
-    setIsLoadingPrescription(true);
-    setLoadError(null);
-    setHasNoData(false);
-    setIsRestMode(false);
-    setIsAccepted(false);
-    setOverridePlan(null);
-
-    try {
-      const [dashRes, prescRes] = await Promise.all([
-        getDashboard({ path: { user_id: userId } }),
-        getPrescription({ path: { user_id: userId } }),
-      ]);
-      if (activeProfileRef.current !== userId) return;
-      // The generated client resolves with `error` instead of throwing.
-      if (dashRes.data) {
-        setDashboard(dashRes.data);
-      } else if (dashRes.response?.status === 404) {
-        setHasNoData(true);
-      } else {
-        setLoadError(API_UNREACHABLE);
+  const loadProfileData = useCallback(
+    async (userId: string, isDemo: boolean, preserveLevels = false) => {
+      activeProfileRef.current = userId;
+      setDashboard(null);
+      setPrescription(null);
+      setIsLoadingPrescription(true);
+      setLoadError(null);
+      setHasNoData(false);
+      setIsRestMode(false);
+      setIsAccepted(false);
+      setOverridePlan(null);
+      if (isDemo) {
+        setPersonalLevels({ status: "idle" });
+      } else if (!preserveLevels) {
+        setPersonalLevels({ status: "loading" });
       }
-      setPrescription(prescRes.data ?? null);
-    } catch {
-      if (activeProfileRef.current === userId) setLoadError(API_UNREACHABLE);
-    } finally {
-      if (activeProfileRef.current === userId) setIsLoadingPrescription(false);
-    }
-  }, []);
 
-  useEffect(() => {
-    void loadProfileData(activeProfileId);
-  }, [activeProfileId, loadProfileData]);
+      try {
+        const [dashRes, prescRes, levelsRes] = await Promise.all([
+          getDashboard({ path: { user_id: userId } }),
+          getPrescription({ path: { user_id: userId } }),
+          isDemo ? Promise.resolve(null) : getAthleteLevels({ path: { user_id: userId } }),
+        ]);
+        if (activeProfileRef.current !== userId) return;
+        // The generated client resolves with `error` instead of throwing.
+        if (dashRes.data) {
+          setDashboard(dashRes.data);
+        } else if (dashRes.response?.status === 404) {
+          setHasNoData(true);
+        } else {
+          setLoadError(API_UNREACHABLE);
+        }
+        setPrescription(prescRes.data ?? null);
+        if (!isDemo) {
+          setPersonalLevels(
+            levelsRes?.data ? { status: "ready", data: levelsRes.data } : { status: "error" },
+          );
+        }
+      } catch {
+        if (activeProfileRef.current === userId) {
+          setLoadError(API_UNREACHABLE);
+          if (!isDemo) setPersonalLevels({ status: "error" });
+        }
+      } finally {
+        if (activeProfileRef.current === userId) setIsLoadingPrescription(false);
+      }
+    },
+    [],
+  );
 
-  const garminSync = useGarminSync(() => {
-    // Only the personal profile changes; never reload over another selection.
-    if (activeProfileRef.current === "personal-garmin") void loadProfileData("personal-garmin");
-  });
   const activeProfile = profiles.find((p) => p.user_id === activeProfileId);
   const isDemoProfile = activeProfile?.is_demo ?? true;
   const activeProfileLabel = activeProfile?.display_label ?? dashboard?.profile.display_label;
+
+  useEffect(() => {
+    void loadProfileData(activeProfileId, isDemoProfile);
+  }, [activeProfileId, isDemoProfile, loadProfileData]);
+
+  const garminSync = useGarminSync(() => {
+    // Only the personal profile changes; never reload over another selection.
+    if (activeProfileRef.current === "personal-garmin") {
+      void loadProfileData("personal-garmin", false, true);
+    }
+  });
+
+  const handlePersonalLevelsUpdated = (next: AthleteLevels) => {
+    setPersonalLevels({ status: "ready", data: next });
+    void loadProfileData(activeProfileId, false, true);
+  };
+
+  const isLoadingPersonalLevels = !isDemoProfile && personalLevels.status === "loading";
+  const isBlockedByFirstUse =
+    !isDemoProfile && personalLevels.status === "ready" && needsFirstUseLevels(personalLevels.data);
 
   const handleSelectMode = (nextMode: AppMode) => {
     setMode(nextMode);
@@ -284,163 +325,193 @@ export function App() {
 
         {isDemoProfile && <DemoNotice />}
 
-        {loadError && (
-          <div className="mb-6">
-            <StateNotice
-              kind="error"
-              message={loadError}
-              onRetry={() => void loadProfileData(activeProfileId)}
-            />
-          </div>
-        )}
-
-        {["resumen", "briefing", "coach", "entreno", "nutricion"].includes(activeView) &&
-          !dashboard &&
-          !loadError && (
-            <div className="mb-6">
-              {hasNoData ? (
-                <StateNotice kind="empty" message="Todavía no hay datos para este perfil.">
-                  {!isDemoProfile && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveView("perfil")}
-                      className="mt-3 rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white"
-                    >
-                      Conectar Garmin
-                    </button>
-                  )}
-                </StateNotice>
-              ) : (
-                <StateNotice kind="loading" message="Cargando tus métricas…" />
-              )}
-            </div>
-          )}
-
-        {activeView === "perfil" && (
-          <ProfileView
-            key={activeProfileId}
+        {isLoadingPersonalLevels ? (
+          <StateNotice kind="loading" message="Cargando tus niveles…" />
+        ) : isBlockedByFirstUse ? (
+          <FirstUseLevelsCard
             userId={activeProfileId}
-            sync={garminSync}
-            onProfileSaved={() => void loadProfileData(activeProfileId)}
+            levels={personalLevels.data}
+            onCompleted={handlePersonalLevelsUpdated}
           />
-        )}
-
-        {/* Stays mounted so changing view does not lose the session in progress. */}
-        <div hidden={activeView !== "gimnasio"}>
-          <GymView
-            key={activeProfileId}
-            userId={activeProfileId}
-            isDemo={isDemoProfile}
-            isVisible={activeView === "gimnasio"}
-            plan={gymPlan}
-            onPlanHandled={clearGymPlan}
-            onSaved={() => void loadProfileData(activeProfileId)}
-          />
-        </div>
-
-        {activeView === "carreras" && (
-          <RunView
-            key={activeProfileId}
-            userId={activeProfileId}
-            isDemo={activeProfile?.is_demo === true}
-            initialRunId={openRunId}
-          />
-        )}
-
-        {activeView === "historial" && (
-          <HistoryView
-            key={activeProfileId}
-            userId={activeProfileId}
-            isDemo={isDemoProfile}
-            onRated={() => void loadProfileData(activeProfileId)}
-            onOpenRun={(runId) => {
-              setOpenRunId(runId);
-              setActiveView("carreras");
-            }}
-          />
-        )}
-
-        {activeView === "calendario" && (
-          <PlanCalendar key={activeProfileId} userId={activeProfileId} today={dashboard?.as_of} />
-        )}
-
-        {activeView === "salud" && (
-          <HealthView key={activeProfileId} userId={activeProfileId} fitness={dashboard?.fitness} />
-        )}
-
-        {activeView === "resumen" && (
-          <SummaryView
-            dashboard={dashboard}
-            activePlan={activePlan}
-            prescription={prescription}
-            isRestMode={isRestMode}
-            coach={coachCard}
-          />
-        )}
-
-        {activeView === "briefing" && dashboard && activePlan && (
-          <BriefingView
-            key={activeProfileId}
-            dashboard={dashboard}
-            activePlan={activePlan}
-            prescription={prescription}
-            isRestMode={isRestMode}
-            coach={coachCard}
-            onClose={() => setActiveView("resumen")}
-          />
-        )}
-
-        {activeView === "coach" && dashboard && (
-          <CoachView
-            dashboard={dashboard}
-            citations={prescription?.citations ?? []}
-            coach={coachCard}
-            isRestDay={isRestDay(prescription)}
-          />
-        )}
-
-        {activeView === "nutricion" && dashboard && activePlan && (
-          <NutritionView
-            dashboard={dashboard}
-            activePlan={activePlan}
-            sessionTitle={prescription?.session_title ?? null}
-            isRestMode={isRestMode}
-            isRestDay={isRestDay(prescription)}
-            isRecalculating={isRecalculating}
-            onPostpone={() => void handlePostponeOrRestore("total_rest")}
-            onRestore={() => void handlePostponeOrRestore("planned_workout")}
-          />
-        )}
-
-        {/* Outside the dashboard condition: usable before any data, and kept while it reloads. */}
-        {activeView === "nutricion" && (
-          <WeightCard
-            key={activeProfileId}
-            userId={activeProfileId}
-            isDemo={isDemoProfile}
-            onSaved={() => void loadProfileData(activeProfileId)}
-          />
-        )}
-
-        {activeView === "entreno" && dashboard && (
-          <TrainingTabs userId={activeProfileId} load={dashboard.load}>
-            {prescription?.training_session && !isRestMode ? (
-              <TodaySession
-                session={prescription.training_session}
-                onStartStrength={(exercises) => {
-                  setGymPlan(exercises);
-                  setActiveView("gimnasio");
-                }}
-              />
-            ) : (
-              <StateNotice
-                kind="empty"
-                message={
-                  isRestMode ? "Hoy toca descanso." : "No hay una sesión estructurada para hoy."
-                }
+        ) : (
+          <>
+            {!isDemoProfile && personalLevels.status === "ready" && activeView !== "perfil" && (
+              <AutoLevelNotice
+                userId={activeProfileId}
+                levels={personalLevels.data}
+                onUpdated={handlePersonalLevelsUpdated}
+                className="mb-6"
               />
             )}
-          </TrainingTabs>
+
+            {loadError && (
+              <div className="mb-6">
+                <StateNotice
+                  kind="error"
+                  message={loadError}
+                  onRetry={() => void loadProfileData(activeProfileId, isDemoProfile)}
+                />
+              </div>
+            )}
+
+            {["resumen", "briefing", "coach", "entreno", "nutricion"].includes(activeView) &&
+              !dashboard &&
+              !loadError && (
+                <div className="mb-6">
+                  {hasNoData ? (
+                    <StateNotice kind="empty" message="Todavía no hay datos para este perfil.">
+                      {!isDemoProfile && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveView("perfil")}
+                          className="mt-3 rounded-xl bg-domain-running-ink px-4 py-2 text-xs font-semibold text-white"
+                        >
+                          Conectar Garmin
+                        </button>
+                      )}
+                    </StateNotice>
+                  ) : (
+                    <StateNotice kind="loading" message="Cargando tus métricas…" />
+                  )}
+                </div>
+              )}
+
+            {activeView === "perfil" && (
+              <ProfileView
+                key={activeProfileId}
+                userId={activeProfileId}
+                sync={garminSync}
+                onProfileSaved={() => void loadProfileData(activeProfileId, isDemoProfile, true)}
+                onLevelsUpdated={isDemoProfile ? undefined : handlePersonalLevelsUpdated}
+              />
+            )}
+
+            {/* Stays mounted so changing view does not lose the session in progress. */}
+            <div hidden={activeView !== "gimnasio"}>
+              <GymView
+                key={activeProfileId}
+                userId={activeProfileId}
+                isDemo={isDemoProfile}
+                isVisible={activeView === "gimnasio"}
+                plan={gymPlan}
+                onPlanHandled={clearGymPlan}
+                onSaved={() => void loadProfileData(activeProfileId, isDemoProfile, true)}
+              />
+            </div>
+
+            {activeView === "carreras" && (
+              <RunView
+                key={activeProfileId}
+                userId={activeProfileId}
+                isDemo={activeProfile?.is_demo === true}
+                initialRunId={openRunId}
+              />
+            )}
+
+            {activeView === "historial" && (
+              <HistoryView
+                key={activeProfileId}
+                userId={activeProfileId}
+                isDemo={isDemoProfile}
+                onRated={() => void loadProfileData(activeProfileId, isDemoProfile, true)}
+                onOpenRun={(runId) => {
+                  setOpenRunId(runId);
+                  setActiveView("carreras");
+                }}
+              />
+            )}
+
+            {activeView === "calendario" && (
+              <PlanCalendar
+                key={activeProfileId}
+                userId={activeProfileId}
+                today={dashboard?.as_of}
+              />
+            )}
+
+            {activeView === "salud" && (
+              <HealthView
+                key={activeProfileId}
+                userId={activeProfileId}
+                fitness={dashboard?.fitness}
+              />
+            )}
+
+            {activeView === "resumen" && (
+              <SummaryView
+                dashboard={dashboard}
+                activePlan={activePlan}
+                prescription={prescription}
+                isRestMode={isRestMode}
+                coach={coachCard}
+              />
+            )}
+
+            {activeView === "briefing" && dashboard && activePlan && (
+              <BriefingView
+                key={activeProfileId}
+                dashboard={dashboard}
+                activePlan={activePlan}
+                prescription={prescription}
+                isRestMode={isRestMode}
+                coach={coachCard}
+                onClose={() => setActiveView("resumen")}
+              />
+            )}
+
+            {activeView === "coach" && dashboard && (
+              <CoachView
+                dashboard={dashboard}
+                citations={prescription?.citations ?? []}
+                coach={coachCard}
+                isRestDay={isRestDay(prescription)}
+              />
+            )}
+
+            {activeView === "nutricion" && dashboard && activePlan && (
+              <NutritionView
+                dashboard={dashboard}
+                activePlan={activePlan}
+                sessionTitle={prescription?.session_title ?? null}
+                isRestMode={isRestMode}
+                isRestDay={isRestDay(prescription)}
+                isRecalculating={isRecalculating}
+                onPostpone={() => void handlePostponeOrRestore("total_rest")}
+                onRestore={() => void handlePostponeOrRestore("planned_workout")}
+              />
+            )}
+
+            {/* Outside the dashboard condition: usable before any data, and kept while it reloads. */}
+            {activeView === "nutricion" && (
+              <WeightCard
+                key={activeProfileId}
+                userId={activeProfileId}
+                isDemo={isDemoProfile}
+                onSaved={() => void loadProfileData(activeProfileId, isDemoProfile, true)}
+              />
+            )}
+
+            {activeView === "entreno" && dashboard && (
+              <TrainingTabs userId={activeProfileId} load={dashboard.load}>
+                {prescription?.training_session && !isRestMode ? (
+                  <TodaySession
+                    session={prescription.training_session}
+                    onStartStrength={(exercises) => {
+                      setGymPlan(exercises);
+                      setActiveView("gimnasio");
+                    }}
+                  />
+                ) : (
+                  <StateNotice
+                    kind="empty"
+                    message={
+                      isRestMode ? "Hoy toca descanso." : "No hay una sesión estructurada para hoy."
+                    }
+                  />
+                )}
+              </TrainingTabs>
+            )}
+          </>
         )}
       </main>
 

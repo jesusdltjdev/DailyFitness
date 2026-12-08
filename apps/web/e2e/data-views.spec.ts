@@ -88,6 +88,11 @@ test("history, health, nutrition, progression, profile, and runs render data or 
   await expect(page.getByRole("region", { name: "Datos del perfil" })).toContainText(
     "Demo · solo lectura",
   );
+  const levelCard = page.getByRole("region", { name: "Nivel" });
+  await expect(levelCard).toBeVisible();
+  await expect(levelCard).toContainText("Carrera");
+  await expect(levelCard).toContainText("Fuerza");
+  await expect(levelCard.getByRole("button")).toHaveCount(0);
   const zonesCard = page.getByRole("region", { name: "Zonas de frecuencia cardiaca" });
   await expect(zonesCard).toBeVisible();
   for (const zone of ["Z1", "Z2", "Z3", "Z4", "Z5"]) {
