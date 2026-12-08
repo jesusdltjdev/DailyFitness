@@ -14,7 +14,7 @@ export const MAIN_VIEWS: readonly MainViewSpec[] = [
   { nav: "Nutrición", heading: "Nutrición" },
   { nav: "Daily Briefing", heading: "Daily Briefing" },
   { nav: "Historial", heading: "Historial y resumen semanal" },
-  { nav: "Gimnasio en vivo", heading: "Gimnasio en vivo" },
+  { nav: "Gimnasio", heading: "Gimnasio" },
   { nav: "Coach IA", heading: "Coach IA y evidencia" },
   { nav: "Perfil y conexiones", heading: "Perfil y conexiones" },
 ];

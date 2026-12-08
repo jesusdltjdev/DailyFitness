@@ -43,7 +43,7 @@ const NAV_GROUPS: Array<{ title: string; items: Array<{ id: NavView; label: stri
     items: [
       { id: "briefing", label: "Daily Briefing" },
       { id: "historial", label: "Historial" },
-      { id: "gimnasio", label: "Gimnasio en vivo" },
+      { id: "gimnasio", label: "Gimnasio" },
       { id: "coach", label: "Coach IA" },
     ],
   },

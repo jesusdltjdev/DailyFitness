@@ -1,4 +1,5 @@
 import type { ExerciseHistoryItem, ExerciseInfo } from "../../api/client";
+import { formatRest } from "./routines/model";
 import { type DraftExercise, type DraftSet, toLoggedSet } from "./session";
 
 interface ExerciseTableProps {
@@ -119,6 +120,16 @@ export function ExerciseTable({
                 />
                 reps
               </label>
+              {(set.targetRpe != null || set.restSeconds != null) && (
+                <span className="rounded-full bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
+                  {[
+                    set.targetRpe != null ? `RPE ${set.targetRpe}` : null,
+                    set.restSeconds != null ? formatRest(set.restSeconds) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
               <label className="flex items-center gap-1.5 text-xs text-text-secondary">
                 <input
                   type="checkbox"

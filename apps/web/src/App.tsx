@@ -305,7 +305,7 @@ export function App() {
               {activeView === "entreno" && "Entrenamiento"}
               {activeView === "carreras" && "Carreras"}
               {activeView === "calendario" && "Calendario del plan"}
-              {activeView === "gimnasio" && "Gimnasio en vivo"}
+              {activeView === "gimnasio" && "Gimnasio"}
               {activeView === "historial" && "Historial y resumen semanal"}
               {activeView === "nutricion" && "Nutrición"}
               {activeView === "perfil" && "Perfil y conexiones"}

@@ -6,6 +6,7 @@ import {
   listExercises,
   listStrengthSessions,
   logStrengthSession,
+  type RoutineStart,
   type SessionSummaryResult,
   type StrengthExercise,
   type StrengthSession,
@@ -16,6 +17,8 @@ import { newExercise, newSet, replaceExercise, restsAfter, supersetLabels } from
 import { ExerciseTable } from "./ExerciseTable";
 import { fromPlan } from "./fromPlan";
 import { RpePicker } from "./RpePicker";
+import { routineToDraftExercises } from "./routines/model";
+import { RoutinesPanel } from "./routines/RoutinesPanel";
 import { SummaryPanel } from "./SummaryPanel";
 import {
   clock,
@@ -56,7 +59,16 @@ interface GymViewProps {
 interface Running {
   sessionId: string;
   startedAt: Date;
+  fromRoutine: boolean;
+  againstAdvice: boolean;
 }
+
+const GYM_TABS = [
+  { id: "live", label: "Gimnasio en vivo" },
+  { id: "routines", label: "Mis rutinas" },
+] as const;
+
+type GymTab = (typeof GYM_TABS)[number]["id"];
 
 /** Mount with `key={userId}`: the draft belongs to one athlete. */
 export function GymView({
@@ -67,6 +79,7 @@ export function GymView({
   plan,
   onPlanHandled,
 }: GymViewProps) {
+  const [tab, setTab] = useState<GymTab>("live");
   const [catalog, setCatalog] = useState<ExerciseInfo[]>([]);
   const [history, setHistory] = useState<StrengthSession[]>([]);
   const [past, setPast] = useState<ExerciseHistoryItem[]>([]);
@@ -99,7 +112,12 @@ export function GymView({
         const draft = loadDraft(userId, loaded);
         // A draft left without exercises has nothing to resume.
         if (draft && draft.exercises.length > 0) {
-          running.current = { sessionId: draft.sessionId, startedAt: draft.startedAt };
+          running.current = {
+            sessionId: draft.sessionId,
+            startedAt: draft.startedAt,
+            fromRoutine: draft.fromRoutine === true,
+            againstAdvice: draft.againstAdvice === true,
+          };
           setExercises(draft.exercises);
           setSrpe(draft.srpe);
           setMinutes(draft.minutes);
@@ -125,10 +143,16 @@ export function GymView({
 
   useEffect(() => {
     if (!plan || !isRestored) return;
+    setTab("live");
     if (running.current) {
       setMessage("Ya hay una sesión en curso: termínala o descártala para empezar la de hoy.");
     } else {
-      running.current = { sessionId: crypto.randomUUID(), startedAt: new Date() };
+      running.current = {
+        sessionId: crypto.randomUUID(),
+        startedAt: new Date(),
+        fromRoutine: false,
+        againstAdvice: false,
+      };
       setNow(Date.now());
       setSummary(null);
       setExercises(fromPlan(plan, catalog));
@@ -136,6 +160,24 @@ export function GymView({
     }
     onPlanHandled?.();
   }, [plan, isRestored, catalog, onPlanHandled]);
+
+  const handleStartRoutine = (start: RoutineStart) => {
+    setTab("live");
+    if (running.current) {
+      setMessage("Ya hay una sesión en curso: termínala o descártala para empezar esta rutina.");
+      return;
+    }
+    running.current = {
+      sessionId: crypto.randomUUID(),
+      startedAt: new Date(),
+      fromRoutine: true,
+      againstAdvice: start.against_advice,
+    };
+    setNow(Date.now());
+    setSummary(null);
+    setExercises(routineToDraftExercises(start.routine, catalog));
+    setMessage(null);
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -152,7 +194,12 @@ export function GymView({
   const addExercise = (exerciseId: string) => {
     const info = catalog.find((e) => e.exercise_id === exerciseId);
     if (!info) return;
-    running.current ??= { sessionId: crypto.randomUUID(), startedAt: new Date() };
+    running.current ??= {
+      sessionId: crypto.randomUUID(),
+      startedAt: new Date(),
+      fromRoutine: false,
+      againstAdvice: false,
+    };
     const added = newExercise(info, previousOf(exerciseId)?.last_sets ?? []);
     edit((list) => [...list, added]);
     setMessage(null);
@@ -175,7 +222,7 @@ export function GymView({
     edit((list) => list.map((e) => (e.key === key ? { ...e, sets: change(e.sets) } : e)));
 
   const changeSet = (exerciseKey: string, setKey: string, changes: Partial<DraftSet>) => {
-    const seconds = changes.isDone ? restsAfter(exercises, exerciseKey) : 0;
+    const seconds = changes.isDone ? restsAfter(exercises, exerciseKey, setKey) : 0;
     if (seconds > 0) {
       const startedRest = Date.now();
       setNow(startedRest);
@@ -233,6 +280,7 @@ export function GymView({
           duration_min: duration,
           srpe,
           sets: done,
+          ...(running.current.fromRoutine ? { from_routine: true } : {}),
         },
       });
       if (!res.response?.ok) throw new Error();
@@ -258,157 +306,209 @@ export function GymView({
   const canSave = !isDemo && !isSaving && done.length > 0 && duration >= 1 && duration <= 600;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[1fr_24rem]">
-      <div className={CARD}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-domain-strength-ink">Modo gimnasio en vivo</h2>
-          <p className="text-sm font-semibold text-text-secondary tabular-nums">
-            {running.current && `${clock(elapsed)} en curso · `}
-            {done.length} {done.length === 1 ? "serie" : "series"} ·{" "}
-            {volumeKg(exercises).toLocaleString("es-ES")} kg
-          </p>
-        </div>
-
-        {rest > 0 && (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-text-primary p-4 text-white">
-            <div>
-              <p className="text-xs font-semibold uppercase">Descanso activo</p>
-              <p className="text-2xl font-semibold tabular-nums">{clock(rest)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setRestUntil((until) => until + 15_000)}
-              className="ml-auto rounded-full bg-white/15 px-4 py-2 text-sm font-semibold"
-            >
-              +15 s
-            </button>
-            <button
-              type="button"
-              onClick={() => setRestUntil(0)}
-              className="rounded-full bg-domain-running-ink px-4 py-2 text-sm font-semibold"
-            >
-              Saltar
-            </button>
-          </div>
-        )}
-
-        {exercises.map((exercise, index) => (
-          <ExerciseTable
-            key={exercise.key}
-            exercise={exercise}
-            history={previousOf(exercise.info.exercise_id)}
-            catalog={catalog}
-            supersetLabel={labels.get(exercise.key)}
-            canSuperset={index > 0}
-            onReplace={(exerciseId) => replace(exercise.key, exerciseId)}
-            onToggleSuperset={() =>
-              edit((list) =>
-                list.map((e) => (e.key === exercise.key ? { ...e, inSuperset: !e.inSuperset } : e)),
-              )
-            }
-            onChangeSet={(setKey, changes) => changeSet(exercise.key, setKey, changes)}
-            onAddSet={() => updateExercise(exercise.key, (s) => [...s, newSet(s.at(-1))])}
-            onRemove={() => removeExercise(exercise.key)}
-          />
-        ))}
-
-        <label className="mt-6 block text-sm font-semibold">
-          Añadir ejercicio
-          <select
-            value=""
-            onChange={(e) => addExercise(e.target.value)}
-            className="mt-1 block w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 font-medium"
-          >
-            <option value="">Elige un ejercicio del catálogo…</option>
-            {catalog.map((e) => (
-              <option key={e.exercise_id} value={e.exercise_id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className={CARD}>
-        <h2 className="text-lg font-semibold">Cierre de la sesión</h2>
-        <label className="mt-4 block text-sm font-semibold text-domain-strength-ink">
-          Esfuerzo percibido (sRPE): {srpe} / 10
-          <input
-            type="range"
-            min={1}
-            max={10}
-            value={srpe}
-            onChange={(e) => setSrpe(Number(e.target.value))}
-            className="mt-2 block w-full"
-          />
-        </label>
-        <label className="mt-4 block text-sm font-semibold">
-          Duración (min)
-          <input
-            type="number"
-            min={1}
-            max={600}
-            value={minutes}
-            placeholder={String(duration)}
-            onChange={(e) => setMinutes(e.target.value)}
-            className="mt-1 block w-full rounded-xl border border-border-hairline px-3 py-2 tabular-nums"
-          />
-        </label>
-        {summary && (
-          <SummaryPanel summary={summary} nameOf={nameOf} durationMin={duration} srpe={srpe} />
-        )}
-        {isDemo && <p className="mt-4 text-sm text-text-secondary">{DEMO_NOTICE}</p>}
-        <button
-          type="button"
-          onClick={() => void (summary ? finish() : review())}
-          disabled={summary ? !canSave : done.length === 0}
-          className="mt-4 w-full rounded-full bg-domain-running-ink py-3 font-semibold text-white disabled:opacity-40"
-        >
-          {isSaving ? "Guardando…" : summary ? "Guardar sesión" : "Finalizar sesión"}
-        </button>
-        {exercises.length > 0 && (
+    <div>
+      <div className="mb-5 inline-flex gap-1 rounded-xl bg-surface-card p-1">
+        {GYM_TABS.map(({ id, label }) => (
           <button
+            key={id}
             type="button"
-            onClick={discard}
-            className="mt-2 w-full text-sm text-text-secondary"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={`rounded-lg px-5 py-1.5 text-sm font-semibold ${
+              tab === id ? "bg-surface-subtle text-text-primary" : "text-text-secondary"
+            }`}
           >
-            Descartar sesión
+            {label}
           </button>
-        )}
-        <p role="status" className="mt-3 text-sm text-text-secondary">
-          {message}
-        </p>
-
-        {history[0] && (
-          <div className="mt-4 rounded-2xl bg-surface-subtle p-4 text-sm">
-            <p className="font-semibold">Última sesión · {history[0].name}</p>
-            <p className="text-text-secondary tabular-nums">
-              {dayOf(history[0])} · {history[0].duration_min} min · {workingSets(history[0])} ·{" "}
-              {history[0].srpe === null ? "sin valorar" : `sRPE ${history[0].srpe}`}
-              {history[0].hr_avg_bpm !== null && ` · FC media ${history[0].hr_avg_bpm} lpm`}
-            </p>
-          </div>
-        )}
-
-        {unrated.length > 0 && (
-          <section aria-label="Sesiones sin valorar" className="mt-4 text-sm">
-            <h3 className="font-semibold">Sesiones sin valorar ({unrated.length})</h3>
-            <p className="text-text-secondary">No cuentan en la carga hasta que las valores.</p>
-            <ul className="mt-2 space-y-2">
-              {unrated.slice(0, UNRATED_SHOWN).map((session) => (
-                <li key={session.workout_id} className="rounded-2xl bg-surface-subtle p-4">
-                  <p className="tabular-nums font-semibold">
-                    {session.name} · {dayOf(session)} · {session.duration_min} min
-                  </p>
-                  {!isDemo && (
-                    <RpePicker userId={userId} workoutId={session.workout_id} onRated={rated} />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        ))}
       </div>
+
+      {tab === "routines" ? (
+        <RoutinesPanel
+          userId={userId}
+          isDemo={isDemo}
+          isVisible={isVisible && tab === "routines"}
+          catalog={catalog}
+          exerciseHistory={past}
+          onStartRoutine={handleStartRoutine}
+        />
+      ) : (
+        <div className="grid items-start gap-6 xl:grid-cols-[1fr_24rem]">
+          <div className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-semibold text-domain-strength-ink">Modo gimnasio en vivo</h2>
+                {running.current?.againstAdvice && (
+                  <span className="rounded-full bg-macro-protein/10 px-3 py-0.5 text-xs font-semibold text-macro-protein">
+                    Hecho contra la recomendación
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-semibold text-text-secondary tabular-nums">
+                {running.current && `${clock(elapsed)} en curso · `}
+                {done.length} {done.length === 1 ? "serie" : "series"} ·{" "}
+                {volumeKg(exercises).toLocaleString("es-ES")} kg
+              </p>
+            </div>
+
+            {rest > 0 && (
+              <div className="mt-4 flex items-center gap-3 rounded-2xl bg-text-primary p-4 text-white">
+                <div>
+                  <p className="text-xs font-semibold uppercase">Descanso activo</p>
+                  <p className="text-2xl font-semibold tabular-nums">{clock(rest)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRestUntil((until) => until + 15_000)}
+                  className="ml-auto rounded-full bg-white/15 px-4 py-2 text-sm font-semibold"
+                >
+                  +15 s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRestUntil(0)}
+                  className="rounded-full bg-domain-running-ink px-4 py-2 text-sm font-semibold"
+                >
+                  Saltar
+                </button>
+              </div>
+            )}
+
+            {exercises.map((exercise, index) => (
+              <ExerciseTable
+                key={exercise.key}
+                exercise={exercise}
+                history={previousOf(exercise.info.exercise_id)}
+                catalog={catalog}
+                supersetLabel={labels.get(exercise.key)}
+                canSuperset={index > 0}
+                onReplace={(exerciseId) => replace(exercise.key, exerciseId)}
+                onToggleSuperset={() =>
+                  edit((list) =>
+                    list.map((e) =>
+                      e.key === exercise.key ? { ...e, inSuperset: !e.inSuperset } : e,
+                    ),
+                  )
+                }
+                onChangeSet={(setKey, changes) => changeSet(exercise.key, setKey, changes)}
+                onAddSet={() => updateExercise(exercise.key, (s) => [...s, newSet(s.at(-1))])}
+                onRemove={() => removeExercise(exercise.key)}
+              />
+            ))}
+
+            <label className="mt-6 block text-sm font-semibold">
+              Añadir ejercicio
+              <select
+                value=""
+                onChange={(e) => addExercise(e.target.value)}
+                className="mt-1 block w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 font-medium"
+              >
+                <option value="">Elige un ejercicio del catálogo…</option>
+                {catalog.map((e) => (
+                  <option key={e.exercise_id} value={e.exercise_id}>
+                    {e.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className={CARD}>
+            <h2 className="text-lg font-semibold">Cierre de la sesión</h2>
+            <label className="mt-4 block text-sm font-semibold text-domain-strength-ink">
+              Esfuerzo percibido (sRPE): {srpe} / 10
+              <input
+                type="range"
+                min={1}
+                max={10}
+                value={srpe}
+                onChange={(e) => setSrpe(Number(e.target.value))}
+                className="mt-2 block w-full"
+              />
+            </label>
+            <label className="mt-4 block text-sm font-semibold">
+              Duración (min)
+              <input
+                type="number"
+                min={1}
+                max={600}
+                value={minutes}
+                placeholder={String(duration)}
+                onChange={(e) => setMinutes(e.target.value)}
+                className="mt-1 block w-full rounded-xl border border-border-hairline px-3 py-2 tabular-nums"
+              />
+            </label>
+            {summary && (
+              <SummaryPanel summary={summary} nameOf={nameOf} durationMin={duration} srpe={srpe} />
+            )}
+            {isDemo && <p className="mt-4 text-sm text-text-secondary">{DEMO_NOTICE}</p>}
+            <button
+              type="button"
+              onClick={() => void (summary ? finish() : review())}
+              disabled={summary ? !canSave : done.length === 0}
+              className="mt-4 w-full rounded-full bg-domain-running-ink py-3 font-semibold text-white disabled:opacity-40"
+            >
+              {isSaving ? "Guardando…" : summary ? "Guardar sesión" : "Finalizar sesión"}
+            </button>
+            {exercises.length > 0 && (
+              <button
+                type="button"
+                onClick={discard}
+                className="mt-2 w-full text-sm text-text-secondary"
+              >
+                Descartar sesión
+              </button>
+            )}
+            <p role="status" className="mt-3 text-sm text-text-secondary">
+              {message}
+            </p>
+
+            {history[0] && (
+              <div className="mt-4 rounded-2xl bg-surface-subtle p-4 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold">Última sesión · {history[0].name}</p>
+                  {history[0].against_advice && (
+                    <span className="rounded-full bg-macro-protein/10 px-2.5 py-0.5 text-xs font-semibold text-macro-protein">
+                      Hecho contra la recomendación
+                    </span>
+                  )}
+                </div>
+                <p className="text-text-secondary tabular-nums">
+                  {dayOf(history[0])} · {history[0].duration_min} min · {workingSets(history[0])} ·{" "}
+                  {history[0].srpe === null ? "sin valorar" : `sRPE ${history[0].srpe}`}
+                  {history[0].hr_avg_bpm !== null && ` · FC media ${history[0].hr_avg_bpm} lpm`}
+                </p>
+              </div>
+            )}
+
+            {unrated.length > 0 && (
+              <section aria-label="Sesiones sin valorar" className="mt-4 text-sm">
+                <h3 className="font-semibold">Sesiones sin valorar ({unrated.length})</h3>
+                <p className="text-text-secondary">No cuentan en la carga hasta que las valores.</p>
+                <ul className="mt-2 space-y-2">
+                  {unrated.slice(0, UNRATED_SHOWN).map((session) => (
+                    <li key={session.workout_id} className="rounded-2xl bg-surface-subtle p-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="tabular-nums font-semibold">
+                          {session.name} · {dayOf(session)} · {session.duration_min} min
+                        </p>
+                        {session.against_advice && (
+                          <span className="rounded-full bg-macro-protein/10 px-2.5 py-0.5 text-xs font-semibold text-macro-protein">
+                            Hecho contra la recomendación
+                          </span>
+                        )}
+                      </div>
+                      {!isDemo && (
+                        <RpePicker userId={userId} workoutId={session.workout_id} onRated={rated} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

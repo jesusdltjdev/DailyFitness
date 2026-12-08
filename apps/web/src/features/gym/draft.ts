@@ -9,6 +9,8 @@ export const newSet = (from?: Partial<Omit<DraftSet, "key" | "isDone">>): DraftS
   reps: from?.reps ?? "",
   isWarmup: from?.isWarmup ?? false,
   isDone: false,
+  targetRpe: from?.targetRpe ?? null,
+  restSeconds: from?.restSeconds ?? null,
 });
 
 /** A new exercise starts with the sets of the last time it was done. */
@@ -51,10 +53,12 @@ export function replaceExercise(
 }
 
 /** In a superset the rest starts after its last exercise. */
-export function restsAfter(exercises: DraftExercise[], key: string): number {
+export function restsAfter(exercises: DraftExercise[], key: string, setKey?: string): number {
   const index = exercises.findIndex((e) => e.key === key);
   if (exercises[index + 1]?.inSuperset) return 0;
-  return exercises[index]?.restSeconds ?? DEFAULT_REST_SECONDS;
+  const exercise = exercises[index];
+  const setRest = setKey ? exercise?.sets.find((s) => s.key === setKey)?.restSeconds : undefined;
+  return setRest ?? exercise?.restSeconds ?? DEFAULT_REST_SECONDS;
 }
 
 /** "Superserie A", "B"… for every exercise that belongs to a chain of two or more. */

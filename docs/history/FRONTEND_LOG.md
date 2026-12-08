@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Gimnasio («Mis rutinas»): constructor por series (peso 0–500 kg paso 0,5, reps 1–50, RPE 5–10 y descanso 30–300 s con sugerencias por nivel), nombre automático o lista cerrada sin texto libre, reordenación (Subir/Bajar y arrastre), borrado confirmado, diálogo rojo de veto de descanso al empezar (`from_routine: true`), insignia «Hecho contra la recomendación» en Historial y Gimnasio, y perfiles Demo de solo lectura (rama `jesusdltjdev/df-routines-web`).
+
 ## [2026-12-08] — Carreras: interruptor «Series / intervalos» con origen y «Volver a automático» (solo perfil personal), ritmo ajustado por desnivel junto al ritmo medio y su aviso en el cajón de evidencia (rama `jesusdltjdev/df-intervals-web`).
 
 ## [2026-12-08] — Niveles por disciplina (Carrera y Fuerza), aviso automático con «Deshacer» y primer uso

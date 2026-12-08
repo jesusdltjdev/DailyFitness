@@ -50,7 +50,7 @@ test('Entreno "Empezar" pre-fills live gym without overwriting a session in prog
 
   // Click Empezar to pre-fill Gimnasio en vivo.
   await todaySection.getByRole("button", { name: "Empezar" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gimnasio en vivo");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gimnasio");
 
   for (const name of prescribedNames) {
     await expect(page.getByRole("region", { name })).toBeVisible();
@@ -65,7 +65,7 @@ test('Entreno "Empezar" pre-fills live gym without overwriting a session in prog
   // Go back to Entreno and click Empezar again: must NOT overwrite the in-progress session.
   await openView(page, "Entreno", "Entrenamiento");
   await todaySection.getByRole("button", { name: "Empezar" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gimnasio en vivo");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gimnasio");
 
   await expect(page.getByRole("status")).toContainText(
     "Ya hay una sesión en curso: termínala o descártala para empezar la de hoy.",
@@ -79,7 +79,7 @@ test("a live gym session survives a page reload and clears when discarded", asyn
   const errors = trackErrors(page);
   await page.goto("/");
   await selectProfile(page, "demo-optimo");
-  await openView(page, "Gimnasio en vivo", "Gimnasio en vivo");
+  await openView(page, "Gimnasio", "Gimnasio");
 
   // Wait for the exercise catalog to load into the selector, then add the first exercise.
   const addSelect = page.getByLabel("Añadir ejercicio");
@@ -105,7 +105,7 @@ test("a live gym session survives a page reload and clears when discarded", asyn
   // Reload the full page and reopen Gimnasio en vivo.
   await page.reload();
   await expect(page.getByText(/Datos del /)).toBeVisible();
-  await openView(page, "Gimnasio en vivo", "Gimnasio en vivo");
+  await openView(page, "Gimnasio", "Gimnasio");
 
   const restoredSection = page.getByRole("region", { name: exerciseName });
   await expect(restoredSection).toBeVisible();
@@ -124,7 +124,7 @@ test("a live gym session survives a page reload and clears when discarded", asyn
 
   await page.reload();
   await expect(page.getByText(/Datos del /)).toBeVisible();
-  await openView(page, "Gimnasio en vivo", "Gimnasio en vivo");
+  await openView(page, "Gimnasio", "Gimnasio");
   await expect(page.getByRole("region", { name: exerciseName })).toHaveCount(0);
 
   errors.assertNoErrors();

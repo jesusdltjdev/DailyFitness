@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getHistory, type History } from "../../api/client";
+import { getHistory, type History, listStrengthSessions } from "../../api/client";
 import { ActivityList, type SessionFocus } from "./ActivityList";
 import { RecordsPanel } from "./RecordsPanel";
 import { WeekPanel } from "./WeekPanel";
@@ -17,17 +17,25 @@ export function HistoryView({
   onRated: () => void;
 }) {
   const [history, setHistory] = useState<History | null>(null);
+  const [againstAdviceIds, setAgainstAdviceIds] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState(false);
   // A new object on every request, so the same session can be shown twice.
   const [focus, setFocus] = useState<SessionFocus | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getHistory({ path: { user_id: userId } })
-      .then(({ data }) => {
+    Promise.all([
+      getHistory({ path: { user_id: userId } }),
+      listStrengthSessions({ path: { user_id: userId } }).catch(() => null),
+    ])
+      .then(([historyRes, sessionsRes]) => {
         if (cancelled) return;
-        if (data) setHistory(data);
+        if (historyRes.data) setHistory(historyRes.data);
         else setFailed(true);
+        const flagged = (sessionsRes?.data?.sessions ?? [])
+          .filter((s) => s.against_advice)
+          .map((s) => s.workout_id);
+        setAgainstAdviceIds(new Set(flagged));
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
@@ -56,6 +64,7 @@ export function HistoryView({
         monthSessions={history.month_sessions}
         onOpenRun={onOpenRun}
         focus={focus}
+        againstAdviceIds={againstAdviceIds}
         rating={isDemo ? undefined : { userId, onRated: rated }}
       />
       <div className="space-y-5 xl:col-span-2">

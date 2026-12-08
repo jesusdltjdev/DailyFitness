@@ -10,6 +10,8 @@ export interface Draft {
   srpe: number;
   minutes: string;
   restUntil: number;
+  fromRoutine?: boolean;
+  againstAdvice?: boolean;
 }
 
 const keyOf = (userId: string) => `dailyfitness.gym.${userId}`;
@@ -29,11 +31,13 @@ export function storeDraft(userId: string, draft: Draft | null): void {
         id: e.info.exercise_id,
         restSeconds: e.restSeconds,
         inSuperset: e.inSuperset,
-        sets: e.sets.map(({ weight, reps, isWarmup, isDone }) => ({
+        sets: e.sets.map(({ weight, reps, isWarmup, isDone, targetRpe, restSeconds }) => ({
           weight: numeric(weight),
           reps: numeric(reps),
           isWarmup,
           isDone,
+          targetRpe: targetRpe ?? null,
+          restSeconds: restSeconds ?? null,
         })),
       })),
     };
@@ -57,6 +61,8 @@ export function loadDraft(userId: string, catalog: ExerciseInfo[]): Draft | null
             weight: numeric(s.weight),
             reps: numeric(s.reps),
             isWarmup: s.isWarmup === true,
+            targetRpe: typeof s.targetRpe === "number" ? s.targetRpe : null,
+            restSeconds: typeof s.restSeconds === "number" ? s.restSeconds : null,
           }),
           isDone: s.isDone === true,
         }));
@@ -78,6 +84,8 @@ export function loadDraft(userId: string, catalog: ExerciseInfo[]): Draft | null
       srpe: Number(stored.srpe),
       minutes: numeric(stored.minutes),
       restUntil: Number(stored.restUntil),
+      fromRoutine: stored.fromRoutine === true,
+      againstAdvice: stored.againstAdvice === true,
     };
   } catch {
     return null;

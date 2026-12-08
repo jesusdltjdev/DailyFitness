@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Actualización de `PC_09_Hub_Rutinas_Builders` en `03_Web_MVP_Desktop` al constructor de rutinas `RF-16`: pestañas «Gimnasio en vivo / Mis rutinas», lista con «Empezar rutina», ordenación ↑/↓ y borrado, editor por series (`kg`, `reps`, `RPE`, descanso) con nombre cerrado/automático sin texto libre, catálogo cerrado por grupo muscular, diálogo rojo de veto de descanso, insignia «Hecho contra la recomendación» y nota de perfiles Demo de solo lectura (rama `jesusdltjdev/df-routines-web`).
+
 ## [2026-12-08] — Niveles de atleta por disciplina en alta escritorio y móvil (`docs/penpot-levels`)
 - Penpot (`DailyFitness_iOS26_Light`, 32 tokens W3C): en `03_Web_MVP_Desktop` (`PC_13_Onboarding_y_Estados`) se añade el paso obligatorio de nivel inicial con dos preguntas cerradas (`Carrera` y `Fuerza`), tres niveles con definición de una línea (`Principiante`, `Intermedio`, `Con experiencia`), sin selección por defecto, CTA deshabilitado y sin omisión; en `04_Onboarding_y_Sistema` (`Onboarding_03b_Principiante`) se sustituye «No, ya corro» por ambas elecciones de tres niveles sin valor por defecto, nota «Principiante: menos de 6 meses entrenando con regularidad.» y sin «Omitir por ahora».
 

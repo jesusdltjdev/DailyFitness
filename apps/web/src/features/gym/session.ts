@@ -6,6 +6,8 @@ export interface DraftSet {
   reps: string;
   isWarmup: boolean;
   isDone: boolean;
+  targetRpe?: number | null;
+  restSeconds?: number | null;
 }
 
 export interface DraftExercise {
