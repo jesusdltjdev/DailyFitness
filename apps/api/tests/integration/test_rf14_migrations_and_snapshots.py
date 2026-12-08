@@ -9,7 +9,9 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from app.agent.contracts import DailyPrescription, TrainingPlan
 from app.db.prescriptions import fetch_latest_prescription
+from app.db.training_plans import fetch_latest_training_plan
 from scripts.generate_demo_snapshots import DEMOS, OUTPUT, VARIANTS
 from tests.integration.test_cu01_demo_metrics import SEED
 
@@ -27,6 +29,17 @@ def test_migrations_from_004_can_run_twice(migration: Path) -> None:
         conn.execute(migration.read_text(encoding="utf-8"))
 
 
+def assert_today_matches_calendar(plan: TrainingPlan, today: DailyPrescription) -> None:
+    """The calendar day and the Coach session tell the same story: kind and run minutes."""
+    day = next(d for w in plan.weeks for d in w.days if d.plan_date == today.prescription_date)
+    session = today.training_session
+    run_seconds = sum(
+        segment.repeat_count * sum(step.duration_s or 0 for step in segment.steps)
+        for segment in session.run_segments
+    )
+    assert (session.session_kind, run_seconds) == (day.session_kind, day.run_duration_min * 60)
+
+
 def test_committed_demo_snapshots_carry_the_structured_session() -> None:
     with psycopg.connect(OWNER_URL) as conn:
         conn.execute(SEED.read_text(encoding="utf-8"))
@@ -38,9 +51,12 @@ def test_committed_demo_snapshots_carry_the_structured_session() -> None:
             for user_id in DEMOS
             for variant in VARIANTS
         }
+        plans = {user_id: fetch_latest_training_plan(conn, user_id) for user_id in DEMOS}
         conn.rollback()
 
     assert all(found.values()), [key for key, value in found.items() if value is None]
+    for user_id in DEMOS:
+        assert_today_matches_calendar(plans[user_id], found[user_id, "planned_workout"])
     for (user_id, variant), prescription in found.items():
         session = prescription.training_session
         assert session.session_date == prescription.prescription_date, user_id

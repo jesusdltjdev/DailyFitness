@@ -4,10 +4,12 @@ import json
 from dataclasses import replace
 from typing import Any
 
+import pytest
+
 from app.agent.coach import run_coach
 from app.agent.contracts import CoachContext, PlannedSession, TrainingSession
 from app.agent.graph import prescribe
-from app.agent.session_plans import ZONE_RANK, planned_content
+from app.agent.session_plans import ZONE_RANK, content_seconds, planned_content
 from app.services.exercise_catalog import CATALOG
 from tests.evals.profiles import EVAL_CASES
 from tests.fakes import FakeLLM, naive_draft
@@ -154,3 +156,32 @@ def test_distance_steps_are_timed_at_the_athletes_pace() -> None:
         ]
         == 6000
     )
+
+
+@pytest.mark.parametrize(
+    ("kind", "minutes", "repeats", "cooldown_s"),
+    [
+        ("quality_run", 50, 2, 900),
+        ("quality_run", 45, 2, 690),
+        ("quality_run", 55, 3, 600),
+        ("interval_run", 45, 3, 810),
+        ("interval_run", 50, 4, 660),
+        ("interval_run", 30, 2, 540),
+    ],
+)
+def test_quality_sessions_last_exactly_the_planned_minutes(
+    kind: str, minutes: int, repeats: int, cooldown_s: int
+) -> None:
+    content = planned_content(PlannedSession(kind, minutes))
+
+    _, work, cooldown = content.run_segments
+    assert content_seconds(content, None) == minutes * 60
+    assert work.repeat_count == repeats
+    assert cooldown.steps[0].duration_s == cooldown_s
+
+
+@pytest.mark.parametrize("kind", ["quality_run", "interval_run"])
+def test_every_planned_quality_length_is_kept(kind: str) -> None:
+    for minutes in range(5, 181):
+        content = planned_content(PlannedSession(kind, minutes))
+        assert content_seconds(content, None) == minutes * 60, minutes

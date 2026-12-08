@@ -5,6 +5,13 @@
 
 ---
 
+## [2026-12-08] — Datos Demo coherentes: calendario y Coach con los mismos minutos, *snapshots* regenerados y sin filas antiguas (rama `fix/demo-data-consistency`)
+- **Causa del 50/45 min de `demo-optimo`:** era código, no datos. `session_plans._quality` descartaba los minutos que no completaban una repetición (calidad de 50 min → 45; series de 45 → 40,5). Ahora se suman a la vuelta a la calma.
+- **Tirada larga la víspera de la calidad:** la semilla del repositorio ya estaba corregida (#51); una prueba lo fija. Si la demo publicada aún la muestra, son filas antiguas de Neon.
+- **`seed_demo_prescriptions.sql`:** borra primero los planes y prescripciones de los 3 perfiles Demo, en la misma transacción.
+- **Regenerado con `qwen3.5-9b-coach`:** `demo-doble` ya es `maintain_plan`; las demás decisiones y *flags* no cambian. El plan de `demo-optimo` es el *fallback* determinista (el modelo fallaba `INTENSITY_DAYS` en la descarga).
+- **Pendiente:** volver a sembrar Neon (`seed_base.sql` y `seed_demo_prescriptions.sql`).
+
 ## [2026-12-08] — Las carreras de Garmin con series ya se marcan `is_interval`: al menos 3 repeticiones separadas por vueltas de recuperación en el FIT (nivel 1 del documento 13, sin umbrales de velocidad); volver a sincronizar corrige las filas guardadas (rama `fix/garmin-interval-flag`).
 
 ## [2026-12-08] — Auditoría del motor matemático frente al documento 02: todas las fórmulas y los TC-01..TC-17 coinciden; se fijan con pruebas los valores límite (umbrales exactos, datos ausentes, divisiones por cero, semanas de lunes a domingo). Única corrección: `speed_cv` aplicaba el tope de 1.0 después de redondear y dejaba pasar 1.00001 como 1.0 (`apps/api/app/domain/running_efficiency.py`, rama `fix/domain-spec-audit`).

@@ -45,8 +45,8 @@ def clear_demo_snapshots_sql() -> str:
     """Drops every stored plan and prescription of the three demos, so applying the file
     leaves only its own rows. It runs in the same transaction as the inserts."""
     demos = ", ".join(f"'{user_id}'" for user_id in DEMOS)
-    return "".join(f"DELETE FROM {table} WHERE user_id IN ({demos});
-" for table in SNAPSHOT_TABLES)
+    deletes = [f"DELETE FROM {table} WHERE user_id IN ({demos});" for table in SNAPSHOT_TABLES]
+    return "\n".join(deletes) + "\n"
 
 
 def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_key: str) -> str:

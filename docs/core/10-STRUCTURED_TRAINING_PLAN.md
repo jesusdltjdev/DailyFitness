@@ -29,7 +29,7 @@ Los *guardrails* validan la estructura completa (zona y `RPE` máximos, volumen,
 
 Lo escribe el código, nunca el modelo: `hr_min_bpm`/`hr_max_bpm` (zona de Karvonen del atleta), `load_kg` (`e1RM` de Epley invertido con repeticiones en reserva = 10 − `RPE`, redondeado hacia abajo a 2,5 kg o 1 kg por mano; `null` sin historial), `duration_min` (pasos por distancia al ritmo medio reciente del atleta), `discipline`, `parts`, `safety_flags` y, en la prescripción, `target_intensity`, `duration_min` y `workout_blocks` (resumen para las barras, derivado de la sesión).
 
-Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por clase de día en `app/agent/session_plans.py` (calentamiento de 15 min y vuelta a la calma de 10 min en calidad; repeticiones de 8 min en Z4 o de 3 min en Z5), 40 s por serie de trabajo y 60 s por serie de aproximación, 10 km/h si no hay carreras registradas. El orden de los ejercicios sigue la posición del ACSM (`knowledge/progresion-fuerza-acsm.md`): multiarticulares primero.
+Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por clase de día en `app/agent/session_plans.py` (en calidad y series, calentamiento de hasta 15 min —máximo el 30 % de la sesión— y vuelta a la calma de hasta 10 min —máximo el 20 %—; repeticiones de 8 min en Z4 con 2 min de recuperación o de 3 min en Z5 con 3 min; los minutos que no completan una repetición se suman a la vuelta a la calma, así la sesión dura exactamente los minutos planificados), 40 s por serie de trabajo y 60 s por serie de aproximación, 10 km/h si no hay carreras registradas. El orden de los ejercicios sigue la posición del ACSM (`knowledge/progresion-fuerza-acsm.md`): multiarticulares primero.
 
 ## 4. Plan del mes
 
@@ -123,7 +123,7 @@ Se dejan fuera a propósito: `baseline_window_days` (lo cubre `history_days`), `
 
 ## 10. Limitaciones conocidas
 
-Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. Los tres planes Demo son ahora salida del modelo local.
+Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. En la regeneración del 2026-12-08, los planes de `demo-fatiga` y `demo-doble` son salida del modelo local y el de `demo-optimo` es el *fallback* determinista (`from_fallback`): con el corpus corregido, el modelo ponía dos días de intensidad en la descarga las dos veces.
 
 Abiertas:
 
