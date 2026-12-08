@@ -50,6 +50,13 @@ describe("App (Web MVP)", () => {
     expect(optionValues).not.toContain("personal-garmin");
   });
 
+  it("lets the keyboard skip the menu", () => {
+    render(<App />);
+
+    const skip = screen.getByRole("link", { name: "Saltar al contenido" });
+    expect(skip.getAttribute("href")).toBe(`#${screen.getByRole("main").id}`);
+  });
+
   it("never keeps one profile's prescription on screen for another", async () => {
     vi.stubGlobal("fetch", async (request: Request) =>
       request.url.includes("/demo-optimo/prescription")

@@ -66,7 +66,7 @@ export function WeekPanel({ week, asOf }: { week: WeekSummary; asOf: string }) {
               className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
                 active.has(date)
                   ? "bg-domain-nutrition text-white"
-                  : "bg-surface-subtle text-text-tertiary"
+                  : "bg-surface-subtle text-text-muted"
               } ${date === asOf ? "ring-2 ring-domain-running" : ""}`}
             >
               {active.has(date) ? "✓" : date > asOf ? "" : "–"}

@@ -125,7 +125,7 @@ export function Sidebar({
             id="profile-selector"
             value={activeProfileId}
             onChange={(e) => onSelectProfile(e.target.value)}
-            className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm font-medium text-text-primary focus:border-domain-running-ink focus:outline-none"
+            className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm font-medium text-text-primary focus:border-domain-running-ink"
           >
             {profiles.map((profile) => (
               <option key={profile.user_id} value={profile.user_id}>
