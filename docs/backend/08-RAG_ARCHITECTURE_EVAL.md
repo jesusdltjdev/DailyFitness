@@ -208,8 +208,9 @@ Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p5
 
 ## 9. Pendiente
 
+Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos).
+
 | Tarea | Necesita |
 | :--- | :--- |
 | `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
 | Verificar una traza real | Claves de Langfuse |
-| Ingesta del corpus en Neon | Despliegue |
