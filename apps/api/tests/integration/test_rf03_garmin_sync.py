@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.garmin import get_transport
-from tests.garmin_fixtures import API_KEY, FakeGarmin, activity
+from tests.garmin_fixtures import API_KEY, INTERVAL_LAPS, FakeGarmin, activity
 from tests.integration.test_cu01_demo_metrics import OWNER_URL, SEED, client_for
 
 pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
@@ -148,3 +148,22 @@ def test_run_detail_is_served_only_to_its_owner(client: TestClient, fake: FakeGa
     assert detail["totals"]["ascent_m"] == 12
     assert len(detail["series"]) == 2
     assert client.get(f"/api/v1/users/demo-optimo/runs/{run['run_id']}").status_code == 404
+
+
+def test_a_re_sync_corrects_the_interval_mark_of_the_same_row(
+    client: TestClient, fake: FakeGarmin
+) -> None:
+    zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
+    fake.activities = [
+        activity(9, "running", date.today(), distance=10000.0, averageHR=140.0, **zones)
+    ]
+    fake.rpe = {9: 80}
+    stored = "SELECT id, is_interval FROM workouts WHERE user_id = %s"
+
+    assert client.post(URL, json={}).status_code == 200
+    [(row_id, before)] = owner_query(stored, PERSONAL)
+    fake.laps = INTERVAL_LAPS
+    assert client.post(URL, json={}).status_code == 200
+
+    assert before is False
+    assert owner_query(stored, PERSONAL) == [(row_id, True)]

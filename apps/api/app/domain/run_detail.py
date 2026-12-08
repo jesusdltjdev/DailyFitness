@@ -8,6 +8,10 @@ MAX_SERIES_POINTS = 600
 MIN_PARTIAL_SPLIT_M = 50.0
 # Doc 02 §2.2 excludes the first 5-10 minutes of warm-up from the Pa:Hr halves.
 WARMUP_S = 600.0
+# FIT lap intensities. Doc 13 §3.2, level 1: laps only, no speed thresholds.
+WORK_LAPS = frozenset({"active", "interval"})
+BREAK_LAPS = frozenset({"rest", "recovery"})
+MIN_INTERVAL_REPS = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +120,21 @@ def compute_half_splits(samples: list[RunSample]) -> HalfSplits | None:
             return None
         halves += [distance_m, duration_min, round(sum(heart_rates) / len(heart_rates), 1)]
     return HalfSplits(*halves)
+
+
+def is_interval_run(lap_intensities: list[str]) -> bool:
+    """Whether the watch recorded repeated work laps separated by recovery laps.
+
+    Auto and manual laps carry no recovery, so they never count; consecutive work laps
+    are one repetition.
+    """
+    repetitions, recovered = 0, True
+    for intensity in lap_intensities:
+        if intensity in BREAK_LAPS:
+            recovered = True
+        elif intensity in WORK_LAPS and recovered:
+            repetitions, recovered = repetitions + 1, False
+    return repetitions >= MIN_INTERVAL_REPS
 
 
 def downsample(samples: list[RunSample]) -> list[RunSample]:

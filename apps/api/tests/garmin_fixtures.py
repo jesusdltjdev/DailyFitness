@@ -24,7 +24,11 @@ def activity(activity_id: int, type_key: str, day: date, **extra: object) -> dic
     } | extra
 
 
-def fit_zip(speeds: list[float], *, pause_s: int = 0) -> bytes:
+# A structured workout: warm-up, three repetitions with recovery, cool-down.
+INTERVAL_LAPS = ("warmup", *("interval", "recovery") * 3, "cooldown")
+
+
+def fit_zip(speeds: list[float], *, pause_s: int = 0, laps: tuple[str, ...] = ()) -> bytes:
     """One record per second. A pause, if any, happens before the last record."""
     encoder = Encoder()
     encoder.write_mesg({"mesg_num": Profile["mesg_num"]["FILE_ID"], "type": "activity"})
@@ -55,6 +59,8 @@ def fit_zip(speeds: list[float], *, pause_s: int = 0) -> bytes:
                 "cadence": 85,
             }
         )
+    for intensity in laps:
+        encoder.write_mesg({"mesg_num": Profile["mesg_num"]["LAP"], "intensity": intensity})
     encoder.write_mesg(
         {"mesg_num": Profile["mesg_num"]["SESSION"], "total_ascent": 12, "total_descent": 9}
     )
@@ -85,6 +91,7 @@ class FakeGarmin:
         self.rpe = {1: 70}
         self.hr_max = 188
         self.speeds: list[float] = [2.0, 4.0]
+        self.laps: tuple[str, ...] = ()
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self._handle)
@@ -97,7 +104,7 @@ class FakeGarmin:
         if path == TOKEN_PATH:
             return httpx.Response(200, text=f"{BEARER}\n")
         if path.startswith("/download-service/files/activity/"):
-            return httpx.Response(200, content=fit_zip(self.speeds))
+            return httpx.Response(200, content=fit_zip(self.speeds, laps=self.laps))
         return httpx.Response(200, json=self._payload(request))
 
     def _payload(self, request: httpx.Request) -> object:

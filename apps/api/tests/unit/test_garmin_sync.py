@@ -13,7 +13,14 @@ from app.garmin.client import PAGE_SIZE, TOKEN_PATH, GarminClient, GarminError
 from app.garmin.fit import FitRun, _samples, read_run
 from app.main import create_app
 from app.services.garmin_sync import fetch_snapshot
-from tests.garmin_fixtures import API_KEY, BEARER, FakeGarmin, activity, fit_zip
+from tests.garmin_fixtures import (
+    API_KEY,
+    BEARER,
+    INTERVAL_LAPS,
+    FakeGarmin,
+    activity,
+    fit_zip,
+)
 
 URL = "/api/v1/garmin/sync"
 TODAY = date(2000, 3, 15)
@@ -167,6 +174,22 @@ def test_run_is_stored_with_the_speed_cv_of_its_fit_file() -> None:
     [run] = run_snapshot(FakeGarmin(TODAY)).workouts
 
     assert (run.discipline, run.speed_cv) == ("running", 0.3333)
+
+
+@pytest.mark.parametrize(
+    ("laps", "is_interval"),
+    [(INTERVAL_LAPS, True), ((), False), (("active",) * 8, False)],
+    ids=["interval workout", "no laps", "auto laps"],
+)
+def test_run_is_marked_as_intervals_from_its_fit_laps(
+    laps: tuple[str, ...], is_interval: bool
+) -> None:
+    fake = FakeGarmin(TODAY)
+    fake.laps = laps
+
+    [run] = run_snapshot(fake).workouts
+
+    assert run.is_interval is is_interval
 
 
 @pytest.mark.parametrize("speeds", [[], [3.0], [0.0, 0.0]])
