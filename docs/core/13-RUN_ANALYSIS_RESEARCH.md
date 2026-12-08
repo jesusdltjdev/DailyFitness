@@ -1,6 +1,6 @@
 # 13 · Análisis de carrera: detección de intervalos y ritmo ajustado por pendiente
 
-**Estado:** Borrador (propuesta). Solo está implementado el nivel 1 de §3.2 (vueltas); el resto, ni implementado ni aprobado · **Fecha:** 2026-12-08  
+**Estado:** Implementado en la API (§3.1 y §3.2) con las decisiones de §6; la interfaz está pendiente · **Fecha:** 2026-12-08  
 `02-DOMAIN_MATH_ENGINE.md` no define ninguna de las dos cosas y sigue siendo la fuente de verdad.
 
 **Marcas:** **[E]** evidencia (lo dice una fuente de §5 o el código del repositorio) · **[C]** convención (práctica habitual sin validación propia) · **[P]** propuesta de este documento, sin calibrar.
@@ -12,10 +12,10 @@
 | Muestras con `timer_s` (sin pausas), distancia, GPS, FC, velocidad, cadencia, altitud y potencia | `workouts.run_detail.series` | **[E]** Como máximo 600 puntos equiespaciados: en 2 h quedan ~12 s entre puntos. Las muestras completas solo existen en memoria durante la sincronización. |
 | Parciales por km (distancia, duración, FC media) y totales (desnivel ±, cadencia, potencia) | `run_detail.splits`, `.totals` | **[E]** El parcial no guarda altitud. |
 | `speed_cv`, `primary_zone`, `zone_minutes`, `half_splits` | columnas de `workouts` | **[E]** Definidos en doc 02 §2.2. |
-| `is_interval` | columna de `workouts` | **[E]** La sincronización Garmin la calcula solo con las vueltas del FIT (§3.2, nivel 1; contrato en doc 05). |
+| `is_interval` | columna de `workouts` | **[E]** La sincronización Garmin la calcula con las vueltas del FIT y, sin vueltas de recuperación, con la velocidad (§3.2); la persona puede fijarla a mano (`interval_origin`; contrato en doc 05). |
 | Vueltas (`lap`) y pasos de entrenamiento (`workout_step`) del FIT | no se guardan | **[E]** `app/garmin/fit.py` lee `record`, `event`, `session` y la `intensity` de cada `lap`; `workout_step` no. |
 
-**[E]** Consecuencia: una sesión de series sin vueltas de recuperación sigue sin contar como `interval_run` en el plan (`recorded_session_kind`); `Pa:Hr` suele descartarla de todos modos por `speed_cv >= 0.10`.
+**[E]** Las vueltas no se guardan: una carrera ya sincronizada solo se recalcula al volver a sincronizarla.
 
 ## 2. Métodos publicados
 
@@ -57,16 +57,16 @@ Función pura en `app/domain/`, sin FC: la FC responde con retraso a los cambios
 
 ### 3.2 Intervalos (`is_interval`)
 
-**Nivel 1, vueltas (preferente; implementado).** Si el FIT trae pasos con `intensity`: `true` cuando hay ≥ 3 vueltas `active` o `interval` separadas por vueltas `rest` o `recovery`. Si las vueltas no tienen intensidad (autolap por km, botón manual), se pasa al nivel 2.
+**Nivel 1, vueltas (preferente).** `true` cuando hay ≥ 3 vueltas `active` o `interval` separadas por vueltas `rest` o `recovery`. Si no hay ninguna vuelta `rest` ni `recovery` (autolap por km, botón manual, fartlek), se pasa al nivel 2; si las hay pero con menos de 3 repeticiones, `false`.
 
 **Nivel 2, velocidad. [P]**
 
-1. Velocidad media en bloques de 10 s de `timer_s` (a partir de la distancia). Con altitud completa, usar la distancia equivalente de §3.1 para no confundir cuestas con series.
+1. Velocidad media en bloques de 10 s de `timer_s` (a partir de la distancia), sin los tramos por debajo de 0,5 m/s (parado, como una pausa del reloj). Con altitud completa, usar la distancia equivalente de §3.1 para no confundir cuestas con series.
 2. Umbral de Otsu sobre esos bloques; si todos son iguales, `false`.
-3. Exigir `media rápida / media lenta ≥ 1,20`.
+3. Exigir `media rápida / media lenta ≥ 1,25` (la propuesta inicial, 1,20, marcaba rodajes estables en la comprobación local).
 4. Contar rachas por encima del umbral de **30 a 600 s**. `true` si hay **≥ 3**.
 
-Se calcularía al sincronizar, con las muestras completas, y rellenaría la columna `is_interval` ya existente.
+Se calcula al sincronizar, con las muestras completas, y rellena la columna `is_interval`.
 
 | Case | Input (segundos @ m/s) | Expected |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Se calcularía al sincronizar, con las muestras completas, y rellenaría la colu
 * **Altitud.** 1 m de error en un tramo de 100 m es 1 punto de pendiente, un cambio de ~5 % en `f` (cálculo sobre el polinomio). No he podido abrir ningún estudio de precisión de altitud en relojes de carrera; el consultado es de mapas de pendiente con datos ciclistas, que suaviza y combina muchas trazas [10].
 * **Minetti** midió en cinta a 10 corredores: no cubre terreno técnico, viento, fatiga, calor ni caminar en cuestas (tiene otra curva).
 * **El GAP en bajada es llamativo:** 4:30/km al −10 % equivale a 7:32/km en llano. La app debe presentarlo como estimación.
-* **Intervalos:** los umbrales (1,20; 30–600 s; 3 repeticiones; 100 m) no están calibrados con ninguna sesión real. Se pierden las series de más de 10 min o de menos de 30 s; semáforos sin pausar el reloj o fartlek suaves pueden dar falsos positivos o negativos.
+* **Intervalos:** los umbrales (1,25; 0,5 m/s; 30–600 s; 3 repeticiones; 100 m) solo se comprobaron en local contra un puñado de carreras, sin ningún fartlek real etiquetado: sirven contra falsos positivos, no miden cuántas series se pierden. Se pierden las series de más de 10 min o de menos de 30 s, los fartlek suaves y las series con descanso parado sin vuelta de recuperación; para eso está la marca manual.
 * La serie guardada (≤ 600 puntos) y la Demo (una muestra cada 30 s) son más gruesas que el reloj.
 
 ## 5. Fuentes (abiertas el 2026-12-08)
@@ -101,11 +101,12 @@ Se calcularía al sincronizar, con las muestras completas, y rellenaría la colu
 
 Sin abrir (bloqueados o con acceso restringido), así que no se usan: artículo de ingeniería de Strava sobre su modelo, texto completo de Minetti y estudios de altitud en relojes.
 
-## 6. Preguntas abiertas para el propietario
+## 6. Decisiones del propietario (2026-12-08)
 
-1. ¿GAP solo informativo, o más adelante dentro de `EF` / `Pa:Hr`? Lo segundo cambia el doc 02 y sus casos `TC`.
-2. En bajada: ¿suelo en −10 % (propuesto), Minetti completo o no ajustar las bajadas?
-3. ¿Detectar intervalos con vueltas y velocidad, o solo con vueltas (menos cobertura, casi sin falsos positivos)?
-4. ¿Se puede validar con tus datos Garmin en local antes de implementarlo? Los umbrales lo necesitan.
-5. ¿Rellenar las carreras ya sincronizadas (requiere volver a sincronizar) o solo las nuevas?
-6. ¿Debe la usuaria o el usuario poder corregir `is_interval` con un interruptor? No sería texto libre (`RF-05`), pero es alcance nuevo.
+1. **Detección:** vueltas (≥ 3 repeticiones) y, sin vueltas de recuperación, velocidad (§3.2).
+2. **Marca manual:** la persona puede marcar o desmarcar una carrera como series (solo perfil personal; la Demo es de solo lectura). Gana a la detección y sobrevive a una nueva sincronización.
+3. **Series y gimnasio el mismo día** cuentan como día duro: el siguiente no puede serlo (plan, contexto del Coach y *fallback*). El Coach aplica la misma regla tras cualquier día duro grabado.
+4. **GAP solo informativo**, en el detalle de carrera: fuera de `EF`, `Pa:Hr` y *guardrails*. Se calcula al leer, sobre la serie guardada, para el total de la carrera (no por parcial).
+5. **Bajadas:** crédito limitado al −10 %.
+
+Pendiente: rellenar carreras antiguas (hoy solo al volver a sincronizar), GAP por parcial y volver a la detección automática después de marcar a mano.
