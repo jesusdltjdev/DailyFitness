@@ -41,12 +41,15 @@ FUELING = {
 }
 
 
+def protein_max_g_per_kg(goal_delta_kcal: float) -> float:
+    return PROTEIN_MAX_IN_DEFICIT_G_PER_KG if goal_delta_kcal < 0 else PROTEIN_MAX_G_PER_KG
+
+
 def _validate(payload: NutritionProfileInput) -> None:
     require_range("age_years", payload.age_years, 14, 90)
     require_positive(weight_kg=payload.weight_kg, height_cm=payload.height_cm)
     require_range("neat_factor", payload.neat_factor, 1.15, 1.55)
-    in_deficit = payload.goal_delta_kcal < 0
-    protein_max = PROTEIN_MAX_IN_DEFICIT_G_PER_KG if in_deficit else PROTEIN_MAX_G_PER_KG
+    protein_max = protein_max_g_per_kg(payload.goal_delta_kcal)
     require_range("protein_g_per_kg", payload.protein_g_per_kg, PROTEIN_MIN_G_PER_KG, protein_max)
     require_range("remaining_days_in_week", payload.remaining_days_in_week, 0, 6)
     require_non_negative(

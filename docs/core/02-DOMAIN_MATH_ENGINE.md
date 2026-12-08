@@ -43,6 +43,7 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
 | `nutrition_engine.py` | `Mifflin-St Jeor`, presupuesto reactivo diario (`CU-05`), `Banco Semanal` acotado, suelo `RED-S` y guía planificada pre/intra/post (Jeukendrup/ACSM). |
 | `records.py` | Récords de carrera sobre todo el historial guardado (§2.8). |
 | `session_names.py` | Nombre en español de cada sesión registrada (§2.8). |
+| `body_composition.py` | Masa libre de grasa a partir del % graso registrado. |
 | `fitness_score.py` | Normalización `[0, 100]` de pilares (30 % Descanso / 30 % Nutrición / 40 % Actividad) y renormalización dinámica ante datos faltantes. |
 | `athlete_level.py` | Nivel por disciplina (`beginner` / `intermediate` / `experienced`): cambios automáticos por constancia, bloqueo de 12 semanas, modo regreso, perfil de sesión y tope de carrera del 110 % (sección 4.1). |
 | `plan_rules.py` | Reglas del plan de 4 semanas: espaciado, límites por nivel (`LEVEL_RULES`), minutos base por nivel (`RUN_MIN`) y progresión semanal. |
@@ -66,6 +67,9 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
    $$\text{HR}_{\text{bound}}(p) = \text{HR}_{\text{rest}} + p \cdot \text{HRR}$$
 3. **Método de respaldo — `%HRmax`** únicamente cuando `hr_rest is None`:
    $$\text{HR}_{\text{bound}}(p) = p \cdot \text{HR}_{\max}$$
+
+* **Origen de `hr_rest`:** manda la media de las 7 últimas noches. El valor escrito en Perfil (`users.hr_rest`) solo se usa cuando no hay ninguna lectura nocturna reciente. Sin ambos, `%HRmax`.
+* **`hr_max` escrito en Perfil:** cuenta como `observed` y la sincronización Garmin ya no lo cambia. Si se deja vacío, se estima por edad hasta la siguiente sincronización.
 
 #### Límites exactos de zonas (Garmin `Z1–Z5`)
 
@@ -226,6 +230,9 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
 
 #### Macros diarios y guía planificada peri-entreno (Jeukendrup, 2014; ACSM, 2016)
 * **Proteína diaria:** $1.8\text{ g/kg}$ por defecto (rango configurable $[1.6, 2.2]\text{ g/kg}$, hasta $2.4\text{ g/kg}$ en déficit calórico). Hay déficit cuando `goal_delta_kcal < 0` (el Banco Semanal no cuenta). Un valor fuera de rango lanza `DomainValidationError` (la API responde `422`) y la base de datos lo rechaza (`chk_users_protein_range`, migración `009`).
+* **Edición en la app (2026-12-08):** Perfil usa el mismo rango y los mismos límites; tampoco se puede salir del déficit con una proteína por encima del máximo nuevo (`422` `PROTEIN_ABOVE_GOAL_LIMIT`).
+* **Objetivo:** el único modelo es $\Delta_{\text{goal}}$ (`goal_delta_kcal`, $[-1000, 1000]$; negativo es definición, positivo es volumen). No hay peso objetivo.
+* **Peso y composición:** `weight_kg` es el del registro de peso más reciente por fecha. Si algún registro trae % graso, $\text{ffm\_kg} = \text{weight\_kg} \times (1 - \%\text{grasa}/100)$ con el último % conocido sobre el peso actual (se descarta si no queda en $(20, \text{weight\_kg})$), y el suelo `RED-S` pasa a calcularse con ella.
 * **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos.
 * **Regla determinista de reconciliación calórica exacta ($4P + 4C + 9F = \text{Kcal}_{\text{today}}$):**
   1. `protein_g = protein_g_per_kg * weight_kg` y `fat_min_g = 0.7 * weight_kg`.

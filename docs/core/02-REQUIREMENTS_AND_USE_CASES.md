@@ -4,7 +4,7 @@
 
 * **Versión:** 1.2
 
-* **Fecha:** 2026-12-07
+* **Fecha:** 2026-12-08
 
 * **Alcance:** Web MVP (`apps/web` + `apps/api` + `Neon Free UE` + `LangGraph` + `Langfuse`)
 
@@ -69,6 +69,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-12** | Observabilidad & Evals | Toda ejecución en modo `Live` debe emitir trazas asíncronas (*fail-open*) hacia `Langfuse` (latencia, tokens, chunks recuperados y resultado del *guardrail*). El repositorio debe incluir la suite `eval-rag` ejecutable sobre 10 perfiles sintéticos. | Must | `CU-03` | 
 | **RF-13** | Registro de gimnasio | Registrar series (ejercicio de catálogo cerrado, peso, repeticiones) y `sRPE` en el perfil personal; los perfiles Demo son de solo lectura. Si Garmin tiene la misma sesión (solapamiento horario), se guarda una sola: el reloj aporta lo que la app no mide y en conflicto gana la app. | Must | — | 
 | **RF-14** | Plan estructurado | La sesión del día y el plan de 4 semanas se entregan como datos ejecutables por la aplicación (pasos de carrera; ejercicios, series, repeticiones y cargas de fuerza), nunca como un mensaje para mostrar. Contrato y casos en `docs/core/10-STRUCTURED_TRAINING_PLAN.md`. |
+| **RF-15** | Peso, objetivo y perfil | Solo en el perfil personal: registrar peso (uno por fecha, el nuevo sustituye al anterior; % graso opcional), fijar el objetivo como ajuste diario de kcal (`goal_delta_kcal`) y editar edad, sexo, peso, altura, FC máxima y en reposo, horas de sueño objetivo, proteína g/kg, factor NEAT y métrica de VHR (fija si ya hay noches con VHR). Todo con entradas cerradas y rangos (`RF-05`); guardar recalcula nutrición y zonas. Los perfiles Demo responden `403` y no muestran controles. | Must | `CU-01`, `CU-05` |
 
 ## 3. Requisitos No Funcionales (RNF)
 

@@ -144,10 +144,11 @@ WHERE id = (
 )
 """
 
-# Skipped when it would break the schema rule hr_max - hr_rest >= 40.
+# Skipped for a value typed in Perfil, and when it would break hr_max - hr_rest >= 40.
 UPDATE_HR_MAX = """
 UPDATE users SET hr_max = %(hr_max)s, updated_at = now()
-WHERE user_id = %(user_id)s AND (hr_rest IS NULL OR %(hr_max)s - hr_rest >= 40)
+WHERE user_id = %(user_id)s AND NOT hr_max_manual
+  AND (hr_rest IS NULL OR %(hr_max)s - hr_rest >= 40)
 """
 
 

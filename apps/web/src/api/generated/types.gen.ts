@@ -392,6 +392,18 @@ export type GarminSyncResult = {
 };
 
 /**
+ * GoalRequest
+ *
+ * Daily energy adjustment: negative is a deficit (math engine section 2.6).
+ */
+export type GoalRequest = {
+    /**
+     * Goal Delta Kcal
+     */
+    goal_delta_kcal: number;
+};
+
+/**
  * GroupStrengthProgression
  */
 export type GroupStrengthProgression = {
@@ -684,6 +696,8 @@ export type HistoryActivity = {
      */
     source_device: string;
 };
+
+export type HrvMetric = 'rmssd' | 'sdnn';
 
 /**
  * HybridLoadResult
@@ -1290,10 +1304,7 @@ export type ProfileDetail = {
      * Age Years
      */
     age_years: number;
-    /**
-     * Sex
-     */
-    sex: 'male' | 'female';
+    sex: ProfileSex;
     /**
      * Weight Kg
      */
@@ -1314,6 +1325,23 @@ export type ProfileDetail = {
      * Goal Delta Kcal
      */
     goal_delta_kcal: number;
+    /**
+     * Neat Factor
+     */
+    neat_factor: number;
+    /**
+     * Hr Max
+     */
+    hr_max: number | null;
+    /**
+     * Hr Rest
+     */
+    hr_rest: number | null;
+    preferred_hrv_metric: HrvMetric;
+    /**
+     * Hrv Metric Locked
+     */
+    hrv_metric_locked: boolean;
     runner_level: AthleteLevel;
     /**
      * Last Data Date
@@ -1332,6 +1360,8 @@ export type ProfileList = {
     profiles: Array<ProfileSummary>;
 };
 
+export type ProfileSex = 'male' | 'female';
+
 /**
  * ProfileSummary
  */
@@ -1348,6 +1378,52 @@ export type ProfileSummary = {
      * Is Demo
      */
     is_demo: boolean;
+};
+
+/**
+ * ProfileUpdate
+ *
+ * The whole Perfil form (RF-05: no free text).
+ */
+export type ProfileUpdate = {
+    /**
+     * Age Years
+     */
+    age_years: number;
+    sex: ProfileSex;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Measured On
+     */
+    measured_on: string;
+    /**
+     * Height Cm
+     */
+    height_cm: number;
+    /**
+     * Hr Max
+     */
+    hr_max: number | null;
+    /**
+     * Hr Rest
+     */
+    hr_rest: number | null;
+    /**
+     * Target Sleep Hours
+     */
+    target_sleep_hours: number;
+    /**
+     * Protein G Per Kg
+     */
+    protein_g_per_kg: number;
+    /**
+     * Neat Factor
+     */
+    neat_factor: number;
+    preferred_hrv_metric: HrvMetric;
 };
 
 /**
@@ -2218,6 +2294,64 @@ export type WeekVolume = {
 };
 
 /**
+ * WeightEntry
+ */
+export type WeightEntry = {
+    /**
+     * Measured On
+     */
+    measured_on: string;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Body Fat Pct
+     */
+    body_fat_pct: number | null;
+    /**
+     * Fat Free Mass Kg
+     */
+    fat_free_mass_kg: number | null;
+};
+
+/**
+ * WeightEntryRequest
+ */
+export type WeightEntryRequest = {
+    /**
+     * Measured On
+     */
+    measured_on: string;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number;
+    /**
+     * Body Fat Pct
+     */
+    body_fat_pct?: number | null;
+};
+
+/**
+ * WeightHistory
+ */
+export type WeightHistory = {
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    /**
+     * Goal Delta Kcal
+     */
+    goal_delta_kcal: number;
+    /**
+     * Entries
+     */
+    entries: Array<WeightEntry>;
+};
+
+/**
  * WorkoutBlock
  *
  * Coarse summary of the session for the timeline bars. Derived from `training_session`.
@@ -2384,40 +2518,6 @@ export type GetBiometricsResponses = {
 
 export type GetBiometricsResponse = GetBiometricsResponses[keyof GetBiometricsResponses];
 
-export type GetProfileData = {
-    body?: never;
-    path: {
-        /**
-         * User Id
-         */
-        user_id: string;
-    };
-    query?: never;
-    url: '/api/v1/users/{user_id}/profile';
-};
-
-export type GetProfileErrors = {
-    /**
-     * Unknown or hidden profile
-     */
-    404: unknown;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
-
-export type GetProfileResponses = {
-    /**
-     * Successful Response
-     */
-    200: ProfileDetail;
-};
-
-export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
-
 export type GetAthleteLevelsData = {
     body?: never;
     path: {
@@ -2539,6 +2639,188 @@ export type UndoLevelChangeResponses = {
 };
 
 export type UndoLevelChangeResponse = UndoLevelChangeResponses[keyof UndoLevelChangeResponses];
+
+export type GetProfileData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/profile';
+};
+
+export type GetProfileErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
+
+export type GetProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileDetail;
+};
+
+export type GetProfileResponse = GetProfileResponses[keyof GetProfileResponses];
+
+export type UpdateProfileData = {
+    body: ProfileUpdate;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/profile';
+};
+
+export type UpdateProfileErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
+
+export type UpdateProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileDetail;
+};
+
+export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];
+
+export type SetGoalData = {
+    body: GoalRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/goal';
+};
+
+export type SetGoalErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetGoalError = SetGoalErrors[keyof SetGoalErrors];
+
+export type SetGoalResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SetGoalResponse = SetGoalResponses[keyof SetGoalResponses];
+
+export type GetWeightLogData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/weight-log';
+};
+
+export type GetWeightLogErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetWeightLogError = GetWeightLogErrors[keyof GetWeightLogErrors];
+
+export type GetWeightLogResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeightHistory;
+};
+
+export type GetWeightLogResponse = GetWeightLogResponses[keyof GetWeightLogResponses];
+
+export type LogWeightData = {
+    body: WeightEntryRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/weight-log';
+};
+
+export type LogWeightErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogWeightError = LogWeightErrors[keyof LogWeightErrors];
+
+export type LogWeightResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeightHistory;
+};
+
+export type LogWeightResponse = LogWeightResponses[keyof LogWeightResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;

@@ -61,6 +61,7 @@ test("history, health, nutrition, progression, profile, and runs render data or 
   await expect(page.getByRole("region", { name: "Presupuesto de hoy" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Balance calórico semanal" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Peso y etapa" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Registrar peso" })).toHaveCount(0);
 
   // 4. Progression tab inside Entreno (lazy Recharts view): data or clear empty state.
   await openView(page, "Entreno", "Entrenamiento");

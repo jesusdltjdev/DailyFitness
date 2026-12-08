@@ -23,6 +23,11 @@ const PROFILE = {
   target_sleep_hours: 8,
   protein_g_per_kg: 1.8,
   goal_delta_kcal: 0,
+  neat_factor: 1.3,
+  hr_max: 180,
+  hr_rest: 50,
+  preferred_hrv_metric: "rmssd",
+  hrv_metric_locked: true,
   last_data_date: "2026-01-10",
   runner_level: "experienced",
   hr_zones: {
@@ -60,6 +65,39 @@ describe("ProfileView (PC_12)", () => {
     expect(await screen.findByText("115 – 128 lpm")).toBeDefined();
     expect(screen.getByText("Demo · solo lectura")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Sincronizar Garmin" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Editar datos" })).toBeNull();
+  });
+
+  it("edits the personal profile and shows the recalculated zones", async () => {
+    const onProfileSaved = vi.fn();
+    let sent: unknown;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const isSave = request.method === "PUT";
+      if (isSave) sent = await request.json();
+      const zones = [{ zone: "Z1", min_bpm: 119, max_bpm: 133 }];
+      return new Response(
+        JSON.stringify(
+          isSave
+            ? { ...PERSONAL, hr_max: 188, hr_zones: { ...PROFILE.hr_zones, zones } }
+            : PERSONAL,
+        ),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    render(<ProfileView userId="personal-garmin" sync={IDLE} onProfileSaved={onProfileSaved} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Editar datos" }));
+    // The metric is fixed once nights carry it, and 2,4 g/kg needs a deficit.
+    expect((screen.getByLabelText(/^Métrica de VHR/) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Proteína/) as HTMLInputElement).max).toBe("2.2");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^FC máxima/), { target: { value: "188" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Editar datos del perfil" }));
+
+    expect(await screen.findByText("119 – 133 lpm")).toBeDefined();
+    expect(onProfileSaved).toHaveBeenCalledOnce();
+    expect(sent).toMatchObject({ hr_max: 188, weight_kg: 61.5, preferred_hrv_metric: "rmssd" });
   });
 
   it("syncs Garmin for the personal profile and summarises the result", async () => {

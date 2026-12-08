@@ -8,7 +8,7 @@ route is swept automatically; one that needs a sample the sweep does not have fa
 
 import os
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -51,6 +51,21 @@ BODIES: dict[str, dict[str, Any]] = {
     "SessionSummaryRequest": {"sets": [LOGGED_SET]},
     "SetLevelRequest": {"level": "beginner"},
     "RateSessionRequest": {"srpe": 6},
+    "GoalRequest": {"goal_delta_kcal": -300},
+    "WeightEntryRequest": {"measured_on": date.today().isoformat(), "weight_kg": 61.0},
+    "ProfileUpdate": {
+        "age_years": 40,
+        "sex": "female",
+        "weight_kg": 61.0,
+        "measured_on": date.today().isoformat(),
+        "height_cm": 165,
+        "hr_max": None,
+        "hr_rest": None,
+        "target_sleep_hours": 8,
+        "protein_g_per_kg": 1.8,
+        "neat_factor": 1.25,
+        "preferred_hrv_metric": "rmssd",
+    },
 }
 PATH_SAMPLES = {"run_id": str(CANARY_RUN), "workout_id": str(CANARY_RUN), "discipline": "running"}
 # Live routes check the key's presence before the profile; this one is invented.
@@ -97,6 +112,8 @@ INSERT INTO training_plans (
 SELECT %(user)s, date_trunc('week', %(day)s::date)::date, 'live_byok', weeks, citations,
     template_keys, llm_provider, %(marker)s
 FROM training_plans WHERE user_id = 'demo-optimo' LIMIT 1;
+
+INSERT INTO weight_logs (user_id, measured_on, weight_kg) VALUES (%(user)s, %(day)s, 61.5);
 """
 
 REMOVE_CANARY = """
@@ -107,6 +124,7 @@ DELETE FROM daily_biometrics WHERE user_id = %(user)s AND source_device = %(mark
 DELETE FROM daily_nutrition_logs WHERE user_id = %(user)s AND source_device = %(marker)s;
 DELETE FROM daily_prescriptions WHERE user_id = %(user)s AND session_title = %(marker)s;
 DELETE FROM training_plans WHERE user_id = %(user)s AND llm_model = %(marker)s;
+DELETE FROM weight_logs WHERE user_id = %(user)s AND measured_on = %(day)s;
 """
 
 CANARY_PARAMS = {
@@ -228,6 +246,7 @@ def test_the_sweep_reaches_every_user_route(client: TestClient) -> None:
         operations
     )
     assert {"prescribeLive", "generateTrainingPlan", "logStrengthSession"} <= operations
+    assert {"getWeightLog", "logWeight", "setGoal", "updateProfile"} <= operations
     assert "syncGarmin" not in operations
 
 
@@ -252,7 +271,7 @@ def test_profile_list_does_not_reveal_the_personal_profile(client: TestClient) -
 def test_canary_rows_are_really_there() -> None:
     """Guards the sweep itself: it must hide rows that exist, not rows that were never written."""
     tables = ["workouts", "strength_sets", "daily_biometrics", "daily_nutrition_logs"]
-    tables += ["daily_prescriptions", "training_plans"]
+    tables += ["daily_prescriptions", "training_plans", "weight_logs"]
     with psycopg.connect(OWNER_URL, autocommit=True) as connection:
         counts = {
             table: connection.execute(

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { getProfile, type ProfileDetail } from "../../api/client";
 import { StateNotice } from "../../components/StateNotice";
+import { goalLabel } from "../body/format";
 import { Card } from "../summary/Card";
 import { ConnectionsCard } from "./ConnectionsCard";
+import { ProfileForm } from "./ProfileForm";
 import { RunnerLevelCard } from "./RunnerLevelCard";
 import type { GarminSync } from "./useGarminSync";
 
@@ -23,10 +25,20 @@ const ZONE_BARS: Record<string, string> = {
 };
 
 const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+const precise = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
 const bpm = (value: number) => Math.round(value);
 
-/** PC_12. Only the runner level can be changed, and only on the personal profile. */
-export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync }) {
+/** PC_12. Only the personal profile can be edited. */
+export function ProfileView({
+  userId,
+  sync,
+  onProfileSaved,
+}: {
+  userId: string;
+  sync: GarminSync;
+  /** The nutrition budget and the zones elsewhere depend on these values. */
+  onProfileSaved?: () => void;
+}) {
   const [state, setState] = useState<State>({ status: "loading" });
 
   const load = useCallback(
@@ -76,7 +88,13 @@ export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync
         <ConnectionsCard isDemo={data.is_demo} lastDataDate={data.last_data_date} sync={sync} />
       </div>
       <div className="grid content-start gap-5">
-        <ProfileCard profile={data} />
+        <ProfileCard
+          profile={data}
+          onSaved={(next) => {
+            setState({ status: "ready", data: next });
+            onProfileSaved?.();
+          }}
+        />
         <RunnerLevelCard
           userId={userId}
           isDemo={data.is_demo}
@@ -90,16 +108,28 @@ export function ProfileView({ userId, sync }: { userId: string; sync: GarminSync
   );
 }
 
-function ProfileCard({ profile }: { profile: ProfileDetail }) {
-  const goal = profile.goal_delta_kcal;
+function ProfileCard({
+  profile,
+  onSaved,
+}: {
+  profile: ProfileDetail;
+  onSaved: (profile: ProfileDetail) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const bpmOr = (value: number | null, fallback: string) =>
+    value == null ? fallback : `${value} lpm`;
   const rows: Array<[string, string]> = [
     ["Edad", `${profile.age_years} años`],
     ["Sexo", profile.sex === "male" ? "Hombre" : "Mujer"],
     ["Peso", `${number.format(profile.weight_kg)} kg`],
     ["Altura", `${number.format(profile.height_cm)} cm`],
+    ["FC máxima", bpmOr(profile.hr_max, "Estimada por edad")],
+    ["FC en reposo", bpmOr(profile.hr_rest, "Sin indicar")],
     ["Objetivo de sueño", `${number.format(profile.target_sleep_hours)} h`],
-    ["Proteína objetivo", `${number.format(profile.protein_g_per_kg)} g/kg`],
-    ["Ajuste energético diario", `${goal > 0 ? "+" : ""}${goal} kcal`],
+    ["Proteína objetivo", `${precise.format(profile.protein_g_per_kg)} g/kg`],
+    ["Factor de actividad (NEAT)", precise.format(profile.neat_factor)],
+    ["Métrica de VHR", profile.preferred_hrv_metric.toUpperCase()],
+    ["Objetivo de energía", goalLabel(profile.goal_delta_kcal)],
   ];
   return (
     <Card
@@ -107,15 +137,45 @@ function ProfileCard({ profile }: { profile: ProfileDetail }) {
       aside={profile.is_demo ? "Demo · solo lectura" : "Perfil personal local"}
     >
       <p className="mb-2 text-lg font-semibold">{profile.display_label}</p>
-      <dl className="divide-y divide-border-hairline text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 py-2">
-            <dt className="text-text-secondary">{label}</dt>
-            <dd className="tabular-nums font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-xs text-text-muted">Estos datos no se pueden editar desde la app.</p>
+      {isEditing ? (
+        <ProfileForm
+          profile={profile}
+          onSaved={(next) => {
+            setIsEditing(false);
+            onSaved(next);
+          }}
+          onCancel={() => setIsEditing(false)}
+        />
+      ) : (
+        <>
+          <dl className="divide-y divide-border-hairline text-sm">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-2">
+                <dt className="text-text-secondary">{label}</dt>
+                <dd className="tabular-nums font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {profile.is_demo ? (
+            <p className="mt-3 text-xs text-text-muted">
+              Los perfiles demo no se pueden modificar.
+            </p>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="mt-4 rounded-full bg-surface-subtle px-5 py-2 text-sm font-semibold text-domain-running-ink"
+              >
+                Editar datos
+              </button>
+              <p className="mt-2 text-xs text-text-muted">
+                El objetivo de energía se fija en Nutrición.
+              </p>
+            </>
+          )}
+        </>
+      )}
     </Card>
   );
 }

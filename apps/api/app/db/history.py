@@ -32,6 +32,7 @@ class UserRow:
     preferred_hrv_metric: str
     runner_level: AthleteLevel = "experienced"
     strength_level: AthleteLevel = "experienced"
+    hr_rest: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +132,7 @@ USER_COLUMNS = """
     height_cm::float8, ffm_kg::float8, hr_max, neat_factor::float8, goal_delta_kcal,
     target_sleep_hours::float8, protein_g_per_kg::float8, preferred_hrv_metric::text,
     COALESCE(runner_level, 'experienced') AS runner_level,
-    COALESCE(strength_level, 'experienced') AS strength_level
+    COALESCE(strength_level, 'experienced') AS strength_level, hr_rest
 """
 
 
