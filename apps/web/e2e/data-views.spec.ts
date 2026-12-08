@@ -54,14 +54,12 @@ test("history, health, nutrition, progression, profile, and runs render data or 
     await expect(healthSleep).toBeVisible();
   }
 
-  // 3. Nutrition: today budget, weekly balance, and clear empty state for weight/composition.
+  // 3. Nutrition: today budget and weekly balance; weight card stays hidden until weight data exists.
   await openView(page, "Nutrición", "Nutrición");
   await waitForViewReady(page);
   await expect(page.getByRole("region", { name: "Presupuesto de hoy" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Balance calórico semanal" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Peso y etapa" })).toContainText(
-    "Todavía no hay historial de peso ni de composición corporal.",
-  );
+  await expect(page.getByRole("region", { name: "Peso y etapa" })).toHaveCount(0);
 
   // 4. Progression tab inside Entreno (lazy Recharts view): data or clear empty state.
   await openView(page, "Entreno", "Entrenamiento");

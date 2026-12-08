@@ -43,9 +43,11 @@ test("demo shows no API-key entry, no Live switch, and only demo profiles", asyn
   await demoNotice.getByRole("button", { name: "Entendido" }).click();
   await expect(demoNotice).toHaveCount(0);
 
-  // Profile selector exposes only demo profiles.
+  // Profile selector exposes only demo display names, never internal ids.
   const options = await page.getByLabel("Perfil fisiológico").locator("option").allInnerTexts();
   expect(options.length).toBeGreaterThanOrEqual(3);
+  expect(options).toContain("Atleta Óptimo");
+  expect(options.join(" ")).not.toContain("demo-optimo");
   expect(options.join(" ")).not.toContain("personal-garmin");
 
   const assertNoLiveOrKeyUi = async () => {

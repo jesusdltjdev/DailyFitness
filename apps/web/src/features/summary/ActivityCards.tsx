@@ -1,4 +1,4 @@
-import type { DailyPrescription, Dashboard } from "../../api/client";
+import type { DailyPrescription, Dashboard, WorkoutBlock } from "../../api/client";
 import { isRestDay } from "../../components/CoachCard";
 import { Card } from "./Card";
 import { formatDay, formatFixed, formatInteger, formatPace, weekOf } from "./format";
@@ -20,6 +20,21 @@ const DISCIPLINE_LABELS: Record<Dashboard["workouts"][number]["discipline"], str
   mobility: "Movilidad",
   other_cardio: "Cardio",
 };
+
+const BLOCK_TYPE_LABELS: Record<WorkoutBlock["block_type"], string> = {
+  warmup: "Calentamiento",
+  main: "Parte principal",
+  cooldown: "Vuelta a la calma",
+  strength: "Fuerza",
+  mobility: "Movilidad",
+};
+
+function formatBlockLabel(block: WorkoutBlock): string {
+  const blockName = BLOCK_TYPE_LABELS[block.block_type];
+  const disciplineName = DISCIPLINE_LABELS[block.discipline];
+  const head = blockName === disciplineName ? blockName : `${blockName} · ${disciplineName}`;
+  return `${head} · ${block.zone ?? "Libre"} · ${block.duration_min} min · RPE ${block.target_rpe}`;
+}
 
 export function ConsistencyCard({ dashboard }: { dashboard: Dashboard }) {
   const { workouts, as_of, load } = dashboard;
@@ -89,22 +104,23 @@ export function SessionCard({
             {prescription.duration_min} min · {prescription.target_intensity}
           </p>
           {/* Bar width follows duration and height follows target RPE. */}
-          <ul className="mt-4 flex h-24 items-end gap-1">
-            {blocks.map((block) => (
-              <li
-                key={`${block.block_type}-${block.discipline}-${block.duration_min}`}
-                title={`${block.block_type} · ${block.duration_min} min · RPE ${block.target_rpe}`}
-                className={`min-w-2 rounded-lg ${
-                  block.target_rpe >= 7 ? "bg-domain-hr" : "bg-domain-running/50"
-                }`}
-                style={{ flexGrow: block.duration_min, height: `${block.target_rpe * 10}%` }}
-              >
-                <span className="sr-only">
-                  {block.block_type} · {block.discipline} · {block.zone ?? "Libre"} ·{" "}
-                  {block.duration_min} min · RPE {block.target_rpe}
-                </span>
-              </li>
-            ))}
+          <ul aria-label="Bloques de entrenamiento" className="mt-4 flex h-24 items-end gap-1">
+            {blocks.map((block, index) => {
+              const blockName = BLOCK_TYPE_LABELS[block.block_type];
+              const accessibleLabel = formatBlockLabel(block);
+              return (
+                <li
+                  // biome-ignore lint/suspicious/noArrayIndexKey: identical blocks can repeat in order
+                  key={`${block.block_type}-${block.discipline}-${block.duration_min}-${index}`}
+                  title={`${blockName} · ${block.duration_min} min · RPE ${block.target_rpe}`}
+                  aria-label={accessibleLabel}
+                  className={`min-w-2 rounded-lg ${
+                    block.target_rpe >= 7 ? "bg-domain-hr" : "bg-domain-running/50"
+                  }`}
+                  style={{ flexGrow: block.duration_min, height: `${block.target_rpe * 10}%` }}
+                />
+              );
+            })}
           </ul>
         </>
       )}

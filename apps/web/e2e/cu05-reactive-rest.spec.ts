@@ -16,11 +16,15 @@ async function recalculateWith(page: Page, button: string) {
 for (const profile of ["demo-optimo", "demo-doble"]) {
   test(`CU-05: postpone and restore today's session (${profile})`, async ({ page }) => {
     await page.goto("/");
-    await page.getByLabel("Perfil fisiológico").selectOption(profile);
+    const selector = page.getByLabel("Perfil fisiológico");
+    const label = (
+      (await selector.locator(`option[value="${profile}"]`).textContent()) ?? ""
+    ).trim();
+    await selector.selectOption(profile);
 
     const coach = page.getByRole("region", { name: "Prescripción del Coach IA" });
     const title = coach.getByRole("heading", { level: 2 });
-    await expect(page.getByText(`Perfil activo: ${profile}`)).toBeVisible();
+    await expect(page.getByText(`Perfil activo: ${label}`)).toBeVisible();
     await expect(coach.getByRole("button", { name: "Posponer / Descanso" })).toBeVisible();
     // CU-05 precondition: an active session. The Coach may still adapt it (demo-doble).
     await expect(title).not.toHaveText(REST_TITLE);

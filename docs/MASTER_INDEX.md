@@ -88,7 +88,7 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | Ruta | Área | Propósito | Estado | Última actualización | Cuándo leerlo |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `docs/history/GLOBAL_LOG.md` | Historial | Registro transversal de hitos y decisiones globales (se actualiza solo al integrar hitos en `main`). | Activo | 2026-12-08 | Al abrir una tarea cross-area o cerrar un hito en `main`. |
-| `docs/history/FRONTEND_LOG.md` | Historial | Registro evolutivo de `apps/web` (React/Vite/TS/Tailwind/OpenAPI SDK) y diseño previo. | Activo | 2026-12-07 | Antes de abrir y al cerrar cualquier rama de Frontend. |
+| `docs/history/FRONTEND_LOG.md` | Historial | Registro evolutivo de `apps/web` (React/Vite/TS/Tailwind/OpenAPI SDK) y diseño previo. | Activo | 2026-12-08 | Antes de abrir y al cerrar cualquier rama de Frontend. |
 | `docs/history/BACKEND_LOG.md` | Historial | Registro evolutivo de `apps/api` (FastAPI, `domain/`, LangGraph, Neon `pgvector`, Garmin Personal API). | Activo | 2026-12-07 | Antes de abrir y al cerrar cualquier rama de Backend/BD/RAG. |
 | `docs/history/DESIGN_LOG.md` | Historial | Registro evolutivo de Penpot, tableros `03_Web_MVP_Desktop` y rondas `AI_FEEDBACK`. | Activo | 2026-12-07 | Antes y después de sesiones en Penpot. |
 

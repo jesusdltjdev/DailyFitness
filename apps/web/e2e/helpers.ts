@@ -52,8 +52,12 @@ export async function ensureMenuOpen(page: Page) {
 
 export async function selectProfile(page: Page, profileId: string) {
   await ensureMenuOpen(page);
-  await page.getByLabel("Perfil fisiológico").selectOption(profileId);
-  await expect(page.getByText(`Perfil activo: ${profileId}`)).toBeVisible();
+  const selector = page.getByLabel("Perfil fisiológico");
+  const label = (
+    (await selector.locator(`option[value="${profileId}"]`).textContent()) ?? ""
+  ).trim();
+  await selector.selectOption(profileId);
+  await expect(page.getByText(`Perfil activo: ${label}`)).toBeVisible();
   // Wait for dashboard data date to appear so async dashboard loading has settled.
   await expect(page.getByText(/Datos del /)).toBeVisible();
 }

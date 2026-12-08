@@ -39,17 +39,17 @@ const API_UNREACHABLE =
 const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
   {
     user_id: "demo-optimo",
-    display_label: "Óptimo",
+    display_label: "Atleta Óptimo",
     is_demo: true,
   },
   {
     user_id: "demo-fatiga",
-    display_label: "Fatiga",
+    display_label: "Fatiga / VHR Crítica",
     is_demo: true,
   },
   {
     user_id: "demo-doble",
-    display_label: "Doble Sesión",
+    display_label: "Día Doble Sesión",
     is_demo: true,
   },
 ];
@@ -147,7 +147,9 @@ export function App() {
     // Only the personal profile changes; never reload over another selection.
     if (activeProfileRef.current === "personal-garmin") void loadProfileData("personal-garmin");
   });
-  const isDemoProfile = profiles.find((p) => p.user_id === activeProfileId)?.is_demo ?? true;
+  const activeProfile = profiles.find((p) => p.user_id === activeProfileId);
+  const isDemoProfile = activeProfile?.is_demo ?? true;
+  const activeProfileLabel = activeProfile?.display_label ?? dashboard?.profile.display_label;
 
   const handleSelectMode = (nextMode: AppMode) => {
     setMode(nextMode);
@@ -267,9 +269,14 @@ export function App() {
               {activeView === "perfil" && "Perfil y conexiones"}
             </h1>
             <p className="text-sm text-text-secondary">
-              Perfil activo:{" "}
-              <span className="font-semibold text-text-primary">{activeProfileId}</span>
-              {dashboard && ` · Datos del ${formatDay(dashboard.as_of)}`}
+              {activeProfileLabel && (
+                <>
+                  Perfil activo:{" "}
+                  <span className="font-semibold text-text-primary">{activeProfileLabel}</span>
+                </>
+              )}
+              {dashboard &&
+                `${activeProfileLabel ? " · " : ""}Datos del ${formatDay(dashboard.as_of)}`}
             </p>
           </div>
         </header>
