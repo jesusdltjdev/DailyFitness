@@ -37,7 +37,7 @@ export function ConsistencyCard({ dashboard }: { dashboard: Dashboard }) {
               <span
                 aria-hidden="true"
                 className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  done ? "bg-domain-nutrition text-white" : "bg-surface-subtle text-text-tertiary"
+                  done ? "bg-domain-nutrition text-white" : "bg-surface-subtle text-text-muted"
                 } ${date === as_of ? "ring-2 ring-domain-running" : ""}`}
               >
                 {done ? "✓" : date > as_of ? "" : "–"}

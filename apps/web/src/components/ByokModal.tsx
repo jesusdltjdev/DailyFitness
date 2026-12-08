@@ -76,7 +76,7 @@ export function ByokModal({
               id="byok-provider"
               value={provider}
               onChange={(e) => onChangeProvider(e.target.value as LlmProviderName)}
-              className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink focus:outline-none"
+              className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink"
             >
               <option value="local_openai_compatible">Modelo local (Ollama, sin clave)</option>
               <option value="gemini">Google Gemini (gemini)</option>
@@ -99,7 +99,7 @@ export function ByokModal({
                 value={apiKey}
                 onChange={(e) => onChangeApiKey(e.target.value)}
                 placeholder="Introduce tu API key..."
-                className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink focus:outline-none"
+                className="w-full rounded-xl border border-border-hairline bg-surface-subtle px-3 py-2 text-sm text-text-primary focus:border-domain-running-ink"
               />
             </div>
           )}

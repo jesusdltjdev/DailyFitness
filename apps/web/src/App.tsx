@@ -223,6 +223,13 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-surface-canvas text-text-primary lg:flex">
+      <a
+        href="#contenido"
+        className="sr-only rounded-xl bg-domain-running-ink px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-40"
+      >
+        Saltar al contenido
+      </a>
+
       <Sidebar
         activeView={activeView}
         onSelectView={(view) => {
@@ -243,7 +250,7 @@ export function App() {
         }
       />
 
-      <main className="flex-1 p-5 sm:p-8">
+      <main id="contenido" tabIndex={-1} className="flex-1 p-5 sm:p-8">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
