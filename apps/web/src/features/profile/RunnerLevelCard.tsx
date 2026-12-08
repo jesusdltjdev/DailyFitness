@@ -55,7 +55,7 @@ export function RunnerLevelCard({
     <Card title="Nivel como corredor">
       <fieldset
         disabled={isDemo || status === "saving"}
-        className="flex gap-1 rounded-full bg-surface-subtle p-1"
+        className="grid min-w-0 grid-cols-3 gap-1 rounded-2xl bg-surface-subtle p-1"
       >
         <legend className="sr-only">Nivel como corredor</legend>
         {LEVELS.map(([id, label]) => (
@@ -64,7 +64,7 @@ export function RunnerLevelCard({
             type="button"
             aria-pressed={level === id}
             onClick={() => void choose(id)}
-            className={`flex-1 rounded-full px-4 py-1.5 text-sm disabled:cursor-not-allowed ${
+            className={`min-w-0 rounded-xl px-2 py-1.5 text-sm leading-tight disabled:cursor-not-allowed ${
               level === id ? "bg-surface-card font-semibold shadow-xs" : "text-text-secondary"
             }`}
           >
