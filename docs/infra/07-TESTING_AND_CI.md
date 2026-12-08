@@ -10,7 +10,34 @@ docker compose up --build          # PostgreSQL 17 + pgvector 0.8.7, API (:8000)
 * Si el puerto `5432` está ocupado (p. ej. por un PostgreSQL nativo), definir `DB_PORT=15432` en `.env` y usar ese puerto en `DATABASE_URL` y `DATABASE_OWNER_URL`.
 * Fuera de Docker se requiere Node `>= 22.18` y `pnpm` en la versión fijada en `package.json`.
 
-## 2. Verificación (Definition of Done)
+## 2. Cómo prueba un *worker* (PostgreSQL compartido)
+
+Los *workers* no levantan su propio *stack* de `compose`: varios a la vez agotan la memoria de Docker Desktop. Comparten **un** contenedor PostgreSQL (proyecto `dfshared`, `127.0.0.1:15600`, volumen propio) y ejecutan la API y la web de forma nativa. El *stack* completo queda para las tareas que cambien un `Dockerfile` o `compose.yaml`.
+
+```bash
+sh scripts/dev/worker-db.sh create <nombre>      # PowerShell: .\scripts\dev\worker-db.ps1 create <nombre>
+```
+
+`create` arranca el contenedor si hace falta, copia la plantilla `df_template` en `df_<nombre>` (solo `a-z`, `0-9` y `_`) e imprime sus dos URL, con contraseñas locales desechables.
+
+| Qué | Directorio | Variables | Comando |
+| :--- | :--- | :--- | :--- |
+| Pruebas de API | `apps/api` | Solo `DATABASE_OWNER_URL` (con `DATABASE_URL` definida falla una prueba unitaria que espera no tener base de datos) | `uv run pytest` |
+| API | `apps/api` | `APP_ENV=local`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS=http://localhost:<web>` | `uv run uvicorn app.main:app --port <api>` |
+| Web | `apps/web` | `VITE_API_BASE_URL=http://localhost:<api>` | `pnpm dev --port <web> --strictPort` |
+| E2E | `apps/web` | `E2E_BASE_URL=http://localhost:<web>`; API con `ENABLE_LIVE_COACH=false` y web con `VITE_ENABLE_LIVE_COACH=false` | `pnpm test:e2e` |
+
+| Subcomando | Efecto |
+| :--- | :--- |
+| `up` | Arranca el contenedor y construye `df_template` igual que `compose`: todas las migraciones, *login* local de la aplicación, `seed_base.sql` y *snapshots* Demo. No aplica `personal_profile.local.sql` |
+| `create <nombre>` | Copia nueva de la plantilla |
+| `drop <nombre>` · `list` | Borra una copia · las lista. Cada *worker* borra la suya al terminar |
+| `down` | Detiene el contenedor para **todos** los *workers* (el volumen se conserva) |
+
+* La plantilla se reconstruye cuando cambian las migraciones, las semillas o el propio *script* respecto a los del *worktree* que llama (el *hash* se guarda como comentario de la base). Las copias ya creadas no cambian: para recibir una migración nueva, `drop` y `create`.
+* Los roles son comunes a todo el contenedor; RLS y `SET LOCAL` se comportan como en `compose`.
+
+## 3. Verificación (Definition of Done)
 
 | Área | Directorio | Comando |
 | :--- | :--- | :--- |
@@ -22,7 +49,7 @@ docker compose up --build          # PostgreSQL 17 + pgvector 0.8.7, API (:8000)
 
 Las pruebas `DB-01..DB-08` (`apps/api/tests/integration/`) necesitan `DATABASE_OWNER_URL` apuntando a una base de datos migrada y desechable. Sin la variable se omiten en local; en CI su ausencia es un error.
 
-## 3. Pipeline (`.github/workflows/ci.yml`)
+## 4. Pipeline (`.github/workflows/ci.yml`)
 
 Se ejecuta en `pull_request` y `push` a `main`.
 
@@ -34,7 +61,7 @@ Se ejecuta en `pull_request` y `push` a `main`.
 | `contracts` | Regenera `openapi.json` y el SDK; falla si hay divergencia |
 | `compose` | `docker compose config` y `build`; levanta el *stack* en modo demo (`ENABLE_LIVE_COACH=false`) y ejecuta la suite E2E con Playwright (Chromium) |
 
-## 4. Notas
+## 5. Notas
 
 * `tools/codegen` es un paquete aislado con TypeScript 6: `@hey-api/openapi-ts` necesita la API JavaScript del compilador, que TypeScript 7.0 no incluye. `apps/web` compila con TypeScript 7.
 * En `DB-01`, `INSERT` sobre un perfil Demo falla con `42501`; `UPDATE` y `DELETE` afectan a `0` filas porque RLS las filtra antes de que actúe el *trigger*.

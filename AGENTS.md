@@ -31,3 +31,4 @@ Read `docs/MASTER_INDEX.md` first (its top "Para agentes" list is enough). Searc
 - **Backend (`apps/api`):** `uv run ruff check . && uv run pytest --cov=app/domain --cov-fail-under=90`
 - **Frontend (`apps/web`):** `pnpm biome check . && pnpm tsc --noEmit && pnpm vitest run && pnpm build`
 - **Contracts (on FastAPI schema changes):** `uv run python scripts/export_openapi.py && pnpm --filter web generate:api && git diff --exit-code`
+- **Workers test on the shared Postgres:** `scripts/dev/worker-db.{sh,ps1} up|create <name>`, then `uv run uvicorn` and `pnpm dev` on your own ports with the printed `DATABASE_URL` (pytest: only `DATABASE_OWNER_URL`); a full compose stack only when the task changes Dockerfiles or `compose.yaml`.
