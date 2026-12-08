@@ -479,6 +479,9 @@ ON CONFLICT (user_id, log_date) DO UPDATE SET
     planned_session_kind = EXCLUDED.planned_session_kind,
     source_device = EXCLUDED.source_device;
 
+DO $seed$
+BEGIN
+  IF to_regclass('public.gym_routines') IS NOT NULL THEN
 INSERT INTO gym_routines (
     id, user_id, position, name, is_fixed_name, exercises
 ) VALUES
@@ -493,5 +496,8 @@ ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     is_fixed_name = EXCLUDED.is_fixed_name,
     exercises = EXCLUDED.exercises;
+  END IF;
+END
+$seed$;
 
 COMMIT;

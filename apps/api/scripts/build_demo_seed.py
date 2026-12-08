@@ -415,6 +415,18 @@ def upsert(table: str, rows: list[dict[str, object]], conflict: str, keys: tuple
     )
 
 
+def only_if_table_exists(table: str, statement: str) -> str:
+    """Skips a statement while its table does not exist yet.
+
+    The compose image runs this seed at init time after migrations 001-008 only; the
+    migrate service re-runs it after every migration, so the rows still arrive there.
+    """
+    return (
+        f"DO $seed$\nBEGIN\n  IF to_regclass('public.{table}') IS NOT NULL THEN\n"
+        f"{statement}  END IF;\nEND\n$seed$;\n"
+    )
+
+
 def user_row(scenario: Scenario) -> dict[str, object]:
     body = athlete(scenario)
     return {
@@ -857,11 +869,14 @@ def build_sql() -> str:
             "(user_id, log_date)",
             ("user_id", "log_date"),
         ),
-        upsert(
+        only_if_table_exists(
             "gym_routines",
-            [row for s in SCENARIOS for row in routine_rows(s)],
-            "(id)",
-            ("id", "user_id"),
+            upsert(
+                "gym_routines",
+                [row for s in SCENARIOS for row in routine_rows(s)],
+                "(id)",
+                ("id", "user_id"),
+            ),
         ),
     ]
     header = (
