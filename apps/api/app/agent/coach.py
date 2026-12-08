@@ -36,6 +36,9 @@ run step or exercise. "REST" means an empty session and decision_status "rest".
 - decision_status describes your session: "maintain_plan" keeps the planned session (use it \
 when the safety decision does not restrict it), "modify_intensity" trains with less intensity \
 or volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" is empty.
+- planned_session.session already applies HYBRID_SPACING. HYBRID_SPACING and REDS_FLOOR set \
+no zone, RPE or volume limit: serving planned_session.session unchanged is "maintain_plan", \
+never "modify_intensity".
 - If the planned session is "rest", keep the rest day: decision_status "rest", empty session.
 - An empty session has run_segments [], strength_exercises [] and mobility_min 0.
 - Never make the session longer than the planned one, minus volume_reduction_pct.
