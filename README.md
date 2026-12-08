@@ -41,7 +41,7 @@ Tomadas de la demo pública el 8 de diciembre de 2026 con el perfil inventado `d
 
 **Calendario del plan**
 
-![Calendario del plan de 4 semanas con días de fuerza, series, rodaje, tirada larga y descanso, y el detalle del día seleccionado](docs/assets/screenshots/calendario.webp)
+![Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso, y el detalle del día seleccionado](docs/assets/screenshots/calendario.webp)
 
 **Detalle de una carrera**
 

@@ -82,6 +82,8 @@ Tras fusionar se comprobó en producción que la web y la API responden, que las
 
 **Lista que se siguió:** repetir dos veces `GET /api/v1/users` y ver `x-vercel-cache: HIT` en la segunda; pedir una lectura Demo primero sin `Origin` y después con el de la web, y comprobar que la segunda trae `Access-Control-Allow-Origin` (la documentación de Vercel dice respetar `Vary`, pero no menciona `Origin`); y confirmar `404` en `/docs` y `/openapi.json`.
 
+**Comprobado el 2026-12-08 en producción (`v0.2.0`, flujo `deploy.yml` #48128503083):** migraciones Neon `012`–`015` y *seed* Demo aplicados, despliegue de `dailyfitness-api` y `dailyfitness` con aprobación manual en entorno `production`, `200` en `/health`, `/api/v1/users`, los 3 perfiles Demo y `/routines`, `404` en `personal-garmin`, `/api/v1/garmin/sync`, `/docs` y `/openapi.json`, caché CDN `HIT`, CORS restringido a `https://dailyfitness-sigma.vercel.app`, y recorrido Playwright por los 3 perfiles Demo sin errores de consola ni botones de escritura en «Mis rutinas».
+
 ## 6. Publicación
 
 Vercel permanece desconectado de GitHub: fusionar un PR en `main` **no** publica cambios. Toda publicación a producción se realiza a partir de una etiqueta SemVer (`vX.Y.Z`) mediante `.github/workflows/release.yml` y `.github/workflows/deploy.yml`, con aprobación manual obligatoria en el entorno `production` de GitHub.
