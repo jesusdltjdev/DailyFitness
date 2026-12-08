@@ -169,7 +169,7 @@ def planned_kind_of(day: date) -> str:
 def test_a_re_sync_corrects_the_interval_mark_of_the_same_row(
     client: TestClient, fake: FakeGarmin
 ) -> None:
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = TODAY - timedelta(days=1)
     zones = {f"hrTimeInZone_{zone}": 60.0 for zone in range(1, 6)}
     fake.activities = [
         activity(9, "running", yesterday, distance=10000.0, averageHR=140.0, **zones)
