@@ -23,7 +23,7 @@ El grafo está en `apps/api/app/agent/graph.py` y es lineal. En tiempo de petici
 
 ### 2.1 Contenido de `knowledge/`
 
-20 documentos en español, 47 fragmentos y 33 líneas de referencia (`PMID | cita | DOI`).
+20 documentos en español, 47 fragmentos y 35 líneas de referencia (`PMID | cita | DOI`).
 
 | Dominio | Documentos | | Nivel de evidencia | Documentos |
 | :--- | ---: | :--- | :--- | ---: |

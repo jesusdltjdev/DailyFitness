@@ -25,7 +25,7 @@
 ### 1.2 Fuerza
 
 * **[E]** El ACSM (2009) definió novato (sin experiencia, o sin entrenar desde hace varios años), intermedio (unos 6 meses constantes) y avanzado (años) [7].
-* **[E]** El posicionamiento de 2026, que sustituye al de 2009, da recomendaciones comunes desde novatos hasta personas con experiencia y encuentra pocas variables que cambien los resultados [8]. `knowledge/progresion-fuerza-acsm.md` cita todavía solo el de 2009.
+* **[E]** El posicionamiento de 2026, que sustituye al de 2009, da recomendaciones comunes desde novatos hasta personas con experiencia y encuentra pocas variables que cambien los resultados [8]. `knowledge/progresion-fuerza-acsm.md` se basa ya en el de 2026 y conserva el de 2009 como referencia anterior (PR #86).
 * **[E]** Un metaanálisis anterior usa solo dos grupos: no entrenados y entrenados [9].
 * **[C]** El esquema novato / intermedio / avanzado según la frecuencia con que se sube peso está discutido: la biología no cambia de golpe y la experiencia es específica de cada modalidad [10].
 * **[E]** El estado de entrenamiento de fuerza y el de resistencia deben valorarse por separado [11].
