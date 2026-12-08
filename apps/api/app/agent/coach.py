@@ -15,6 +15,7 @@ from app.agent.llm import LLMClient
 from app.agent.output_guardrails import check_draft, ground_citations
 from app.agent.session_plans import (
     REFERRAL_NOTICE,
+    TITLES,
     fallback_draft,
     max_template_sets,
     planned_content,
@@ -79,6 +80,15 @@ field names there; citations go only in cited_chunk_ids.
 
 Exercise catalog (exercise_id, primary muscle group):
 {_CATALOG_LINES}"""
+
+# Added only when the athlete picked "Descanso total" on a training day (CU-05).
+CHOSEN_REST_RULE = """
+
+Today had training planned and the athlete chose total rest instead. Write coach_rationale in \
+at most 3 sentences: first "Has elegido descansar hoy.", then "Tu plan continúa mañana.", then \
+one optional sentence about sleep or food today. Never call it a scheduled or planned rest day \
+("descanso programado"). Today's session is not moved to tomorrow and you do not know what \
+tomorrow holds: say nothing else about tomorrow."""
 
 _STEP_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -308,7 +318,9 @@ def _parse(raw: str) -> tuple[CoachDraft | None, list[str]]:
         return None, [f"SCHEMA: {e['loc']} {e['msg']}" for e in error.errors()[:5]]
 
 
-def _finalize(draft: CoachDraft, safety: SafetyDecision) -> CoachDraft:
+def _finalize(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> CoachDraft:
+    if context.chose_rest:
+        draft = draft.model_copy(update={"session_title": TITLES["rest"]})
     if safety.medical_referral_advisory and REFERRAL_NOTICE not in draft.coach_rationale:
         rationale = f"{draft.coach_rationale} {REFERRAL_NOTICE}"
         return draft.model_copy(update={"coach_rationale": rationale})
@@ -324,13 +336,14 @@ def run_coach(
     """One draft plus one repair attempt; otherwise the deterministic fallback."""
     retrieved_ids = [c.chunk_id for c in evidence]
     user_prompt = build_user_prompt(context, safety, evidence)
+    system = SYSTEM_PROMPT + CHOSEN_REST_RULE if context.chose_rest else SYSTEM_PROMPT
     violations: list[str] = []
     for attempt in range(MAX_ATTEMPTS):
         prompt = user_prompt
         if violations:
             prompt += "\n\nYour previous draft was rejected. Fix: " + "; ".join(violations)
         # Provider errors (bad key, quota) propagate: a silent fallback would hide them.
-        raw = llm.complete_json(SYSTEM_PROMPT, prompt, DRAFT_SCHEMA)
+        raw = llm.complete_json(system, prompt, DRAFT_SCHEMA)
         draft, violations = _parse(raw)
         if draft is None:
             continue
@@ -338,6 +351,6 @@ def run_coach(
         violations = check_draft(draft, context, safety)
         if not violations:
             outcome: Outcome = "accepted" if attempt == 0 else "repaired"
-            return CoachResult(_finalize(draft, safety), outcome, ())
+            return CoachResult(_finalize(draft, context, safety), outcome, ())
     fallback = fallback_draft(context, safety, retrieved_ids[:FALLBACK_CITATIONS])
     return CoachResult(fallback, "fallback", tuple(violations))

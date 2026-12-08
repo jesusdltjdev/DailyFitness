@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.agent.coach import SYSTEM_PROMPT, build_user_prompt, run_coach
+from app.agent.coach import CHOSEN_REST_RULE, SYSTEM_PROMPT, build_user_prompt, run_coach
 from app.agent.contracts import CoachContext, CoachDraft, PlannedSession, RetrievedChunk
 from app.agent.graph import NoEvidenceError, evaluate_safety_guardrails, prescribe
 from app.agent.llm import (
@@ -118,6 +118,71 @@ def test_computed_values_without_a_flag_still_steer_retrieval() -> None:
         "strength_progression_dosing",
         "double_session_fueling",
     ]
+
+
+CHOSEN_REST_TEXT = "Has elegido descansar hoy y tu plan continúa mañana."
+TRAINING_DAY = next(c.context for c in EVAL_CASES if c.context.planned.kind != "rest")
+
+
+def rest_draft(context: CoachContext, title: str, rationale: str) -> CoachDraft:
+    return draft(
+        context,
+        decision_status="rest",
+        session_kind="rest",
+        session_title=title,
+        run_segments=[],
+        strength_exercises=[],
+        coach_rationale=rationale,
+    )
+
+
+def test_fallback_says_the_athlete_chose_to_rest_on_a_training_day() -> None:
+    context = replace(TRAINING_DAY, plan_variant="total_rest")
+
+    fallback = fallback_draft(context, safety(), ["c1"])
+
+    assert fallback.coach_rationale.startswith("Has elegido descansar hoy")
+    assert "mañana" in fallback.coach_rationale and "programad" not in fallback.coach_rationale
+    assert check_draft(fallback, context, safety()) == []
+
+
+def test_a_rest_day_of_the_plan_keeps_its_own_text() -> None:
+    planned_rest = replace(TRAINING_DAY, planned=PlannedSession("rest"), plan_variant="total_rest")
+
+    assert not planned_rest.chose_rest
+    assert fallback_draft(planned_rest, safety(), ["c1"]).coach_rationale.startswith("Hoy toca")
+
+
+@pytest.mark.parametrize(
+    ("title", "rationale"),
+    [
+        ("Descanso total", "Hoy es un día de descanso programado. Mañana sigues."),
+        ("Descanso programado", CHOSEN_REST_TEXT),
+        ("Descanso total", "Hoy toca descanso total. Has decidido bien; mañana sigues."),
+        ("Descanso total", "Descansa y recupera. El plan sigue mañana."),
+        ("Descanso total", "Has elegido descansar hoy."),
+        ("Descanso total", "Has elegido descansar hoy. Mañana retomaremos la sesión."),
+        ("Descanso total", "Has elegido descansar hoy. Mañana toca una sesión completa."),
+    ],
+)
+def test_a_chosen_rest_cannot_read_as_a_rest_day_of_the_plan(title: str, rationale: str) -> None:
+    context = replace(TRAINING_DAY, plan_variant="total_rest")
+
+    found = check_draft(rest_draft(context, title, rationale), context, safety())
+
+    assert [v.split(":")[0] for v in found] == ["CHOSEN_REST"]
+
+
+def test_the_model_is_told_about_a_chosen_rest_and_its_text_is_accepted() -> None:
+    context = replace(TRAINING_DAY, plan_variant="total_rest")
+    reply = rest_draft(context, "Descanso activo", CHOSEN_REST_TEXT).model_dump(mode="json")
+    llm = FakeLLM(lambda _: reply)
+
+    result = run_coach(context, safety(), [chunk("doc/a")], llm)
+
+    assert llm.systems == [SYSTEM_PROMPT + CHOSEN_REST_RULE]
+    assert (result.outcome, result.draft.coach_rationale) == ("accepted", CHOSEN_REST_TEXT)
+    assert result.draft.session_title == "Descanso total"
 
 
 def test_total_rest_variant_drops_the_planned_session() -> None:

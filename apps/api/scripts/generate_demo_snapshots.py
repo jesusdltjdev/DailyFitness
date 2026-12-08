@@ -63,7 +63,7 @@ def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_ke
         plan = generate_training_plan(
             build_plan_inputs(history), retrieve=retrieve, llm=llm, source_mode="precalculated"
         )
-        print(f"{user_id} plan: {plan.outcome}")
+        print(f"{user_id} plan: {plan.outcome} {'; '.join(plan.violations)}".rstrip())
         params = plan_params(user_id, plan.plan)
         statements.append(render_sql(conn, PLAN_UPSERT, params))
         # Stored inside this rolled-back transaction so today's context reads the plan.

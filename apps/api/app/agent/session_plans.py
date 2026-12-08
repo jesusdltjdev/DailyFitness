@@ -487,7 +487,16 @@ def fallback_draft(
     # Recovery mobility never lasts longer than the volume limit of the planned session.
     mobility_min = min(MOBILITY_MIN, int(volume_limit_s(context, safety) // 60))
 
-    if plan.kind == "rest" or safety.max_allowed_zone == "REST" or mobility_min == 0:
+    if context.chose_rest:
+        draft = _draft(
+            "rest",
+            "rest",
+            SessionContent(run_segments=[], strength_exercises=[], mobility_min=0),
+            "Has elegido descansar hoy y tu plan continúa mañana. Dormir bien y comer según "
+            "el presupuesto del día te ayudan a recuperarte.",
+            cited_chunk_ids,
+        )
+    elif plan.kind == "rest" or safety.max_allowed_zone == "REST" or mobility_min == 0:
         draft = _draft(
             "rest",
             "rest",

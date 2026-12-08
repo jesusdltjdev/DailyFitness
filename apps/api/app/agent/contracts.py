@@ -111,6 +111,11 @@ class CoachContext:
             return PlannedSession("rest", profile=self.planned.profile)
         return self.planned
 
+    @property
+    def chose_rest(self) -> bool:
+        """The athlete picked "Descanso total" on a day that had training planned (CU-05)."""
+        return self.plan_variant == "total_rest" and self.planned.kind != "rest"
+
 
 @dataclass(frozen=True, slots=True)
 class RetrievedChunk:
