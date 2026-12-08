@@ -7,6 +7,8 @@
 
 ## [2026-12-08] — `DELETE .../runs/{run_id}/interval` («volver a automático»): migración `014_auto_interval_result.sql` (aditiva), CORS admite `DELETE`, cliente regenerado. Neon necesita la migración antes de publicar (rama `jesusdltjdev/df-intervals-web`).
 
+## [2026-12-08] — «Descanso total» elegido ya no se presenta como descanso programado (`CHOSEN_REST`), el plan casi válido del modelo se repara por código antes de la plantilla (máximo 4 días) y *snapshots* Demo regenerados con `qwen3.5-9b-coach`: el plan de `demo-optimo` vuelve a ser del modelo. Pendiente: volver a sembrar Neon (`seed_demo_prescriptions.sql`) y rehacer la captura del calendario (rama `fix/demo-coach-wording-and-plan-check`).
+
 ## [2026-12-08] — Un solo PostgreSQL compartido para los *workers* (`scripts/dev/worker-db.sh` / `.ps1`: plantilla `df_template` y copias `df_<nombre>`) con API y web nativas, para no agotar la memoria de Docker Desktop; `compose.yaml` y CI sin cambios (rama `chore/shared-worker-db`).
 
 ## [2026-12-08] — Series por velocidad y marca manual (migración `013`, `PUT .../runs/{run_id}/interval`), series + gimnasio = día duro (plan y Coach) y GAP informativo en el detalle de carrera (documento 13 §6)

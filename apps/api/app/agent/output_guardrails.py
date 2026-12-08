@@ -40,6 +40,13 @@ SCHEDULED_REST = re.compile(
     r"|(?:programad|planificad)[oa]\s+(?:un\s+)?(?:d[ií]a de\s+)?descanso|toca\s+descans",
     re.IGNORECASE,
 )
+# Today's session is not moved, and the model is not told what tomorrow holds.
+INVENTED_TOMORROW = re.compile(
+    r"mañana[^.!?]*\b(?:sesi[oó]n|intensidad|series|intervalos|rodaje|fuerza|carrera|trabajo)"
+    r"|(?:retom|recuperar|repetir|har[eá])\w*\s+(?:la|esta|tu|su)\s+sesi[oó]n"
+    r"|sesi[oó]n\s+(?:se\s+)?(?:pasa|mueve|traslada|aplaza)\w*\s+(?:a|para)\s+mañana",
+    re.IGNORECASE,
+)
 ATHLETE_CHOICE = re.compile(
     r"\b(?:elegid|elegiste|eliges|elecci[oó]n|decidid|decidiste|decides|decisi[oó]n|optad|optaste)",
     re.IGNORECASE,
@@ -152,7 +159,8 @@ def _misreports_chosen_rest(draft: CoachDraft) -> bool:
     said = ATHLETE_CHOICE.search(draft.coach_rationale) and PLAN_RESUMES.search(
         draft.coach_rationale
     )
-    return not said or bool(SCHEDULED_REST.search(f"{draft.session_title} {draft.coach_rationale}"))
+    text = f"{draft.session_title} {draft.coach_rationale}"
+    return not said or bool(SCHEDULED_REST.search(text) or INVENTED_TOMORROW.search(text))
 
 
 def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> list[str]:
@@ -177,7 +185,8 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
     if context.chose_rest and _misreports_chosen_rest(draft):
         violations.append(
             "CHOSEN_REST: say in Spanish that the athlete chose to rest today and the plan "
-            "continues tomorrow (mañana); never call it a scheduled or planned rest day"
+            "continues tomorrow (mañana); never call it a scheduled or planned rest day, nor "
+            "describe tomorrow or move today's session to it"
         )
     if flags & P0_FLAGS and draft.decision_status not in ("rest", "active_recovery"):
         violations.append("P0_FLAG: decision_status must be rest or active_recovery")

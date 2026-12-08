@@ -46,7 +46,7 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 
 **Reparto modelo/código.** El modelo solo devuelve `week_focus` de las semanas 1-3, `weeks` (4 semanas con un campo por día, de `monday` a `sunday`, del enumerado de sesiones planificadas) y `cited_chunk_ids`; el código lo aplana en `PlanDraft` (28 días). La semana 4 es siempre de descarga y la fija el código. Una lista plana de 28 valores no sirve: el modelo local de 9B devolvía 27 y todos los borradores caían al *fallback*. El código calcula fechas, minutos de carrera (base × factor semanal, redondeado a 5 min), kilocalorías (ritmo propio de kcal/min de las sesiones registradas; 10 y 6 kcal/min si no hay historial), perfil de recarga e `is_hard`. Los días ya pasados del mes (`from_history`) salen del registro de nutrición o de las sesiones grabadas y el modelo no puede cambiarlos (`FIXED_DAYS`). Hoy queda fijo si ya hay una sesión grabada, o por el plan anotado en el registro de nutrición salvo que sea un día duro justo después de otro (`keeps_logged_today`); en ese caso hoy lo decide el plan.
 
-**Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación y, si no, plan determinista que cumple las reglas):
+**Comprobaciones** (`app/domain/plan_rules.py`; borrador + 1 reparación del modelo; si sigue mal, reparación por código y, si no basta, plan determinista que cumple las reglas):
 
 * `HARD_DAYS_IN_A_ROW`: dos días duros seguidos (calidad, series o tirada larga), también entre el último día del historial y el primero del plan y, si el plan empieza hoy (lunes), con el domingo anterior (`hard_before_start`). Un día grabado con series y gimnasio cuenta como día de series, aunque su tipo sea día doble. El Coach aplica lo mismo a la sesión de hoy: tras un día duro grabado, una sesión dura pasa a rodaje suave.
 * `INTENSITY_DAYS`: más días de intensidad por semana de los que permite el nivel (intermedio y con experiencia: 2, y 1 en la descarga; principiante: 0 en la semana 1 y 1 después).
@@ -54,6 +54,7 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 * Por nivel (sección 4.1): `RUN_DAYS` (días con carrera por semana), `INTERVAL_RUN` (principiante), `QUALITY_DAYS` (principiante: exactamente 1 día de calidad suave desde la semana 2) y `RETURN_MODE` (ningún día duro en el modo regreso).
 * `CITATIONS_NOT_GROUNDED` y `FIXED_DAYS`. Los pares formados solo por días del historial no cuentan.
 * Los avisos nombran la semana y el día (`week 2 friday`), como la respuesta del modelo. Cada borrador rechazado se registra en el log con los códigos de regla, sin datos personales.
+* **Reparación por código** (`repair_plan_draft`): sobre el último borrador del modelo se restauran los días del historial y se suavizan solo los días que incumplen (`drop_hard_days`). Se acepta si cumple todas las reglas, cita la evidencia y cambia como mucho 4 días (convención DailyFitness: con más, ya no es el plan del modelo). Ese plan no cuenta como *fallback*. El tope de carrera del 110 % lo aplica el código al calcular los minutos, así que ningún plan guardado lo supera.
 * El *fallback* parte de la semana tipo del nivel y convierte en carrera suave los días duros libres, y después en descanso (o fuerza, si era día doble) los días de carrera libres, solo cuando eso elimina una regla incumplida (`drop_hard_days`).
 
 Progresión semanal: 1,0 / 1,05 / 1,1 / 0,7 (principiante: 1,0 / 1,0 / 1,05 / 0,7); con `ACWR` en precaución 0,9 / 1,0 / 1,05 / 0,7 y en pico 0,8 / 0,9 / 1,0 / 0,7. Base: distribución polarizada (`knowledge/intensidad-polarizada-ensayo.md`), progresión gradual (`knowledge/gestion-carga-coi.md`) y descarga que recorta volumen manteniendo intensidad (`knowledge/puesta-a-punto-tapering.md`); se usa siempre el factor más bajo entre el del nivel y el del `ACWR`. Las cifras exactas, el umbral de 75 min para contar una carrera grabada como tirada larga y la semana tipo del *fallback* son convenciones DailyFitness.
@@ -84,6 +85,8 @@ Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerz
 
 ## 5. Consumo en la aplicación
 
+**«Descanso total» elegido en un día con entrenamiento** (`plan_variant = total_rest`): el Coach dice que el atleta ha elegido descansar hoy y que el plan continúa mañana. No lo llama descanso programado, no mueve la sesión a mañana ni describe el día siguiente (el modelo no lo recibe), y el título es siempre «Descanso total». La instrucción se añade al *prompt* de sistema solo en ese caso (no cambia la lista de datos enviados), el *guardrail* `CHOSEN_REST` lo comprueba y el *fallback* usa un texto fijo. En un día de descanso del plan el texto no cambia.
+
 * **Resumen / Entreno:** muestran la sesión a partir de los campos, no del texto.
 * **Gimnasio en vivo:** «Empezar» precarga ejercicios, series, repeticiones, cargas y descansos. El usuario ajusta con controles numéricos (`RF-05`).
 * **Calendario (`PC_15`):** pinta las 4 semanas del plan.
@@ -105,6 +108,8 @@ Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerz
 | Ejercicio inventado | El modelo devuelve un `exercise_id` fuera del catálogo | Borrador rechazado; reintento o *fallback* completo |
 | Plan del mes | Perfil Demo | 28 días con tipo de sesión; ningún día de intensidad por encima de las reglas de espaciado |
 | Descanso | `CU-05` Posponer | Sesión sin pasos ni ejercicios y nutrición recalculada, sin escrituras |
+| Descanso elegido | `total_rest` en un día de entrenamiento | El texto dice que el atleta ha elegido descansar; nunca «descanso programado» |
+| Descarga con exceso | El modelo pone 2 días de intensidad en la semana 4 | Reparado o descartado; nunca se guarda así |
 
 ## 8. Fuera de alcance por ahora
 
@@ -141,7 +146,7 @@ Se dejan fuera a propósito: `baseline_window_days` (lo cubre `history_days`), `
 
 ## 10. Limitaciones conocidas
 
-Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. En la regeneración del 2026-12-08, los planes de `demo-fatiga` y `demo-doble` son salida del modelo local y el de `demo-optimo` es el *fallback* determinista (`from_fallback`): con el corpus corregido, el modelo ponía dos días de intensidad en la descarga las dos veces.
+Cerradas el 2026-12-07: lista plana de 28 días (el modelo local fallaba el esquema), día duro tras otro en el cambio de historial a plan o desde el domingo anterior, *fallback* que convertía días duros que no incumplían nada, avisos sin los días culpables y semilla de `demo-optimo` con tirada larga la víspera de la sesión de calidad. En la regeneración del 2026-12-08 (con la reparación por código y el *prompt* de la descarga ajustado), los tres planes Demo son salida del modelo local y ninguno usa el *fallback*; el de `demo-doble` se aceptó en el segundo borrador.
 
 Abiertas:
 

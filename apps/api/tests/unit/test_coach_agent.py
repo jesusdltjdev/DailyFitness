@@ -161,6 +161,8 @@ def test_a_rest_day_of_the_plan_keeps_its_own_text() -> None:
         ("Descanso total", "Hoy toca descanso total. Has decidido bien; mañana sigues."),
         ("Descanso total", "Descansa y recupera. El plan sigue mañana."),
         ("Descanso total", "Has elegido descansar hoy."),
+        ("Descanso total", "Has elegido descansar hoy. Mañana retomaremos la sesión."),
+        ("Descanso total", "Has elegido descansar hoy. Mañana toca una sesión completa."),
     ],
 )
 def test_a_chosen_rest_cannot_read_as_a_rest_day_of_the_plan(title: str, rationale: str) -> None:
@@ -173,13 +175,14 @@ def test_a_chosen_rest_cannot_read_as_a_rest_day_of_the_plan(title: str, rationa
 
 def test_the_model_is_told_about_a_chosen_rest_and_its_text_is_accepted() -> None:
     context = replace(TRAINING_DAY, plan_variant="total_rest")
-    reply = rest_draft(context, "Descanso total", CHOSEN_REST_TEXT).model_dump(mode="json")
+    reply = rest_draft(context, "Descanso activo", CHOSEN_REST_TEXT).model_dump(mode="json")
     llm = FakeLLM(lambda _: reply)
 
     result = run_coach(context, safety(), [chunk("doc/a")], llm)
 
     assert llm.systems == [SYSTEM_PROMPT + CHOSEN_REST_RULE]
     assert (result.outcome, result.draft.coach_rationale) == ("accepted", CHOSEN_REST_TEXT)
+    assert result.draft.session_title == "Descanso total"
 
 
 def test_total_rest_variant_drops_the_planned_session() -> None:

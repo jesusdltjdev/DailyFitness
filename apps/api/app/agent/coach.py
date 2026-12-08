@@ -15,6 +15,7 @@ from app.agent.llm import LLMClient
 from app.agent.output_guardrails import check_draft, ground_citations
 from app.agent.session_plans import (
     REFERRAL_NOTICE,
+    TITLES,
     fallback_draft,
     max_template_sets,
     planned_content,
@@ -83,9 +84,11 @@ Exercise catalog (exercise_id, primary muscle group):
 # Added only when the athlete picked "Descanso total" on a training day (CU-05).
 CHOSEN_REST_RULE = """
 
-Today had training planned and the athlete chose total rest instead. coach_rationale must say \
-that they chose to rest today ("Has elegido descansar hoy") and that the plan continues \
-tomorrow ("mañana"). Never call it a scheduled or planned rest day ("descanso programado")."""
+Today had training planned and the athlete chose total rest instead. Write coach_rationale in \
+at most 3 sentences: first "Has elegido descansar hoy.", then "Tu plan continúa mañana.", then \
+one optional sentence about sleep or food today. Never call it a scheduled or planned rest day \
+("descanso programado"). Today's session is not moved to tomorrow and you do not know what \
+tomorrow holds: say nothing else about tomorrow."""
 
 _STEP_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -315,7 +318,9 @@ def _parse(raw: str) -> tuple[CoachDraft | None, list[str]]:
         return None, [f"SCHEMA: {e['loc']} {e['msg']}" for e in error.errors()[:5]]
 
 
-def _finalize(draft: CoachDraft, safety: SafetyDecision) -> CoachDraft:
+def _finalize(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) -> CoachDraft:
+    if context.chose_rest:
+        draft = draft.model_copy(update={"session_title": TITLES["rest"]})
     if safety.medical_referral_advisory and REFERRAL_NOTICE not in draft.coach_rationale:
         rationale = f"{draft.coach_rationale} {REFERRAL_NOTICE}"
         return draft.model_copy(update={"coach_rationale": rationale})
@@ -346,6 +351,6 @@ def run_coach(
         violations = check_draft(draft, context, safety)
         if not violations:
             outcome: Outcome = "accepted" if attempt == 0 else "repaired"
-            return CoachResult(_finalize(draft, safety), outcome, ())
+            return CoachResult(_finalize(draft, context, safety), outcome, ())
     fallback = fallback_draft(context, safety, retrieved_ids[:FALLBACK_CITATIONS])
     return CoachResult(fallback, "fallback", tuple(violations))
