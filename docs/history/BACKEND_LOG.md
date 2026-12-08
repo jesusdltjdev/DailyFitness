@@ -5,6 +5,11 @@
 
 ---
 
+## [2026-12-08] — Documentación alineada con el código
+- **Chat / Contexto origen:** Claude Code (worker) — rama `jesusdltjdev/df-docfix`
+- **Qué se cambió (solo documentación):** documento 08 (12 plantillas, 120 s con el proveedor local, *snapshots* cargados en Neon), documento 05 (`half_splits` y series de fuerza del reloj), `ADR-002` (sin TanStack Query, SQLAlchemy ni SDK de Langfuse), API en Vercel en el documento 03 y `RNF-01`, contraseña del rol en `GLOBAL_LOG.md` y `exports/` como carpeta local en el índice.
+- **Archivos afectados:** `docs/`.
+
 ## [2026-12-08] — Los topes semanales del plan cuentan solo los días libres que sobran: con dos tiradas largas o tres días de intervalos ya en el historial de la semana 1, los borradores del modelo ya no fallan siempre y el *fallback* ya no añade otra tirada larga el sábado (`apps/api/app/domain/plan_rules.py`, rama `fix/api-plan-cap-size`).
 
 ## [2026-12-07] — Cifras inventadas y distintas para los 3 atletas Demo
