@@ -101,3 +101,30 @@ def test_reseeding_the_snapshots_leaves_no_stale_rows() -> None:
         conn.rollback()
 
     assert len(clean) == len(DEMOS) * (1 + len(VARIANTS))
+
+
+@pytest.mark.parametrize(
+    ("stored", "goal_delta", "expected"),
+    [(2.6, 0, 2.2), (2.6, -300, 2.4), (2.4, -300, 2.4), (1.2, 0, 1.6), (1.8, 0, 1.8)],
+)
+def test_migration_009_clamps_stored_protein_then_enforces_the_range(
+    stored: float, goal_delta: int, expected: float
+) -> None:
+    script = (MIGRATIONS / "009_protein_range.sql").read_text(encoding="utf-8")
+    with psycopg.connect(OWNER_URL) as conn:
+        # An invented athlete stored under the old 1.2-2.6 check; everything is rolled back.
+        conn.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS chk_users_protein_range")
+        conn.execute(
+            "INSERT INTO users (user_id, display_label, is_personal, age_years, sex, weight_kg,"
+            " height_cm, goal_delta_kcal, protein_g_per_kg)"
+            " VALUES ('migration-test', 'Prueba', true, 30, 'male', 70, 175, %s, %s)",
+            (goal_delta, stored),
+        )
+        conn.execute(script.replace("BEGIN;", "").replace("COMMIT;", ""))
+        found = conn.execute(
+            "SELECT protein_g_per_kg::float8 FROM users WHERE user_id = 'migration-test'"
+        ).fetchone()
+        assert found == (expected,)
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("UPDATE users SET protein_g_per_kg = 1.2 WHERE user_id = 'migration-test'")
+        conn.rollback()

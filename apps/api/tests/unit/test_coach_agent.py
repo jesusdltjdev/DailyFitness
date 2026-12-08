@@ -462,6 +462,7 @@ SENT_TO_PROVIDER = {
         "history_days",
         "runner_level",
         "hrv_status",
+        "hrv_low_confidence",
         "hrv_z_score_today",
         "hrv_z_score_7d",
         "hrv_ln_today",

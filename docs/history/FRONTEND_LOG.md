@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — Aviso de VHR poco fiable y reposición solo cuando toca
+- Claude Code (worker), rama `fix/math-audit-followups`: Salud avisa junto a la VHR si hay menos de 4 noches en 7 días; «Antes de entrenar» ya no desaparece cuando no hay reposición posterior.
+
 ## [2026-12-08] — Historial con récords personales (fecha y enlace a la sesión) y nombres generados en Historial, Carreras y Gimnasio (rama `feat/history-records-names`).
 
 ## [2026-12-08] — QA de la demo pública: perfiles, evidencia clara, peso y etiquetas en español

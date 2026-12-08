@@ -220,6 +220,24 @@ def test_empty_history_is_calibrating_without_error() -> None:
     )
 
 
+@pytest.mark.parametrize(("readings", "low"), [(3, True), (4, False)])
+def test_tc20_fewer_than_four_readings_in_seven_days_is_low_confidence(
+    readings: int, low: bool
+) -> None:
+    week = (None,) * (7 - readings) + (60.0,) * readings
+    result = compute_hrv_recovery(
+        hrv_metric_type=HRVMetricType.RMSSD,
+        series_metric_types=(),
+        hrv_ms_history=(60.0,) * 14 + week,
+        hr_rest_today=None,
+        hr_rest_baseline=None,
+        sleep_hours_last_7d=(),
+    )
+
+    assert result.low_confidence is low
+    assert result.ln_hrv_7d_mean == round(log(60.0), 2)
+
+
 def test_tc10_z_score_today() -> None:
     # ln(52) = 3.951; (3.951 - 4.20) / 0.10 = -2.49 with the TC-10 baseline.
     pattern = [-1.0, 1.0] * 6 + [0.0]
@@ -460,3 +478,53 @@ def test_health_trends_seven_day_window_is_inclusive_of_today() -> None:
     trends = compute_health_trends(nights=nights, as_of=SUNDAY, ln_hrv_band=None)
 
     assert (trends.sleep_avg_7d_hours, trends.steps_total_7d) == (7.0, 4000)
+
+
+# --- 1.1.6 vs 4: thresholds read the rounded result ------------------------------------
+
+
+def test_tc18_acwr_of_1_504_shows_1_50_and_raises_no_overload() -> None:
+    # Raw EWMA ratio: 372.25 / 247.517 = 1.50394.
+    result = load((200.0,) * 13 + (889.0,))
+
+    assert (result.acwr, result.acwr_status) == (1.5, "caution")
+    assert SafetyFlag.OVERLOAD_SPIKE not in decide(load=result, last_session_rpe=9).flags
+
+
+# --- 2.6 Protein range and post-session refuel ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("per_kg", "goal_delta"), [(1.6, 0.0), (2.2, 0.0), (2.2, 300.0), (2.4, -1.0)]
+)
+def test_tc19_protein_inside_the_range(per_kg: float, goal_delta: float) -> None:
+    result = nutrition(protein_g_per_kg=per_kg, goal_delta_kcal=goal_delta)
+
+    assert result.protein_g == per_kg * 75.0
+
+
+@pytest.mark.parametrize(
+    ("per_kg", "goal_delta"), [(1.2, 0.0), (1.59, -300.0), (2.21, 0.0), (2.41, -300.0)]
+)
+def test_tc19_protein_outside_the_range_is_rejected(per_kg: float, goal_delta: float) -> None:
+    with pytest.raises(DomainValidationError):
+        nutrition(protein_g_per_kg=per_kg, goal_delta_kcal=goal_delta)
+
+
+@pytest.mark.parametrize("hours", [None, 24.0, 36.0])
+def test_tc21_no_refuel_without_a_session_within_24_hours(hours: float | None) -> None:
+    result = nutrition(day_fueling_profile="moderate_endurance", hours_to_next_session=hours)
+
+    assert (result.post_workout_cho_g_range, result.post_workout_pro_g) == ((0.0, 0.0), 0.0)
+    assert result.pre_workout_cho_g_range == (75.0, 150.0)
+
+
+def test_tc21_moderate_refuel_when_the_next_session_is_close() -> None:
+    result = nutrition(day_fueling_profile="moderate_endurance", hours_to_next_session=12.0)
+
+    assert (result.post_workout_cho_g_range, result.post_workout_pro_g) == ((75.0, 75.0), 22.5)
+
+
+def test_negative_hours_to_the_next_session_are_rejected() -> None:
+    with pytest.raises(DomainValidationError):
+        nutrition(hours_to_next_session=-1.0)

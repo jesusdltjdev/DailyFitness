@@ -27,7 +27,8 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
    * **Nutrición (importada o introducida desde MacroFactor u otras apps de macros):** `intake_kcal`, `protein_g`, `carbs_g`, `fat_g`.
    * **Antropometría y perfil (autointroducido por el usuario):** `age_years`, `sex`, `height_cm`, `weight_kg`, `ffm_kg` (opcional), `neat_factor`, `goal_delta_kcal`, `target_sleep_hours`.
 5. **Exclusiones explícitas de alcance:** Quedan excluidos los predictores de tiempos de carrera (`VDOT` 5K/10K/21K/42K), las métricas exclusivas de laboratorio (lactato capilar, DEXA obligatorio, calorimetría indirecta, potenciómetros obligatorios), los modelos impulso-respuesta multiparámetro de Banister (`CTL/ATL/TSB` de 42 días) no calibrables en ventanas de 14 días y cualquier umbral diagnóstico clínico (**no-MDR**).
-6. **Convención de redondeo y precisión:** Los cálculos intermedios se ejecutan en coma flotante IEEE-754 (`float`) sin redondeo prematuro. El redondeo se aplica únicamente al construir los objetos de salida: `2` decimales para ratios, porcentajes, `EF`, `LnHRV`, `e1RM` y `ACWR`; `1` decimal para `lpm`, `kcal`, `g`, `TRIMP` y `Fitness Score`; `4` decimales para pesos renormalizados (`active_weights`).
+6. **Convención de redondeo y precisión:** Los cálculos intermedios se ejecutan en coma flotante IEEE-754 (`float`) sin redondeo prematuro. El redondeo se aplica únicamente al construir los objetos de salida: `2` decimales para ratios, porcentajes, `EF`, `LnHRV`, `e1RM` y `ACWR`; `1` decimal para `lpm`, `kcal`, `g`, `TRIMP` y `Fitness Score`; `4` decimales para pesos renormalizados (`active_weights`). El redondeo es siempre *half-up* (`round_half_up`), también en el progreso semanal, el detalle de carrera y los récords de fuerza.
+   * **Los umbrales comparan el valor redondeado** (decisión del usuario del 2026-12-08): los estados y guardrails que leen un campo de resultado (`acwr`, `pa_hr_pct`, `monotony_7d`; Sección 4) usan el mismo número que ve la persona. Un `ACWR` real de `1.504` se muestra como `1.50` y **no** dispara `OVERLOAD_SPIKE` (`TC-18`). La regla de «sin redondeo prematuro» afecta a las operaciones intermedias, no a estas comparaciones.
 
 ### 1.2 Mapa de módulos en `apps/api/app/domain/`
 
@@ -150,8 +151,9 @@ Las series `rmssd` (Garmin / Apple Watch Series 12+) y `sdnn` (Apple Watch anter
    $$\text{LnHRV}_t = \ln(\text{hrv\_ms}_t), \qquad \text{hrv\_ms}_t > 0$$
 2. **Media móvil y Coeficiente de Variación de 7 días (incluyendo el día actual $t$):**
    $$\mu_{7\text{d}} = \frac{1}{n_7}\sum_{i \in W_7} \text{LnHRV}_i, \qquad \text{CV}_{7\text{d}}\,(\%) = \frac{\sigma_{7\text{d}}}{\mu_{7\text{d}}} \times 100$$
-   donde $W_7$ contiene las lecturas válidas de los últimos 7 días (mínimo 4 lecturas para estabilidad; si hay $<4$, se marca baja confianza sin romper el cálculo).
-3. **Línea base personal ($\mu_{\text{base}}, \sigma_{\text{base}}$):** Calculada sobre los días previos disponibles en los últimos 28 días **excluyendo estrictamente el día actual $t$** (en los perfiles Demo de 14 días, la ventana basal usa los días $1\dots 13$, exponiendo `baseline_window_days = 13`). Se emplea desviación estándar muestral ($\text{ddof}=1$) con suelo numérico $\sigma_{\text{base}} = \max(\sigma_{\text{raw}}, 0.02)$ para prevenir divisiones por cero ante sensores planos.
+   donde $W_7$ contiene las lecturas válidas de los últimos 7 días (mínimo 4 lecturas para estabilidad; si hay $<4$, el resultado lleva `low_confidence = true` sin romper el cálculo ni cambiar `hrv_status`). Salud muestra un aviso junto al valor y el Coach recibe `metrics.hrv_low_confidence`.
+   $\sigma_{7\text{d}}$ es la desviación estándar **poblacional** ($\text{ddof}=0$), igual que en `speed_cv` y monotonía.
+3. **Línea base personal ($\mu_{\text{base}}, \sigma_{\text{base}}$):** Calculada sobre los días previos disponibles en los últimos 28 días **excluyendo estrictamente el día actual $t$** (en los perfiles Demo de 14 días, la ventana basal usa los días $1\dots 13$, exponiendo `baseline_window_days = 13`). `baseline_window_days` cuenta **lecturas válidas**, no días naturales: con una noche sin dato de esas 13, vale `12`. Se emplea desviación estándar muestral ($\text{ddof}=1$) con suelo numérico $\sigma_{\text{base}} = \max(\sigma_{\text{raw}}, 0.02)$ para prevenir divisiones por cero ante sensores planos.
 4. **Bandas de Cambio Mínimo Relevante (`SWC1` y `SWC2`) y Z-score:**
    $$\text{SWC}_{1,\text{low}} = \mu_{\text{base}} - 0.5\,\sigma_{\text{base}}, \qquad \text{SWC}_{1,\text{high}} = \mu_{\text{base}} + 0.5\,\sigma_{\text{base}}$$
    $$\text{SWC}_{2,\text{low}} = \mu_{\text{base}} - 1.0\,\sigma_{\text{base}}, \qquad \text{SWC}_{2,\text{high}} = \mu_{\text{base}} + 1.0\,\sigma_{\text{base}}$$
@@ -188,6 +190,7 @@ Evalúa la mejora de fuerza sin exigir ejercicios de powerlifting ni pruebas de 
    $$\Delta\text{Strength}_g\,(\%) = \frac{1}{k}\sum_{j=1}^{k} \frac{\text{e1RM}_{j,\text{current\_best}} - \text{e1RM}_{j,\text{baseline\_best}}}{\text{e1RM}_{j,\text{baseline\_best}}} \times 100$$
    *(El tonelaje se atribuye solo al grupo muscular principal; los ejercicios con base de `0 kg` no se comparan.)*
 
+* **Límite de las cargas objetivo (`session_targets.target_load_kg`):** la carga propuesta invierte Epley en las repeticiones hasta el fallo (`reps + (10 - RPE)`), que pueden superar `10`. El `e1RM` solo se calcula con `1..10` repeticiones, así que por encima de `10` la carga es una extrapolación menos precisa (convención de DailyFitness; se redondea siempre hacia abajo).
 * **Convención de mancuernas y ejercicios unilaterales:** Cada `exercise_id` mantiene una convención única e inmutable de carga (`load_convention`: `"total_load"` o `"per_hand"`). Al calcular $\Delta\text{Strength}_g\,\%$ como ratio relativo sobre el mismo `exercise_id`, cualquier factor multiplicativo constante se cancela; para el cálculo de `Tonnage`, si `load_convention == "per_hand"` y `is_bilateral_pair == True`, el peso se multiplica por `2.0`.
 * **Fuentes científicas:** Epley (1985); LeSuer et al. (1997); Pelland et al. (*Sports Medicine*, 2026).
 
@@ -217,7 +220,7 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
    * Al pulsar **«Posponer / Descanso» (`CU-05`)**, la llamada *stateless* fija $\text{Kcal}_{\text{workout}} = 0.0$ y cambia el perfil del día a `rest`, recalculando al instante $\text{Kcal}_{\text{today}}$ y la distribución de macros.
 
 #### Macros diarios y guía planificada peri-entreno (Jeukendrup, 2014; ACSM, 2016)
-* **Proteína diaria:** $1.8\text{ g/kg}$ por defecto (rango configurable $[1.6, 2.2]\text{ g/kg}$, hasta $2.4\text{ g/kg}$ en déficit calórico).
+* **Proteína diaria:** $1.8\text{ g/kg}$ por defecto (rango configurable $[1.6, 2.2]\text{ g/kg}$, hasta $2.4\text{ g/kg}$ en déficit calórico). Hay déficit cuando `goal_delta_kcal < 0` (el Banco Semanal no cuenta). Un valor fuera de rango lanza `DomainValidationError` (la API responde `422`) y la base de datos lo rechaza (`chk_users_protein_range`, migración `009`).
 * **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos.
 * **Regla determinista de reconciliación calórica exacta ($4P + 4C + 9F = \text{Kcal}_{\text{today}}$):**
   1. `protein_g = protein_g_per_kg * weight_kg` y `fat_min_g = 0.7 * weight_kg`.
@@ -230,10 +233,13 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
 | :--- | :---: | :---: | :---: | :---: |
 | `rest` (Día de descanso / `CU-05`) | `3.5` (rango `3–5`) | Comida habitual | `0 g/h` | Balance diario + proteína |
 | `strength_or_easy_run` ($\le 60\text{ min}$) | `5.0` (rango `5–7`) | `1.0 g/kg` opcional | `0 g/h` | Comida mixta + `0.3 g/kg` proteína |
-| `moderate_endurance` ($60\text{–}120\text{ min}$) | `6.0` (rango `6–8`) | `1.0–2.0 g/kg` | `30 g/h` (fuente única glucosa/maltodextrina) | Comida mixta + reposición moderada |
+| `moderate_endurance` ($60\text{–}120\text{ min}$) | `6.0` (rango `6–8`) | `1.0–2.0 g/kg` | `30 g/h` (fuente única glucosa/maltodextrina) | Comida mixta + reposición moderada (`1.0 g/kg` CHO + `0.3 g/kg` proteína) |
 | `high_intensity_or_double` (Z4/Z5 o Doble sesión) | `7.5` (rango `7–10`) | `1.0–4.0 g/kg` (bajo en fibra/grasa) | `30–60 g/h` si $>75\text{ min}$ | `1.0–1.2 g/kg` CHO + `0.3 g/kg` proteína |
 | `long_run_over_150m` ($>150\text{ min}$) | `9.0` (rango `8–12`) | `1.0–4.0 g/kg` (bajo en fibra/grasa) | `60–90 g/h` (**mezcla glucosa + fructosa**) | `1.0–1.2 g/kg` CHO + `0.3 g/kg` proteína |
 
+* **Reposición post-entreno (decisión del usuario del 2026-12-08):** la columna «Post-entreno» solo se rellena si la siguiente sesión llega en menos de $24\text{ h}$ (`hours_to_next_session < 24`); si no, `post_workout_cho_g_range = (0, 0)` y `post_workout_pro_g = 0`, y la interfaz no muestra el bloque.
+  * Los días del plan no tienen hora (convención de DailyFitness): una sesión planificada **mañana** cuenta como $12\text{ h}$; las dos partes de una doble sesión de hoy, como $6\text{ h}$. `rest` y `mobility` no cuentan como siguiente sesión, y sin plan guardado para mañana no hay reposición.
+  * «Reposición moderada» = $1.0\text{ g/kg}$ de CHO: una toma en el extremo inferior de la pauta de recuperación rápida $1.0\text{–}1.2\text{ g/kg}$ (ACSM, 2016).
 * **Fuentes científicas:** Mifflin et al. (1990); Frankenfield et al. (2005); Jeukendrup (2014); Thomas, Erdman & Burke / ACSM (2016); Impey et al. (2018); Mountjoy et al. / IOC RED-S (2023).
 
 ---
@@ -354,6 +360,8 @@ El Nodo 1 del grafo LangGraph ejecuta `evaluate_safety_guardrails(snapshot)` **a
 | **P2** | `REDS_FLOOR` | `kcal_raw < kcal_reds_floor` | **SUELO ENERGÉTICO:** Anula recortes adicionales de déficit o Banco Semanal y fija `kcal_today = kcal_reds_floor`. |
 
 **Nivel como corredor (`runner_level`, decisión del usuario del 2026-12-07):** lo elige la persona en Perfil (`beginner` | `experienced`); nunca se deduce del historial. Sin definir equivale a `experienced`. Con `beginner`, la deriva `Pa:Hr` no participa en ninguna condición (ni en `MODULATE_TO_Z2` ni en la escalada a `VETO_Z4_Z5`), porque en un corredor principiante la deriva aparece en casi todos los rodajes suaves; el resto de condiciones (VFC, `ACWR`, sueño, `RPE`, valoración) se evalúa igual en ambos niveles. La deriva se sigue calculando y mostrando, y el Coach recibe `metrics.runner_level` para no contradecir la decisión.
+
+**Valores comparados:** las condiciones leen los campos de resultado ya redondeados (§1.1.6): `acwr > 1.50` es falso con un valor real de `1.504`, y `pa_hr_pct > 8.0` es falso con `8.004`.
 
 **Límites numéricos** (si concurren varios flags, gana el más restrictivo):
 
@@ -483,6 +491,7 @@ class HRVRecoveryResult:
     ln_hrv_today: float | None
     ln_hrv_7d_mean: float | None
     cv_7d_pct: float | None
+    low_confidence: bool  # fewer than 4 readings in the last 7 days
     baseline_mean: float | None
     baseline_sd: float | None
     baseline_window_days: int
@@ -543,6 +552,7 @@ class NutritionProfileInput:
     planned_run_duration_min: float = 0.0
     ffm_kg: float | None = None
     protein_g_per_kg: float = 1.8
+    hours_to_next_session: float | None = None  # None: no further session known
 
 
 @dataclass(frozen=True, slots=True)
@@ -695,8 +705,12 @@ Tabla determinista lista para traducir directamente a pruebas parametrizadas en 
 | **TC-13** | `nutrition_engine` (`CU-05` Posponer + Banco `±15 %`) | `male, 75kg, 178cm, 30y, neat=1.25, goal_delta=-300, bank_net=+800, rem_days=2, ffm=None`. Caso A: `kcal_workout=500`, `moderate_endurance`. Caso B (`CU-05`): `kcal_workout=0`, `rest` | `bmr=1717.5`, `kcal_base=2146.9`, `kcal_base_goal=1846.9`, `bank_adj=+277.0` *(clamped desde `+400`)*, `Caso A: kcal_today=2623.9, protein_g=135.0, carbs_g=402.9, fat_g=52.5`; `Caso B (CU-05): kcal_today=2123.9, carbs=262.5g, intra=(0.0, 0.0)` |
 | **TC-14** | `nutrition_engine` + `guardrails` (`REDS_FLOOR`) | `female, 60kg, 165cm, 28y, ffm_kg=50.0, neat=1.20, goal_delta=-500, kcal_workout=400, bank_net=-100, rem_days=2, strength_or_easy_run` | `bmr=1330.3`, `kcal_base=1596.3`, `kcal_reds_floor=1900.0` (`30*50+400`), `kcal_raw=1446.3 < 1900.0` $\Rightarrow$ `kcal_today=1900.0`, `reds_floor_triggered=True`, flag `REDS_FLOOR` |
 | **TC-15** | `fitness_score` (30/30/40 + Noche sin reloj + Falta 2 pilares) | **15a:** `rest=80, nut=90, act=85` · **15b:** `rest=None, nut=90, act=85` · **15c:** `rest=None, nut=None, act=85` | **15a:** `score=85.0`, `status="complete"` · **15b:** `score=87.1`, `weights={"rest":0.0, "nutrition":0.4286, "activity":0.5714}`, `status="partial_renormalized"` · **15c:** `score=None`, `status="insufficient_data"` |
-| **TC-16** | `nutrition_engine` (Tirada larga `>150 min` planificada) | `weight_kg=70.0`, `day_fueling_profile="long_run_over_150m"`, `planned_run_duration_min=160.0` | `pre_workout_cho=(70.0, 280.0)`, `planned_intra_cho=(60.0, 90.0)`, `requires_glucose_fructose_mix=True`, `post_workout_cho=(70.0, 84.0)`, `post_workout_pro_g=21.0`, `delivery_mode="pre_session_plan_only"` |
+| **TC-16** | `nutrition_engine` (Tirada larga `>150 min` planificada) | `weight_kg=70.0`, `day_fueling_profile="long_run_over_150m"`, `planned_run_duration_min=160.0`, `hours_to_next_session=12.0` | `pre_workout_cho=(70.0, 280.0)`, `planned_intra_cho=(60.0, 90.0)`, `requires_glucose_fructose_mix=True`, `post_workout_cho=(70.0, 84.0)`, `post_workout_pro_g=21.0`, `delivery_mode="pre_session_plan_only"` |
 | **TC-17** | `running_efficiency` + `guardrails` (`Pa:Hr > 8 %`, corredor principiante) | Igual que `TC-04`, con `runner_level="beginner"` | `pa_hr_pct=10.69`, `pa_hr_status="drift_alert"` (se muestra), `flags=()`, `allow_z4_z5=True`, `max_allowed_zone="Z5"`. Con `suppressed_critical` o `acwr > 1.30` además, la deriva tampoco escala a `VETO_Z4_Z5`; cualquier otra condición da el mismo resultado que sin rodaje |
+| **TC-18** | `training_load` + `guardrails` (umbral sobre el valor redondeado) | `daily_systemic_loads=(200.0,)*13 + (889.0,)` (`ACWR` real `1.504`), `last_session_rpe=9` | `acwr=1.50`, `acwr_status="caution"`, sin `OVERLOAD_SPIKE` |
+| **TC-19** | `nutrition_engine` (rango de proteína) | `1.6`, `2.2` sin déficit; `2.4` con `goal_delta_kcal < 0`; `1.2` y `2.21` sin déficit; `2.41` con déficit | Los tres primeros se aceptan; el resto lanza `DomainValidationError` (`422`). La migración `009` deja en `2.2` un `2.6` guardado sin déficit |
+| **TC-20** | `hrv_recovery` (baja confianza) | `3` y `4` lecturas en los últimos 7 días, con 14 de línea base | `low_confidence=True` con `3`, `False` con `4`; el resto se calcula igual |
+| **TC-21** | `nutrition_engine` (reposición post-entreno) | `75 kg`, `moderate_endurance`, `hours_to_next_session` = `None`, `36`, `24` y `12` | Sin reposición salvo con `12`: `post_workout_cho=(75.0, 75.0)`, `post_workout_pro_g=22.5` |
 
 > *Nota:* `TC-01` y `TC-10` son casos sintéticos unitarios representativos para validar Karvonen y los umbrales de `hrv_recovery`/`VETO_Z4_Z5` de forma aislada; los parámetros exactos de `seed_base.sql` para `demo-optimo` y `demo-fatiga` se rigen por `docs/backend/03-DATABASE_SCHEMA_RLS.md`.
 

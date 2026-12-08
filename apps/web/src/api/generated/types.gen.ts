@@ -404,6 +404,10 @@ export type HrvRecoveryResult = {
      */
     cv_7d_pct: number | null;
     /**
+     * Low Confidence
+     */
+    low_confidence: boolean;
+    /**
      * Baseline Mean
      */
     baseline_mean: number | null;

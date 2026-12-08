@@ -102,6 +102,7 @@ def test_tc16_long_run_fueling_plan() -> None:
         weight_kg=70.0,
         day_fueling_profile="long_run_over_150m",
         planned_run_duration_min=160.0,
+        hours_to_next_session=12.0,
     )
 
     assert result.pre_workout_cho_g_range == (70.0, 280.0)

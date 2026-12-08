@@ -39,6 +39,7 @@ FUELING = {
 }
 
 OPTIMAL_HRV = HRVRecoveryResult(
+    low_confidence=False,
     hrv_metric_type=HRVMetricType.RMSSD,
     ln_hrv_today=4.28,
     ln_hrv_7d_mean=4.27,

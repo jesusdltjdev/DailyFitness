@@ -1,13 +1,22 @@
 """Gaps a real profile can have and the demo seed never does."""
 
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import users
 from app.config import Settings
-from app.db.history import AthleteHistory, BiometricRow, StrengthSetRow, UserRow, WorkoutRow
+from app.db.history import (
+    AthleteHistory,
+    BiometricRow,
+    PlanDayRow,
+    StrengthSetRow,
+    UserRow,
+    WorkoutRow,
+)
 from app.main import create_app
 from app.services.dashboard import build_dashboard
 
@@ -177,3 +186,46 @@ def test_drift_is_shown_for_both_levels_and_limits_only_the_experienced(
 
 def test_an_unset_level_keeps_the_drift_guardrail() -> None:
     assert USER.runner_level == "experienced"
+
+
+def planned(days_ahead: int, kind: str) -> PlanDayRow:
+    day = TODAY + timedelta(days=days_ahead)
+    return PlanDayRow(day, kind, 90.0, 700.0, "moderate_endurance")
+
+
+@pytest.mark.parametrize(
+    ("today", "tomorrow", "refuel"),
+    [
+        ("long_run", "easy_run", True),
+        ("long_run", "rest", False),
+        ("long_run", "mobility", False),
+        ("long_run", None, False),
+        ("double_run_strength", "rest", True),
+    ],
+)
+def test_refuel_needs_another_session_within_24_hours(
+    today: str, tomorrow: str | None, refuel: bool
+) -> None:
+    days = [planned(0, today)]
+    if tomorrow:
+        days.append(planned(1, tomorrow))
+
+    result = build_dashboard(replace(history([0]), plan_days=days))
+
+    cho = (72.0, 72.0) if refuel else (0.0, 0.0)
+    assert result.nutrition.planned.post_workout_cho_g_range == cho
+
+
+@pytest.mark.parametrize(("per_kg", "status"), [(1.2, 422), (1.8, 200)])
+def test_a_protein_target_outside_the_range_is_refused(
+    monkeypatch: pytest.MonkeyPatch, per_kg: float, status: int
+) -> None:
+    athlete = replace(history([0]), user=replace(USER, protein_g_per_kg=per_kg))
+    monkeypatch.setattr(users, "rls_transaction", lambda *_, **__: nullcontext())
+    monkeypatch.setattr(users, "fetch_history", lambda *_: athlete)
+    app = create_app(Settings(database_url=""))
+    app.dependency_overrides[users.get_pool] = lambda: None
+
+    response = TestClient(app).get("/api/v1/users/personal-garmin/dashboard")
+
+    assert response.status_code == status

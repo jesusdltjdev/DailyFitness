@@ -111,6 +111,8 @@ class HRVRecoveryResult:
     ln_hrv_today: float | None
     ln_hrv_7d_mean: float | None
     cv_7d_pct: float | None
+    # Fewer than 4 readings in the last 7 days: the 7-day figures are weak.
+    low_confidence: bool
     baseline_mean: float | None
     baseline_sd: float | None
     baseline_window_days: int
@@ -171,6 +173,8 @@ class NutritionProfileInput:
     planned_run_duration_min: float = 0.0
     ffm_kg: float | None = None
     protein_g_per_kg: float = 1.8
+    # None = no further session known: no post-session refuel.
+    hours_to_next_session: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

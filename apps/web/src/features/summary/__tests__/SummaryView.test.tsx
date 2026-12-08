@@ -45,11 +45,15 @@ const dashboard = (overrides: object = {}) =>
     ...overrides,
   }) as unknown as Dashboard;
 
-const renderSummary = (data: Dashboard, prescription: DailyPrescription | null = null) =>
+const renderSummary = (
+  data: Dashboard,
+  prescription: DailyPrescription | null = null,
+  plan: NutritionPlanResult = PLAN,
+) =>
   render(
     <SummaryView
       dashboard={data}
-      activePlan={PLAN}
+      activePlan={plan}
       prescription={prescription}
       isRestMode={false}
       coach={null}
@@ -66,6 +70,17 @@ describe("SummaryView", () => {
     expect(card("Sueño").getByText("Sin registro de sueño.")).toBeDefined();
     expect(card("Nutrición").getByText("Sin ingesta registrada")).toBeDefined();
     expect(card("Fitness Score").getAllByText("Sin datos")).toHaveLength(3);
+  });
+
+  it("keeps the fuel before training when there is no refuel afterwards", () => {
+    renderSummary(dashboard(), null, {
+      ...PLAN,
+      post_workout_cho_g_range: [0, 0],
+      post_workout_pro_g: 0,
+    });
+
+    expect(card("Nutrición").getByText("40–60 g CH")).toBeDefined();
+    expect(card("Nutrición").queryByText("Después de entrenar")).toBeNull();
   });
 
   it("derives remaining energy, week sessions and pace from real rows", () => {

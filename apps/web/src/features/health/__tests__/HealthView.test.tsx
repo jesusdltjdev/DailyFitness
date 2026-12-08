@@ -61,6 +61,7 @@ describe("HealthView", () => {
 
     expect(await screen.findByRole("region", { name: "Sueño · 7 días" })).toBeDefined();
     expect(card("Variabilidad (VHR)").getByText("55–66 ms")).toBeDefined();
+    expect(screen.queryByText(/Poco fiable/)).toBeNull();
 
     expect(card("Sueño · 7 días").getByText("Puntuación 81/100")).toBeDefined();
     expect(card("Sueño · 7 días").getByText(/23:05 – 06:50/)).toBeDefined();
@@ -75,6 +76,15 @@ describe("HealthView", () => {
     fireEvent.click(screen.getByRole("button", { name: "30 días" }));
     const chart = card("FC en reposo").getByRole("img");
     expect(chart.querySelectorAll("circle")).toHaveLength(30);
+  });
+
+  it("warns next to the HRV value when the week has too few readings", async () => {
+    const data = overview(true);
+    respond({ ...data, hrv: { ...data.hrv, low_confidence: true } });
+    renderView();
+
+    await screen.findByRole("region", { name: "Variabilidad (VHR)" });
+    expect(card("Variabilidad (VHR)").getByText(/Poco fiable: menos de 4 noches/)).toBeDefined();
   });
 
   it("uses empty states for missing readings", async () => {

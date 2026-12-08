@@ -46,6 +46,8 @@ never "modify_intensity".
 - With metrics.runner_level "beginner", heart-rate drift (pa_hr_drift_pct, pa_hr_status) \
 is expected and never a reason to lower intensity or volume or to rest: the safety decision \
 already leaves it out. Do not mention it as a limit.
+- With metrics.hrv_low_confidence true, the HRV figures rest on fewer than 4 nights of \
+the last 7: you may say so in coach_rationale.
 - Sports guidance only: never diagnose, name conditions or mention medication or treatments.
 - Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
@@ -160,6 +162,7 @@ def metrics_payload(context: CoachContext) -> dict[str, Any]:
         "history_days": context.history_days,
         "runner_level": context.runner_level,
         "hrv_status": hrv.hrv_status,
+        "hrv_low_confidence": hrv.low_confidence,
         "hrv_z_score_today": _round(hrv.z_score_today),
         "hrv_z_score_7d": _round(hrv.z_score_7d),
         "hrv_ln_today": _round(hrv.ln_hrv_today),

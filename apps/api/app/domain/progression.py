@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from app.domain.models import MuscleGroup, StrengthSetInput
+from app.domain.numeric import round_half_up
 from app.domain.strength_progression import compute_epley_e1rm, compute_strength_progression
 
 VOLUME_WEEKS = 6
@@ -58,7 +59,7 @@ def weekly_running_volume(
     weeks = []
     for start in _week_starts(as_of):
         inside = [m for day, m in runs if start <= day <= min(start + timedelta(days=6), as_of)]
-        km = round(sum(m or 0.0 for m in inside) / 1000.0, 1)
+        km = round_half_up(sum(m or 0.0 for m in inside) / 1000.0, 1)
         weeks.append(WeekVolume(start, km, len(inside)))
     return tuple(weeks)
 
