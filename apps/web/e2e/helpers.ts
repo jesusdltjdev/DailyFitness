@@ -19,6 +19,26 @@ export const MAIN_VIEWS: readonly MainViewSpec[] = [
   { nav: "Perfil y conexiones", heading: "Perfil y conexiones" },
 ];
 
+// 1x1 transparent PNG used to stub OSM map tiles in automated tests so CI never hits public tile servers.
+const STUB_TILE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+/** Fulfils OSM tile requests locally during E2E runs and records requested tile URLs. */
+export async function stubOsmTiles(page: Page): Promise<string[]> {
+  const requested: string[] = [];
+  await page.route("https://tile.openstreetmap.org/**", (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({
+      status: 200,
+      contentType: "image/png",
+      body: STUB_TILE_PNG,
+    });
+  });
+  return requested;
+}
+
 export function trackErrors(page: Page) {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];

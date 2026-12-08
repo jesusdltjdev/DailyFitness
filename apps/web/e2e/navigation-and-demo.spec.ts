@@ -1,8 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { MAIN_VIEWS, openView, selectProfile, trackErrors, waitForViewReady } from "./helpers";
+import {
+  MAIN_VIEWS,
+  openView,
+  selectProfile,
+  stubOsmTiles,
+  trackErrors,
+  waitForViewReady,
+} from "./helpers";
 
 test("opens every main view on a demo profile with no page or console errors", async ({ page }) => {
   const errors = trackErrors(page);
+  await stubOsmTiles(page);
   await page.goto("/");
   await expect(page.getByText(/Datos del /)).toBeVisible();
 
@@ -124,6 +132,7 @@ test.describe("phone-width pass", () => {
     page,
   }) => {
     const errors = trackErrors(page);
+    await stubOsmTiles(page);
     await page.goto("/");
 
     // On phones the sidebar menu starts collapsed behind the "Menú" button.

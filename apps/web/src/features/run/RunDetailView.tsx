@@ -29,7 +29,7 @@ const known = (entries: Array<[string, number | null | undefined, (value: number
 
 const unit = (suffix: string) => (value: number) => `${formatInteger(value)} ${suffix}`;
 
-export function RunDetailView({ run }: { run: Run }) {
+export function RunDetailView({ run, showMapTiles = false }: { run: Run; showMapTiles?: boolean }) {
   const { summary, detail, efficiency } = run;
   const pace = formatPace(summary.duration_min, summary.distance_m);
   const zoneTotal = Object.values(summary.zone_minutes).reduce((sum, value) => sum + value, 0);
@@ -39,7 +39,7 @@ export function RunDetailView({ run }: { run: Run }) {
       <h2 className="text-xl font-semibold xl:col-span-6">{summary.name}</h2>
       <Card title="Recorrido" className="xl:col-span-3" aside={summary.source_device}>
         {detail ? (
-          <RouteMap series={detail.series} />
+          <RouteMap series={detail.series} showTiles={showMapTiles} />
         ) : (
           <p className="rounded-2xl bg-surface-subtle p-6 text-sm text-text-secondary">
             Sin grabación detallada de esta carrera. Las carreras de Garmin la reciben al

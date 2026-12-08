@@ -333,7 +333,12 @@ export function App() {
         </div>
 
         {activeView === "carreras" && (
-          <RunView key={activeProfileId} userId={activeProfileId} initialRunId={openRunId} />
+          <RunView
+            key={activeProfileId}
+            userId={activeProfileId}
+            isDemo={activeProfile?.is_demo === true}
+            initialRunId={openRunId}
+          />
         )}
 
         {activeView === "historial" && (

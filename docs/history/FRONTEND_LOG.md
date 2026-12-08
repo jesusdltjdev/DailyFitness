@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-08] — Mapa de calles OpenStreetMap solo bajo rutas de carreras Demo
+- Gemini / Antigravity (worker), rama `feat/demo-run-map-tiles`: el detalle de carreras (`Carreras`) dibuja el trazado SVG sobre teselas raster de OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`, sin nuevas dependencias, con zoom máximo 16, solo teselas visibles y atribución `© OpenStreetMap contributors`) exclusivamente para perfiles Demo; el perfil personal mantiene el dibujo local sin peticiones a terceros. `apps/web/vercel.json` añade `https://tile.openstreetmap.org` solo a `img-src`.
+
 ## [2026-12-08] — Selector de RPE en las sesiones «sin valorar» (Gimnasio e Historial, solo perfil personal) y rangos verde/ámbar/rojo con texto en Salud y en la carga de Progresión (rama `feat/unrated-gym-and-health-ranges`). Sin umbrales todavía en las barras de Nutrición (`PC_05`).
 
 ## [2026-12-08] — Aviso de VHR poco fiable y reposición solo cuando toca
