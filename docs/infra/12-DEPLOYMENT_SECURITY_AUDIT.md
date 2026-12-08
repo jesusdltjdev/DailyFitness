@@ -1,7 +1,7 @@
 # 12 — Auditoría de seguridad y privacidad del despliegue público
 
 - **Estado:** Vigente
-- **Versión:** 1.1
+- **Versión:** 1.2
 - **Última revisión:** 2026-12-08
 - **Responsable:** `jesusdltjdev`
 
@@ -81,3 +81,72 @@ Tras fusionar se comprobó en producción que la web y la API responden, que las
 **Comprobado el 2026-12-08 en producción (segunda tanda, 3.1):** `HIT` en lecturas repetidas; la copia en caché conserva `Access-Control-Allow-Origin` solo para la web (un origen ajeno no lo recibe); el perfil personal responde `404` con `no-store`; `/docs`, `/redoc` y `/openapi.json` dan `404`; y la regla de *firewall* (aplicada con la CLI) devuelve `429` al superar el límite.
 
 **Lista que se siguió:** repetir dos veces `GET /api/v1/users` y ver `x-vercel-cache: HIT` en la segunda; pedir una lectura Demo primero sin `Origin` y después con el de la web, y comprobar que la segunda trae `Access-Control-Allow-Origin` (la documentación de Vercel dice respetar `Vary`, pero no menciona `Origin`); y confirmar `404` en `/docs` y `/openapi.json`.
+
+## 6. Publicación
+
+Vercel permanece desconectado de GitHub: fusionar un PR en `main` **no** publica cambios. Toda publicación a producción se realiza a partir de una etiqueta SemVer (`vX.Y.Z`) mediante `.github/workflows/release.yml` y `.github/workflows/deploy.yml`, con aprobación manual obligatoria en el entorno `production` de GitHub.
+
+### 6.1 Configuración inicial (entorno `production` y secretos)
+
+El propietario (`jesusdltjdev`) configura una sola vez el entorno `production` con revisión obligatoria y los cinco secretos del entorno (nunca se guardan en el repositorio ni se imprimen en los *logs*):
+
+```bash
+# 1. Obtener el identificador numérico del propietario en GitHub
+OWNER_ID=$(gh api users/jesusdltjdev --jq .id)
+
+# 2. Crear el entorno `production` con aprobación manual del propietario
+gh api --method PUT repos/jesusdltjdev/DailyFitness/environments/production --input - <<EOF
+{
+  "prevent_self_review": false,
+  "reviewers": [
+    { "type": "User", "id": ${OWNER_ID} }
+  ]
+}
+EOF
+
+# 3. Guardar los 5 secretos en el entorno `production` (cada comando pide el valor de forma interactiva)
+gh secret set NEON_DATABASE_OWNER_URL --env production --repo jesusdltjdev/DailyFitness
+gh secret set VERCEL_TOKEN --env production --repo jesusdltjdev/DailyFitness
+gh secret set VERCEL_ORG_ID --env production --repo jesusdltjdev/DailyFitness
+gh secret set VERCEL_API_PROJECT_ID --env production --repo jesusdltjdev/DailyFitness
+gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFitness
+```
+
+| Secreto (`production`) | Propósito | Notas de seguridad |
+| :--- | :--- | :--- |
+| `NEON_DATABASE_OWNER_URL` | Conexión directa sin *pooler* (`DATABASE_URL_UNPOOLED`) del rol propietario en Neon para migraciones y *seed* Demo. | `deploy.yml` define `APP_DATABASE_URL=managed-in-vercel` para que `setup_database.py` no rote la contraseña de `dailyfitness_app` ya configurada en Vercel. |
+| `VERCEL_TOKEN` | Token personal de Vercel con permiso de despliegue en los dos proyectos. | Pasado al CLI fijado (`vercel@68.7.0`) mediante variable de entorno, nunca interpolado ni impreso. |
+| `VERCEL_ORG_ID` | Identificador de organización/equipo de Vercel (`team_…` o `user_…`). | Requerido por el CLI en modo no interactivo. |
+| `VERCEL_API_PROJECT_ID` | Identificador del proyecto `dailyfitness-api` en Vercel. | Desplegado en primer lugar antes que la web. |
+| `VERCEL_WEB_PROJECT_ID` | Identificador del proyecto `dailyfitness-sigma` en Vercel. | Desplegado tras la API. |
+
+### 6.2 Pasos de publicación (`tag → release → deploy → smoke checks`)
+
+1. **Preparar `CHANGELOG.md`:** ejecutar `uv run scripts/release/changelog.py` para agrupar los *commits* convencionales desde la última etiqueta bajo `## [Unreleased]`, revisar y mover el bloque a `## [X.Y.Z] - YYYY-MM-DD`, actualizar los enlaces de comparación al pie y fusionar en `main`.
+2. **Etiquetar `main`:** crear y empujar la etiqueta SemVer anotada:
+   ```bash
+   git checkout main && git pull --ff-only
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+3. **GitHub Release automática:** al empujar una etiqueta `v*.*.*`, `.github/workflows/release.yml` extrae la sección correspondiente de `CHANGELOG.md` (`scripts/release/changelog.py --extract`) y crea la *GitHub Release*.
+4. **Despliegue con aprobación manual:** lanzar `.github/workflows/deploy.yml` (`workflow_dispatch`) indicando la etiqueta:
+   ```bash
+   gh workflow run deploy.yml --repo jesusdltjdev/DailyFitness -f ref=vX.Y.Z
+   ```
+   Aprobar la ejecución pendiente en GitHub Actions (*Environment: `production`*). El flujo ejecuta en secuencia:
+   * *(a)* Checkout de `refs/tags/vX.Y.Z`.
+   * *(b)* Migraciones y *seed* Demo en Neon (`cd apps/api && uv run --locked python scripts/setup_database.py`, excluyendo siempre `personal-garmin`).
+   * *(c)* Despliegue a producción en Vercel de la API y después de la web (`vercel deploy --prod --yes --token "$VERCEL_TOKEN"`).
+   * *(d)* *Smoke checks* automáticos con `curl`: `/health` (`200`), `/api/v1/users` y los 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`), web (`200`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
+
+### 6.3 Rollback
+
+* **Reversión inmediata en Vercel (sin reconstruir):** ejecutar `vercel rollback` sobre el proyecto afectado (`dailyfitness-api` y/o `dailyfitness-sigma`) o usar *Deployments → Promote to Production* en el panel de Vercel para devolver el alias de producción al despliegue anterior estable.
+* **Redespliegue reproducible de una etiqueta previa:** lanzar de nuevo el flujo manual apuntando a la última etiqueta estable (`gh workflow run deploy.yml --repo jesusdltjdev/DailyFitness -f ref=vX.Y.Z-anterior`) y aprobarlo en el entorno `production`.
+
+### 6.4 Política de migraciones
+
+* **Solo cambios aditivos e idempotentes:** toda migración en `apps/api/db/migrations/` debe ser aditiva (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, nuevos índices o restricciones compatibles) y re-ejecutable sin error, de modo que la versión anterior de la API siga funcionando durante un *rollback*.
+* **Prohibición de SQL destructivo sin ADR:** `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, borrados masivos o cambios de tipo incompatibles están bloqueados en publicaciones ordinarias y requieren un **ADR aprobado** en `docs/core/adr/` que documente una transición en dos fases (*expand and contract*) y copia de seguridad previa en Neon.
+* **Protección de datos y credenciales:** `setup_database.py` aborta si el *seed* no puede eliminar `personal-garmin`, y el despliegue nunca rota la contraseña del rol `dailyfitness_app` mientras `APP_DATABASE_URL` esté gestionada en Vercel.
