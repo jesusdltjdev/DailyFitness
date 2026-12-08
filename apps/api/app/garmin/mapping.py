@@ -133,6 +133,7 @@ def workout(
     speed_cv: float | None = None,
     run_detail: RunDetail | None = None,
     half_splits: HalfSplits | None = None,
+    is_interval: bool = False,
 ) -> WorkoutRecord:
     """`activity` must be storable (see `is_storable`)."""
     minutes = zone_minutes(activity)
@@ -151,6 +152,7 @@ def workout(
         primary_zone=primary_zone(minutes),
         zone_minutes=minutes,
         speed_cv=speed_cv,
+        is_interval=is_interval,
         run_detail=run_detail,
         half_splits=half_splits,
         source_device=manufacturer[:80] if len(manufacturer) >= 2 else SOURCE_FALLBACK,

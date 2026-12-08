@@ -38,12 +38,23 @@ from app.services.training_plan import build_plan_inputs  # noqa: E402
 OUTPUT = API_ROOT / "db" / "seed_demo_prescriptions.sql"
 DEMOS = ("demo-optimo", "demo-fatiga", "demo-doble")
 VARIANTS: tuple[PlanVariant, ...] = ("planned_workout", "total_rest")
+SNAPSHOT_TABLES = ("training_plans", "daily_prescriptions")
+
+
+def clear_demo_snapshots_sql() -> str:
+    """Drops every stored plan and prescription of the three demos, so applying the file
+    leaves only its own rows. It runs in the same transaction as the inserts."""
+    demos = ", ".join(f"'{user_id}'" for user_id in DEMOS)
+    deletes = [f"DELETE FROM {table} WHERE user_id IN ({demos});" for table in SNAPSHOT_TABLES]
+    return "\n".join(deletes) + "\n"
 
 
 def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_key: str) -> str:
     llm = build_llm_client(provider, api_key, settings)
     retrieve = sql_retriever(conn)
-    statements = []
+    # Also inside this rolled-back transaction: older snapshots must not feed the new ones.
+    statements = [clear_demo_snapshots_sql()]
+    conn.execute(statements[0])
     for user_id in DEMOS:
         bind_rls_context(conn, user_id=user_id, enable_personal_profile=False)
         history = fetch_history(conn, user_id)
