@@ -23,6 +23,9 @@ export function weekOf(isoDate: string): string[] {
 export const formatInteger = (value: number) =>
   Math.round(value).toLocaleString("es-ES", { useGrouping: "always" });
 
+export const formatFixed = (value: number, digits: number) =>
+  value.toLocaleString("es-ES", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 export const formatSigned = (value: number) =>
   `${Math.round(value) > 0 ? "+" : ""}${formatInteger(value)}`;
 
