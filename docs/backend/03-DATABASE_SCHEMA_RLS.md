@@ -300,7 +300,7 @@ CREATE TABLE users (
     neat_factor           NUMERIC(3,2) NOT NULL DEFAULT 1.25 CHECK (neat_factor BETWEEN 1.15 AND 1.55),
     goal_delta_kcal       SMALLINT NOT NULL DEFAULT 0 CHECK (goal_delta_kcal BETWEEN -1000 AND 1000),
     target_sleep_hours    NUMERIC(3,1) NOT NULL DEFAULT 8.0 CHECK (target_sleep_hours BETWEEN 5.0 AND 12.0),
-    protein_g_per_kg      NUMERIC(3,2) NOT NULL DEFAULT 1.80 CHECK (protein_g_per_kg BETWEEN 1.20 AND 2.60),
+    protein_g_per_kg      NUMERIC(3,2) NOT NULL DEFAULT 1.80 CHECK (protein_g_per_kg BETWEEN 1.20 AND 2.60), -- 009: chk_users_protein_range, 1.60-2.20 (2.40 si goal_delta_kcal < 0)
     preferred_hrv_metric  hrv_metric_type NOT NULL DEFAULT 'rmssd',
 
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),

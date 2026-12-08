@@ -22,6 +22,8 @@ export function NutritionCard({
   className?: string;
 }) {
   const remaining = intake ? plan.kcal_today - intake.intake_kcal : null;
+  const hasPre = !isRestMode && plan.pre_workout_cho_g_range[1] > 0;
+  const hasPost = !isRestMode && plan.post_workout_pro_g > 0;
 
   return (
     <Card
@@ -75,21 +77,26 @@ export function NutritionCard({
           ))}
         </div>
       </div>
-      {!isRestMode && plan.post_workout_pro_g > 0 && plan.pre_workout_cho_g_range[1] > 0 && (
+      {(hasPre || hasPost) && (
         <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl bg-surface-subtle p-4">
-            <dt className="text-xs font-semibold text-text-secondary">Antes de entrenar</dt>
-            <dd className="tabular-nums mt-1 text-lg font-bold text-domain-nutrition-ink">
-              {formatRange(plan.pre_workout_cho_g_range)} g CH
-            </dd>
-          </div>
-          <div className="rounded-2xl bg-surface-subtle p-4">
-            <dt className="text-xs font-semibold text-text-secondary">Después de entrenar</dt>
-            <dd className="tabular-nums mt-1 text-lg font-bold">
-              {formatInteger(plan.post_workout_pro_g)} g P +{" "}
-              {formatRange(plan.post_workout_cho_g_range)} g CH
-            </dd>
-          </div>
+          {hasPre && (
+            <div className="rounded-2xl bg-surface-subtle p-4">
+              <dt className="text-xs font-semibold text-text-secondary">Antes de entrenar</dt>
+              <dd className="tabular-nums mt-1 text-lg font-bold text-domain-nutrition-ink">
+                {formatRange(plan.pre_workout_cho_g_range)} g CH
+              </dd>
+            </div>
+          )}
+          {hasPost && (
+            <div className="rounded-2xl bg-surface-subtle p-4">
+              <dt className="text-xs font-semibold text-text-secondary">Después de entrenar</dt>
+              <dd className="tabular-nums mt-1 text-lg font-bold">
+                {formatInteger(plan.post_workout_pro_g)} g P
+                {plan.post_workout_cho_g_range[1] > 0 &&
+                  ` + ${formatRange(plan.post_workout_cho_g_range)} g CH`}
+              </dd>
+            </div>
+          )}
         </dl>
       )}
     </Card>

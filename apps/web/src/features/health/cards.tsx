@@ -124,6 +124,11 @@ export function HrvTrendCard({
       aside={<span className={`font-semibold ${status.className}`}>{status.label}</span>}
     >
       <Headline value={today == null ? "—" : String(Math.round(today))} unit="ms" />
+      {data.hrv.low_confidence && (
+        <p className="mb-3 text-sm text-text-secondary">
+          Poco fiable: menos de 4 noches con VHR en los últimos 7 días.
+        </p>
+      )}
       <TrendChart
         nights={nights}
         field="hrv_ms"

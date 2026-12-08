@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Decisiones tras la auditoría del motor (#85): proteína 1,6–2,2 g/kg (2,4 en déficit; migración `009` que ajusta sin borrar), `low_confidence` en la VHR (<4 noches/7 días), reposición post-entreno solo con otra sesión en <24 h, redondeo *half-up* en progreso/carreras/récords y semilla Demo regenerada (rama `fix/math-audit-followups`)
+
 ## [2026-12-08] — Récords personales y nombres de sesión deterministas (documento 02 §2.8): `records` en `GET /history`, `name` en carreras y fuerza, y repeticiones de las series en `run_detail` sin migración. Semilla Demo regenerada: **volver a sembrar Neon** para ver «Series 8 × 2 min» (rama `feat/history-records-names`).
 
 ## [2026-12-08] — Protección de la API pública: caché CDN de 5 min en las lecturas Demo (`app/caching.py`, resto `no-store`), `/docs`, `/redoc` y `/openapi.json` fuera de producción y regla de límite de frecuencia preparada sin aplicar (documento 12 §4.1, rama `fix/api-traffic-protection`).

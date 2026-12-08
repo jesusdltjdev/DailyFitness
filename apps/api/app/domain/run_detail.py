@@ -187,7 +187,7 @@ def _timed_length(durations: list[float]) -> float | None:
     """The watch ends a timed repetition on the exact second."""
     if not durations:
         return None
-    length = round(median(durations) / REP_TIME_STEP_S) * REP_TIME_STEP_S
+    length = int(round_half_up(median(durations) / REP_TIME_STEP_S, 0)) * REP_TIME_STEP_S
     exact = all(abs(value - length) <= REP_TIME_TOLERANCE_S for value in durations)
     return float(length) if length > 0 and exact else None
 
@@ -196,7 +196,7 @@ def _measured_length(distances: list[float]) -> float | None:
     """A distance repetition lands close to a round figure, within GPS error."""
     if not distances:
         return None
-    length = round(median(distances) / REP_DISTANCE_STEP_M) * REP_DISTANCE_STEP_M
+    length = int(round_half_up(median(distances) / REP_DISTANCE_STEP_M, 0)) * REP_DISTANCE_STEP_M
     close = all(abs(value - length) <= REP_DISTANCE_TOLERANCE * length for value in distances)
     return float(length) if length > 0 and close else None
 
