@@ -19,6 +19,21 @@
 
 ## [2026-12-08] — Investigación de detección de intervalos y ritmo ajustado por pendiente
 - Claude Code (worker): propuesta en `docs/core/13-RUN_ANALYSIS_RESEARCH.md`, sin código. Hallazgo: la sincronización Garmin no escribe `is_interval`, así que el plan nunca ve una carrera real como `interval_run`.
+
+## [2026-12-08] — Verificación de fuentes del corpus `knowledge/`
+- **Chat / Contexto origen:** Claude Code (worker), rama `fix/knowledge-fact-check`.
+- **Qué se comprobó:** los 20 documentos frente al *abstract* de PubMed de sus 32 referencias (y el texto completo de Watson 2015 y Jeukendrup 2014 en PMC). Los 32 PMID corresponden a su cita y todos los DOI resuelven en doi.org.
+- **Qué se cambió:**
+  - Afirmaciones que las fuentes no respaldan, ahora corregidas o marcadas como «Criterio de DailyFitness»: «en un rodaje corto y suave no hace falta tomar nada» (carbohidratos), «fatiga» como causa de deriva (hidratación), «descargar ante un pico» (COI), la sesión de calidad rodeada de rodajes fáciles (polarizado), la descarga ante fatiga (*tapering*), subir series de forma gradual (volumen) y el descanso planificado (sobreentrenamiento).
+  - sRPE: Foster 2001 validó el método en ciclismo y baloncesto, no en carrera ni fuerza; el texto ya no lo da por demostrado en todos los deportes.
+  - ACWR: el texto decía que la app lo usa «solo como indicador descriptivo», pero `safety_guardrails.py` y `plan_rules.py` lo usan para moderar la carga. Ahora lo dice así, sin predecir lesiones.
+  - Desacoplamiento > 8 %: solo en corredores con experiencia (decisión del 2026-12-07).
+  - Wilson 2012: «la potencia fue la capacidad más afectada» se precisa a la única con diferencia significativa; la frase sobre metaanálisis recientes ahora cita a Schumann 2022.
+  - Fuerza: la posición del ACSM de 2009 se sustituyó en 2026 (Currier et al., PMID 41843416, que dice actualizarla). `progresion-fuerza-acsm.md` se basa ahora en la de 2026 (recomendaciones comunes para todos los niveles, ≥ 80 % de 1RM, 2 o 3 series, ≥ 2 sesiones por semana, ≥ 10 series semanales para hipertrofia) y deja la de 2009 como referencia anterior, con su regla del 2 al 10 %. Total: 35 líneas de referencia (antes 33) y 33 PMID distintos.
+  - Citas: Walsh 2021;55(7):356-368 (antes «2020») y DOI de Foster 2001 (antes vacío).
+  - Los títulos `##` no cambian, así que los `chunk_id` siguen siendo los mismos (47).
+- **Pendiente:** volver a ejecutar `scripts/ingest_knowledge.py` en Neon para actualizar contenido, *embeddings* y referencias. El documento 08 §2.1 dice «33 líneas de referencia»; ahora son 34.
+
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
 - Claude Code (worker): el documento 08 §9 deja de darla por pendiente. Se ejecutó el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos), según confirma el chat coordinador.
 

@@ -9,4 +9,4 @@ ref: 26694507 | Balsalobre-Fernández C et al. J Strength Cond Res. 2016;30(8):2
 Un metaanálisis de cinco estudios con 93 corredores de media y larga distancia de alto nivel encontró un efecto beneficioso grande del entrenamiento de fuerza sobre la economía de carrera, es decir, gastar menos energía al mismo ritmo.
 
 ## Dosis estudiada
-Los programas combinaban dos a cuatro ejercicios de pierna con saltos y esprints cortos, mayoritariamente con cargas bajas o moderadas, dos o tres veces por semana durante ocho a doce semanas. La muestra era pequeña y de élite, por lo que el tamaño del efecto en corredores recreativos puede ser distinto.
+Los programas combinaban dos a cuatro ejercicios de pierna con saltos y esprints cortos, dos o tres veces por semana durante ocho a doce semanas; cuatro de los cinco estudios usaron cargas bajas o moderadas (40 a 70 % de la repetición máxima). La muestra era pequeña y de alto nivel (consumo máximo de oxígeno superior a 60 ml por kilo y minuto), por lo que el tamaño del efecto en corredores recreativos puede ser distinto.
