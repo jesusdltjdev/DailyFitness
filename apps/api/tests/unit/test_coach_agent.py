@@ -163,6 +163,25 @@ def test_fallback_always_passes_its_own_guardrails() -> None:
 @pytest.mark.parametrize(
     "decision",
     [
+        safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3),
+        safety(SafetyFlag.OVERLOAD_SPIKE, zone="Z2", rpe=4, cut=20),
+    ],
+)
+def test_p0_mobility_fallback_never_outlasts_a_short_planned_run(
+    decision: SafetyDecision,
+) -> None:
+    context = replace(CASES["EVAL-04"], planned=PlannedSession("easy_run", 15.0))
+
+    fallback = fallback_draft(context, decision, ["doc/a"])
+
+    assert fallback.decision_status == "active_recovery"
+    assert 0 < fallback.mobility_min <= 15
+    assert check_draft(fallback, context, decision) == []
+
+
+@pytest.mark.parametrize(
+    "decision",
+    [
         safety(SafetyFlag.HYBRID_SPACING),
         safety(SafetyFlag.HYBRID_SPACING, SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20),
     ],
@@ -260,6 +279,44 @@ def test_no_leg_strength_under_hybrid_spacing_nor_maximal_strength_under_veto() 
     )
     assert any(v.startswith("HYBRID_SPACING") for v in spacing)
     assert any(v.startswith("STRENGTH_MAXIMAL") for v in maximal)
+
+
+def upper_body_double_day(context: CoachContext, status: str) -> CoachDraft:
+    """The demo-doble day: the planned double session, already without legs."""
+    planned = planned_content(context.planned, hybrid_spacing=True)
+    return draft(context, decision_status=status, **dict(planned))
+
+
+def test_unchanged_planned_session_is_maintain_plan_not_modify_intensity() -> None:
+    context = CASES["EVAL-05"]
+    decision = safety(SafetyFlag.HYBRID_SPACING)
+    mislabelled = check_draft(upper_body_double_day(context, "modify_intensity"), context, decision)
+    kept = check_draft(upper_body_double_day(context, "maintain_plan"), context, decision)
+    assert [v.split(":")[0] for v in mislabelled] == ["STATUS_MISMATCH"]
+    assert kept == []
+
+
+def test_modify_intensity_is_accepted_when_the_session_is_lighter() -> None:
+    context = CASES["EVAL-05"]
+    lighter = upper_body_double_day(context, "modify_intensity")
+    fewer_sets = [e.model_copy(update={"sets": e.sets - 1}) for e in lighter.strength_exercises]
+    lighter = lighter.model_copy(update={"strength_exercises": fewer_sets})
+    assert check_draft(lighter, context, safety(SafetyFlag.HYBRID_SPACING)) == []
+
+
+def test_a_mislabelled_plan_is_repaired_to_maintain_plan() -> None:
+    answers = iter(["modify_intensity", "maintain_plan"])
+
+    def respond(prompt: str) -> dict[str, Any]:
+        return naive_draft(prompt) | {"decision_status": next(answers)}
+
+    llm = FakeLLM(respond)
+    decision = safety(SafetyFlag.HYBRID_SPACING)
+    result = run_coach(CASES["EVAL-05"], decision, EVIDENCE, llm)
+    assert result.outcome == "repaired"
+    assert result.draft.decision_status == "maintain_plan"
+    assert "maintain_plan, not modify_intensity" in llm.prompts[1]
+    assert "HYBRID_SPACING and REDS_FLOOR set no zone" in SYSTEM_PROMPT
 
 
 # --- Node 4 -----------------------------------------------------------------------

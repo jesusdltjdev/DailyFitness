@@ -2,7 +2,7 @@
 
 import re
 
-from app.agent.contracts import CoachContext, CoachDraft, SessionKind
+from app.agent.contracts import CoachContext, CoachDraft, SessionContent, SessionKind
 from app.agent.session_plans import (
     P0_FLAGS,
     content_seconds,
@@ -52,11 +52,21 @@ def _kind_matches_content(kind: SessionKind, draft: CoachDraft) -> bool:
     return runs and not lifts
 
 
-def _status_matches_content(draft: CoachDraft) -> bool:
+def _content(draft: CoachDraft) -> SessionContent:
+    return SessionContent(
+        run_segments=draft.run_segments,
+        strength_exercises=draft.strength_exercises,
+        mobility_min=draft.mobility_min,
+    )
+
+
+def _status_matches_content(draft: CoachDraft, planned: SessionContent) -> bool:
     if draft.decision_status == "rest":
         return is_empty(draft)
     if draft.decision_status == "active_recovery":
         return not is_empty(draft) and not exceeds_ceiling(draft, *ACTIVE_RECOVERY_CEILING)
+    if draft.decision_status == "modify_intensity" and _content(draft) == planned:
+        return False  # nothing was modified: serving the plan as given is maintain_plan
     return not is_empty(draft)
 
 
@@ -72,7 +82,7 @@ def ground_citations(draft: CoachDraft, retrieved_ids: list[str]) -> CoachDraft:
     return draft.model_copy(update={"cited_chunk_ids": known})
 
 
-def _structure_violations(draft: CoachDraft) -> list[str]:
+def _structure_violations(draft: CoachDraft, planned: SessionContent) -> list[str]:
     violations = []
     unknown = sorted({e.exercise_id for e in draft.strength_exercises} - CATALOG.keys())
     if unknown:
@@ -82,10 +92,11 @@ def _structure_violations(draft: CoachDraft) -> list[str]:
             "KIND_MISMATCH: rest is empty; mobility has only mobility_min; strength has only "
             "exercises; double_run_strength has both; run kinds have only run_segments"
         )
-    if not _status_matches_content(draft):
+    if not _status_matches_content(draft, planned):
         violations.append(
             "STATUS_MISMATCH: rest is empty; active_recovery needs content up to Z2 and RPE 4; "
-            "maintain_plan and modify_intensity need content"
+            "maintain_plan and modify_intensity need content; the planned session unchanged "
+            "is maintain_plan, not modify_intensity"
         )
     return violations
 
@@ -99,7 +110,7 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
 
     if not draft.cited_chunk_ids:
         violations.append("CITATIONS_NOT_GROUNDED: cite at least one retrieved chunk_id")
-    violations += _structure_violations(draft)
+    violations += _structure_violations(draft, planned)
     if exceeds_ceiling(draft, safety.max_allowed_zone, safety.max_allowed_rpe):
         violations.append(
             f"ZONE_CEILING: no step or exercise may exceed {safety.max_allowed_zone} "

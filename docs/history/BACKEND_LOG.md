@@ -6,9 +6,19 @@
 ---
 
 ## [2026-12-08] — Auditoría del motor matemático frente al documento 02: todas las fórmulas y los TC-01..TC-17 coinciden; se fijan con pruebas los valores límite (umbrales exactos, datos ausentes, divisiones por cero, semanas de lunes a domingo). Única corrección: `speed_cv` aplicaba el tope de 1.0 después de redondear y dejaba pasar 1.00001 como 1.0 (`apps/api/app/domain/running_efficiency.py`, rama `fix/domain-spec-audit`).
+## [2026-12-08] — `EVAL-05`: la sesión prevista sin cambios es `maintain_plan` (rama `fix/eval05-modify-intensity-label`)
+- **Causa:** con `HYBRID_SPACING`, `planned_session.session` ya llega sin pierna y el *flag* no fija tope de zona, RPE ni volumen. El modelo local (`qwen3.5-9b-coach`) servía esa misma sesión, pero la etiquetaba `modify_intensity` («restricción de espaciado híbrido»). El *prompt* decía «`maintain_plan` cuando la decisión de seguridad no la restringe» y ningún *guardrail* comprobaba la etiqueta. El motor, los límites y el *fallback* (que da `maintain_plan`) ya cumplían los documentos 02 y 08.
+- **Qué se cambió:** `STATUS_MISMATCH` rechaza `modify_intensity` cuando el contenido es idéntico a la sesión prevista; el *prompt* aclara que `HYBRID_SPACING` y `REDS_FLOOR` no limitan y que servir la sesión prevista es `maintain_plan`. Sin cambios en límites de seguridad.
+- **Verificado:** `demo-doble` (`planned_workout`) con Ollama local: `main` da `modify_intensity`; la rama da `maintain_plan`, aceptado al primer borrador.
+- **Pendiente:** el *snapshot* publicado de `demo-doble` sigue en `modify_intensity` hasta regenerar `seed_demo_prescriptions.sql` y volver a sembrar.
+- **Archivos afectados:** `apps/api/app/agent/output_guardrails.py`, `apps/api/app/agent/coach.py`, `apps/api/tests/unit/test_coach_agent.py`, `docs/backend/08-RAG_ARCHITECTURE_EVAL.md`, `docs/history/BACKEND_LOG.md`
+
+## [2026-12-08] — La movilidad de recuperación bajo un *flag* P0 no dura más que la sesión planificada: un rodaje previsto de 15 min ya no pasa a 20 min de movilidad (`apps/api/app/agent/session_plans.py`, rama `fix/api-p0-mobility-fallback`).
 
 ## [2026-12-08] — En un día pasado manda la sesión registrada sobre el plan anotado: unos intervalos registrados en un día planificado como rodaje suave ya impiden otro día duro al siguiente (`apps/api/app/services/training_plan.py`, rama `fix/api-plan-recorded-past-day`).
 
+## [2026-12-08] — Investigación de detección de intervalos y ritmo ajustado por pendiente
+- Claude Code (worker): propuesta en `docs/core/13-RUN_ANALYSIS_RESEARCH.md`, sin código. Hallazgo: la sincronización Garmin no escribe `is_interval`, así que el plan nunca ve una carrera real como `interval_run`.
 ## [2026-12-08] — La ingesta del corpus en Neon ya está hecha
 - Claude Code (worker): el documento 08 §9 deja de darla por pendiente. Se ejecutó el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos), según confirma el chat coordinador.
 

@@ -108,7 +108,7 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 | `CITATIONS_NOT_GROUNDED` | Ninguna cita entre los fragmentos recuperados (las inventadas se descartan antes) |
 | `EXERCISE_CATALOG` | Un `exercise_id` fuera del catálogo cerrado |
 | `KIND_MISMATCH` | Un tipo de sesión que no corresponde a su contenido (por ejemplo, `strength` con pasos de carrera) |
-| `STATUS_MISMATCH` | `rest` con contenido, otro estado sin contenido o `active_recovery` por encima de `Z2`/RPE 4 |
+| `STATUS_MISMATCH` | `rest` con contenido, otro estado sin contenido, `active_recovery` por encima de `Z2`/RPE 4 o `modify_intensity` con la sesión prevista sin cambios (eso es `maintain_plan`) |
 | `ZONE_CEILING` | Un paso o ejercicio por encima de la zona o el RPE permitidos |
 | `REST_REQUIRED` | Entrenamiento en día de descanso planificado u obligatorio |
 | `P0_FLAG` | Estado distinto de `rest`/`active_recovery` con un *flag* crítico |
