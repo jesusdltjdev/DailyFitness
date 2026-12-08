@@ -17,6 +17,7 @@ type HrvStatus = Literal[
 
 BASELINE_MAX_DAYS = 28
 MIN_BASELINE_DAYS = 7
+MIN_WEEK_READINGS = 4
 MIN_BASELINE_SD = 0.02
 
 
@@ -100,6 +101,7 @@ def compute_hrv_recovery(
         ln_hrv_today=_optional_round(ln_today, 2),
         ln_hrv_7d_mean=_optional_round(mean_7d, 2),
         cv_7d_pct=_optional_round(cv_7d, 2),
+        low_confidence=len(week) < MIN_WEEK_READINGS,
         baseline_mean=_optional_round(base_mean, 2),
         baseline_sd=_optional_round(base_sd, 2),
         baseline_window_days=len(baseline),

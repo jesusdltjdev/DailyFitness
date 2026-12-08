@@ -13,6 +13,11 @@ from app.domain.numeric import (
 
 SEX_CONSTANT = {Sex.MALE: 5.0, Sex.FEMALE: -161.0, Sex.UNSPECIFIED: -78.0}
 FAT_FLOOR_G_PER_KG = 0.7
+PROTEIN_MIN_G_PER_KG = 1.6
+PROTEIN_MAX_G_PER_KG = 2.2
+PROTEIN_MAX_IN_DEFICIT_G_PER_KG = 2.4
+# Post-session refuel only matters when the next session comes before this.
+REFUEL_WINDOW_H = 24.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +35,7 @@ class _Fueling:
 FUELING = {
     "rest": _Fueling(3.5, (0.0, 0.0), (0.0, 0.0), (0.0, 0.0), 0.0),
     "strength_or_easy_run": _Fueling(5.0, (0.0, 1.0), (0.0, 0.0), (0.0, 0.0), 0.3),
-    "moderate_endurance": _Fueling(6.0, (1.0, 2.0), (30.0, 30.0), (0.0, 0.0), 0.3),
+    "moderate_endurance": _Fueling(6.0, (1.0, 2.0), (30.0, 30.0), (1.0, 1.0), 0.3),
     "high_intensity_or_double": _Fueling(7.5, (1.0, 4.0), (30.0, 60.0), (1.0, 1.2), 0.3),
     "long_run_over_150m": _Fueling(9.0, (1.0, 4.0), (60.0, 90.0), (1.0, 1.2), 0.3, True),
 }
@@ -40,7 +45,9 @@ def _validate(payload: NutritionProfileInput) -> None:
     require_range("age_years", payload.age_years, 14, 90)
     require_positive(weight_kg=payload.weight_kg, height_cm=payload.height_cm)
     require_range("neat_factor", payload.neat_factor, 1.15, 1.55)
-    require_range("protein_g_per_kg", payload.protein_g_per_kg, 1.2, 2.6)
+    in_deficit = payload.goal_delta_kcal < 0
+    protein_max = PROTEIN_MAX_IN_DEFICIT_G_PER_KG if in_deficit else PROTEIN_MAX_G_PER_KG
+    require_range("protein_g_per_kg", payload.protein_g_per_kg, PROTEIN_MIN_G_PER_KG, protein_max)
     require_range("remaining_days_in_week", payload.remaining_days_in_week, 0, 6)
     require_non_negative(
         kcal_workout=payload.kcal_workout,
@@ -48,6 +55,8 @@ def _validate(payload: NutritionProfileInput) -> None:
     )
     if payload.ffm_kg is not None:
         require_positive(ffm_kg=payload.ffm_kg)
+    if payload.hours_to_next_session is not None:
+        require_non_negative(hours_to_next_session=payload.hours_to_next_session)
 
 
 def _bank_adjustment(payload: NutritionProfileInput, base_goal: float) -> float:
@@ -93,6 +102,8 @@ def compute_dynamic_nutrition(payload: NutritionProfileInput) -> NutritionPlanRe
     def per_kg(bounds: tuple[float, float]) -> tuple[float, float]:
         return round_half_up(bounds[0] * weight, 1), round_half_up(bounds[1] * weight, 1)
 
+    hours = payload.hours_to_next_session
+    refuel = hours is not None and hours < REFUEL_WINDOW_H
     return NutritionPlanResult(
         bmr_kcal=round_half_up(bmr, 1),
         kcal_base=round_half_up(base, 1),
@@ -107,7 +118,7 @@ def compute_dynamic_nutrition(payload: NutritionProfileInput) -> NutritionPlanRe
         pre_workout_cho_g_range=per_kg(fueling.pre_cho),
         planned_intra_cho_g_per_h_range=_intra_range(payload, fueling),
         requires_glucose_fructose_mix=fueling.glucose_fructose_mix,
-        post_workout_cho_g_range=per_kg(fueling.post_cho),
-        post_workout_pro_g=round_half_up(fueling.post_protein * weight, 1),
+        post_workout_cho_g_range=per_kg(fueling.post_cho) if refuel else (0.0, 0.0),
+        post_workout_pro_g=round_half_up(fueling.post_protein * weight, 1) if refuel else 0.0,
         delivery_mode="pre_session_plan_only",
     )

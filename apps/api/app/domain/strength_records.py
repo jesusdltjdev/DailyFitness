@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.domain.models import MuscleGroup, StrengthSetInput
+from app.domain.numeric import round_half_up
 from app.domain.strength_progression import compute_epley_e1rm, compute_strength_progression
 
 
@@ -120,7 +121,7 @@ def compute_lift_records(
 def _gain(now: float | None, before: float | None) -> float | None:
     if now is None or before is None or now <= before:
         return None
-    return round(now - before, 2)
+    return round_half_up(now - before, 2)
 
 
 def _record(current: list[StrengthSetInput], past: ExerciseHistory) -> PersonalRecord | None:
@@ -156,7 +157,7 @@ def compute_session_summary(
     ]
     return SessionSummary(
         effective_sets=len(working),
-        tonnage_kg=round(sum(g.tonnage_kg for g in groups.values()), 1),
+        tonnage_kg=round_half_up(sum(g.tonnage_kg for g in groups.values()), 1),
         fractional_sets={group: g.fractional_sets for group, g in groups.items()},
         records=tuple(records),
     )

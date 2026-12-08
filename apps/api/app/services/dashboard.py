@@ -52,6 +52,10 @@ from app.schemas.dashboard import (
 from app.schemas.nutrition import NutritionRecalculation
 
 DISPLAY_DAYS = 14
+# Planned days carry no clock time (DailyFitness convention): tomorrow's session counts as
+# 12 h away, and the two parts of a double session as 6 h apart.
+NEXT_DAY_SESSION_H = 12.0
+DOUBLE_SESSION_GAP_H = 6.0
 
 
 @dataclass(frozen=True)
@@ -137,7 +141,13 @@ def _load(window: _Window) -> HybridLoadResult:
 
 
 def _plan(
-    window: _Window, *, kcal_workout: float, fueling: str, run_minutes: float, bank: float
+    window: _Window,
+    *,
+    kcal_workout: float,
+    fueling: str,
+    run_minutes: float,
+    bank: float,
+    hours_to_next_session: float | None = None,
 ) -> NutritionPlanResult:
     user = window.history.user
     return compute_dynamic_nutrition(
@@ -156,6 +166,7 @@ def _plan(
             remaining_days_in_week=6 - window.today.weekday(),
             day_fueling_profile=fueling,
             planned_run_duration_min=run_minutes,
+            hours_to_next_session=hours_to_next_session,
         )
     )
 
@@ -204,6 +215,18 @@ def _planned_day(window: _Window) -> _PlannedDay | None:
     )
 
 
+def _hours_to_next_session(window: _Window, today: _PlannedDay) -> float | None:
+    """Time to the next training after today's first one, from the stored plan."""
+    if today.kind == "double_run_strength":
+        return DOUBLE_SESSION_GAP_H
+    tomorrow = window.today + timedelta(days=1)
+    trains_tomorrow = any(
+        d.plan_date == tomorrow and d.session_kind not in ("rest", "mobility")
+        for d in window.history.plan_days
+    )
+    return NEXT_DAY_SESSION_H if trains_tomorrow else None
+
+
 def _budget(window: _Window) -> NutritionBudget:
     week = _week_balance(window)
     bank = -sum(balance for _, balance in week)
@@ -218,6 +241,7 @@ def _budget(window: _Window) -> NutritionBudget:
             fueling=day.fueling,
             run_minutes=day.run_minutes,
             bank=bank,
+            hours_to_next_session=_hours_to_next_session(window, day),
         )
     )
     return NutritionBudget(

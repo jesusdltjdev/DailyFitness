@@ -20,6 +20,7 @@ from app.api import (
 from app.caching import cache_control
 from app.config import Settings, get_settings
 from app.db.session import create_pool
+from app.domain.models import DomainValidationError
 from app.observability import build_tracer
 from app.schemas.health import HealthResponse
 
@@ -54,6 +55,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def database_unavailable(_: Request, __: Exception) -> JSONResponse:
     return JSONResponse({"detail": "DATABASE_UNAVAILABLE"}, status_code=503)
+
+
+def invalid_domain_input(_: Request, __: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "INVALID_PROFILE_DATA"}, status_code=422)
 
 
 async def limit_body_size(request: Request, call_next: CallNext) -> Response:
@@ -103,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "X-LLM-Provider", "X-LLM-API-Key"],
     )
     app.add_exception_handler(OperationalError, database_unavailable)
+    app.add_exception_handler(DomainValidationError, invalid_domain_input)
     app.include_router(users.router)
     app.include_router(coach.router)
     app.include_router(nutrition.router)

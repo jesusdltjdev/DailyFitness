@@ -100,7 +100,8 @@ class PlanDayRow:
 
 @dataclass(frozen=True, slots=True)
 class AthleteHistory:
-    """Rows are chronological and cover the lookback window ending on the latest night."""
+    """Rows are chronological and cover the lookback window ending on the latest night.
+    `plan_days` also holds the following day."""
 
     user: UserRow
     biometrics: list[BiometricRow]
@@ -118,9 +119,9 @@ USER_COLUMNS = """
 """
 
 
-def _window(column: str) -> str:
+def _window(column: str, days_ahead: int = 0) -> str:
     latest = "(SELECT max(metric_date) FROM daily_biometrics WHERE user_id = %(user_id)s)"
-    return f"{column} BETWEEN {latest} - {LOOKBACK_DAYS} AND {latest}"
+    return f"{column} BETWEEN {latest} - {LOOKBACK_DAYS} AND {latest} + {days_ahead}"
 
 
 BIOMETRICS = f"""
@@ -176,7 +177,7 @@ FROM (
 ) AS plan
 CROSS JOIN LATERAL jsonb_array_elements(plan.weeks) AS w
 CROSS JOIN LATERAL jsonb_array_elements(w->'days') AS d
-WHERE {_window("(d->>'plan_date')::date")}
+WHERE {_window("(d->>'plan_date')::date", days_ahead=1)}
 ORDER BY plan_date
 """
 

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from statistics import median
 
+from app.domain.numeric import round_half_up
+
 SPLIT_M = 1000.0
 MAX_SERIES_POINTS = 600
 # A shorter tail after the last full kilometre is GPS noise, not a split.
@@ -80,8 +82,8 @@ class RunDetail:
 
 
 def _split(distance_m: float, duration_s: float, heart_rates: list[float]) -> RunSplit:
-    hr_avg = round(sum(heart_rates) / len(heart_rates), 1) if heart_rates else None
-    return RunSplit(round(distance_m, 1), round(duration_s, 1), hr_avg)
+    hr_avg = round_half_up(sum(heart_rates) / len(heart_rates), 1) if heart_rates else None
+    return RunSplit(round_half_up(distance_m, 1), round_half_up(duration_s, 1), hr_avg)
 
 
 def compute_splits(samples: list[RunSample]) -> list[RunSplit]:
@@ -140,11 +142,13 @@ def compute_half_splits(samples: list[RunSample]) -> HalfSplits | None:
         heart_rates = [
             s.hr_bpm for s in samples if s.hr_bpm is not None and start_s < s.timer_s <= stop_s
         ]
-        distance_m = round(_distance_at(samples, stop_s) - _distance_at(samples, start_s), 1)
-        duration_min = round((stop_s - start_s) / 60, 2)
+        distance_m = round_half_up(
+            _distance_at(samples, stop_s) - _distance_at(samples, start_s), 1
+        )
+        duration_min = round_half_up((stop_s - start_s) / 60, 2)
         if not heart_rates or distance_m <= 0 or duration_min <= 0:
             return None
-        halves += [distance_m, duration_min, round(sum(heart_rates) / len(heart_rates), 1)]
+        halves += [distance_m, duration_min, round_half_up(sum(heart_rates) / len(heart_rates), 1)]
     return HalfSplits(*halves)
 
 

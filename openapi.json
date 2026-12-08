@@ -1809,6 +1809,10 @@
             ],
             "title": "Cv 7D Pct"
           },
+          "low_confidence": {
+            "type": "boolean",
+            "title": "Low Confidence"
+          },
           "baseline_mean": {
             "anyOf": [
               {
@@ -1940,6 +1944,7 @@
           "ln_hrv_today",
           "ln_hrv_7d_mean",
           "cv_7d_pct",
+          "low_confidence",
           "baseline_mean",
           "baseline_sd",
           "baseline_window_days",
