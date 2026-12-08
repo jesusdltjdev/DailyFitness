@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-08] — Protección de la API pública: caché CDN de 5 min en las lecturas Demo (`app/caching.py`, resto `no-store`), `/docs`, `/redoc` y `/openapi.json` fuera de producción y regla de límite de frecuencia preparada sin aplicar (documento 12 §4.1, rama `fix/api-traffic-protection`).
+
 ## [2026-12-08] — Datos Demo coherentes: calendario y Coach con los mismos minutos, *snapshots* regenerados y sin filas antiguas (rama `fix/demo-data-consistency`)
 - **Causa del 50/45 min de `demo-optimo`:** era código, no datos. `session_plans._quality` descartaba los minutos que no completaban una repetición (calidad de 50 min → 45; series de 45 → 40,5). Ahora se suman a la vuelta a la calma.
 - **Tirada larga la víspera de la calidad:** la semilla del repositorio ya estaba corregida (#51); una prueba lo fija. Si la demo publicada aún la muestra, son filas antiguas de Neon.

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -5,8 +7,10 @@ from pydantic import ValidationError
 from app.config import Settings
 from app.main import API_CSP, MAX_BODY_BYTES, create_app
 from app.schemas.health import HealthResponse
+from scripts import export_openapi
 
 ORIGIN = "http://localhost:5173"
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 @pytest.fixture
@@ -55,12 +59,39 @@ def test_json_responses_carry_security_headers(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc"])
-def test_docs_pages_keep_their_cdn_scripts(client: TestClient, path: str) -> None:
-    response = client.get(path)
+def test_docs_pages_keep_their_cdn_scripts(path: str) -> None:
+    response = TestClient(create_app(Settings(app_env="local"))).get(path)
 
     assert response.status_code == 200
     assert "content-security-policy" not in response.headers
     assert response.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("path", ["/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"])
+def test_production_serves_no_api_documentation(path: str) -> None:
+    response = TestClient(create_app(Settings(app_env="production"))).get(path)
+
+    assert response.status_code == 404
+    assert response.headers["content-security-policy"] == API_CSP
+
+
+def test_local_serves_the_openapi_schema() -> None:
+    response = TestClient(create_app(Settings(app_env="local"))).get("/openapi.json")
+
+    assert response.status_code == 200
+    assert "/api/v1/users" in response.json()["paths"]
+
+
+def test_the_export_script_still_writes_the_contract_in_production(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setattr(export_openapi, "API_ROOT", tmp_path / "apps" / "api")
+
+    export_openapi.main()
+
+    written = (tmp_path / "openapi.json").read_text(encoding="utf-8")
+    assert written == (REPO_ROOT / "openapi.json").read_text(encoding="utf-8")
 
 
 def test_oversized_bodies_are_refused_before_parsing(client: TestClient) -> None:
