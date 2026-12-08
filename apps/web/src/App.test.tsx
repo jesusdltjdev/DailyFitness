@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { client, type DailyPrescription } from "./api/client";
@@ -130,6 +130,74 @@ describe("App (Web MVP)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Borrar clave de memoria" }));
     expect(keyInput.value).toBe("");
+  });
+
+  it("blocks the personal profile on first use until both levels are saved", async () => {
+    vi.stubEnv("VITE_ENABLE_PERSONAL_PROFILE", "true");
+    let levels = {
+      running: {
+        level: "experienced",
+        origin: null as "manual" | "auto" | null,
+        changed_on: null as string | null,
+        previous_level: null,
+        can_undo: false,
+      },
+      strength: {
+        level: "experienced",
+        origin: null as "manual" | "auto" | null,
+        changed_on: null as string | null,
+        previous_level: null,
+        can_undo: false,
+      },
+    };
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.endsWith("/api/v1/users")) {
+        return json(200, {
+          profiles: [
+            { user_id: "demo-optimo", display_label: "Atleta Óptimo", is_demo: true },
+            { user_id: "personal-garmin", display_label: "Perfil Personal", is_demo: false },
+          ],
+        });
+      }
+      if (request.url.endsWith("/personal-garmin/levels")) {
+        return json(200, levels);
+      }
+      if (request.method === "PUT" && request.url.includes("/personal-garmin/levels/")) {
+        const discipline = request.url.endsWith("/running") ? "running" : "strength";
+        const body = JSON.parse(await request.text()) as { level: string };
+        levels = {
+          ...levels,
+          [discipline]: {
+            level: body.level,
+            origin: "manual",
+            changed_on: "2026-12-08",
+            previous_level: null,
+            can_undo: false,
+          },
+        };
+        return json(200, levels);
+      }
+      return json(404, { detail: "PROFILE_HAS_NO_DATA" });
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    render(<App />);
+
+    const selector = screen.getByLabelText("Perfil fisiológico") as HTMLSelectElement;
+    await waitFor(() => expect(selector.options.length).toBe(2));
+
+    fireEvent.change(selector, { target: { value: "personal-garmin" } });
+
+    expect(await screen.findByText("Elige tu nivel inicial")).toBeDefined();
+    expect(screen.queryByText("Todavía no hay datos para este perfil.")).toBeNull();
+
+    const runningGroup = screen.getByRole("group", { name: /nivel en carrera/i });
+    const strengthGroup = screen.getByRole("group", { name: /nivel en fuerza/i });
+    fireEvent.click(within(runningGroup).getByRole("button", { name: /Intermedio/ }));
+    fireEvent.click(within(strengthGroup).getByRole("button", { name: /Principiante/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar niveles" }));
+
+    expect(await screen.findByText("Todavía no hay datos para este perfil.")).toBeDefined();
+    expect(screen.queryByText("Elige tu nivel inicial")).toBeNull();
   });
 });
 
