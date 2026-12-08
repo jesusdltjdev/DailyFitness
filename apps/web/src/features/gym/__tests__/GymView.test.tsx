@@ -88,7 +88,7 @@ describe("figures of the last session", () => {
       return Response.json({
         sessions: [
           {
-            started_at: "2026-03-11T12:00:00Z",
+            started_at: localIso(new Date(2026, 2, 11, 12, 0)),
             duration_min: 40,
             srpe: 6,
             hr_avg_bpm: null,
@@ -101,6 +101,7 @@ describe("figures of the last session", () => {
     render(<GymView userId="u" isDemo={true} onSaved={() => {}} />);
 
     await screen.findByText(/miércoles, 11 de marzo · 40 min · 1 serie · sRPE 6/);
+    await screen.findByRole("option", { name: EXERCISE.name });
     fireEvent.change(screen.getByLabelText("Añadir ejercicio"), {
       target: { value: EXERCISE.exercise_id },
     });
@@ -123,6 +124,7 @@ describe("pre-fill from today's plan", () => {
     stubApi();
     const first = render(<GymView userId="u" isDemo={false} onSaved={() => {}} />);
     await logOneSet();
+    await waitFor(() => expect(localStorage.getItem("dailyfitness.gym.u")).not.toBeNull());
     first.unmount();
     render(gym());
     await screen.findByText(/Ya hay una sesión en curso/);
