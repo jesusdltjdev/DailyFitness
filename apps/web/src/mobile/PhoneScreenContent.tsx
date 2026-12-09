@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { BriefingFlow } from "./briefing/BriefingFlow";
+import { getDecisionStatusLabel, getLatestAlternativeLog } from "./briefing/briefingModel";
 import { useMockStore } from "./MockStoreContext";
 import { DayOneCalibrationCard } from "./onboarding/DayOneCalibrationCard";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import {
   ALL_WEEKDAYS,
-  ALTERNATIVE_ACTIVITY_OPTIONS,
-  type AlternativeActivityId,
   CANONICAL_MOCK_DATE,
   CANONICAL_WEEK_RANGE,
   type DayPlanItem,
@@ -15,6 +14,7 @@ import {
   type MobileTab,
   RUNNER_LEVEL_LABELS,
   type ScenarioProfile,
+  type SessionLogEntry,
   type TrainingGoal,
   WEEKDAY_NAMES,
   WEEKLY_VOLUME_LABELS,
@@ -226,12 +226,17 @@ function WeeklyConsistencyCard({ days }: { days: DayPlanItem[] }) {
 
 function TodayPlanSummaryCard({
   profile,
+  sessionLogs,
   onOpenBriefing,
 }: {
   profile: ScenarioProfile;
+  sessionLogs: SessionLogEntry[];
   onOpenBriefing: () => void;
 }) {
   const { briefing } = profile;
+  const againstRecommendation =
+    briefing.decision === "logged_alternative" &&
+    Boolean(getLatestAlternativeLog(sessionLogs)?.againstRecommendation);
   const activeRoutine = profile.savedRoutines.find((r) => r.id === profile.activeRoutineId);
   const badgeStyle = briefing.hasSafetyVeto
     ? "bg-[#FDECEC] text-[#C41E16]"
@@ -257,6 +262,12 @@ function TodayPlanSummaryCard({
 
       <h3 className="text-[15px] font-bold leading-snug text-text-primary">{activeTitle}</h3>
       <p className="mt-1 text-[11.5px] leading-relaxed text-text-secondary">{briefing.rationale}</p>
+
+      {againstRecommendation && (
+        <p className="mt-2 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-bold text-[#C41E16]">
+          Hecho contra la recomendación
+        </p>
+      )}
 
       {briefing.affectedDetail && (
         <div className="mt-2.5 rounded-[14px] bg-surface-subtle px-3 py-2 text-[11px] font-medium text-text-primary">
@@ -284,15 +295,16 @@ function TodayPlanSummaryCard({
         >
           Abrir briefing
         </button>
-        {briefing.decision !== "pending" && (
-          <span className="text-[11px] font-semibold text-domain-nutrition-ink">
-            {briefing.decision === "kept_plan"
-              ? "Plan original activo"
-              : briefing.decision === "logged_alternative"
-                ? "Alternativa registrada"
-                : "Propuesta aceptada"}
-          </span>
-        )}
+        <span
+          data-testid="briefing-decision-status"
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+            briefing.decision === "pending"
+              ? "bg-surface-subtle text-text-secondary"
+              : "bg-[#E9F8EE] text-domain-nutrition-ink"
+          }`}
+        >
+          Briefing de hoy · {getDecisionStatusLabel(briefing)}
+        </span>
       </div>
 
       <p className="mt-3 border-t border-border-hairline pt-2 text-[10px] text-text-muted">
@@ -326,7 +338,11 @@ function ResumenTabView() {
     <div className="space-y-3">
       <FitnessScoreCard profile={profile} />
       <WeeklyConsistencyCard days={profile.week1Days} />
-      <TodayPlanSummaryCard profile={profile} onOpenBriefing={() => setOverlay("briefing")} />
+      <TodayPlanSummaryCard
+        profile={profile}
+        sessionLogs={state.sessionLogs}
+        onOpenBriefing={() => setOverlay("briefing")}
+      />
 
       <div className="grid grid-cols-2 gap-2.5">
         <section className="rounded-[22px] border border-border-hairline bg-surface-card p-3.5">
@@ -681,134 +697,6 @@ function NutricionTabView() {
   );
 }
 
-function BriefingOverlayView() {
-  const { state, setOverlay, decideBriefing, logAlternativeActivity } = useMockStore();
-  const { profile } = state;
-  const { briefing } = profile;
-  const [showAlternativePicker, setShowAlternativePicker] = useState(false);
-
-  const handleLogAlternative = (activityId: AlternativeActivityId) => {
-    logAlternativeActivity(activityId);
-    setShowAlternativePicker(false);
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => setOverlay(null)}
-          className="text-[12.5px] font-semibold text-domain-running-ink"
-        >
-          ‹ Volver
-        </button>
-        <span className="text-[12px] font-bold text-text-primary">Briefing de hoy</span>
-        <span className="w-12" />
-      </div>
-
-      <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4 space-y-3">
-        <span
-          className={`inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
-            briefing.hasSafetyVeto
-              ? "bg-[#FDECEC] text-[#C41E16]"
-              : "bg-[#EAF3FF] text-domain-running-ink"
-          }`}
-        >
-          {briefing.badgeLabel}
-        </span>
-
-        <div>
-          <h2 className="text-[17px] font-bold leading-snug text-text-primary">
-            {briefing.headline}
-          </h2>
-          <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">
-            {briefing.rationale}
-          </p>
-        </div>
-
-        <div className="rounded-[16px] bg-surface-subtle p-3 space-y-1">
-          <p className="text-[10.5px] font-bold uppercase tracking-wide text-text-muted">
-            Propuesta de hoy
-          </p>
-          <p className="text-[14px] font-bold text-text-primary">{briefing.proposedTitle}</p>
-          {briefing.storedPlanTitle !== briefing.proposedTitle && (
-            <p className="text-[11px] text-text-secondary">
-              Plan guardado sin cambios: {briefing.storedPlanTitle}
-            </p>
-          )}
-        </div>
-
-        {briefing.hasSafetyVeto ? (
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => decideBriefing("accepted_change")}
-              className="w-full rounded-[14px] bg-domain-running-ink py-2.5 text-[12.5px] font-semibold text-white"
-            >
-              Aceptar rodaje suave Z2
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAlternativePicker((prev) => !prev)}
-              className="w-full rounded-[14px] border border-border-hairline bg-surface-card py-2.5 text-[12.5px] font-semibold text-text-primary"
-            >
-              Hacer otra cosa (registrar alternativa)
-            </button>
-          </div>
-        ) : briefing.canKeepPlan && briefing.storedPlanTitle !== briefing.proposedTitle ? (
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => decideBriefing("kept_plan")}
-              className="rounded-[14px] border border-border-hairline bg-surface-card py-2.5 text-[12px] font-semibold text-text-primary"
-            >
-              Mantener plan
-            </button>
-            <button
-              type="button"
-              onClick={() => decideBriefing("accepted_change")}
-              className="rounded-[14px] bg-domain-running-ink py-2.5 text-[12px] font-semibold text-white"
-            >
-              Aceptar cambio
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => decideBriefing("accepted_change")}
-            className="w-full rounded-[14px] bg-domain-running-ink py-2.5 text-[12.5px] font-semibold text-white"
-          >
-            Confirmar sesión de hoy
-          </button>
-        )}
-
-        {showAlternativePicker && (
-          <div className="rounded-[16px] border border-border-hairline bg-surface-subtle p-3 space-y-1.5">
-            <p className="text-[11px] font-bold text-text-primary">
-              Elige una opción cerrada (sin texto libre)
-            </p>
-            {ALTERNATIVE_ACTIVITY_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => handleLogAlternative(option.id)}
-                className="flex w-full items-center justify-between rounded-[12px] bg-surface-card px-3 py-2 text-left text-[11.5px] font-medium text-text-primary hover:bg-[#EAF3FF]"
-              >
-                <span>{option.label}</span>
-                <span className="text-[10.5px] text-text-muted">{option.durationLabel}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <p className="border-t border-border-hairline pt-2 text-[10px] text-text-muted">
-          {MOBILE_AI_NOTICE}
-        </p>
-      </section>
-    </div>
-  );
-}
-
 function PerfilOverlayView() {
   const { state, setOverlay } = useMockStore();
   const { profile, sessionLogs } = state;
@@ -994,7 +882,7 @@ export function PhoneScreenContent() {
   const { activeScenarioId, activeTab, activeOverlay, profile } = state;
 
   if (activeOverlay === "briefing") {
-    return <BriefingOverlayView />;
+    return <BriefingFlow />;
   }
 
   if (activeOverlay === "perfil") {
