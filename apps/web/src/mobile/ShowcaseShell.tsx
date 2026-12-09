@@ -84,7 +84,17 @@ function getToneClasses(tone: AccentTone, isSelected: boolean) {
 
 function ShowcaseShellInner() {
   const { state, switchScenario, resetScenario, setActiveTab } = useMockStore();
-  const { activeScenarioId, activeTab, activeOverlay, activeDetail, profile, sessionLogs } = state;
+  const {
+    activeScenarioId,
+    activeTab,
+    activeOverlay,
+    activeDetail,
+    selectedRunHistoryId,
+    selectedGymHistoryId,
+    selectedRunningPreviewId,
+    profile,
+    sessionLogs,
+  } = state;
   const onboardingMeta = getScenarioMetadata("onboarding");
   const isOnboardingSelected = activeScenarioId === "onboarding";
   const hideTabBar =
@@ -254,7 +264,7 @@ function ShowcaseShellInner() {
             activeTab={activeTab}
             onSelectTab={setActiveTab}
             hideTabBar={hideTabBar}
-            scrollResetKey={`${activeScenarioId}:${activeTab}:${activeOverlay ?? ""}:${activeDetail ?? ""}`}
+            scrollResetKey={`${activeScenarioId}:${activeTab}:${activeOverlay ?? ""}:${activeDetail ?? ""}:${selectedRunHistoryId ?? ""}:${selectedGymHistoryId ?? ""}:${selectedRunningPreviewId ?? ""}`}
           >
             <PhoneScreenContent />
           </PhoneFrame>

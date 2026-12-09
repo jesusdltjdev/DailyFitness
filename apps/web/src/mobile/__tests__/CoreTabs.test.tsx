@@ -125,9 +125,10 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     // Toggle to Progresión sub-view
     const subTabs = within(phone).getByRole("tablist", { name: "Vista de entrenamiento" });
     fireEvent.click(within(subTabs).getByRole("tab", { name: "Progresión" }));
-    expect(within(phone).getByText("Volumen semanal de carrera")).toBeDefined();
-    expect(within(phone).getByText("Volumen de fuerza")).toBeDefined();
-    expect(within(phone).getByText("Récords recientes (PR)")).toBeDefined();
+    expect(within(phone).getByText("VO2 Max")).toBeDefined();
+    expect(within(phone).getByText("Volumen semanal de running")).toBeDefined();
+    expect(within(phone).getByText("Progresión de fuerza")).toBeDefined();
+    expect(within(phone).getByText("Carga y fatiga combinada")).toBeDefined();
     assertNoFreeTextOrEmojis(container);
   });
 
@@ -203,8 +204,14 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(finishDialog).getByRole("button", { name: "8" }));
     fireEvent.click(within(finishDialog).getByRole("button", { name: "Guardar sesión" }));
 
-    // Returns to Entreno and logs completed gym session in MockStoreContext
+    // Displays Summary_Gimnasio_PostSesion before returning to Entreno
     expect(within(phone).queryByTestId("live-gym-view")).toBeNull();
+    const postSummary = within(phone).getByTestId("post-gym-summary-detail");
+    expect(within(postSummary).getByText("Fuerza Funcional Propia")).toBeDefined();
+    expect(within(postSummary).getByText(/sRPE 8/)).toBeDefined();
+    fireEvent.click(within(postSummary).getByRole("button", { name: "Volver a Entreno" }));
+
+    // Returns to Entreno and logs completed gym session in MockStoreContext
     expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
     expect(within(phone).getByText("sRPE 8")).toBeDefined();
     expect(
@@ -212,7 +219,8 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     ).toBeDefined();
 
     // Collapsible recent session activity pill appears on Resumen
-    fireEvent.click(within(tablist).getByRole("tab", { name: "Resumen" }));
+    const navTablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
+    fireEvent.click(within(navTablist).getByRole("tab", { name: "Resumen" }));
     const activityToggle = within(phone).getByRole("button", {
       name: /Actividad reciente de esta sesión/i,
     });

@@ -3,19 +3,25 @@ import { useMockStore } from "./MockStoreContext";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import { ProfileHubOverlay } from "./profile/ProfileHubOverlay";
 import { TrainingConfigOverlay } from "./profile/TrainingConfigOverlay";
+import { ActivityHistoryDetail } from "./tabs/ActivityHistoryDetail";
 import { ConsistencyCalendarDetail } from "./tabs/ConsistencyCalendarDetail";
 import { EntrenoTab } from "./tabs/EntrenoTab";
 import { FuelingDetailView } from "./tabs/FuelingDetailView";
 import { HrvDetailView } from "./tabs/HrvDetailView";
+import { LiveGymView } from "./tabs/LiveGymView";
 import { NutricionTab } from "./tabs/NutricionTab";
+import { PostGymSummaryDetail } from "./tabs/PostGymSummaryDetail";
 import { RestingHrDetailView } from "./tabs/RestingHrDetailView";
 import { ResumenTab } from "./tabs/ResumenTab";
+import { RoutinesCatalogDetail } from "./tabs/RoutinesCatalogDetail";
+import { RunningPreSessionDetail } from "./tabs/RunningPreSessionDetail";
+import { RunSessionDetail } from "./tabs/RunSessionDetail";
 import { SaludTab } from "./tabs/SaludTab";
 import { SleepDetailView } from "./tabs/SleepDetailView";
 import { WeightDetailView } from "./tabs/WeightDetailView";
 
 export function PhoneScreenContent() {
-  const { state, completeOnboarding } = useMockStore();
+  const { state, completeOnboarding, selectRoutine, logGymSession, setDetail } = useMockStore();
   const { activeTab, activeOverlay, activeDetail, profile } = state;
 
   if (activeOverlay === "briefing") {
@@ -56,6 +62,49 @@ export function PhoneScreenContent() {
 
   if (activeDetail === "fueling_detail") {
     return <FuelingDetailView />;
+  }
+
+  if (activeDetail === "running_pre_session") {
+    return <RunningPreSessionDetail />;
+  }
+
+  if (activeDetail === "routines_catalog") {
+    return <RoutinesCatalogDetail />;
+  }
+
+  if (activeDetail === "activity_history") {
+    return <ActivityHistoryDetail />;
+  }
+
+  if (activeDetail === "run_session_detail") {
+    return <RunSessionDetail />;
+  }
+
+  if (activeDetail === "post_gym_summary") {
+    return <PostGymSummaryDetail />;
+  }
+
+  if (activeDetail === "live_gym") {
+    const activeRoutine =
+      profile.savedRoutines.find((r) => r.id === profile.activeRoutineId) ??
+      profile.savedRoutines[0];
+    if (activeRoutine) {
+      return (
+        <LiveGymView
+          routine={activeRoutine}
+          savedRoutines={profile.savedRoutines}
+          onSelectRoutine={selectRoutine}
+          onBack={() => setDetail(null)}
+          onFinish={(payload) => {
+            logGymSession(payload);
+            setDetail("post_gym_summary", {
+              returnTo: "entreno",
+              gymHistoryId: "latest_live",
+            });
+          }}
+        />
+      );
+    }
   }
 
   if (activeTab === "salud") {

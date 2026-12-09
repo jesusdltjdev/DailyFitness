@@ -6,7 +6,9 @@ import {
   type AlternativeActivityId,
   type BriefingDecision,
   CANONICAL_MOCK_DATE,
+  type DetailReturnTarget,
   GOAL_LABELS,
+  type GymRoutine,
   type GymSessionLogPayload,
   type MobileDetailView,
   type MobileOverlay,
@@ -116,6 +118,10 @@ function createInitialState(scenarioId: ScenarioId = "hybrid_optimal"): MockStor
     activeTab: "resumen",
     activeOverlay: null,
     activeDetail: null,
+    detailReturnTo: "entreno",
+    selectedRunHistoryId: null,
+    selectedGymHistoryId: null,
+    selectedRunningPreviewId: null,
     profile,
     baseNutrition: structuredClone(profile.nutrition),
     nutritionGoalMode: "cut",
@@ -156,6 +162,9 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         activeTab: action.tab,
         activeOverlay: null,
         activeDetail: null,
+        selectedRunHistoryId: null,
+        selectedGymHistoryId: null,
+        selectedRunningPreviewId: null,
       };
 
     case "SET_OVERLAY":
@@ -168,6 +177,15 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
       return {
         ...state,
         activeDetail: action.detail,
+        detailReturnTo: action.returnTo ?? state.detailReturnTo,
+        selectedRunHistoryId:
+          action.runHistoryId !== undefined ? action.runHistoryId : state.selectedRunHistoryId,
+        selectedGymHistoryId:
+          action.gymHistoryId !== undefined ? action.gymHistoryId : state.selectedGymHistoryId,
+        selectedRunningPreviewId:
+          action.runningPreviewId !== undefined
+            ? action.runningPreviewId
+            : state.selectedRunningPreviewId,
       };
 
     case "DECIDE_BRIEFING": {
@@ -260,6 +278,31 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         sessionLogs: appendLog(state.sessionLogs, {
           category: "gym",
           summary: `Rutina de gimnasio seleccionada: ${routine.name} (${routine.durationMin} min).`,
+        }),
+      };
+    }
+
+    case "CLONE_ROUTINE": {
+      const exists = state.profile.savedRoutines.some((item) => item.id === action.routine.id);
+      if (exists) {
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            activeRoutineId: action.routine.id,
+          },
+        };
+      }
+      return {
+        ...state,
+        profile: {
+          ...state.profile,
+          savedRoutines: [...state.profile.savedRoutines, action.routine],
+          activeRoutineId: action.routine.id,
+        },
+        sessionLogs: appendLog(state.sessionLogs, {
+          category: "gym",
+          summary: `Rutina añadida al catálogo personal: ${action.routine.name} (${action.routine.durationMin} min).`,
         }),
       };
     }
@@ -421,17 +464,25 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
   }
 }
 
+export interface SetDetailOptions {
+  returnTo?: DetailReturnTarget;
+  runHistoryId?: string | null;
+  gymHistoryId?: string | null;
+  runningPreviewId?: string | null;
+}
+
 export interface MockStoreContextValue {
   state: MockStoreState;
   switchScenario: (scenarioId: ScenarioId) => void;
   resetScenario: () => void;
   setActiveTab: (tab: MobileTab) => void;
   setOverlay: (overlay: MobileOverlay) => void;
-  setDetail: (detail: MobileDetailView | null) => void;
+  setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
   decideBriefing: (decision: Exclude<BriefingDecision, "pending">) => void;
   logAlternativeActivity: (activityId: AlternativeActivityId) => void;
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
+  cloneRoutine: (routine: GymRoutine) => void;
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
   completeOnboarding: (payload: OnboardingPayload) => void;
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
@@ -468,8 +519,15 @@ export function MockStoreProvider({
     dispatch({ type: "SET_OVERLAY", overlay });
   }, []);
 
-  const setDetail = useCallback((detail: MobileDetailView | null) => {
-    dispatch({ type: "SET_DETAIL", detail });
+  const setDetail = useCallback((detail: MobileDetailView | null, options?: SetDetailOptions) => {
+    dispatch({
+      type: "SET_DETAIL",
+      detail,
+      returnTo: options?.returnTo,
+      runHistoryId: options?.runHistoryId,
+      gymHistoryId: options?.gymHistoryId,
+      runningPreviewId: options?.runningPreviewId,
+    });
   }, []);
 
   const decideBriefing = useCallback((decision: Exclude<BriefingDecision, "pending">) => {
@@ -486,6 +544,10 @@ export function MockStoreProvider({
 
   const selectRoutine = useCallback((routineId: string) => {
     dispatch({ type: "SELECT_ROUTINE", routineId });
+  }, []);
+
+  const cloneRoutine = useCallback((routine: GymRoutine) => {
+    dispatch({ type: "CLONE_ROUTINE", routine });
   }, []);
 
   const updateTrainingConfig = useCallback((patch: TrainingConfigPatch) => {
@@ -523,6 +585,7 @@ export function MockStoreProvider({
       logAlternativeActivity,
       logGymSession,
       selectRoutine,
+      cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
       logWeight,
@@ -540,6 +603,7 @@ export function MockStoreProvider({
       logAlternativeActivity,
       logGymSession,
       selectRoutine,
+      cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
       logWeight,

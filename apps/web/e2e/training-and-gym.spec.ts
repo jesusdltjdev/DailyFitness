@@ -117,6 +117,11 @@ test("Tab_03b Live Gym logs a session with a closed sRPE", async ({ page }) => {
   await finish.getByRole("button", { name: "Guardar sesión" }).click();
 
   await expect(live).toHaveCount(0);
+  const summary = phone.getByTestId("post-gym-summary-detail");
+  await expect(summary).toBeVisible();
+  await expect(summary.getByText(/sRPE 8/)).toBeVisible();
+  await summary.getByRole("button", { name: "Volver a Entreno" }).click();
+
   await expect(phone.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
   await expect(phone.getByText("sRPE 8", { exact: true })).toBeVisible();
   await expect(testGuide(page).getByText(/Gimnasio completado: Tren Superior A/)).toBeVisible();
