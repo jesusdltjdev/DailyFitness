@@ -7,6 +7,7 @@ import {
   type BriefingDecision,
   CANONICAL_MOCK_DATE,
   GOAL_LABELS,
+  type GymSessionLogPayload,
   type MobileOverlay,
   type MobileTab,
   type MockStoreAction,
@@ -199,6 +200,26 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
       };
     }
 
+    case "LOG_GYM_SESSION": {
+      const { payload } = action;
+      const formattedVolume = new Intl.NumberFormat("es-ES").format(Math.round(payload.volumeKg));
+      const summary = `Gimnasio completado: ${payload.routineName} (${payload.completedSets}/${payload.totalSets} series · ${formattedVolume} kg · sRPE ${payload.srpe}).`;
+
+      return {
+        ...state,
+        profile: {
+          ...state.profile,
+          activeRoutineId: payload.routineId,
+          lastActivityLabel: `Vie, 4 dic · ${payload.durationMin} min · sRPE ${payload.srpe}`,
+          lastGymSession: payload,
+        },
+        sessionLogs: appendLog(state.sessionLogs, {
+          category: "gym",
+          summary,
+        }),
+      };
+    }
+
     case "COMPLETE_ONBOARDING": {
       const { payload } = action;
       const nextGoalLabel = GOAL_LABELS[payload.goal];
@@ -252,6 +273,7 @@ export interface MockStoreContextValue {
   setOverlay: (overlay: MobileOverlay) => void;
   decideBriefing: (decision: Exclude<BriefingDecision, "pending">) => void;
   logAlternativeActivity: (activityId: AlternativeActivityId) => void;
+  logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
   completeOnboarding: (payload: OnboardingPayload) => void;
@@ -294,6 +316,10 @@ export function MockStoreProvider({
     dispatch({ type: "LOG_ALTERNATIVE_ACTIVITY", activityId });
   }, []);
 
+  const logGymSession = useCallback((payload: GymSessionLogPayload) => {
+    dispatch({ type: "LOG_GYM_SESSION", payload });
+  }, []);
+
   const selectRoutine = useCallback((routineId: string) => {
     dispatch({ type: "SELECT_ROUTINE", routineId });
   }, []);
@@ -315,6 +341,7 @@ export function MockStoreProvider({
       setOverlay,
       decideBriefing,
       logAlternativeActivity,
+      logGymSession,
       selectRoutine,
       updateTrainingConfig,
       completeOnboarding,
@@ -327,6 +354,7 @@ export function MockStoreProvider({
       setOverlay,
       decideBriefing,
       logAlternativeActivity,
+      logGymSession,
       selectRoutine,
       updateTrainingConfig,
       completeOnboarding,
