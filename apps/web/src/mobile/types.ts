@@ -1,0 +1,322 @@
+export const CANONICAL_MOCK_DATE = "Viernes, 4 de diciembre de 2026";
+export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
+export const CANONICAL_RACE_DATE_ISO = "2027-04-18";
+export const CANONICAL_RACE_DATE_LABEL = "18 abr 2027";
+
+export const MOBILE_AI_NOTICE = "Orientación deportiva generada con IA, no consejo médico.";
+export const SESSION_ONLY_NOTICE =
+  "Cambios guardados solo en esta sesión. Al recargar la página se reinicia el estado sin escribir en base de datos.";
+
+export type ScenarioId =
+  | "hybrid_optimal"
+  | "fatigue_veto"
+  | "moderate_change"
+  | "missed_session"
+  | "onboarding";
+
+export type MobileTab = "resumen" | "salud" | "entreno" | "nutricion";
+
+export type MobileOverlay = null | "briefing" | "perfil" | "config_entrenamiento";
+
+export type AthleteFocus = "health" | "muscle" | "run" | "hybrid";
+
+export type TrainingGoal = "5k" | "10k" | "half" | "marathon" | "hyrox" | "fitness";
+
+export type RunnerLevel = "beginner" | "intermediate" | "experienced";
+
+export type WeeklyVolumeRange = "0_10" | "10_25" | "25_40" | "40_plus";
+
+export type WeekdayKey = "L" | "M" | "X" | "J" | "V" | "S" | "D";
+
+export type MuscleGroupTag =
+  | "chest"
+  | "back"
+  | "shoulders"
+  | "arms"
+  | "core"
+  | "quads"
+  | "hamstrings"
+  | "glutes"
+  | "calves";
+
+export type EquipmentTag =
+  | "barbell"
+  | "dumbbell"
+  | "cable"
+  | "machine"
+  | "bodyweight"
+  | "kettlebell";
+
+export type SessionType = "run" | "strength" | "hybrid" | "rest";
+
+export type DayStatus = "completed" | "today" | "planned" | "rest" | "missed" | "reallocated";
+
+export type BriefingKind =
+  | "optimal"
+  | "safety_veto"
+  | "moderate_change"
+  | "missed_session"
+  | "cold_start";
+
+export type BriefingDecision = "pending" | "accepted_change" | "kept_plan" | "logged_alternative";
+
+export type AlternativeActivityId =
+  | "easy_walk_20"
+  | "mobility_20"
+  | "easy_run_z2_30"
+  | "gym_light_35"
+  | "total_rest";
+
+export type AccentTone = "running" | "hr" | "strength" | "nutrition";
+
+export interface GymExercise {
+  id: string;
+  name: string;
+  muscleGroup: MuscleGroupTag;
+  equipment: EquipmentTag;
+  sets: number;
+  reps: string;
+  restSec: number;
+}
+
+export interface GymRoutine {
+  id: string;
+  name: string;
+  isCustom: boolean;
+  muscleGroups: MuscleGroupTag[];
+  durationMin: number;
+  totalSets: number;
+  exercises: GymExercise[];
+}
+
+export interface DayPlanItem {
+  dayKey: WeekdayKey;
+  dayNumber: number;
+  dateLabel: string;
+  status: DayStatus;
+  sessionType: SessionType;
+  title: string;
+  subtitle: string;
+  durationMin: number;
+  storedPlanTitle?: string;
+  adjustedBySafety?: boolean;
+  reallocatedFrom?: WeekdayKey;
+}
+
+export interface WeekOutline {
+  weekNumber: 1 | 2 | 3 | 4;
+  dateRange: string;
+  focusLabel: string;
+  summary: string;
+  isDetailed: boolean;
+}
+
+export interface FitnessBreakdown {
+  total: number;
+  statusLabel: string;
+  rest: number;
+  activity: number;
+  nutrition: number;
+}
+
+export interface HealthSnapshot {
+  sleepDurationLabel: string;
+  sleepDeltaLabel: string;
+  sleepScore: number;
+  hrvMs: number;
+  hrvStatusLabel: string;
+  hrvRangeLabel: string;
+  restingHrBpm: number;
+  bodyBattery: number;
+  stressAvg: number;
+  acwrLabel: string;
+  recoverySummary: string;
+}
+
+export interface NutritionSnapshot {
+  kcalTarget: number;
+  kcalRest: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  hydrationL: string;
+  preWorkoutNote: string;
+  postWorkoutNote: string;
+}
+
+export interface DailyBriefingState {
+  kind: BriefingKind;
+  badgeLabel: string;
+  headline: string;
+  proposedTitle: string;
+  storedPlanTitle: string;
+  rationale: string;
+  hasSafetyVeto: boolean;
+  decision: BriefingDecision;
+  canKeepPlan: boolean;
+  affectedDetail?: string;
+}
+
+export interface SessionLogEntry {
+  id: string;
+  dateLabel: string;
+  category: "briefing" | "gym" | "config" | "onboarding" | "alternative";
+  summary: string;
+  againstRecommendation?: boolean;
+}
+
+export interface ChecklistItem {
+  title: string;
+  detail: string;
+}
+
+export interface OnboardingPayload {
+  focus: AthleteFocus;
+  goal: TrainingGoal;
+  raceDate: string | null;
+  availableDays: WeekdayKey[];
+  longRunDay: WeekdayKey;
+  hasGymAccess: boolean;
+  runnerLevel: RunnerLevel;
+  weeklyVolume: WeeklyVolumeRange;
+}
+
+export interface TrainingConfigPatch {
+  goal?: TrainingGoal;
+  raceDate?: string | null;
+  availableDays?: WeekdayKey[];
+  longRunDay?: WeekdayKey;
+  hasGymAccess?: boolean;
+}
+
+export interface ScenarioProfile {
+  id: ScenarioId;
+  shortName: string;
+  displayName: string;
+  initials: string;
+  badgeLabel: string;
+  accentTone: AccentTone;
+  cardSubtitle: string;
+  cardDescription: string;
+  profileSummary: string;
+  focus: AthleteFocus;
+  goal: TrainingGoal;
+  goalLabel: string;
+  raceDate: string | null;
+  raceDateLabel: string | null;
+  runnerLevel: RunnerLevel;
+  weeklyVolume: WeeklyVolumeRange;
+  availableDays: WeekdayKey[];
+  longRunDay: WeekdayKey;
+  hasGymAccess: boolean;
+  isColdStart: boolean;
+  onboardingCompleted: boolean;
+  fitness: FitnessBreakdown;
+  health: HealthSnapshot;
+  nutrition: NutritionSnapshot;
+  briefing: DailyBriefingState;
+  week1Days: DayPlanItem[];
+  fourWeekOutline: WeekOutline[];
+  savedRoutines: GymRoutine[];
+  activeRoutineId: string | null;
+  lastActivityLabel: string;
+  checklist: ChecklistItem[];
+}
+
+export interface MockStoreState {
+  activeScenarioId: ScenarioId;
+  activeTab: MobileTab;
+  activeOverlay: MobileOverlay;
+  profile: ScenarioProfile;
+  sessionLogs: SessionLogEntry[];
+}
+
+export type MockStoreAction =
+  | { type: "SWITCH_SCENARIO"; scenarioId: ScenarioId }
+  | { type: "RESET_SCENARIO" }
+  | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
+  | { type: "SET_OVERLAY"; overlay: MobileOverlay }
+  | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
+  | { type: "SELECT_ROUTINE"; routineId: string }
+  | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
+  | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
+  | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId };
+
+export const ALL_WEEKDAYS: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
+
+export const WEEKDAY_NAMES: Record<WeekdayKey, string> = {
+  L: "Lunes",
+  M: "Martes",
+  X: "Miércoles",
+  J: "Jueves",
+  V: "Viernes",
+  S: "Sábado",
+  D: "Domingo",
+};
+
+export const FOCUS_LABELS: Record<AthleteFocus, string> = {
+  health: "Salud general",
+  muscle: "Ganar fuerza",
+  run: "Correr mejor",
+  hybrid: "Atleta híbrido",
+};
+
+export const GOAL_LABELS: Record<TrainingGoal, string> = {
+  "5k": "5K",
+  "10k": "10K",
+  half: "Media maratón (21K)",
+  marathon: "Maratón (42K)",
+  hyrox: "Hyrox",
+  fitness: "Fitness general",
+};
+
+export const RUNNER_LEVEL_LABELS: Record<RunnerLevel, string> = {
+  beginner: "Principiante",
+  intermediate: "Intermedio",
+  experienced: "Experimentado",
+};
+
+export const WEEKLY_VOLUME_LABELS: Record<WeeklyVolumeRange, string> = {
+  "0_10": "0–10 km/sem",
+  "10_25": "10–25 km/sem",
+  "25_40": "25–40 km/sem",
+  "40_plus": "40+ km/sem",
+};
+
+export const ALTERNATIVE_ACTIVITY_OPTIONS: ReadonlyArray<{
+  id: AlternativeActivityId;
+  label: string;
+  durationLabel: string;
+  againstVeto: boolean;
+}> = [
+  {
+    id: "total_rest",
+    label: "Descanso completo",
+    durationLabel: "0 min",
+    againstVeto: false,
+  },
+  {
+    id: "mobility_20",
+    label: "Movilidad y estiramientos suaves",
+    durationLabel: "20 min",
+    againstVeto: false,
+  },
+  {
+    id: "easy_walk_20",
+    label: "Caminata aeróbica suave",
+    durationLabel: "25 min",
+    againstVeto: false,
+  },
+  {
+    id: "easy_run_z2_30",
+    label: "Rodaje suave Z2",
+    durationLabel: "30 min",
+    againstVeto: false,
+  },
+  {
+    id: "gym_light_35",
+    label: "Fuerza completa de gimnasio",
+    durationLabel: "35 min",
+    againstVeto: true,
+  },
+];

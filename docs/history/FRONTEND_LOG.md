@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-09] — Mock móvil Web Slice 1: escaparate, marco iPhone (`390×844`) y almacén local de sesión
+- Gemini / Antigravity (worker), rama `feat/web-mock-slice-1-showcase`: añade en `apps/web/src/mobile/` el escaparate responsive Light Mode (`ShowcaseShell`), el marco iPhone `390×844` con Dynamic Island y barra inferior de 4 pestañas (`PhoneFrame`), las vistas iniciales en español de `Resumen`, `Salud`, `Entreno`, `Nutrición` y los paneles `Briefing de hoy`, `Perfil y ajustes` y `Configuración de entrenamiento` (`PhoneScreenContent`), además del almacén tipado solo en sesión (`MockStoreContext`) con 4 escenarios demo (`Carlos · Atleta híbrido`, `Sofía · Veto de seguridad`, `Marcos · Cambio moderado`, `Elena · Sesión no realizada`) y entrada `Onboarding (8 pasos)` anclados al `Viernes, 4 de diciembre de 2026`. Se monta únicamente bajo `?mock=1` o `#/mock` para mantener `/` y las pruebas actuales intactas, con aviso Art. 50 UE, cero texto libre (`RF-05`) y cero emojis.
+
 ## [2026-12-08] — Gimnasio («Mis rutinas»): constructor por series (peso 0–500 kg paso 0,5, reps 1–50, RPE 5–10 y descanso 30–300 s con sugerencias por nivel), nombre automático o lista cerrada sin texto libre, reordenación (Subir/Bajar y arrastre), borrado confirmado, diálogo rojo de veto de descanso al empezar (`from_routine: true`), insignia «Hecho contra la recomendación» en Historial y Gimnasio, y perfiles Demo de solo lectura (rama `jesusdltjdev/df-routines-web`).
 
 ## [2026-12-08] — Carreras: interruptor «Series / intervalos» con origen y «Volver a automático» (solo perfil personal), ritmo ajustado por desnivel junto al ritmo medio y su aviso en el cajón de evidencia (rama `jesusdltjdev/df-intervals-web`).
