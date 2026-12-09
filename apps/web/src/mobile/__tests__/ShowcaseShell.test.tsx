@@ -43,20 +43,24 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     fireEvent.click(within(selector).getByRole("button", { name: /Sofía · Veto de seguridad/i }));
     expect(within(rightGuide).getByText("Sofía · Veto de seguridad")).toBeDefined();
     expect(within(rightGuide).getByText(/Veto honesto sin sobrescribir el plan/i)).toBeDefined();
-    expect(within(phoneFrame).getByText("Rodaje suave Z2 · 30 min")).toBeDefined();
+    expect(within(phoneFrame).getAllByText("Rodaje suave Z2 · 30 min").length).toBeGreaterThan(0);
     expect(within(phoneFrame).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
 
     // Marcos · Cambio moderado
     fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Cambio moderado/i }));
     expect(within(rightGuide).getByText("Marcos · Cambio moderado")).toBeDefined();
     expect(within(rightGuide).getByText(/Decisión del atleta en cambio moderado/i)).toBeDefined();
-    expect(within(phoneFrame).getByText("Rodaje aeróbico Z2–Z3 · 35 min")).toBeDefined();
+    expect(
+      within(phoneFrame).getAllByText("Rodaje aeróbico Z2–Z3 · 35 min").length,
+    ).toBeGreaterThan(0);
 
     // Elena · Sesión no realizada
     fireEvent.click(within(selector).getByRole("button", { name: /Elena · Sesión no realizada/i }));
     expect(within(rightGuide).getByText("Elena · Sesión no realizada")).toBeDefined();
     expect(within(rightGuide).getByText(/Reubicación sin acumular volumen/i)).toBeDefined();
-    expect(within(phoneFrame).getByText("Rodaje progresivo Z2–Z3 · 38 min")).toBeDefined();
+    expect(
+      within(phoneFrame).getAllByText("Rodaje progresivo Z2–Z3 · 38 min").length,
+    ).toBeGreaterThan(0);
 
     // Onboarding (8 pasos)
     fireEvent.click(within(selector).getByRole("button", { name: /Onboarding \(8 pasos\)/i }));
@@ -77,18 +81,18 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     const nutricionTab = within(tablist).getByRole("tab", { name: "Nutrición" });
 
     expect(resumenTab.getAttribute("aria-selected")).toBe("true");
-    expect(within(phoneFrame).getByText("Fitness Score")).toBeDefined();
+    expect(within(phoneFrame).getByText("Estado físico")).toBeDefined();
 
     fireEvent.click(saludTab);
     expect(saludTab.getAttribute("aria-selected")).toBe("true");
     expect(within(phoneFrame).getByRole("heading", { name: "Salud" })).toBeDefined();
-    expect(within(phoneFrame).getByText("Lectura de recuperación")).toBeDefined();
+    expect(within(phoneFrame).getByText("VFC y recuperación")).toBeDefined();
 
     fireEvent.click(entrenoTab);
     expect(entrenoTab.getAttribute("aria-selected")).toBe("true");
-    expect(within(phoneFrame).getByRole("heading", { name: "Entreno" })).toBeDefined();
-    expect(within(phoneFrame).getByText("Semana 1 · 7 días detallados")).toBeDefined();
-    expect(within(phoneFrame).getByText("Esquema móvil de 4 semanas")).toBeDefined();
+    expect(within(phoneFrame).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
+    expect(within(phoneFrame).getByText("Plan de 4 semanas · 10K")).toBeDefined();
+    expect(within(phoneFrame).getByText("Sesiones de hoy")).toBeDefined();
 
     fireEvent.click(nutricionTab);
     expect(nutricionTab.getAttribute("aria-selected")).toBe("true");
@@ -128,7 +132,9 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     expect(resumenTab.getAttribute("aria-selected")).toBe("true");
     expect(within(rightGuide).getByText("Marcos · Cambio moderado")).toBeDefined();
     expect(within(rightGuide).queryByText(/Cambios en esta sesión/)).toBeNull();
-    expect(within(phoneFrame).getByText("Rodaje aeróbico Z2–Z3 · 35 min")).toBeDefined();
+    expect(
+      within(phoneFrame).getAllByText("Rodaje aeróbico Z2–Z3 · 35 min").length,
+    ).toBeGreaterThan(0);
   });
 
   it("renders zero emojis and zero free-text textarea or text inputs across scenarios", () => {

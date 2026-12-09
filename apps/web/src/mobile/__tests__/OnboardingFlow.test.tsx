@@ -120,7 +120,7 @@ describe("OnboardingFlow (Mobile Mock Slice 2)", () => {
 
     // Ver plan switches to Entreno tab with generated plan reflecting gym & 10K
     fireEvent.click(within(phone).getByRole("button", { name: "Ver plan" }));
-    expect(within(phone).getByRole("heading", { name: "Entreno" })).toBeDefined();
+    expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
     expect(within(phone).getByText(/Objetivo 10K · 18 abr 2027/i)).toBeDefined();
     expect(within(phone).getByText(/Gimnasio · Rutina recomendada/i)).toBeDefined();
   });

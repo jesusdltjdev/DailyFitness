@@ -157,6 +157,16 @@ export interface DailyBriefingState {
   affectedDetail?: string;
 }
 
+export interface GymSessionLogPayload {
+  routineId: string;
+  routineName: string;
+  completedSets: number;
+  totalSets: number;
+  volumeKg: number;
+  durationMin: number;
+  srpe: 6 | 7 | 8 | 9 | 10;
+}
+
 export interface SessionLogEntry {
   id: string;
   dateLabel: string;
@@ -225,6 +235,7 @@ export interface ScenarioProfile {
   savedRoutines: GymRoutine[];
   activeRoutineId: string | null;
   lastActivityLabel: string;
+  lastGymSession?: GymSessionLogPayload;
   checklist: ChecklistItem[];
 }
 
@@ -245,7 +256,8 @@ export type MockStoreAction =
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
   | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
-  | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId };
+  | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
+  | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload };
 
 export const ALL_WEEKDAYS: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
 
