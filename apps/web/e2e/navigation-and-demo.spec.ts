@@ -72,6 +72,39 @@ test("navigates the four core tabs and resets the session", async ({ page }) => 
   errors.assertNoErrors();
 });
 
+test("Perfil y ajustes pushes the Resumen semanal and Conexiones detail screens", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  const phone = await openShowcase(page);
+
+  await phone.getByRole("button", { name: "Perfil y ajustes" }).click();
+  const hub = phone.getByTestId("profile-hub");
+  await expect(hub.getByRole("heading", { name: "Perfil y ajustes" })).toBeVisible();
+  await expect(phone.getByRole("tablist")).toHaveCount(0);
+
+  await hub.getByRole("button", { name: /Resumen semanal/ }).click();
+  const weekly = phone.getByTestId("weekly-summary-detail");
+  await expect(weekly.getByText("Semana del 30 nov al 6 dic")).toBeVisible();
+  await expect(weekly.getByText(MOBILE_AI_NOTICE)).toBeVisible();
+  await assertClosedInputsAndNoEmojis(page);
+  await weekly.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
+
+  await hub.getByRole("button", { name: /Apple Salud \/ Dispositivos/ }).click();
+  const connections = phone.getByTestId("health-connections-detail");
+  await expect(connections.getByRole("heading", { name: "Conexiones" })).toBeVisible();
+  const calendar = connections.getByRole("switch", { name: "Sincronizar Google Calendar" });
+  await calendar.click();
+  await expect(calendar).toHaveAttribute("aria-checked", "false");
+  await assertClosedInputsAndNoEmojis(page);
+  await connections.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
+  await expect(hub.getByRole("button", { name: /Google Calendar/ })).toContainText("Desactivado");
+
+  await hub.getByRole("button", { name: "Volver a Resumen" }).click();
+  await expect(phone.getByText("Constancia semanal")).toBeVisible();
+  errors.assertNoErrors();
+});
+
 test("keeps the API-connected desktop app reachable at /?legacy=1", async ({ page }) => {
   await page.goto("/?legacy=1");
   await expect(page.getByLabel("Perfil fisiológico")).toBeVisible();

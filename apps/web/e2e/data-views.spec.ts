@@ -99,45 +99,45 @@ test("Perfil y ajustes and Entrenamiento y zonas FC update the plan for this ses
   const hub = phone.getByTestId("profile-hub");
   await expect(hub.getByRole("heading", { name: "Perfil y ajustes" })).toBeVisible();
   await expect(hub.getByText("carlos@ejemplo.com")).toBeVisible();
-  await hub.getByRole("button", { name: /Resumen semanal/ }).click();
-  await expect(hub.getByText("Semana del 30 nov al 6 dic")).toBeVisible();
   await hub.getByRole("button", { name: /Política de privacidad y términos/ }).click();
-  await expect(hub.getByText(/art\. 50 del Reglamento europeo de IA/)).toBeVisible();
+  const privacy = phone.getByTestId("privacy-account-detail");
+  await expect(privacy.getByText(/art. 50 del Reglamento europeo de IA/)).toBeVisible();
+  await privacy.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
 
   await hub.getByRole("button", { name: /Entrenamiento y zonas FC/ }).click();
   const config = phone.getByTestId("training-config");
-  await expect(config.getByRole("heading", { name: "Entrenamiento y zonas FC" })).toBeVisible();
+  await expect(config.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
 
   const wednesday = config.getByRole("button", { name: "Miércoles (X)" });
   await wednesday.click();
   await expect(wednesday).toHaveAttribute("aria-pressed", "true");
 
-  const goals = config.getByRole("group", { name: "Objetivo del plan" });
-  await goals.getByRole("button", { name: "Media maratón" }).click();
-  await expect(goals.getByRole("button", { name: "Media maratón" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await config.getByRole("button", { name: "Meta del plan: 10K" }).click();
+  await phone
+    .getByRole("dialog", { name: "Meta del plan" })
+    .getByRole("button", { name: "Media maratón" })
+    .click();
+  await expect(config.getByRole("button", { name: "Meta del plan: Media maratón" })).toBeVisible();
 
-  await config.getByRole("button", { name: /Fecha objetivo/ }).click();
+  await config.getByRole("button", { name: /Fecha de carrera/ }).click();
   const dateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
   await dateDialog.getByRole("button", { name: "Domingo, 25 abr 2027" }).click();
   await dateDialog.getByRole("button", { name: "Guardar fecha" }).click();
   await expect(dateDialog).toHaveCount(0);
   await expect(config.getByText("25 abr 2027")).toBeVisible();
 
-  await config
-    .getByRole("group", { name: "Acceso a gimnasio" })
-    .getByRole("button", { name: "No" })
-    .click();
+  const gym = config.getByRole("switch", { name: "Acceso a gimnasio" });
+  await gym.click();
+  await expect(gym).toHaveAttribute("aria-checked", "false");
   await expect(
     testGuide(page)
       .getByText(/Configuración actualizada: Media maratón/)
       .first(),
   ).toBeVisible();
 
-  await config.getByRole("button", { name: "Perfil y ajustes" }).click();
+  await config.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
   await expect(hub.getByText("6 días/sem")).toBeVisible();
+  await hub.getByRole("button", { name: "Volver a Resumen" }).click();
 
   await selectTab(phone, "Entreno");
   await expect(phone.getByText(/Objetivo Media maratón \(21K\) · 25 abr 2027/)).toBeVisible();

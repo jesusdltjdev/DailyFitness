@@ -98,7 +98,7 @@ function ShowcaseShellInner() {
   const onboardingMeta = getScenarioMetadata("onboarding");
   const isOnboardingSelected = activeScenarioId === "onboarding";
   const hideTabBar =
-    activeOverlay === "briefing" ||
+    activeOverlay !== null ||
     activeDetail !== null ||
     (activeScenarioId === "onboarding" && !profile.onboardingCompleted);
 

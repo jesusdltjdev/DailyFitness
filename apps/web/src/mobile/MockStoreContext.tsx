@@ -6,6 +6,7 @@ import {
   type AlternativeActivityId,
   type BriefingDecision,
   CANONICAL_MOCK_DATE,
+  DEFAULT_SETTINGS_PREFS,
   type DetailReturnTarget,
   GOAL_LABELS,
   type GymRoutine,
@@ -20,6 +21,7 @@ import {
   type OnboardingPayload,
   type ScenarioId,
   type SessionLogEntry,
+  type SettingsPrefs,
   type TrainingConfigPatch,
   type WeightLogEntry,
 } from "./types";
@@ -127,6 +129,7 @@ function createInitialState(scenarioId: ScenarioId = "hybrid_optimal"): MockStor
     nutritionGoalMode: "cut",
     weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
+    settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
   };
 }
 
@@ -308,6 +311,7 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
     }
 
     case "UPDATE_TRAINING_CONFIG": {
+      const nextFocus = action.patch.focus ?? state.profile.focus;
       const nextGoal = action.patch.goal ?? state.profile.goal;
       const nextRaceDate =
         action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
@@ -330,6 +334,7 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         ...state,
         profile: {
           ...state.profile,
+          focus: nextFocus,
           goal: nextGoal,
           goalLabel: nextGoalLabel,
           raceDate: nextRaceDate,
@@ -345,6 +350,12 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         }),
       };
     }
+
+    case "UPDATE_SETTINGS_PREFS":
+      return {
+        ...state,
+        settingsPrefs: { ...state.settingsPrefs, ...action.patch },
+      };
 
     case "LOG_GYM_SESSION": {
       const { payload } = action;
@@ -488,6 +499,7 @@ export interface MockStoreContextValue {
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
+  updateSettingsPrefs: (patch: Partial<SettingsPrefs>) => void;
 }
 
 const MockStoreContext = createContext<MockStoreContextValue | null>(null);
@@ -573,6 +585,10 @@ export function MockStoreProvider({
     dispatch({ type: "UPDATE_NUTRITION_GOAL", mode });
   }, []);
 
+  const updateSettingsPrefs = useCallback((patch: Partial<SettingsPrefs>) => {
+    dispatch({ type: "UPDATE_SETTINGS_PREFS", patch });
+  }, []);
+
   const value = useMemo<MockStoreContextValue>(
     () => ({
       state,
@@ -591,6 +607,7 @@ export function MockStoreProvider({
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
+      updateSettingsPrefs,
     }),
     [
       state,
@@ -609,6 +626,7 @@ export function MockStoreProvider({
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
+      updateSettingsPrefs,
     ],
   );
 
