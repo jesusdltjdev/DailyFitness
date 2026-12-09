@@ -4,6 +4,7 @@ import type { MobileTab } from "./types";
 interface PhoneFrameProps {
   activeTab: MobileTab;
   onSelectTab: (tab: MobileTab) => void;
+  hideTabBar?: boolean;
   children: ReactNode;
 }
 
@@ -113,7 +114,7 @@ function TabIcon({ tab, active }: { tab: MobileTab; active: boolean }) {
 function StatusBar() {
   return (
     <div
-      className="relative flex h-12 shrink-0 items-center justify-between px-6 pt-2 text-[#1C1C1E]"
+      className="pointer-events-none relative z-30 flex h-12 shrink-0 items-center justify-between px-6 pt-2 text-[#1C1C1E]"
       aria-hidden="true"
     >
       <span className="tabular-nums text-[13.5px] font-semibold tracking-tight">9:41</span>
@@ -163,7 +164,12 @@ function StatusBar() {
   );
 }
 
-export function PhoneFrame({ activeTab, onSelectTab, children }: PhoneFrameProps) {
+export function PhoneFrame({
+  activeTab,
+  onSelectTab,
+  hideTabBar = false,
+  children,
+}: PhoneFrameProps) {
   return (
     <div
       data-testid="phone-frame"
@@ -177,42 +183,50 @@ export function PhoneFrame({ activeTab, onSelectTab, children }: PhoneFrameProps
           {/* Scrollable mobile viewport */}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">{children}</div>
 
-          {/* Floating iOS 26 glass bottom tab bar */}
-          <div className="shrink-0 bg-gradient-to-t from-surface-canvas via-surface-canvas/95 to-transparent px-4 pt-1 pb-2">
-            <nav aria-label="Navegación principal móvil">
-              <div
-                role="tablist"
-                aria-label="Navegación principal móvil"
-                className="grid grid-cols-4 gap-1 rounded-[28px] border border-border-hairline bg-white/95 p-1.5 shadow-[0_6px_20px_rgba(28,28,30,0.06)] backdrop-blur-md"
-              >
-                {TAB_ITEMS.map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => onSelectTab(tab.id)}
-                      className={`flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
-                        isActive
-                          ? "bg-[#EAF3FF] font-semibold text-domain-running-ink"
-                          : "font-medium text-text-secondary hover:bg-surface-subtle"
-                      }`}
-                    >
-                      <TabIcon tab={tab.id} active={isActive} />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
+          {/* Floating iOS 26 glass bottom tab bar (hidden during immersive Briefing & Onboarding) */}
+          {hideTabBar ? (
+            <div className="shrink-0 bg-surface-canvas px-4 pt-1 pb-2.5" aria-hidden="true">
+              <div className="flex justify-center">
+                <div className="h-[4.5px] w-[134px] rounded-full bg-[#C7C7CC]" />
               </div>
-            </nav>
-
-            {/* Home indicator */}
-            <div className="mt-2.5 flex justify-center" aria-hidden="true">
-              <div className="h-[4.5px] w-[124px] rounded-full bg-[#C7C7CC]" />
             </div>
-          </div>
+          ) : (
+            <div className="shrink-0 bg-gradient-to-t from-surface-canvas via-surface-canvas/95 to-transparent px-4 pt-1 pb-2">
+              <nav aria-label="Navegación principal móvil">
+                <div
+                  role="tablist"
+                  aria-label="Navegación principal móvil"
+                  className="grid grid-cols-4 gap-1 rounded-[28px] border border-border-hairline bg-white/95 p-1.5 shadow-[0_6px_20px_rgba(28,28,30,0.06)] backdrop-blur-md"
+                >
+                  {TAB_ITEMS.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => onSelectTab(tab.id)}
+                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
+                          isActive
+                            ? "bg-[#EAF3FF] font-semibold text-domain-running-ink"
+                            : "font-medium text-text-secondary hover:bg-surface-subtle"
+                        }`}
+                      >
+                        <TabIcon tab={tab.id} active={isActive} />
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              {/* Home indicator */}
+              <div className="mt-2.5 flex justify-center" aria-hidden="true">
+                <div className="h-[4.5px] w-[124px] rounded-full bg-[#C7C7CC]" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

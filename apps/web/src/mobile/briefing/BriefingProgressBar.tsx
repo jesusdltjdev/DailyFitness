@@ -2,18 +2,23 @@ interface BriefingProgressBarProps {
   currentIndex: number;
   totalSlides: number;
   slideTitle: string;
+  slideKey: string;
+  isAutoAdvancing: boolean;
+  isPaused: boolean;
+  durationMs: number;
   onBack: () => void;
   onNext: () => void;
   onClose: () => void;
 }
 
-const NAV_BUTTON_CLASS =
-  "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[13px] font-semibold text-domain-running-ink transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
-
 export function BriefingProgressBar({
   currentIndex,
   totalSlides,
   slideTitle,
+  slideKey,
+  isAutoAdvancing,
+  isPaused,
+  durationMs,
   onBack,
   onNext,
   onClose,
@@ -23,67 +28,84 @@ export function BriefingProgressBar({
   const isLast = currentIndex === totalSlides - 1;
 
   return (
-    <div className="space-y-2 pt-1">
-      <div className="flex items-center gap-2.5">
+    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[52px] pb-2">
+      {/* Penpot DailyStepper: thin 3px crisp segments with Stories animated active bar */}
+      <div className="relative flex flex-1 items-center py-2">
         <div
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={totalSlides}
           aria-valuenow={currentIndex + 1}
           aria-label={`Briefing ${currentIndex + 1} de ${totalSlides}: ${slideTitle}`}
-          className="flex flex-1 gap-1.5"
+          className="flex w-full gap-[5px]"
         >
-          {segments.map((index) => (
-            <div
-              key={index}
-              data-testid="briefing-segment"
-              className={`h-[4px] flex-1 rounded-full transition-colors ${
-                index <= currentIndex ? "bg-text-primary" : "bg-[#D1D1D6]"
-              }`}
-            />
-          ))}
+          {segments.map((index) => {
+            const isPast = index < currentIndex;
+            const isActive = index === currentIndex;
+
+            return (
+              <div
+                key={index}
+                data-testid="briefing-segment"
+                className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-[#D1D1D6]"
+              >
+                {isPast && <div className="h-full w-full rounded-full bg-[#1C1C1E]" />}
+                {isActive && isAutoAdvancing && (
+                  <div
+                    key={slideKey}
+                    data-testid="briefing-active-fill"
+                    data-animated="true"
+                    className="briefing-story-fill h-full w-full origin-left rounded-full bg-[#1C1C1E]"
+                    style={{
+                      animationDuration: `${durationMs}ms`,
+                      animationPlayState: isPaused ? "paused" : "running",
+                    }}
+                  />
+                )}
+                {isActive && !isAutoAdvancing && (
+                  <div
+                    data-testid="briefing-active-fill"
+                    data-animated="false"
+                    className="h-full w-full rounded-full bg-[#1C1C1E]"
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
+
+        {/* Accessible story tap zones matching Penpot Hotspot_F2_Back & forward tap */}
         <button
           type="button"
-          aria-label="Cerrar briefing"
-          onClick={onClose}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </button>
+          aria-label="Anterior"
+          onClick={onBack}
+          disabled={isFirst}
+          className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
+        />
+        <button
+          type="button"
+          aria-label="Siguiente"
+          onClick={onNext}
+          disabled={isLast}
+          className="absolute inset-y-0 right-0 w-1/2 rounded-r-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
+        />
       </div>
 
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} disabled={isFirst} className={NAV_BUTTON_CLASS}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M10 3.2L5.2 8L10 12.8"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span>Anterior</span>
-        </button>
-        <span className="text-[11px] font-semibold text-text-muted">
-          {currentIndex + 1} / {totalSlides}
-        </span>
-        <button type="button" onClick={onNext} disabled={isLast} className={NAV_BUTTON_CLASS}>
-          <span>Siguiente</span>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M6 3.2L10.8 8L6 12.8"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
+      <button
+        type="button"
+        aria-label="Cerrar briefing"
+        onClick={onClose}
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white bg-white/85 text-[#5A5A60] shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      >
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path
+            d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
     </div>
   );
 }

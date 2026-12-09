@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { STORY_SLIDE_DURATION_MS } from "../briefing/BriefingFlow";
 import { BRIEFING_AI_NOTICE } from "../briefing/briefingModel";
 import { mockStoreReducer } from "../MockStoreContext";
 import { ShowcaseShell } from "../ShowcaseShell";
@@ -10,6 +11,7 @@ import type { MockStoreState, ScenarioId } from "../types";
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
 });
 
@@ -48,16 +50,19 @@ function createState(scenarioId: ScenarioId): MockStoreState {
   };
 }
 
-describe("BriefingFlow (Mobile Mock Slice 3)", () => {
-  it("walks hybrid_optimal through DB_01 to DB_05b with six segments and a clean gym slide", () => {
+describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + Stories + Swipe)", () => {
+  it("walks hybrid_optimal through DB_01 to DB_06b in full-screen immersive mode with MuscleMap and nutrition", () => {
     const { container, phone } = openBriefing("hybrid_optimal");
 
-    expect(progress(phone).getAttribute("aria-valuemax")).toBe("6");
-    expect(within(phone).getAllByTestId("briefing-segment")).toHaveLength(6);
+    // Full-screen immersive mode: bottom tab bar is hidden during briefing
+    expect(within(phone).queryByRole("tablist")).toBeNull();
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("7");
+    expect(within(phone).getAllByTestId("briefing-segment")).toHaveLength(7);
 
     // DB_01
     expect(within(phone).getByText("Buenos días, Carlos")).toBeDefined();
     expect(within(phone).getByText("Viernes, 4 de diciembre")).toBeDefined();
+    expect(within(phone).getByText("Fitness Score")).toBeDefined();
     const week = within(phone).getByRole("list", { name: "Semana actual" });
     expect(within(week).getAllByRole("listitem")).toHaveLength(7);
     expect(week.querySelector('[aria-current="date"]')?.textContent).toBe("V4");
@@ -67,33 +72,38 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     assertGuardrails(container);
 
     // DB_02
-    fireEvent.click(within(phone).getByRole("button", { name: "Siguiente" }));
-    expect(within(phone).getByRole("heading", { name: "Sueño" })).toBeDefined();
-    expect(within(phone).getByText("7 h 48 m")).toBeDefined();
+    fireEvent.click(within(phone).getByRole("button", { name: "Comenzar resumen" }));
+    expect(within(phone).getByRole("heading", { name: "Sueño de anoche" })).toBeDefined();
+    expect(within(phone).getByText(/7 h 48 m/)).toBeDefined();
     expect(within(phone).getByRole("img", { name: "Fases del sueño" })).toBeDefined();
 
     // DB_03
-    fireEvent.click(within(phone).getByRole("button", { name: "Siguiente" }));
-    expect(within(phone).getByText("68 ms")).toBeDefined();
-    expect(within(phone).getByText("49 lpm")).toBeDefined();
+    fireEvent.click(within(phone).getByRole("button", { name: "Continuar a Variabilidad" }));
+    expect(within(phone).getByText("68")).toBeDefined();
+    expect(within(phone).getByText("49")).toBeDefined();
+    expect(within(phone).getByRole("img", { name: "Evolución VHR 7 días" })).toBeDefined();
 
     // DB_04
-    fireEvent.click(within(phone).getByRole("button", { name: "Siguiente" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Estado de entrenamiento" }));
     expect(within(phone).getByRole("heading", { name: "Estado general" })).toBeDefined();
-    expect(within(phone).getByText("Descanso")).toBeDefined();
-    expect(within(phone).getByText("Actividad")).toBeDefined();
-    expect(within(within(phone).getByTestId("briefing-flow")).getByText("Nutrición")).toBeDefined();
+    expect(within(phone).getByText("Predisposición")).toBeDefined();
+    expect(within(phone).getByText("Estado de entrenamiento")).toBeDefined();
+    expect(within(phone).getByText("Foco de carga · 4 semanas")).toBeDefined();
     assertGuardrails(container);
 
     // DB_05a
-    fireEvent.click(within(phone).getByRole("button", { name: "Siguiente" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ver entreno de hoy" }));
     expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
+    expect(within(phone).getByRole("img", { name: "Perfil de zonas de la sesión" })).toBeDefined();
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Ver sesión de gimnasio" }));
 
-    // DB_05b
+    // DB_05b (Gym with Frontal + Posterior SVG MuscleMap)
     expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
     expect(within(phone).getByRole("heading", { name: "Tren Superior A" })).toBeDefined();
+    expect(
+      within(phone).getByRole("img", { name: "Mapa muscular frontal y posterior" }),
+    ).toBeDefined();
     const exercisesCard = within(phone).getByTestId("db05b-exercises-card");
     expect(within(exercisesCard).getByText("Press de banca con barra")).toBeDefined();
     expect(phone.textContent).not.toContain("Puedes elegir otra en vivo");
@@ -102,25 +112,35 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     expect(within(phone).getByRole("button", { name: "Posponer" })).toBeDefined();
     assertGuardrails(container);
 
+    // Accepting session advances cleanly to Slide 6 (DB_06b Nutrition Gym)
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar sesión" }));
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
+    expect(within(phone).getByTestId("db06b-nutrition-gym")).toBeDefined();
     expect(within(phone).getByText(/Sesión aceptada/)).toBeDefined();
-    fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
+    expect(within(phone).getByText("Foco proteína")).toBeDefined();
+    expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
+    assertGuardrails(container);
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
+    expect(within(phone).getByRole("tablist")).toBeDefined();
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Sesión aceptada",
     );
   });
 
-  it("closes the briefing with the close button and keeps the decision pending", () => {
+  it("closes the briefing with the close button, restores tab bar, and keeps decision pending", () => {
     const { phone } = openBriefing("hybrid_optimal");
+    expect(within(phone).queryByRole("tablist")).toBeNull();
     fireEvent.click(within(phone).getByRole("button", { name: "Cerrar briefing" }));
+    expect(within(phone).getByRole("tablist")).toBeDefined();
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Pendiente",
     );
   });
 
-  it("fatigue_veto: never offers Mantener plan and accepts the safety change", () => {
+  it("fatigue_veto: never offers Mantener plan, accepts safety change, and advances to DB_06a", () => {
     const { container, phone } = openBriefing("fatigue_veto");
-    expect(progress(phone).getAttribute("aria-valuemax")).toBe("5");
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("6");
     goToSlide(phone, 5);
 
     expect(within(phone).getByText("Cambio propuesto · Seguridad")).toBeDefined();
@@ -132,8 +152,10 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     assertGuardrails(container);
 
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
+    expect(within(phone).getByTestId("db06a-nutrition-run")).toBeDefined();
     expect(within(phone).getByText(/Cambio aceptado: Rodaje suave Z2 · 30 min/)).toBeDefined();
-    fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Cambio aceptado",
     );
@@ -167,7 +189,7 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     ).toBeDefined();
     expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
 
-    fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Alternativa registrada",
     );
@@ -198,7 +220,7 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     expect(
       within(phone).getByText(/Plan mantenido: Series 4×1.000 m a ritmo umbral/),
     ).toBeDefined();
-    fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Plan mantenido",
     );
@@ -217,25 +239,77 @@ describe("BriefingFlow (Mobile Mock Slice 3)", () => {
     const { container, phone } = openBriefing("missed_session");
     goToSlide(phone, 5);
 
-    expect(within(phone).getByText("Reubicamos tu sesión sin acumular carga")).toBeDefined();
-    expect(within(phone).getByText(/Reubicada dentro de tus días disponibles/)).toBeDefined();
-    expect(within(phone).getByText(/nunca se acumula carga/)).toBeDefined();
-    expect(within(phone).getByText("El volumen perdido no se recupera.")).toBeDefined();
+    expect(within(phone).getByText("Semana reorganizada")).toBeDefined();
+    expect(within(phone).getByText(/Solo en tu disponibilidad elegida/)).toBeDefined();
+    expect(within(phone).getByText(/Nunca juntamos dos sesiones para compensar/)).toBeDefined();
+    expect(within(phone).getByText(/El volumen perdido no se recupera/)).toBeDefined();
     expect(within(phone).getByText("Tu rutina de gimnasio no cambia.")).toBeDefined();
+    expect(phone.textContent?.toLowerCase()).not.toContain("mesociclo");
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     expect(within(phone).queryByRole("button", { name: "Mantener plan" })).toBeNull();
     assertGuardrails(container);
 
-    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar reajuste" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Entendido" }));
     expect(within(phone).getByText(/Reajuste aceptado/)).toBeDefined();
   });
 
-  it("missed_session: Ver semana opens the Entreno tab", () => {
+  it("missed_session: Ver plan opens the Entreno tab", () => {
     const { phone } = openBriefing("missed_session");
     goToSlide(phone, 5);
-    fireEvent.click(within(phone).getByRole("button", { name: "Ver semana" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ver plan" }));
     const entreno = within(phone).getByRole("tab", { name: "Entreno" });
     expect(entreno.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("stories timer auto-advances data slides DB_01->DB_04 and pauses automatically on Slide 5", () => {
+    vi.useFakeTimers();
+    const { phone } = openBriefing("fatigue_veto");
+
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("1");
+    expect(within(phone).getByTestId("briefing-active-fill").getAttribute("data-animated")).toBe(
+      "true",
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(STORY_SLIDE_DURATION_MS + 50);
+    });
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("2");
+
+    // Advance straight through DB_02, DB_03, DB_04 -> lands on DB_05
+    for (let step = 0; step < 3; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(STORY_SLIDE_DURATION_MS + 50);
+      });
+    }
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("5");
+    expect(within(phone).getByTestId("briefing-active-fill").getAttribute("data-animated")).toBe(
+      "false",
+    );
+
+    // Waiting longer on Slide 5 must NOT auto-advance past decision slide
+    act(() => {
+      vi.advanceTimersByTime(STORY_SLIDE_DURATION_MS * 2);
+    });
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("5");
+  });
+
+  it("supports horizontal pointer swipe gestures left and right", () => {
+    const { phone } = openBriefing("fatigue_veto");
+    const flow = within(phone).getByTestId("briefing-flow");
+
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("1");
+
+    // Swipe left (dx = -80) -> advances to slide 2
+    fireEvent.pointerDown(flow, { clientX: 260, clientY: 320 });
+    expect(flow.getAttribute("data-paused")).toBe("true");
+    fireEvent.pointerUp(flow, { clientX: 180, clientY: 325 });
+    expect(flow.getAttribute("data-paused")).toBe("false");
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("2");
+
+    // Swipe right (dx = +80) -> returns to slide 1
+    fireEvent.pointerDown(flow, { clientX: 120, clientY: 320 });
+    fireEvent.pointerUp(flow, { clientX: 200, clientY: 322 });
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("1");
   });
 });
 
