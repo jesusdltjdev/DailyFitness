@@ -125,3 +125,122 @@ export function ChevronLeftIcon() {
     </svg>
   );
 }
+
+export function HeartSolidIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
+      <path d="M12 20.5s-8-4.9-8-11A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8 2.7c0 6.1-8 11-8 11Z" />
+    </svg>
+  );
+}
+
+export function TriangleSolidIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
+      <path d="M12 5L20.5 19H3.5Z" />
+    </svg>
+  );
+}
+
+export function InfoCircleIcon() {
+  return (
+    <StrokeIcon>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11V16.5M12 7.8V8" />
+    </StrokeIcon>
+  );
+}
+
+export function DownloadIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M12 4V14M8 10L12 14L16 10M5 19H19" />
+    </StrokeIcon>
+  );
+}
+
+export function ShieldLockIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M12 3L19.5 6V11.5C19.5 16 16.3 19.6 12 21C7.7 19.6 4.5 16 4.5 11.5V6Z" />
+      <rect x="9.5" y="11" width="5" height="4.5" rx="1" />
+      <path d="M10.5 11V9.8a1.5 1.5 0 0 1 3 0V11" />
+    </StrokeIcon>
+  );
+}
+
+export function DocumentIcon() {
+  return (
+    <StrokeIcon>
+      <rect x="5.5" y="3.5" width="13" height="17" rx="2.5" />
+      <path d="M9 8.5H15M9 12H15M9 15.5H13" />
+    </StrokeIcon>
+  );
+}
+
+export function BoltTileIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M13 3L6 13.5H11.5L10.5 21L18 10H12.5Z" />
+    </StrokeIcon>
+  );
+}
+
+export function TimerIcon() {
+  return (
+    <StrokeIcon>
+      <circle cx="12" cy="13.5" r="7" />
+      <path d="M12 10V13.5L14 15M10 3.5H14" />
+    </StrokeIcon>
+  );
+}
+
+export function PulseIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M3.5 12H7.5L9.5 7.5L13 16.5L15 12H20.5" />
+    </StrokeIcon>
+  );
+}
+
+export function MoonTileIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />
+    </StrokeIcon>
+  );
+}
+
+export function WarningTriangleIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M12 4L21 19.5H3Z" />
+      <path d="M12 10V14M12 16.8V17" />
+    </StrokeIcon>
+  );
+}
+
+export function FaceIdIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+      <path d="M9 9.5V10.5M15 9.5V10.5M12 9.5V13H11M9.5 15.5a3.5 3.5 0 0 0 5 0" />
+    </StrokeIcon>
+  );
+}
+
+export function RefreshIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5V8.5H15.5" />
+    </StrokeIcon>
+  );
+}
+
+export function ArrowsVerticalIcon() {
+  return (
+    <StrokeIcon>
+      <path d="M12 4V20M8.5 7.5L12 4L15.5 7.5M8.5 16.5L12 20L15.5 16.5" />
+    </StrokeIcon>
+  );
+}

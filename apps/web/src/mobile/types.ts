@@ -16,7 +16,53 @@ export type ScenarioId =
 
 export type MobileTab = "resumen" | "salud" | "entreno" | "nutricion";
 
-export type MobileOverlay = null | "briefing" | "perfil" | "config_entrenamiento";
+export type MobileOverlay =
+  | null
+  | "briefing"
+  | "perfil"
+  | "config_entrenamiento"
+  | "conexiones_salud"
+  | "resumen_semanal"
+  | "unidades_notificaciones"
+  | "privacidad_cuenta";
+
+export type NotificationPrefKey =
+  | "briefing"
+  | "trainingReminder"
+  | "fuelingAlert"
+  | "gymRestEnd"
+  | "fatigueReschedule";
+
+/** Session-only Settings preferences shown on Hub_Perfil_Ajustes and its detail screens. */
+export interface SettingsPrefs {
+  distanceUnit: "km" | "mi";
+  weightUnit: "kg" | "lb";
+  energyUnit: "kcal" | "kJ";
+  temperatureUnit: "C" | "F";
+  briefingTime: string;
+  notifications: Record<NotificationPrefKey, boolean>;
+  quietHours: boolean;
+  weekStart: "lunes" | "domingo";
+  calendarSync: boolean;
+}
+
+export const DEFAULT_SETTINGS_PREFS: SettingsPrefs = {
+  distanceUnit: "km",
+  weightUnit: "kg",
+  energyUnit: "kcal",
+  temperatureUnit: "C",
+  briefingTime: "07:30",
+  notifications: {
+    briefing: true,
+    trainingReminder: true,
+    fuelingAlert: true,
+    gymRestEnd: true,
+    fatigueReschedule: true,
+  },
+  quietHours: true,
+  weekStart: "lunes",
+  calendarSync: true,
+};
 
 export type MobileDetailView =
   | "consistency_calendar"
@@ -223,6 +269,7 @@ export interface OnboardingPayload {
 }
 
 export interface TrainingConfigPatch {
+  focus?: AthleteFocus;
   goal?: TrainingGoal;
   raceDate?: string | null;
   availableDays?: WeekdayKey[];
@@ -279,6 +326,7 @@ export interface MockStoreState {
   nutritionGoalMode: NutritionGoalMode;
   weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
+  settingsPrefs: SettingsPrefs;
 }
 
 export type MockStoreAction =
@@ -298,6 +346,7 @@ export type MockStoreAction =
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "CLONE_ROUTINE"; routine: GymRoutine }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
+  | { type: "UPDATE_SETTINGS_PREFS"; patch: Partial<SettingsPrefs> }
   | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
   | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
   | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }

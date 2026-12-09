@@ -5,7 +5,7 @@ import { BRIEFING_AI_NOTICE } from "../briefing/briefingModel";
 import { mockStoreReducer } from "../MockStoreContext";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { createScenarioProfile } from "../scenarios";
-import type { MockStoreState, ScenarioId } from "../types";
+import { DEFAULT_SETTINGS_PREFS, type MockStoreState, type ScenarioId } from "../types";
 
 // Matches Unicode emoji presentation / pictographic code points.
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
@@ -52,6 +52,7 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     nutritionGoalMode: "cut",
     weightEntries: [],
     sessionLogs: [],
+    settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
   };
 }
 

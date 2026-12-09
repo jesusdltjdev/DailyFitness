@@ -1,8 +1,12 @@
 import { BriefingFlow } from "./briefing/BriefingFlow";
 import { useMockStore } from "./MockStoreContext";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
+import { HealthConnectionsDetail } from "./profile/HealthConnectionsDetail";
+import { PrivacyAccountDetail } from "./profile/PrivacyAccountDetail";
 import { ProfileHubOverlay } from "./profile/ProfileHubOverlay";
 import { TrainingConfigOverlay } from "./profile/TrainingConfigOverlay";
+import { UnitsNotificationsDetail } from "./profile/UnitsNotificationsDetail";
+import { WeeklySummaryDetail } from "./profile/WeeklySummaryDetail";
 import { ActivityHistoryDetail } from "./tabs/ActivityHistoryDetail";
 import { ConsistencyCalendarDetail } from "./tabs/ConsistencyCalendarDetail";
 import { EntrenoTab } from "./tabs/EntrenoTab";
@@ -34,6 +38,22 @@ export function PhoneScreenContent() {
 
   if (activeOverlay === "config_entrenamiento") {
     return <TrainingConfigOverlay />;
+  }
+
+  if (activeOverlay === "conexiones_salud") {
+    return <HealthConnectionsDetail />;
+  }
+
+  if (activeOverlay === "resumen_semanal") {
+    return <WeeklySummaryDetail />;
+  }
+
+  if (activeOverlay === "unidades_notificaciones") {
+    return <UnitsNotificationsDetail />;
+  }
+
+  if (activeOverlay === "privacidad_cuenta") {
+    return <PrivacyAccountDetail />;
   }
 
   if (activeTab === "resumen" && profile.isColdStart && !profile.onboardingCompleted) {
