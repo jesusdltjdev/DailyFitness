@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
+import { App, isLegacyDesktopRoute, LegacyDesktopApp } from "./App";
 import { client, type DailyPrescription } from "./api/client";
 import { AI_NOTICE, CoachCard, FALLBACK_NOTICE, GUARDRAIL_NOTICE } from "./components/CoachCard";
 
@@ -26,11 +26,45 @@ const PRESCRIPTION = {
   citations: [],
 };
 
-describe("App (Web MVP)", () => {
+describe("App routing", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("renders the mobile showcase by default on /", () => {
+    render(<App />);
+
+    expect(screen.getByTestId("phone-frame")).toBeDefined();
+    expect(screen.getByLabelText("Selector de escenarios demo")).toBeDefined();
+    expect(screen.queryByLabelText("Perfil fisiológico")).toBeNull();
+  });
+
+  it("keeps the API-connected desktop app at /?legacy=1", () => {
+    vi.stubGlobal("fetch", async () => json(404, { detail: "PROFILE_HAS_NO_DATA" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    window.history.replaceState(null, "", "/?legacy=1");
+    render(<App />);
+
+    expect(screen.getByLabelText("Perfil fisiológico")).toBeDefined();
+    expect(screen.queryByTestId("phone-frame")).toBeNull();
+  });
+
+  it("detects ?legacy=1 and #/legacy only", () => {
+    expect(isLegacyDesktopRoute({ search: "", hash: "" })).toBe(false);
+    expect(isLegacyDesktopRoute({ search: "?legacy=0", hash: "" })).toBe(false);
+    expect(isLegacyDesktopRoute({ search: "?mock=1", hash: "" })).toBe(false);
+    expect(isLegacyDesktopRoute({ search: "?legacy=1", hash: "" })).toBe(true);
+    expect(isLegacyDesktopRoute({ search: "?foo=bar&legacy=1", hash: "" })).toBe(true);
+    expect(isLegacyDesktopRoute({ search: "", hash: "#/legacy" })).toBe(true);
+    expect(isLegacyDesktopRoute({ search: "", hash: "#/legacy/resumen" })).toBe(true);
+  });
+});
+
+describe("LegacyDesktopApp (Web MVP)", () => {
   it("shows a first-use state, not a connection error, for a profile without data", async () => {
     vi.stubGlobal("fetch", async () => json(404, { detail: "PROFILE_HAS_NO_DATA" }));
     client.setConfig({ fetch: globalThis.fetch });
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     expect(await screen.findByText("Todavía no hay datos para este perfil.")).toBeDefined();
     expect(screen.queryByText(/No se pudo conectar/)).toBeNull();
@@ -50,7 +84,7 @@ describe("App (Web MVP)", () => {
         : json(404, { detail: "NOT_FOUND" }),
     );
     client.setConfig({ fetch: globalThis.fetch });
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     expect(screen.getByText("DailyFitness")).toBeDefined();
     expect(screen.getByText(AI_NOTICE)).toBeDefined();
@@ -80,7 +114,7 @@ describe("App (Web MVP)", () => {
   });
 
   it("lets the keyboard skip the menu", () => {
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     const skip = screen.getByRole("link", { name: "Saltar al contenido" });
     expect(skip.getAttribute("href")).toBe(`#${screen.getByRole("main").id}`);
@@ -94,7 +128,7 @@ describe("App (Web MVP)", () => {
     );
     // The generated client captures fetch at setup time, so hand it the stub explicitly.
     client.setConfig({ fetch: globalThis.fetch });
-    render(<App />);
+    render(<LegacyDesktopApp />);
     await screen.findByText(PRESCRIPTION.session_title);
 
     fireEvent.change(screen.getByLabelText("Perfil fisiológico"), {
@@ -107,7 +141,7 @@ describe("App (Web MVP)", () => {
 
   it("offers no Live mode or key entry in the public demo build", () => {
     vi.stubEnv("VITE_ENABLE_LIVE_COACH", "");
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     expect(screen.queryByRole("button", { name: "Live" })).toBeNull();
     expect(screen.queryByText("Motor Coach IA")).toBeNull();
@@ -115,7 +149,7 @@ describe("App (Web MVP)", () => {
 
   it("opens the Live modal locally, needs no key for the local model, and clears keys", () => {
     vi.stubEnv("VITE_ENABLE_LIVE_COACH", "true");
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     fireEvent.click(screen.getByRole("button", { name: "Live" }));
     expect(screen.getByRole("dialog", { name: "Configuración Live BYOK" })).toBeDefined();
@@ -180,7 +214,7 @@ describe("App (Web MVP)", () => {
       return json(404, { detail: "PROFILE_HAS_NO_DATA" });
     });
     client.setConfig({ fetch: globalThis.fetch });
-    render(<App />);
+    render(<LegacyDesktopApp />);
 
     const selector = screen.getByLabelText("Perfil fisiológico") as HTMLSelectElement;
     await waitFor(() => expect(selector.options.length).toBe(2));

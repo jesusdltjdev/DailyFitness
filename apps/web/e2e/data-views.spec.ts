@@ -1,144 +1,106 @@
 import { expect, test } from "@playwright/test";
-import { openView, selectProfile, stubOsmTiles, trackErrors, waitForViewReady } from "./helpers";
+import {
+  assertClosedInputsAndNoEmojis,
+  MOBILE_AI_NOTICE,
+  openShowcase,
+  selectTab,
+  testGuide,
+  trackErrors,
+} from "./helpers";
 
-test("history, health, nutrition, progression, profile, and runs render data or clear empty states", async ({
-  page,
-}) => {
+test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => {
   const errors = trackErrors(page);
-  const requestedTiles = await stubOsmTiles(page);
-  await page.goto("/");
-  await selectProfile(page, "demo-optimo");
+  const phone = await openShowcase(page);
 
-  // 1. History: activity list with filters + weekly summary (or clear empty state).
-  await openView(page, "Historial", "Historial y resumen semanal");
-  await waitForViewReady(page);
-  const historyList = page.getByRole("region", { name: "Actividades recientes" });
-  const historyEmpty = page.getByText("Todavía no hay datos registrados.");
-  await expect(historyList.or(historyEmpty)).toBeVisible();
-  if (await historyList.isVisible()) {
-    await expect(page.getByRole("region", { name: "Resumen semanal" })).toBeVisible();
+  await expect(phone.getByText("Estado físico")).toBeVisible();
+  await expect(phone.getByText("Constancia semanal")).toBeVisible();
 
-    const filterGroup = page.getByRole("group", { name: "Tipo de actividad" });
-    await filterGroup.getByRole("button", { name: "Carrera" }).click();
-    await expect(filterGroup.getByRole("button", { name: "Carrera" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await filterGroup.getByRole("button", { name: "Gimnasio" }).click();
-    await expect(filterGroup.getByRole("button", { name: "Gimnasio" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await filterGroup.getByRole("button", { name: "Todo" }).click();
-  }
+  await selectTab(phone, "Salud");
+  await expect(phone.getByText("7 h 48 m")).toBeVisible();
+  await expect(phone.getByText("68 ms")).toBeVisible();
+  await expect(phone.getByText("1,06 · Óptima")).toBeVisible();
 
-  // 2. Health: 7-day overview + extended analysis range switcher (or clear empty state).
-  await openView(page, "Salud", "Salud");
-  await waitForViewReady(page);
-  const healthSleep = page.getByRole("region", { name: "Sueño · 7 días" });
-  const healthEmpty = page.getByText("Todavía no hay noches registradas para este perfil.");
-  await expect(healthSleep.or(healthEmpty)).toBeVisible();
-  if (await healthSleep.isVisible()) {
-    await expect(page.getByRole("region", { name: "Variabilidad (VHR)" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "FC en reposo · 7 días" })).toBeVisible();
+  await selectTab(phone, "Entreno");
+  await expect(phone.getByText("Plan de 4 semanas · 10K")).toBeVisible();
+  await expect(phone.getByText("Sesiones de hoy")).toBeVisible();
 
-    await page.getByRole("button", { name: "Ver análisis completo ›" }).click();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Análisis biométrico y constancia" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "14 días" }).click();
-    await expect(page.getByRole("button", { name: "14 días" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await page.getByRole("button", { name: "‹ Salud" }).click();
-    await expect(healthSleep).toBeVisible();
-  }
+  await selectTab(phone, "Nutrición");
+  await expect(phone.getByText("Objetivo energético hoy")).toBeVisible();
+  await expect(phone.getByText("Proteína", { exact: true })).toBeVisible();
+  await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
 
-  // 3. Nutrition: today budget and weekly balance; weight card stays hidden until weight data exists.
-  await openView(page, "Nutrición", "Nutrición");
-  await waitForViewReady(page);
-  await expect(page.getByRole("region", { name: "Presupuesto de hoy" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Balance calórico semanal" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Peso y etapa" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Registrar peso" })).toHaveCount(0);
-
-  // 4. Progression tab inside Entreno (lazy Recharts view): data or clear empty state.
-  await openView(page, "Entreno", "Entrenamiento");
-  await page.getByRole("button", { name: "Progresión", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Progresión", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await waitForViewReady(page);
-  const runningVolume = page.getByRole("region", { name: "Volumen semanal de running" });
-  const progressionEmpty = page.getByText("Todavía no hay datos registrados.");
-  await expect(runningVolume.or(progressionEmpty)).toBeVisible();
-  if (await runningVolume.isVisible()) {
-    await expect(page.getByRole("region", { name: "Carga y fatiga combinada" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Progresión de fuerza" })).toBeVisible();
-  }
-
-  // 5. Profile: read-only demo profile, HR zones Z1-Z5, connections notice, privacy notice.
-  await openView(page, "Perfil y conexiones", "Perfil y conexiones");
-  await waitForViewReady(page);
-  await expect(page.getByRole("region", { name: "Conexiones" })).toContainText(
-    "Perfil de demostración con datos sintéticos y de solo lectura",
-  );
-  await expect(page.getByRole("region", { name: "Datos del perfil" })).toContainText(
-    "Demo · solo lectura",
-  );
-  const levelCard = page.getByRole("region", { name: "Nivel" });
-  await expect(levelCard).toBeVisible();
-  await expect(levelCard).toContainText("Carrera");
-  await expect(levelCard).toContainText("Fuerza");
-  await expect(levelCard.getByRole("button")).toHaveCount(0);
-  const zonesCard = page.getByRole("region", { name: "Zonas de frecuencia cardiaca" });
-  await expect(zonesCard).toBeVisible();
-  for (const zone of ["Z1", "Z2", "Z3", "Z4", "Z5"]) {
-    await expect(zonesCard.getByText(zone, { exact: true })).toBeVisible();
-  }
-  await expect(page.getByRole("region", { name: "Privacidad" })).toContainText(
-    "orientación deportiva, no consejo médico",
-  );
-
-  // 6. Runs: either a run selector + detail (with demo OSM tiles) or the clear empty state.
-  await openView(page, "Carreras", "Carreras");
-  await waitForViewReady(page);
-  const runSelector = page.getByRole("combobox", { name: /^Carrera/ });
-  const runsEmpty = page.getByText("Todavía no hay carreras registradas.");
-  await expect(runSelector.or(runsEmpty)).toBeVisible();
-  if (await runSelector.isVisible()) {
-    await expect(
-      page.getByRole("img", { name: "Recorrido de la carrera sobre mapa de calles" }),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: /© OpenStreetMap contributors/ })).toHaveAttribute(
-      "href",
-      "https://www.openstreetmap.org/copyright",
-    );
-    await expect.poll(() => requestedTiles.length).toBeGreaterThan(0);
-  }
-
+  await assertClosedInputsAndNoEmojis(page);
   errors.assertNoErrors();
 });
 
-test("fatigued demo profile renders guardrail notice and 4-week plan without errors", async ({
+test("Tab_03d opens the 4-week plan without jargon and closes cleanly", async ({ page }) => {
+  const phone = await openShowcase(page);
+  await selectTab(phone, "Entreno");
+
+  await phone.getByRole("button", { name: /Ver 4 sem/ }).click();
+  const plan = phone.getByRole("dialog", { name: "Plan de 4 semanas" });
+  await expect(plan.getByText(/Semana 1 · Próximos 7 días/)).toBeVisible();
+  await expect(plan.getByText(/Revisión del bloque/)).toBeVisible();
+  expect(((await plan.textContent()) ?? "").toLowerCase()).not.toContain("mesociclo");
+
+  await plan.getByRole("button", { name: /Volver/ }).click();
+  await expect(phone.getByRole("dialog", { name: "Plan de 4 semanas" })).toHaveCount(0);
+});
+
+test("Perfil y ajustes and Entrenamiento y zonas FC update the plan for this session", async ({
   page,
 }) => {
   const errors = trackErrors(page);
-  await page.goto("/");
-  await selectProfile(page, "demo-fatiga");
+  const phone = await openShowcase(page);
 
-  const coach = page.getByRole("region", { name: "Prescripción del Coach IA" });
-  await expect(coach).toBeVisible();
-  await expect(coach.getByText(/Guardrail/)).toBeVisible();
+  await phone.getByRole("button", { name: "Perfil y ajustes" }).click();
+  const hub = phone.getByTestId("profile-hub");
+  await expect(hub.getByRole("heading", { name: "Perfil y ajustes" })).toBeVisible();
+  await expect(hub.getByText("carlos@ejemplo.com")).toBeVisible();
+  await hub.getByRole("button", { name: /Resumen semanal/ }).click();
+  await expect(hub.getByText("Semana del 30 nov al 6 dic")).toBeVisible();
+  await hub.getByRole("button", { name: /Política de privacidad y términos/ }).click();
+  await expect(hub.getByText(/art\. 50 del Reglamento europeo de IA/)).toBeVisible();
 
-  await openView(page, "Coach IA", "Coach IA y evidencia");
-  await expect(page.getByRole("region", { name: "Evidencia utilizada" })).toBeVisible();
+  await hub.getByRole("button", { name: /Entrenamiento y zonas FC/ }).click();
+  const config = phone.getByTestId("training-config");
+  await expect(config.getByRole("heading", { name: "Entrenamiento y zonas FC" })).toBeVisible();
 
-  await openView(page, "Calendario", "Calendario del plan");
-  await waitForViewReady(page);
-  await expect(page.locator("main ul button[aria-pressed]")).toHaveCount(28);
+  const wednesday = config.getByRole("button", { name: "Miércoles (X)" });
+  await wednesday.click();
+  await expect(wednesday).toHaveAttribute("aria-pressed", "true");
 
+  const goals = config.getByRole("group", { name: "Objetivo del plan" });
+  await goals.getByRole("button", { name: "Media maratón" }).click();
+  await expect(goals.getByRole("button", { name: "Media maratón" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await config.getByRole("button", { name: /Fecha objetivo/ }).click();
+  const dateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
+  await dateDialog.getByRole("button", { name: "Domingo, 25 abr 2027" }).click();
+  await dateDialog.getByRole("button", { name: "Guardar fecha" }).click();
+  await expect(dateDialog).toHaveCount(0);
+  await expect(config.getByText("25 abr 2027")).toBeVisible();
+
+  await config
+    .getByRole("group", { name: "Acceso a gimnasio" })
+    .getByRole("button", { name: "No" })
+    .click();
+  await expect(
+    testGuide(page)
+      .getByText(/Configuración actualizada: Media maratón/)
+      .first(),
+  ).toBeVisible();
+
+  await config.getByRole("button", { name: "Perfil y ajustes" }).click();
+  await expect(hub.getByText("6 días/sem")).toBeVisible();
+
+  await selectTab(phone, "Entreno");
+  await expect(phone.getByText(/Objetivo Media maratón \(21K\) · 25 abr 2027/)).toBeVisible();
+  await expect(phone.getByRole("button", { name: "Empezar entrenamiento" })).toHaveCount(0);
+
+  await assertClosedInputsAndNoEmojis(page);
   errors.assertNoErrors();
 });

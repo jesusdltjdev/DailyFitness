@@ -15,7 +15,8 @@ async function recalculateWith(page: Page, button: string) {
 
 for (const profile of ["demo-optimo", "demo-doble"]) {
   test(`CU-05: postpone and restore today's session (${profile})`, async ({ page }) => {
-    await page.goto("/");
+    // `/` now serves the mobile showcase; CU-05 runs against the live API in the desktop app.
+    await page.goto("/?legacy=1");
     const selector = page.getByLabel("Perfil fisiológico");
     const label = (
       (await selector.locator(`option[value="${profile}"]`).textContent()) ?? ""

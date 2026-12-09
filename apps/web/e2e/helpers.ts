@@ -1,43 +1,9 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-export interface MainViewSpec {
-  nav: string;
-  heading: string;
-}
+export const MOBILE_AI_NOTICE = "Orientación deportiva generada con IA, no consejo médico.";
 
-export const MAIN_VIEWS: readonly MainViewSpec[] = [
-  { nav: "Resumen", heading: "Resumen" },
-  { nav: "Salud", heading: "Salud" },
-  { nav: "Entreno", heading: "Entrenamiento" },
-  { nav: "Calendario", heading: "Calendario del plan" },
-  { nav: "Carreras", heading: "Carreras" },
-  { nav: "Nutrición", heading: "Nutrición" },
-  { nav: "Daily Briefing", heading: "Daily Briefing" },
-  { nav: "Historial", heading: "Historial y resumen semanal" },
-  { nav: "Gimnasio", heading: "Gimnasio" },
-  { nav: "Coach IA", heading: "Coach IA y evidencia" },
-  { nav: "Perfil y conexiones", heading: "Perfil y conexiones" },
-];
-
-// 1x1 transparent PNG used to stub OSM map tiles in automated tests so CI never hits public tile servers.
-const STUB_TILE_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
-
-/** Fulfils OSM tile requests locally during E2E runs and records requested tile URLs. */
-export async function stubOsmTiles(page: Page): Promise<string[]> {
-  const requested: string[] = [];
-  await page.route("https://tile.openstreetmap.org/**", (route) => {
-    requested.push(route.request().url());
-    return route.fulfill({
-      status: 200,
-      contentType: "image/png",
-      body: STUB_TILE_PNG,
-    });
-  });
-  return requested;
-}
+// Matches Unicode emoji presentation / pictographic code points.
+const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 
 export function trackErrors(page: Page) {
   const pageErrors: string[] = [];
@@ -60,46 +26,36 @@ export function trackErrors(page: Page) {
   };
 }
 
-export async function ensureMenuOpen(page: Page) {
-  const menuToggle = page.getByRole("button", { name: "Menú", exact: true });
-  if (await menuToggle.isVisible()) {
-    const expanded = await menuToggle.getAttribute("aria-expanded");
-    if (expanded !== "true") {
-      await menuToggle.click();
-    }
+/** Opens the default `/` mobile showcase, optionally on a given demo scenario. */
+export async function openShowcase(page: Page, scenarioLabel?: RegExp): Promise<Locator> {
+  await page.goto("/");
+  const phone = page.getByTestId("phone-frame");
+  await expect(phone).toBeVisible();
+  if (scenarioLabel) {
+    await page
+      .getByLabel("Selector de escenarios demo")
+      .getByRole("button", { name: scenarioLabel })
+      .click();
   }
+  return phone;
 }
 
-export async function selectProfile(page: Page, profileId: string) {
-  await ensureMenuOpen(page);
-  const selector = page.getByLabel("Perfil fisiológico");
-  const label = (
-    (await selector.locator(`option[value="${profileId}"]`).textContent()) ?? ""
-  ).trim();
-  await selector.selectOption(profileId);
-  await expect(page.getByText(`Perfil activo: ${label}`)).toBeVisible();
-  // Wait for dashboard data date to appear so async dashboard loading has settled.
-  await expect(page.getByText(/Datos del /)).toBeVisible();
+export function testGuide(page: Page): Locator {
+  return page.getByLabel("Guía de prueba del escenario activo");
 }
 
-export async function openView(page: Page, navLabel: string, expectedHeading: string) {
-  const menuToggle = page.getByRole("button", { name: "Menú", exact: true });
-  const isMobileMenu = await menuToggle.isVisible();
-  if (isMobileMenu && (await menuToggle.getAttribute("aria-expanded")) !== "true") {
-    await menuToggle.click();
-  }
-  const nav = page.getByRole("navigation", { name: "Navegación principal" });
-  const button = nav.getByRole("button", { name: navLabel, exact: true });
-  await button.click();
-  if (isMobileMenu) {
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
-  } else {
-    await expect(button).toHaveAttribute("aria-current", "page");
-  }
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(expectedHeading);
+export async function selectTab(phone: Locator, name: string) {
+  const tab = phone
+    .getByRole("tablist", { name: "Navegación principal móvil" })
+    .getByRole("tab", { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
 }
 
-/** Waits until any transient "Cargando…" notice inside `<main>` is gone. */
-export async function waitForViewReady(page: Page) {
-  await expect(page.locator("main").getByText(/^Cargando/)).toHaveCount(0);
+/** RF-05 guardrail: closed inputs only, and no emojis in the rendered page. */
+export async function assertClosedInputsAndNoEmojis(page: Page) {
+  await expect(page.locator("textarea")).toHaveCount(0);
+  await expect(page.locator('input[type="text"], input:not([type])')).toHaveCount(0);
+  const text = (await page.locator("body").textContent()) ?? "";
+  expect(EMOJI_PATTERN.test(text)).toBe(false);
 }
