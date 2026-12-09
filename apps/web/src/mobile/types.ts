@@ -179,6 +179,11 @@ export interface OnboardingPayload {
   hasGymAccess: boolean;
   runnerLevel: RunnerLevel;
   weeklyVolume: WeeklyVolumeRange;
+  connectedSources?: {
+    appleHealth: boolean;
+    garminManual: boolean;
+    googleCalendar: boolean;
+  };
 }
 
 export interface TrainingConfigPatch {
@@ -256,9 +261,9 @@ export const WEEKDAY_NAMES: Record<WeekdayKey, string> = {
 
 export const FOCUS_LABELS: Record<AthleteFocus, string> = {
   health: "Salud general",
-  muscle: "Ganar fuerza",
-  run: "Correr mejor",
-  hybrid: "Atleta híbrido",
+  muscle: "Ganar músculo",
+  run: "Running",
+  hybrid: "Híbrido (Running + Fuerza)",
 };
 
 export const GOAL_LABELS: Record<TrainingGoal, string> = {
@@ -267,7 +272,7 @@ export const GOAL_LABELS: Record<TrainingGoal, string> = {
   half: "Media maratón (21K)",
   marathon: "Maratón (42K)",
   hyrox: "Hyrox",
-  fitness: "Fitness general",
+  fitness: "Salud y fitness",
 };
 
 export const RUNNER_LEVEL_LABELS: Record<RunnerLevel, string> = {

@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useReducer } from "react";
-import { createScenarioProfile } from "./scenarios";
+import { buildColdStartPlan, formatShortRaceDate } from "./onboarding/coldStartPlan";
+import { createScenarioProfile, DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
   type AlternativeActivityId,
@@ -41,15 +42,7 @@ function appendLog(
 }
 
 function formatRaceDateLabel(isoDate: string | null): string | null {
-  if (!isoDate) return null;
-  const parsed = new Date(`${isoDate}T12:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
+  return formatShortRaceDate(isoDate);
 }
 
 export function mockStoreReducer(state: MockStoreState, action: MockStoreAction): MockStoreState {
@@ -212,6 +205,11 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
       const nextRaceDateLabel = formatRaceDateLabel(payload.raceDate);
       const gymText = payload.hasGymAccess ? "Gimnasio" : "Sin gimnasio";
       const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
+      const coldStartPlan = buildColdStartPlan(payload);
+      const starterRoutines = payload.hasGymAccess
+        ? structuredClone([...DEFAULT_STARTER_ROUTINES])
+        : [];
+      const firstRoutineId = starterRoutines[0]?.id ?? null;
 
       return {
         ...state,
@@ -230,11 +228,16 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
           runnerLevel: payload.runnerLevel,
           weeklyVolume: payload.weeklyVolume,
           onboardingCompleted: true,
+          briefing: coldStartPlan.briefing,
+          week1Days: coldStartPlan.week1Days,
+          fourWeekOutline: coldStartPlan.fourWeekOutline,
+          savedRoutines: starterRoutines,
+          activeRoutineId: firstRoutineId,
           profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,
         },
         sessionLogs: appendLog(state.sessionLogs, {
           category: "onboarding",
-          summary: `Alta inicial completada: ${nextGoalLabel}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
+          summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
         }),
       };
     }

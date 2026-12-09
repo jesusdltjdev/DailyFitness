@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useMockStore } from "./MockStoreContext";
+import { DayOneCalibrationCard } from "./onboarding/DayOneCalibrationCard";
+import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import {
   ALL_WEEKDAYS,
   ALTERNATIVE_ACTIVITY_OPTIONS,
@@ -27,17 +29,6 @@ const TAB_TITLES: Record<MobileTab, string> = {
 };
 
 const GOAL_OPTIONS: readonly TrainingGoal[] = ["5k", "10k", "half", "marathon", "hyrox", "fitness"];
-
-const ONBOARDING_STEP_LABELS: readonly string[] = [
-  "1. Enfoque",
-  "2. Objetivo",
-  "3. Disponibilidad",
-  "4. Datos físicos",
-  "5. Nivel corredor",
-  "6. Volumen semanal",
-  "7. Permisos salud",
-  "8. Calibración Día 1",
-];
 
 function formatNumberEs(value: number): string {
   return new Intl.NumberFormat("es-ES").format(value);
@@ -311,98 +302,28 @@ function TodayPlanSummaryCard({
   );
 }
 
-function OnboardingColdStartCard({ onSimulateComplete }: { onSimulateComplete: () => void }) {
-  return (
-    <section className="space-y-3">
-      <div className="rounded-[22px] border border-border-hairline bg-surface-card p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
-            Paso 1 de 8
-          </span>
-          <span className="text-[11px] font-medium text-text-muted">Arranque en frío</span>
-        </div>
-
-        {/* 8-segment stepper */}
-        <div className="mb-4 grid grid-cols-8 gap-1" aria-hidden="true">
-          {ONBOARDING_STEP_LABELS.map((step, index) => (
-            <div
-              key={step}
-              className={`h-1.5 rounded-full ${
-                index === 0 ? "bg-domain-running-ink" : "bg-border-hairline"
-              }`}
-            />
-          ))}
-        </div>
-
-        <h2 className="text-[18px] font-bold leading-snug text-text-primary">
-          Bienvenido a DailyFitness
-        </h2>
-        <p className="mt-1.5 text-[12px] leading-relaxed text-text-secondary">
-          Crea tu plan inicial de 4 semanas en 8 pasos cerrados sin historial previo. Al llegar tus
-          primeras noches de descanso, el plan se calibrará automáticamente.
-        </p>
-
-        <ul className="mt-3 grid grid-cols-2 gap-1.5">
-          {ONBOARDING_STEP_LABELS.map((step) => (
-            <li
-              key={step}
-              className="rounded-[12px] bg-surface-subtle px-2.5 py-1.5 text-[11px] font-medium text-text-primary"
-            >
-              {step}
-            </li>
-          ))}
-        </ul>
-
-        <button
-          type="button"
-          onClick={onSimulateComplete}
-          className="mt-4 w-full rounded-[14px] bg-domain-running-ink py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-        >
-          Simular alta inicial (Calibración Día 1)
-        </button>
-
-        <p className="mt-3 text-[10px] text-text-muted">{MOBILE_AI_NOTICE}</p>
-      </div>
-    </section>
-  );
-}
-
 function ResumenTabView() {
-  const { state, setOverlay, completeOnboarding } = useMockStore();
-  const { profile } = state;
+  const { state, setOverlay, setActiveTab, resetScenario, completeOnboarding } = useMockStore();
+  const { activeScenarioId, profile } = state;
 
   if (profile.isColdStart && !profile.onboardingCompleted) {
+    return <OnboardingFlow onComplete={completeOnboarding} />;
+  }
+
+  if (activeScenarioId === "onboarding" && profile.onboardingCompleted) {
     return (
-      <OnboardingColdStartCard
-        onSimulateComplete={() =>
-          completeOnboarding({
-            focus: "run",
-            goal: "5k",
-            raceDate: null,
-            availableDays: ["L", "X", "S"],
-            longRunDay: "S",
-            hasGymAccess: false,
-            runnerLevel: "beginner",
-            weeklyVolume: "0_10",
-          })
-        }
+      <DayOneCalibrationCard
+        profile={profile}
+        onStartSession={() => setOverlay("briefing")}
+        onViewPlan={() => setActiveTab("entreno")}
+        onOpenHealthConnect={() => setOverlay("perfil")}
+        onRestartOnboarding={resetScenario}
       />
     );
   }
 
   return (
     <div className="space-y-3">
-      {profile.isColdStart && profile.onboardingCompleted && (
-        <section className="rounded-[22px] border border-domain-running/30 bg-[#EAF3FF] p-3.5">
-          <p className="text-[12px] font-bold text-domain-running-ink">
-            Calibración Día 1 completada
-          </p>
-          <p className="mt-0.5 text-[11.5px] text-text-secondary">
-            Hecho con tus respuestas. Se ajustará con tus datos de sueño y VHR.
-          </p>
-        </section>
-      )}
-
       <FitnessScoreCard profile={profile} />
       <WeeklyConsistencyCard days={profile.week1Days} />
       <TodayPlanSummaryCard profile={profile} onOpenBriefing={() => setOverlay("briefing")} />
@@ -1069,8 +990,8 @@ function ConfigEntrenamientoOverlayView() {
 }
 
 export function PhoneScreenContent() {
-  const { state, setOverlay } = useMockStore();
-  const { activeTab, activeOverlay, profile } = state;
+  const { state, setOverlay, completeOnboarding } = useMockStore();
+  const { activeScenarioId, activeTab, activeOverlay, profile } = state;
 
   if (activeOverlay === "briefing") {
     return <BriefingOverlayView />;
@@ -1083,6 +1004,13 @@ export function PhoneScreenContent() {
   if (activeOverlay === "config_entrenamiento") {
     return <ConfigEntrenamientoOverlayView />;
   }
+
+  if (activeTab === "resumen" && profile.isColdStart && !profile.onboardingCompleted) {
+    return <OnboardingFlow onComplete={completeOnboarding} />;
+  }
+
+  const isDayOneCalibration =
+    activeScenarioId === "onboarding" && profile.onboardingCompleted && activeTab === "resumen";
 
   return (
     <div className="space-y-3">
@@ -1101,7 +1029,7 @@ export function PhoneScreenContent() {
             onClick={() => setOverlay("briefing")}
             className="rounded-full bg-[#EAF3FF] px-2.5 py-1.5 text-[11px] font-semibold text-domain-running-ink transition-colors hover:bg-[#DCEBFF]"
           >
-            Briefing de hoy
+            {isDayOneCalibration ? "Día 1" : "Briefing de hoy"}
           </button>
           <button
             type="button"

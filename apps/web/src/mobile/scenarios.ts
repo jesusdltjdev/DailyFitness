@@ -1089,11 +1089,13 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
     checklist: [
       {
         title: "1. Estado inicial en frío (8 pasos)",
-        detail: "Comprueba el punto de entrada del flujo guiado sin datos previos ni texto libre.",
+        detail:
+          "Recorre los 8 pasos cerrados, abre Fecha objetivo en Paso 3 y comprueba el salto automático para Salud general.",
       },
       {
         title: "2. Calibración Día 1",
-        detail: "Simula el alta inicial para generar el plan de 4 semanas y la sesión segura Z2.",
+        detail:
+          "Al pulsar «Crear plan inicial», comprueba el plan inicial calibrado, tu sesión de Día 1 y «Ver plan» en Entreno.",
       },
       {
         title: "3. Cambio de pestañas en arranque en frío",
@@ -1111,6 +1113,8 @@ export const DEMO_SCENARIO_IDS: readonly ScenarioId[] = [
 ];
 
 export const ALL_SCENARIO_IDS: readonly ScenarioId[] = [...DEMO_SCENARIO_IDS, "onboarding"];
+
+export const DEFAULT_STARTER_ROUTINES: readonly GymRoutine[] = [UPPER_A_ROUTINE, LOWER_A_ROUTINE];
 
 export function createScenarioProfile(scenarioId: ScenarioId): ScenarioProfile {
   return structuredClone(SCENARIO_TEMPLATES[scenarioId]);

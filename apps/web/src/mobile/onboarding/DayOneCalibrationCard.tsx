@@ -1,0 +1,239 @@
+import { MOBILE_AI_NOTICE, type ScenarioProfile, WEEKDAY_NAMES } from "../types";
+
+interface DayOneCalibrationCardProps {
+  profile: ScenarioProfile;
+  onStartSession: () => void;
+  onViewPlan: () => void;
+  onOpenHealthConnect: () => void;
+  onRestartOnboarding: () => void;
+}
+
+export function DayOneCalibrationCard({
+  profile,
+  onStartSession,
+  onViewPlan,
+  onOpenHealthConnect,
+  onRestartOnboarding,
+}: DayOneCalibrationCardProps) {
+  const gymLabel = profile.hasGymAccess ? "Con gimnasio" : "Sin gimnasio";
+  const raceLabel = profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : "";
+
+  return (
+    <div className="space-y-3">
+      {/* Top Day-1 Calibration Banner */}
+      <section className="rounded-[22px] border border-domain-running-ink/20 bg-[#EAF3FF] p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-card text-domain-running-ink"
+              aria-hidden="true"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="7.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeDasharray="2.5 3.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              </svg>
+            </span>
+            <h2 className="truncate text-[14.5px] font-bold text-text-primary">
+              Plan inicial · Calibrando
+            </h2>
+          </div>
+
+          <span className="shrink-0 rounded-full bg-domain-running-ink px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            Día 1 de 7
+          </span>
+        </div>
+
+        {/* 1/7 progress track */}
+        <div
+          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#D6E7FF]"
+          aria-hidden="true"
+        >
+          <div className="h-full w-[15%] rounded-full bg-domain-running-ink" />
+        </div>
+
+        <p className="mt-2.5 text-[12px] leading-snug text-text-secondary">
+          Creado con tus respuestas. Se ajustará con tus datos cada mañana.
+        </p>
+
+        <p className="mt-2 text-[11px] font-semibold text-domain-running-ink">
+          {profile.goalLabel}
+          {raceLabel} · {profile.availableDays.length} días/sem · Tirada larga{" "}
+          {WEEKDAY_NAMES[profile.longRunDay]} · {gymLabel}
+        </p>
+      </section>
+
+      {/* Cold-start Fitness Score card */}
+      <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4">
+        <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <div className="relative flex h-[78px] w-[78px] items-center justify-center">
+              <svg
+                width="78"
+                height="78"
+                viewBox="0 0 86 86"
+                className="-rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="43"
+                  cy="43"
+                  r="35"
+                  fill="none"
+                  stroke="#E5E5EA"
+                  strokeWidth="7"
+                  strokeDasharray="62 12"
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx="43"
+                  cy="43"
+                  r="25"
+                  fill="none"
+                  stroke="#E5E5EA"
+                  strokeWidth="3"
+                  strokeDasharray="3 5"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="absolute text-[22px] font-bold text-text-primary">—</span>
+            </div>
+            <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+              Calibrando
+            </span>
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <h3 className="text-[14.5px] font-bold text-text-primary">Fitness Score</h3>
+            {(["Descanso", "Actividad", "Nutrición"] as const).map((label) => (
+              <div key={label} className="space-y-1">
+                <div className="flex items-center justify-between text-[11.5px]">
+                  <span className="font-medium text-text-secondary">{label}</span>
+                  <span className="font-semibold text-text-muted">—</span>
+                </div>
+                <div className="h-[5px] w-full rounded-full bg-border-hairline" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Day-1 Session Card */}
+      <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-domain-strength" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M6.5 8.5V15.5M17.5 8.5V15.5M3.5 10.2V13.8M20.5 10.2V13.8M6.5 12H17.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            <h3 className="text-[14px] font-bold text-text-primary">Plan de hoy</h3>
+          </div>
+          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+            Plan inicial
+          </span>
+        </div>
+
+        <div>
+          <p className="text-[16px] font-bold leading-snug text-text-primary">
+            {profile.briefing.proposedTitle}
+          </p>
+          <p className="mt-1 text-[12px] text-text-secondary">
+            Hecho con tus respuestas · Se ajustará con tus datos.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onStartSession}
+            className="rounded-[14px] bg-domain-running-ink py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            Empezar sesión
+          </button>
+          <button
+            type="button"
+            onClick={onViewPlan}
+            className="rounded-[14px] bg-surface-subtle py-2.5 text-[13px] font-semibold text-text-primary transition-colors hover:bg-border-hairline/70"
+          >
+            Ver plan
+          </button>
+        </div>
+
+        <p className="border-t border-border-hairline pt-2 text-[10.5px] text-text-muted">
+          {MOBILE_AI_NOTICE}
+        </p>
+      </section>
+
+      {/* Cold-start Sueño & VHR tiles */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <section className="rounded-[22px] border border-border-hairline bg-surface-card p-3.5 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-domain-sleep">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M19 14.8A7.5 7.5 0 0 1 9.2 5a7.5 7.5 0 1 0 9.8 9.8Z" fill="currentColor" />
+            </svg>
+            <span className="text-[13px] font-bold text-text-primary">Sueño</span>
+          </div>
+          <p className="text-[22px] font-bold text-text-primary">—</p>
+          <button
+            type="button"
+            onClick={onOpenHealthConnect}
+            className="w-full rounded-full bg-[#EAF3FF] py-1.5 text-[11px] font-semibold text-domain-running-ink hover:bg-[#DCEBFF]"
+          >
+            Conectar Salud
+          </button>
+        </section>
+
+        <section className="rounded-[22px] border border-border-hairline bg-surface-card p-3.5 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-domain-hr">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M3.5 12H7.5L10 6.5L13.5 17.5L16 12H20.5"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="text-[13px] font-bold text-text-primary">VHR</span>
+          </div>
+          <p className="text-[22px] font-bold text-text-primary">—</p>
+          <button
+            type="button"
+            onClick={onOpenHealthConnect}
+            className="w-full rounded-full bg-[#EAF3FF] py-1.5 text-[11px] font-semibold text-domain-running-ink hover:bg-[#DCEBFF]"
+          >
+            Conectar Salud
+          </button>
+        </section>
+      </div>
+
+      {/* Footer note & replay onboarding */}
+      <div className="space-y-2 pt-0.5 text-center">
+        <p className="px-2 text-[11.5px] leading-relaxed text-text-secondary">
+          Tu plan de 4 semanas ya está activo. Con tus noches y sesiones se ajustará
+          automáticamente.
+        </p>
+        <button
+          type="button"
+          onClick={onRestartOnboarding}
+          className="text-[12px] font-semibold text-domain-running-ink hover:underline"
+        >
+          Repetir configuración inicial
+        </button>
+      </div>
+    </div>
+  );
+}
