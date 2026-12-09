@@ -38,6 +38,20 @@ import { formatDay } from "./features/summary/format";
 import { SummaryView } from "./features/summary/SummaryView";
 import { PlanCalendar } from "./features/training/PlanCalendar";
 import { TodaySession } from "./features/training/TodaySession";
+import { ShowcaseShell } from "./mobile/ShowcaseShell";
+
+export function isMobileMockRoute(location: Pick<Location, "search" | "hash">): boolean {
+  const params = new URLSearchParams(location.search);
+  if (params.get("mock") === "1") {
+    return true;
+  }
+  const normalizedHash = location.hash.toLowerCase();
+  return (
+    normalizedHash === "#/mock" ||
+    normalizedHash.startsWith("#/mock/") ||
+    normalizedHash.startsWith("#/mock?")
+  );
+}
 
 type PersonalLevelsState =
   | { status: "idle" }
@@ -67,6 +81,26 @@ const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
 ];
 
 export function App() {
+  const [isMock, setIsMock] = useState<boolean>(() => isMobileMockRoute(window.location));
+
+  useEffect(() => {
+    const syncRoute = () => setIsMock(isMobileMockRoute(window.location));
+    window.addEventListener("hashchange", syncRoute);
+    window.addEventListener("popstate", syncRoute);
+    return () => {
+      window.removeEventListener("hashchange", syncRoute);
+      window.removeEventListener("popstate", syncRoute);
+    };
+  }, []);
+
+  if (isMock) {
+    return <ShowcaseShell />;
+  }
+
+  return <LegacyWebApp />;
+}
+
+function LegacyWebApp() {
   // Off in the public demo: no mode toggle, no key modal, precalculated prescriptions only.
   const liveEnabled = import.meta.env.VITE_ENABLE_LIVE_COACH === "true";
   const [activeView, setActiveView] = useState<NavView>("resumen");
