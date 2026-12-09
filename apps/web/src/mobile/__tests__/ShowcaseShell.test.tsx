@@ -61,11 +61,12 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
       within(phoneFrame).getAllByText("Rodaje progresivo Z2–Z3 · 38 min").length,
     ).toBeGreaterThan(0);
 
-    // Onboarding (8 pasos)
+    // Onboarding (8 pasos) — full-screen immersive mode hides bottom tab bar
     fireEvent.click(within(selector).getByRole("button", { name: /Onboarding \(8 pasos\)/i }));
     expect(within(rightGuide).getByText("Onboarding (8 pasos)")).toBeDefined();
     expect(within(rightGuide).getByText(/Estado inicial en frío \(8 pasos\)/i)).toBeDefined();
     expect(within(phoneFrame).getByText("Bienvenido a DailyFitness")).toBeDefined();
+    expect(within(phoneFrame).queryByRole("tablist")).toBeNull();
   });
 
   it("switches all 4 bottom tabs and updates active tab and phone content", () => {
@@ -120,6 +121,8 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
 
     expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
 
+    // Exit briefing back to Resumen so bottom tab bar reappears, then switch to Entreno
+    fireEvent.click(within(phoneFrame).getByRole("button", { name: "Ir a Resumen" }));
     const entrenoTab = within(phoneFrame).getByRole("tab", { name: "Entreno" });
     fireEvent.click(entrenoTab);
     expect(entrenoTab.getAttribute("aria-selected")).toBe("true");

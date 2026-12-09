@@ -1,422 +1,571 @@
-import type { ReactNode } from "react";
-import type { GymRoutine, ScenarioProfile, SessionLogEntry } from "../types";
-import {
-  AGAINST_RECOMMENDATION_LABEL,
-  BRIEFING_AI_NOTICE,
-  getTodayPlanItem,
-  MUSCLE_GROUP_LABELS,
-} from "./briefingModel";
+import type { GymRoutine, ScenarioProfile } from "../types";
+import { DumbbellIcon, LeafIcon, MuscleMapSvg, RunIcon } from "./briefingIcons";
+import { formatKcal, getMuscleSummaryText, getTodayPlanItem } from "./briefingModel";
 
-const CARD_CLASS = "rounded-[22px] border border-border-hairline bg-surface-card p-4";
-const PRIMARY_BUTTON =
-  "rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90";
-const SECONDARY_BUTTON =
-  "rounded-full bg-[#E5E5EA] py-3 text-[14px] font-semibold text-text-primary transition-colors hover:bg-[#D1D1D6]";
-
-export interface DecisionHandlers {
-  onAccept: () => void;
-  onKeepPlan: () => void;
-  onDoSomethingElse: () => void;
-  onPostpone: () => void;
-  onViewWeek: () => void;
-  onNextSlide: () => void;
-}
-
-function AiNotice() {
-  return <p className="pt-1 text-center text-[10.5px] text-text-muted">{BRIEFING_AI_NOTICE}</p>;
-}
-
-function Pill({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <span
-      className={`inline-block rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-function LabeledValue({
-  label,
-  value,
-  valueClass,
-}: {
-  label: string;
-  value: string;
-  valueClass: string;
-}) {
-  return (
-    <div className="border-t border-border-hairline py-2.5 first:border-t-0 first:pt-0 last:pb-0">
-      <p className="text-[12.5px] font-semibold text-text-primary">{label}</p>
-      <p className={`text-[12.5px] font-medium ${valueClass}`}>{value}</p>
-    </div>
-  );
-}
-
-function TwoButtons({
-  left,
-  right,
-}: {
-  left: { label: string; onClick: () => void };
-  right: { label: string; onClick: () => void };
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3 pt-1">
-      <button type="button" onClick={left.onClick} className={SECONDARY_BUTTON}>
-        {left.label}
-      </button>
-      <button type="button" onClick={right.onClick} className={PRIMARY_BUTTON}>
-        {right.label}
-      </button>
-    </div>
-  );
-}
+const CARD =
+  "rounded-[22px] border border-[#3C3C43]/[0.09] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.045),0_1px_2px_rgba(28,28,30,0.03)]";
 
 function getRunningTitle(profile: ScenarioProfile): string {
   return getTodayPlanItem(profile.week1Days)?.title ?? profile.briefing.proposedTitle;
 }
 
-/** DB_05a (optimal running) and the cold-start day-one proposal. */
-function SessionProposalSlide({
-  profile,
-  hasGymSlide,
-  handlers,
+/** Structured workout zone bar chart matching Penpot DB05a_IntervalChart. */
+function WorkoutZoneChart({
+  isIntervals,
+  durationMin,
 }: {
-  profile: ScenarioProfile;
-  hasGymSlide: boolean;
-  handlers: DecisionHandlers;
+  isIntervals: boolean;
+  durationMin: number;
 }) {
-  const { briefing } = profile;
+  const bars = isIntervals
+    ? [
+        { x: 0, y: 76, w: 52, h: 42, fill: "#007AFF", opacity: 0.55 },
+        { x: 56, y: 18, w: 26, h: 100, fill: "#E02820", opacity: 1 },
+        { x: 85, y: 92, w: 12, h: 26, fill: "#D1D1D6", opacity: 1 },
+        { x: 100, y: 18, w: 26, h: 100, fill: "#E02820", opacity: 1 },
+        { x: 129, y: 92, w: 12, h: 26, fill: "#D1D1D6", opacity: 1 },
+        { x: 144, y: 18, w: 26, h: 100, fill: "#E02820", opacity: 1 },
+        { x: 173, y: 92, w: 12, h: 26, fill: "#D1D1D6", opacity: 1 },
+        { x: 188, y: 18, w: 26, h: 100, fill: "#E02820", opacity: 1 },
+        { x: 217, y: 92, w: 12, h: 26, fill: "#D1D1D6", opacity: 1 },
+        { x: 232, y: 18, w: 26, h: 100, fill: "#E02820", opacity: 1 },
+        { x: 262, y: 90, w: 32, h: 28, fill: "#D1D1D6", opacity: 1 },
+      ]
+    : [
+        { x: 0, y: 84, w: 58, h: 34, fill: "#007AFF", opacity: 0.45 },
+        { x: 63, y: 54, w: 66, h: 64, fill: "#007AFF", opacity: 0.85 },
+        { x: 133, y: 48, w: 66, h: 70, fill: "#007AFF", opacity: 0.95 },
+        { x: 203, y: 54, w: 50, h: 64, fill: "#007AFF", opacity: 0.85 },
+        { x: 258, y: 90, w: 36, h: 28, fill: "#D1D1D6", opacity: 1 },
+      ];
+
+  const totalLabel = `${Math.max(25, durationMin)}'`;
+  const mid1 = `${Math.round(Math.max(25, durationMin) * 0.35)}'`;
+  const mid2 = `${Math.round(Math.max(25, durationMin) * 0.72)}'`;
+
+  return (
+    <svg
+      viewBox="0 0 326 136"
+      className="h-[132px] w-full"
+      role="img"
+      aria-label="Perfil de zonas de la sesión"
+    >
+      {/* Horizontal zone gridlines */}
+      {[16, 50, 84].map((y) => (
+        <line key={y} x1={0} y1={y} x2={294} y2={y} stroke="#E5E5EA" strokeWidth="0.6" />
+      ))}
+      <line x1={0} y1={118} x2={294} y2={118} stroke="#D1D1D6" strokeWidth="0.8" />
+
+      {/* Right zone axis */}
+      <text x={304} y={20} fill="#6C6C72" fontSize="10" fontWeight="500">
+        Z5
+      </text>
+      <text x={304} y={54} fill="#6C6C72" fontSize="10" fontWeight="500">
+        Z3
+      </text>
+      <text x={304} y={88} fill="#6C6C72" fontSize="10" fontWeight="500">
+        Z2
+      </text>
+      <text x={304} y={120} fill="#6C6C72" fontSize="10" fontWeight="500">
+        Z1
+      </text>
+
+      {/* Zone bars */}
+      {bars.map((bar) => (
+        <rect
+          key={`${bar.x}-${bar.y}`}
+          x={bar.x}
+          y={bar.y}
+          width={bar.w}
+          height={bar.h}
+          rx={4}
+          fill={bar.fill}
+          fillOpacity={bar.opacity}
+        />
+      ))}
+
+      {/* X-axis duration ticks */}
+      <text x={0} y={133} fill="#6C6C72" fontSize="10" fontWeight="500">
+        0'
+      </text>
+      <text x={96} y={133} textAnchor="middle" fill="#6C6C72" fontSize="10" fontWeight="500">
+        {mid1}
+      </text>
+      <text x={198} y={133} textAnchor="middle" fill="#6C6C72" fontSize="10" fontWeight="500">
+        {mid2}
+      </text>
+      <text x={294} y={133} textAnchor="end" fill="#6C6C72" fontSize="10" fontWeight="500">
+        {totalLabel}
+      </text>
+    </svg>
+  );
+}
+
+/** DB_05a: Structured Running proposal (optimal / cold-start). */
+function SessionProposalSlide({ profile }: { profile: ScenarioProfile }) {
+  const { health } = profile;
   const today = getTodayPlanItem(profile.week1Days);
+  const title = getRunningTitle(profile);
+  const isIntervals = /series|interval|vo2/i.test(title);
+  const durationMin = today?.durationMin && today.durationMin <= 65 ? today.durationMin : 40;
 
   return (
     <div className="space-y-3">
-      <Pill className="bg-[#EAF3FF] text-domain-running-ink">{briefing.badgeLabel}</Pill>
-      <h2 className="text-[24px] font-bold leading-tight tracking-tight text-text-primary">
-        {briefing.headline}
-      </h2>
-      <section className={CARD_CLASS}>
-        <p className="text-[12px] font-bold text-domain-running-ink">Running · Propuesta de hoy</p>
-        <h3 className="mt-1 text-[17px] font-bold text-text-primary">{getRunningTitle(profile)}</h3>
-        {today && <p className="mt-0.5 text-[11.5px] text-text-secondary">{today.subtitle}</p>}
-        <p className="mt-2.5 border-t border-border-hairline pt-2.5 text-[11.5px] leading-relaxed text-text-secondary">
-          {briefing.rationale}
+      <div>
+        <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#005EC4]">
+          {isIntervals ? "VO2 MAX · RUNNING" : "BASE AERÓBICA · RUNNING"}
+        </span>
+        <h2 className="mt-1.5 text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-[#1C1C1E]">
+          {title}
+        </h2>
+        <p className="mt-1 text-[14px] font-medium text-[#5A5A60]">
+          {durationMin} min · 7,4 km · Carga +{isIntervals ? 118 : 64}
         </p>
+      </div>
+
+      {/* Card 1: Zone / Interval Profile Chart */}
+      <section className={`${CARD} space-y-2.5`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <RunIcon color="#007AFF" />
+            <h3 className="text-[14.5px] font-semibold text-[#005EC4]">
+              {isIntervals ? "Perfil de intervalos" : "Perfil de la sesión"}
+            </h3>
+          </div>
+          <span className="text-[12px] font-medium text-[#6C6C72]">
+            {isIntervals ? "Objetivo 3:55 /km" : "Objetivo 5:25 /km"}
+          </span>
+        </div>
+        <WorkoutZoneChart isIntervals={isIntervals} durationMin={durationMin} />
       </section>
-      {briefing.affectedDetail && (
-        <p className="rounded-[16px] bg-surface-card px-3.5 py-2.5 text-[11.5px] font-medium text-text-primary">
-          {briefing.affectedDetail}
-        </p>
-      )}
-      <AiNotice />
-      {hasGymSlide ? (
-        <button type="button" onClick={handlers.onNextSlide} className={`w-full ${PRIMARY_BUTTON}`}>
-          Ver sesión de gimnasio
-        </button>
-      ) : (
-        <TwoButtons
-          left={{ label: "Posponer", onClick: handlers.onPostpone }}
-          right={{ label: "Aceptar sesión", onClick: handlers.onAccept }}
-        />
-      )}
+
+      {/* Card 2: Structured Blocks */}
+      <section className={`${CARD} divide-y divide-[#3C3C43]/[0.12] py-1`}>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Calentamiento</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#005EC4]">10 min · 5:45 /km · Z1–Z2</p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Bloque principal</p>
+          <p
+            className={`mt-0.5 text-[13px] font-medium ${
+              isIntervals ? "text-[#C41C16]" : "text-[#005EC4]"
+            }`}
+          >
+            {isIntervals
+              ? "5×800 m @ 3:55 /km · Rec. 2 min"
+              : `${Math.max(15, durationMin - 18)} min · 5:25 /km · Z2 estable`}
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Vuelta a la calma</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">8 min · Suave · Z1</p>
+        </div>
+      </section>
+
+      {/* Context Banner */}
+      <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#005EC4]">
+        {profile.isColdStart
+          ? "Primera sesión calibrada a tu nivel inicial. Ajustaremos el ritmo tras registrarla."
+          : `Tu VHR (${health.hrvMs} ms) y sueño (${health.sleepScore}) respaldan la sesión prevista hoy.`}
+      </div>
     </div>
   );
 }
 
-/** DB_05b: stable mesocycle gym routine on an optimal dual-session day. */
-export function GymSessionSlide({
-  routine,
-  handlers,
-}: {
-  routine: GymRoutine;
-  handlers: DecisionHandlers;
-}) {
-  const muscleSummary = routine.muscleGroups.map((tag) => MUSCLE_GROUP_LABELS[tag]).join(" · ");
+/** DB_05b: Gym routine slide matching Penpot DB_05b_Entreno_Gimnasio.png. */
+export function GymSessionSlide({ routine }: { routine: GymRoutine }) {
   const topExercises = routine.exercises.slice(0, 4);
 
   return (
     <div className="space-y-3">
-      <Pill className="bg-[#FFF2E6] text-domain-strength-ink">Gimnasio · Rutina recomendada</Pill>
-      <h2 className="text-[24px] font-bold leading-tight tracking-tight text-text-primary">
-        {routine.name}
-      </h2>
-      <p className="text-[12px] font-medium text-text-secondary">
-        Fuerza · {routine.durationMin} min · {routine.exercises.length} ejercicios ·{" "}
-        {routine.totalSets} series
-      </p>
-      <section className={CARD_CLASS}>
-        <p className="text-[12px] font-bold text-domain-strength-ink">Grupos musculares</p>
-        <p className="mt-0.5 text-[12.5px] text-text-primary">{muscleSummary}</p>
-      </section>
-      <section className={CARD_CLASS} data-testid="db05b-exercises-card">
-        <p className="mb-2 text-[12px] font-bold text-domain-strength-ink">
-          Ejercicios principales
+      <div>
+        <span className="inline-block rounded-full bg-[#FFF2E6] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#B54708]">
+          FUERZA · GIMNASIO
+        </span>
+        <h2 className="mt-1.5 text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-[#000000]">
+          {routine.name}
+        </h2>
+        <p className="mt-1 text-[14.5px] font-medium text-[#5A5A60]">
+          {routine.durationMin} min · {routine.exercises.length} ejercicios · {routine.totalSets}{" "}
+          series
         </p>
-        <ul>
+      </div>
+
+      {/* Card 1: Target Muscle Groups with exact Penpot Frontal + Posterior SVG */}
+      <section className={`${CARD} space-y-2 py-3.5`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <DumbbellIcon color="#E06500" />
+            <h3 className="text-[14.5px] font-semibold text-[#B54708]">
+              Grupos musculares objetivo
+            </h3>
+          </div>
+          <span className="text-[12px] font-medium text-[#6C6C72]">Fuerza</span>
+        </div>
+
+        <MuscleMapSvg muscleGroups={routine.muscleGroups} />
+
+        <p className="text-center text-[11px] font-medium text-[#6C6C72]">
+          {getMuscleSummaryText(routine.muscleGroups)}
+        </p>
+      </section>
+
+      {/* Card 2: Main Exercises — clean empty space below card (NO extra subtitle) */}
+      <section className={`${CARD} space-y-1.5 py-3.5`} data-testid="db05b-exercises-card">
+        <div className="flex items-center justify-between gap-2 pb-1">
+          <div className="flex items-center gap-1.5">
+            <DumbbellIcon color="#E06500" />
+            <h3 className="text-[14.5px] font-semibold text-[#B54708]">Ejercicios principales</h3>
+          </div>
+          <span className="text-[12px] font-medium text-[#6C6C72]">
+            {routine.exercises.length} en rutina
+          </span>
+        </div>
+
+        <ul className="divide-y divide-[#3C3C43]/[0.12]">
           {topExercises.map((exercise) => (
             <li
               key={exercise.id}
-              className="flex items-center justify-between gap-2 border-t border-border-hairline py-2 first:border-t-0 first:pt-0 last:pb-0"
+              className="flex items-center justify-between gap-2 py-2.5 last:pb-0.5"
             >
-              <span className="text-[12.5px] font-medium text-text-primary">{exercise.name}</span>
-              <span className="shrink-0 text-[11.5px] tabular-nums text-text-secondary">
-                {exercise.sets} × {exercise.reps}
+              <span className="min-w-0 truncate text-[13px] font-medium text-[#1C1C1E]">
+                {exercise.name}
+              </span>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[#B54708]">
+                {exercise.sets}×{exercise.reps}
               </span>
             </li>
           ))}
         </ul>
       </section>
-      <div className="h-6" aria-hidden="true" />
-      <AiNotice />
-      <TwoButtons
-        left={{ label: "Posponer", onClick: handlers.onPostpone }}
-        right={{ label: "Aceptar sesión", onClick: handlers.onAccept }}
-      />
     </div>
   );
 }
 
-/** DB_05d: safety veto. Never offers to keep the stored plan. */
-function SafetyVetoSlide({
-  profile,
-  handlers,
-}: {
-  profile: ScenarioProfile;
-  handlers: DecisionHandlers;
-}) {
-  const { briefing, health } = profile;
+/** DB_05c: Rest Day slide matching Penpot DB_05c_Dia_Descanso.png. */
+export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
+  const { nutrition } = profile;
+  const nextSession = profile.week1Days.find((day) => day.status === "planned");
 
   return (
     <div className="space-y-3">
-      <Pill className="bg-[#FDECEC] text-[#C41E16]">Cambio propuesto · Seguridad</Pill>
-      <h2 className="text-[24px] font-bold leading-tight tracking-tight text-text-primary">
-        {briefing.headline}
-      </h2>
-      <section className={`${CARD_CLASS} border-[#F5C2C0]`}>
-        <LabeledValue
-          label="Propuesta de hoy"
-          value={briefing.proposedTitle}
-          valueClass="text-domain-running-ink"
-        />
-        <LabeledValue
-          label="Plan guardado"
-          value={`Plan guardado sin cambios: ${briefing.storedPlanTitle}`}
-          valueClass="text-text-secondary"
-        />
-      </section>
-      <section className={CARD_CLASS}>
-        <LabeledValue label="Sueño" value={health.sleepDurationLabel} valueClass="text-[#C41E16]" />
-        <LabeledValue
-          label="VHR"
-          value={`${health.hrvMs} ms · ${health.hrvStatusLabel}`}
-          valueClass="text-[#C41E16]"
-        />
-        <LabeledValue
-          label="Límite de seguridad"
-          value={`Hoy nada por encima de ${briefing.proposedTitle}`}
-          valueClass="text-domain-running-ink"
-        />
-      </section>
-      <p className="rounded-[16px] bg-[#EAF3FF] px-3.5 py-2.5 text-[11.5px] font-semibold text-domain-running-ink">
-        Hoy no se propone nada por encima del límite. Puedes hacer otra cosa y registrarla.
-      </p>
-      <AiNotice />
-      <TwoButtons
-        left={{ label: "Hacer otra cosa", onClick: handlers.onDoSomethingElse }}
-        right={{ label: "Aceptar cambio", onClick: handlers.onAccept }}
-      />
-    </div>
-  );
-}
-
-/** DB_05e: moderate fatigue without safety veto; keeping the plan is allowed. */
-function ModerateChangeSlide({
-  profile,
-  handlers,
-}: {
-  profile: ScenarioProfile;
-  handlers: DecisionHandlers;
-}) {
-  const { briefing, health } = profile;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill className="bg-[#FFF2E6] text-domain-strength-ink">{briefing.badgeLabel}</Pill>
-        <Pill className="bg-[#E9F8EE] text-domain-nutrition-ink">Sin veto de seguridad</Pill>
+      <div>
+        <span className="inline-block rounded-full bg-[#E6F7EC] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-[#157A34]">
+          RECUPERACIÓN · DESCANSO
+        </span>
+        <h2 className="mt-1.5 text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-[#1C1C1E]">
+          Día de descanso
+        </h2>
+        <p className="mt-1 text-[14px] font-medium text-[#5A5A60]">
+          Sin sesiones planificadas · Asimilando carga
+        </p>
       </div>
-      <h2 className="text-[24px] font-bold leading-tight tracking-tight text-text-primary">
-        {briefing.headline}
-      </h2>
-      <section className={CARD_CLASS}>
-        <p className="mb-1.5 text-[12px] font-bold text-domain-strength-ink">Señales de fatiga</p>
-        <LabeledValue
-          label="Sueño"
-          value={health.sleepDurationLabel}
-          valueClass="text-domain-strength-ink"
-        />
-        <LabeledValue
-          label="VHR"
-          value={`${health.hrvMs} ms · ${health.hrvStatusLabel}`}
-          valueClass="text-domain-strength-ink"
-        />
+
+      <section className={`${CARD} space-y-3`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <LeafIcon color="#24A148" />
+            <h3 className="text-[15px] font-semibold text-[#157A34]">Plan de hoy</h3>
+          </div>
+          <span className="text-[13px] font-medium text-[#5A5A60]">Descanso</span>
+        </div>
+
+        <div>
+          <p className="text-[15px] font-semibold text-[#1C1C1E]">Recuperación activa</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+            8.000 pasos · Paseo o movilidad 20–30 min (Z1)
+          </p>
+        </div>
+
+        <div className="h-px bg-[#E5E5EA]" />
+
+        <div className="space-y-1.5">
+          <p className="text-[12px] font-medium text-[#5A5A60]">
+            Nutrición base (sin extra de entreno)
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[22px] font-bold tabular-nums text-[#1C1C1E]">
+              {formatKcal(nutrition.kcalRest)} kcal
+            </p>
+            <span className="rounded-full bg-[#E6F7EC] px-2.5 py-1 text-[11px] font-semibold text-[#157A34]">
+              Base de descanso
+            </span>
+          </div>
+          <p className="text-[12px] font-semibold tabular-nums">
+            <span className="text-[#C81E1E]">{nutrition.proteinG} g P</span>
+            <span className="mx-1.5 text-[#8E8E93]">·</span>
+            <span className="text-[#157A34]">{nutrition.carbsG} g CH</span>
+            <span className="mx-1.5 text-[#8E8E93]">·</span>
+            <span className="text-[#B45309]">{nutrition.fatG} g G</span>
+          </p>
+        </div>
       </section>
-      <section className={CARD_CLASS}>
-        <LabeledValue
-          label="Plan original"
-          value={briefing.storedPlanTitle}
-          valueClass="text-text-secondary"
-        />
-        <LabeledValue
-          label="Propuesta moderada"
-          value={briefing.proposedTitle}
-          valueClass="text-domain-running-ink"
-        />
+
+      <section className={`${CARD} space-y-3`}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[15px] font-semibold text-[#1C1C1E]">Próxima sesión</h3>
+          <span className="text-[13px] font-medium text-[#5A5A60]">Sáb, 5 dic</span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#EAF3FF]">
+            <RunIcon color="#007AFF" size={19} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14.5px] font-bold text-[#1C1C1E]">
+              {nextSession?.title ?? "Tirada larga · Z2"}
+            </p>
+            <p className="truncate text-[12px] font-medium text-[#5A5A60]">
+              {nextSession?.subtitle ?? "70 min · 12–13 km"}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#005EC4]">
+            Running
+          </span>
+        </div>
       </section>
-      <AiNotice />
-      <TwoButtons
-        left={{ label: "Mantener plan", onClick: handlers.onKeepPlan }}
-        right={{ label: "Aceptar cambio", onClick: handlers.onAccept }}
-      />
+
+      <div className="rounded-[16px] border border-[#24A148]/35 bg-[#E6F7EC] px-3.5 py-3 text-center text-[12px] font-semibold text-[#157A34]">
+        Descansar hoy consolida adaptaciones para tu tirada larga.
+      </div>
     </div>
   );
 }
 
-/** DB_05f: missed session re-placed (never crammed, never paid back). */
-function MissedSessionSlide({
-  profile,
-  handlers,
-}: {
-  profile: ScenarioProfile;
-  handlers: DecisionHandlers;
-}) {
+/** DB_05d: Safety Veto slide matching Penpot DB_05d_Cambio_Propuesto.png. Never offers Mantener plan. */
+function SafetyVetoSlide({ profile }: { profile: ScenarioProfile }) {
+  const { briefing, health } = profile;
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#005EC4]">
+          Cambio propuesto · Seguridad
+        </span>
+        <h2 className="mt-1.5 text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-[#1C1C1E]">
+          Hoy, mejor suave
+        </h2>
+        <p className="mt-1 text-[14.5px] font-medium text-[#5A5A60]">
+          {briefing.proposedTitle} · Carga +48
+        </p>
+      </div>
+
+      {/* Card 1: Stored Plan vs Today's Downgraded Proposal */}
+      <section className={`${CARD} space-y-2.5`}>
+        <div className="flex items-center gap-1.5">
+          <RunIcon color="#007AFF" />
+          <h3 className="text-[14.5px] font-semibold text-[#005EC4]">Plan de hoy y propuesta</h3>
+        </div>
+
+        <div className="divide-y divide-[#3C3C43]/[0.12]">
+          <div className="pb-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Plan original</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60] line-through">
+              {briefing.storedPlanTitle} · 42 min
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium text-[#6C6C72]">
+              Plan guardado sin cambios: {briefing.storedPlanTitle}
+            </p>
+          </div>
+          <div className="pt-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Propuesta de hoy</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-[#005EC4]">
+              {briefing.proposedTitle}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Card 2: Biometric Veto Signals */}
+      <section className={`${CARD} divide-y divide-[#3C3C43]/[0.12] py-1`}>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Sueño</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#C41C16]">
+            {health.sleepDurationLabel} · por debajo de 5 h
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">VHR</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#C41C16]">
+            {health.hrvMs} ms · {health.hrvStatusLabel}
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Límite de seguridad</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#005EC4]">
+            Hoy solo hasta Z2 (veto de intensidad)
+          </p>
+        </div>
+      </section>
+
+      {/* Blue Info Banner */}
+      <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#005EC4]">
+        Hoy no se propone nada por encima de Z2. Puedes hacer otra cosa y registrarla.
+      </div>
+    </div>
+  );
+}
+
+/** DB_05e: Moderate Change slide matching Penpot DB_05e_Cambio_Moderado.png. */
+function ModerateChangeSlide({ profile }: { profile: ScenarioProfile }) {
+  const { briefing, health } = profile;
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#0066DB]">
+          Cambio sugerido · Fatiga moderada
+        </span>
+        <h2 className="mt-1.5 text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-[#1C1C1E]">
+          Hoy, algo más suave
+        </h2>
+        <p className="mt-1 text-[14.5px] font-medium text-[#5A5A60]">
+          {briefing.proposedTitle} · Carga +64
+        </p>
+      </div>
+
+      {/* Card 1: Non-strikethrough original plan + proposed adjustment */}
+      <section className={`${CARD} space-y-2.5`}>
+        <div className="flex items-center gap-1.5">
+          <RunIcon color="#007AFF" />
+          <h3 className="text-[14.5px] font-semibold text-[#0066DB]">Plan de hoy y propuesta</h3>
+        </div>
+
+        <div className="divide-y divide-[#3C3C43]/[0.12]">
+          <div className="pb-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Plan original</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+              {briefing.storedPlanTitle}
+            </p>
+          </div>
+          <div className="pt-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Propuesta de hoy</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-[#0066DB]">
+              {briefing.proposedTitle}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Card 2: Amber Signals + Green No-Veto Guarantee */}
+      <section className={`${CARD} divide-y divide-[#3C3C43]/[0.12] py-1`}>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Sueño</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#B54708]">
+            {health.sleepDurationLabel} · algo corto ({health.sleepDeltaLabel})
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">VHR</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#B54708]">
+            {health.hrvMs} ms · {health.hrvStatusLabel}
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Estado del ajuste</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#157A34]">
+            <span>Sin veto de seguridad</span> · Puedes mantener tu plan
+          </p>
+        </div>
+      </section>
+
+      {/* Blue Info Banner */}
+      <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#0066DB]">
+        Sugerencia opcional para controlar la fatiga. Puedes mantener tu plan de hoy.
+      </div>
+    </div>
+  );
+}
+
+/** DB_05f: Missed Session slide matching Penpot DB_05f_Sesion_No_Realizada.png. */
+function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
   const { briefing } = profile;
-  const missedDay = profile.week1Days.find((day) => day.status === "missed");
   const reallocatedDay = profile.week1Days.find((day) => day.status === "reallocated");
 
   return (
     <div className="space-y-3">
-      <Pill className="bg-[#E9F8EE] text-domain-nutrition-ink">{briefing.badgeLabel}</Pill>
-      <h2 className="text-[24px] font-bold leading-tight tracking-tight text-text-primary">
-        {briefing.headline}
-      </h2>
-      <section className={CARD_CLASS}>
-        {missedDay && (
-          <LabeledValue
-            label={`Sesión no realizada · ${missedDay.dateLabel}`}
-            value={missedDay.subtitle}
-            valueClass="text-text-secondary"
-          />
-        )}
-        {reallocatedDay && (
-          <LabeledValue
-            label={`Nueva ubicación · ${reallocatedDay.dateLabel}`}
-            value={reallocatedDay.title}
-            valueClass="text-domain-running-ink"
-          />
-        )}
-      </section>
-      <section className={CARD_CLASS}>
-        <p className="text-[12px] font-bold text-text-primary">Cómo reajustamos tu semana</p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11.5px] leading-relaxed text-text-secondary">
-          <li>Reubicada dentro de tus días disponibles, respetando descansos y límites.</li>
-          <li>Si no cabe, se descarta la sesión menos importante: nunca se acumula carga.</li>
-          <li>El volumen perdido no se recupera.</li>
-          <li>Tu rutina de gimnasio no cambia.</li>
-        </ul>
-        <p className="mt-2 text-[11.5px] leading-relaxed text-text-secondary">
-          {briefing.rationale}
+      <div>
+        <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#0066DB]">
+          Ajuste semanal · Sesión pendiente
+        </span>
+        <h2 className="mt-1.5 text-[30px] font-bold leading-[1.12] tracking-[-0.02em] text-[#1C1C1E]">
+          Semana reorganizada
+        </h2>
+        <p className="mt-1 text-[14.5px] font-medium text-[#5A5A60]">
+          Sin sesión ayer · Sin acumular volumen
         </p>
+      </div>
+
+      {/* Card 1: Re-placed & Discarded summary */}
+      <section className={`${CARD} space-y-2.5`}>
+        <div className="flex items-center gap-1.5">
+          <RunIcon color="#007AFF" />
+          <h3 className="text-[14.5px] font-semibold text-[#0066DB]">Reajuste de esta semana</h3>
+        </div>
+
+        <div className="divide-y divide-[#3C3C43]/[0.12]">
+          <div className="pb-2.5">
+            <p className="text-[13px] font-semibold text-[#157A34]">
+              Recolocada · Jueves → Viernes
+            </p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#1C1C1E]">
+              {reallocatedDay?.title ?? briefing.proposedTitle} pasa a hoy
+            </p>
+          </div>
+          <div className="pt-2.5">
+            <p className="text-[13px] font-semibold text-[#B54708]">Descartada · No se acumula</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+              Rodaje corto 20 min eliminado por margen de descanso
+            </p>
+          </div>
+        </div>
       </section>
-      <AiNotice />
-      <TwoButtons
-        left={{ label: "Ver semana", onClick: handlers.onViewWeek }}
-        right={{ label: "Aceptar reajuste", onClick: handlers.onAccept }}
-      />
+
+      {/* Card 2: Non-cramming rules (plain Spanish, zero jargon) */}
+      <section className={`${CARD} divide-y divide-[#3C3C43]/[0.12] py-1`}>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Dentro de tus días</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#1C1C1E]">
+            Solo en tu disponibilidad elegida ({profile.availableDays.join(", ")})
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Sin pagar volumen atrasado</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+            Nunca juntamos dos sesiones para compensar. El volumen perdido no se recupera.
+          </p>
+        </div>
+        <div className="py-2.5">
+          <p className="text-[13px] font-semibold text-[#1C1C1E]">Gimnasio sin cambios</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#B54708]">
+            Tu rutina de gimnasio no cambia.
+          </p>
+        </div>
+      </section>
+
+      {/* Blue Info Banner */}
+      <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#0066DB]">
+        Si prefieres otro orden, mueve cualquier sesión manualmente en Plan sin avisos.
+      </div>
     </div>
   );
 }
 
-export function DecisionSlide({
-  profile,
-  hasGymSlide,
-  handlers,
-}: {
-  profile: ScenarioProfile;
-  hasGymSlide: boolean;
-  handlers: DecisionHandlers;
-}) {
+export function DecisionSlide({ profile }: { profile: ScenarioProfile }) {
+  const today = getTodayPlanItem(profile.week1Days);
+  if (today?.sessionType === "rest") {
+    return <RestDaySlide profile={profile} />;
+  }
+
   switch (profile.briefing.kind) {
     case "safety_veto":
-      return <SafetyVetoSlide profile={profile} handlers={handlers} />;
+      return <SafetyVetoSlide profile={profile} />;
     case "moderate_change":
-      return <ModerateChangeSlide profile={profile} handlers={handlers} />;
+      return <ModerateChangeSlide profile={profile} />;
     case "missed_session":
-      return <MissedSessionSlide profile={profile} handlers={handlers} />;
+      return <MissedSessionSlide profile={profile} />;
     case "optimal":
     case "cold_start":
-      return (
-        <SessionProposalSlide profile={profile} hasGymSlide={hasGymSlide} handlers={handlers} />
-      );
+      return <SessionProposalSlide profile={profile} />;
   }
-}
-
-function getConfirmationText(profile: ScenarioProfile): string {
-  const { briefing } = profile;
-  switch (briefing.decision) {
-    case "kept_plan":
-      return `Plan mantenido: ${briefing.storedPlanTitle}.`;
-    case "logged_alternative":
-      return `Alternativa registrada. El límite de seguridad de hoy sigue siendo ${briefing.proposedTitle}.`;
-    case "accepted_change":
-      if (briefing.kind === "missed_session")
-        return `Reajuste aceptado: ${briefing.proposedTitle}.`;
-      if (briefing.kind === "optimal" || briefing.kind === "cold_start") {
-        return `Sesión aceptada: ${briefing.proposedTitle}.`;
-      }
-      return `Cambio aceptado: ${briefing.proposedTitle}. El plan guardado no cambia.`;
-    case "pending":
-      return "";
-  }
-}
-
-export function DecisionConfirmation({
-  profile,
-  alternativeLog,
-  onBackToSummary,
-}: {
-  profile: ScenarioProfile;
-  alternativeLog: SessionLogEntry | null;
-  onBackToSummary: () => void;
-}) {
-  const isAlternative = profile.briefing.decision === "logged_alternative";
-  const isAgainst = isAlternative && Boolean(alternativeLog?.againstRecommendation);
-
-  return (
-    <div className="space-y-3">
-      <output
-        aria-live="polite"
-        className="block rounded-[22px] border border-[#BFE6CB] bg-[#E9F8EE] p-4"
-      >
-        <p className="text-[12px] font-bold uppercase tracking-wide text-domain-nutrition-ink">
-          Decisión guardada
-        </p>
-        <p className="mt-1 text-[14px] font-semibold text-text-primary">
-          {getConfirmationText(profile)}
-        </p>
-        {isAlternative && alternativeLog && (
-          <p className="mt-1 text-[11.5px] text-text-secondary">{alternativeLog.summary}</p>
-        )}
-        {isAgainst && (
-          <span className="mt-2 inline-block rounded-full bg-[#FDECEC] px-2.5 py-1 text-[11px] font-bold text-[#C41E16]">
-            {AGAINST_RECOMMENDATION_LABEL}
-          </span>
-        )}
-      </output>
-      <AiNotice />
-      <button type="button" onClick={onBackToSummary} className={`w-full ${PRIMARY_BUTTON}`}>
-        Volver a Resumen
-      </button>
-    </div>
-  );
 }

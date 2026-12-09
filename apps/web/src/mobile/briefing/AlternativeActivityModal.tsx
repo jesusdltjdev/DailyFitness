@@ -9,6 +9,23 @@ interface AlternativeActivityModalProps {
   onCancel: () => void;
 }
 
+type EffortLevel = "suave" | "medio" | "exigente" | "maximo";
+
+const EFFORT_LEVELS: ReadonlyArray<{ id: EffortLevel; label: string; highEffort: boolean }> = [
+  { id: "suave", label: "Suave", highEffort: false },
+  { id: "medio", label: "Medio", highEffort: false },
+  { id: "exigente", label: "Exigente", highEffort: true },
+  { id: "maximo", label: "Máximo", highEffort: true },
+];
+
+const DEFAULT_DURATION_BY_ACTIVITY: Record<AlternativeActivityId, number> = {
+  total_rest: 0,
+  mobility_20: 20,
+  easy_walk_20: 25,
+  easy_run_z2_30: 30,
+  gym_light_35: 35,
+};
+
 export function AlternativeActivityModal({
   safetyCapTitle,
   hasSafetyVeto,
@@ -16,110 +33,205 @@ export function AlternativeActivityModal({
   onCancel,
 }: AlternativeActivityModalProps) {
   const [selectedId, setSelectedId] = useState<AlternativeActivityId | null>(null);
+  const [durationMin, setDurationMin] = useState<number>(30);
+  const [effort, setEffort] = useState<EffortLevel>("suave");
+
   const selectedOption = ALTERNATIVE_ACTIVITY_OPTIONS.find((option) => option.id === selectedId);
-  const selectedIsAgainst = Boolean(selectedOption?.againstVeto && hasSafetyVeto);
+  const selectedIsAgainst = Boolean(
+    hasSafetyVeto && (selectedOption?.againstVeto || effort === "exigente" || effort === "maximo"),
+  );
+
+  const handleSelectOption = (id: AlternativeActivityId) => {
+    setSelectedId(id);
+    setDurationMin(DEFAULT_DURATION_BY_ACTIVITY[id]);
+    const opt = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === id);
+    if (opt?.againstVeto) {
+      setEffort("exigente");
+    } else if (id === "total_rest") {
+      setEffort("suave");
+    }
+  };
 
   const handleSave = () => {
     if (selectedId) onSave(selectedId);
   };
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col justify-end bg-[#1C1C1E]/35 backdrop-blur-[1px]">
+    <div className="absolute inset-0 z-40 flex flex-col justify-end bg-[#1C1C1E]/35 backdrop-blur-[1px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="alternative-activity-title"
         data-testid="modal-registrar-alternativa"
-        className="flex max-h-[92%] flex-col gap-3 overflow-y-auto rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-5 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
+        className="flex max-h-[93%] flex-col overflow-hidden rounded-t-[32px] bg-[#F2F2F7] shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
       >
-        <div className="mx-auto h-[5px] w-9 rounded-full bg-[#D1D1D6]" aria-hidden="true" />
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="text-[14px] font-medium text-domain-running-ink hover:opacity-80"
-          >
-            Cancelar
-          </button>
-          <h2 id="alternative-activity-title" className="text-[15px] font-bold text-text-primary">
-            Registrar otra actividad
-          </h2>
-          <span className="w-[58px]" aria-hidden="true" />
+        <div className="shrink-0 px-4 pt-2.5 pb-2">
+          {/* iOS Drag Handle */}
+          <div className="mx-auto mb-2 h-[5px] w-9 rounded-full bg-[#C7C7CC]" aria-hidden="true" />
+
+          {/* Sheet Header matching Modal_Registrar_Alternativa.png */}
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-[14.5px] font-medium text-[#0066DB] transition-opacity hover:opacity-80"
+            >
+              Cancelar
+            </button>
+            <h2 id="alternative-activity-title" className="text-[15.5px] font-bold text-[#1C1C1E]">
+              Registrar otra actividad
+            </h2>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!selectedId}
+              className="text-[14.5px] font-semibold text-[#0066DB] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Guardar
+            </button>
+          </div>
         </div>
 
-        {hasSafetyVeto && (
-          <div className="rounded-[16px] border border-[#F5C2C0] bg-[#FDECEC] px-3.5 py-2.5">
-            <p className="text-[12.5px] font-bold text-[#C41E16]">
-              Se mantiene el límite de seguridad
-            </p>
-            <p className="mt-0.5 text-[11.5px] leading-relaxed text-text-secondary">
-              No prescribimos nada por encima de {safetyCapTitle}. Registra lo que hagas de verdad
-              para alimentar tu recuperación de mañana.
-            </p>
-          </div>
-        )}
+        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-2">
+          {/* Red safety limit banner */}
+          {hasSafetyVeto && (
+            <div className="rounded-[16px] border border-[#F5C2C0] bg-[#FCECEB] px-3.5 py-2">
+              <p className="text-[12px] font-bold text-[#C41C16]">
+                Se mantiene el límite de seguridad
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-[#5A5A60]">
+                No prescribimos por encima de {safetyCapTitle}, pero puedes registrar lo que hagas
+                para alimentar tu carga de mañana.
+              </p>
+            </div>
+          )}
 
-        <fieldset className="space-y-2 rounded-[22px] bg-surface-card p-3.5">
-          <legend className="sr-only">Tipo de actividad</legend>
-          <p className="text-[13px] font-bold text-text-primary">¿Qué has hecho?</p>
-          {ALTERNATIVE_ACTIVITY_OPTIONS.map((option) => {
-            const isSelected = option.id === selectedId;
-            const isAgainst = option.againstVeto && hasSafetyVeto;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedId(option.id)}
-                className={`flex w-full items-center justify-between gap-2 rounded-[14px] border px-3 py-2.5 text-left transition-colors ${
-                  isSelected
-                    ? "border-domain-running-ink bg-[#EAF3FF]"
-                    : "border-transparent bg-surface-subtle hover:bg-[#E5E5EA]"
-                }`}
-              >
-                <span className="flex flex-col">
-                  <span className="text-[12.5px] font-semibold text-text-primary">
-                    {option.label}
-                  </span>
-                  {isAgainst && (
-                    <span className="text-[10.5px] font-semibold text-[#C41E16]">
-                      {AGAINST_RECOMMENDATION_LABEL} · Por encima del límite
-                    </span>
-                  )}
+          {/* Closed Activity Cards (2-column grid matching Penpot, zero free text) */}
+          <fieldset className="rounded-[20px] border border-[#3C3C43]/[0.08] bg-white p-3 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+            <legend className="sr-only">Tipo de actividad</legend>
+            <p className="mb-2 text-[13px] font-bold text-[#1C1C1E]">Tipo de actividad</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {ALTERNATIVE_ACTIVITY_OPTIONS.map((option) => {
+                const isSelected = option.id === selectedId;
+                const isAgainst = option.againstVeto && hasSafetyVeto;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectOption(option.id)}
+                    className={`flex flex-col justify-between rounded-[13px] border px-2.5 py-2 text-left transition-colors ${
+                      option.id === "gym_light_35" ? "col-span-2" : ""
+                    } ${
+                      isSelected
+                        ? "border-[#007AFF] bg-[#EAF3FF] text-[#0066DB]"
+                        : "border-transparent bg-[#F5F5F9] text-[#1C1C1E] hover:bg-[#EBEBF0]"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-1">
+                      <span className="text-[12px] font-semibold leading-tight">
+                        {option.label}
+                      </span>
+                      <span className="shrink-0 text-[10.5px] font-medium text-[#6C6C72]">
+                        {option.durationLabel}
+                      </span>
+                    </div>
+                    {isAgainst && (
+                      <span className="mt-0.5 text-[10px] font-semibold text-[#C41C16]">
+                        {AGAINST_RECOMMENDATION_LABEL} · Por encima del límite
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* Closed Duration Stepper & Perceived Effort Chips matching Penpot */}
+          <section className="space-y-2.5 rounded-[20px] border border-[#3C3C43]/[0.08] bg-white p-3 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#1C1C1E]">Duración</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Restar 5 minutos"
+                  onClick={() => setDurationMin((prev) => Math.max(0, prev - 5))}
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]"
+                >
+                  −
+                </button>
+                <span className="w-[52px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]">
+                  {durationMin} min
                 </span>
-                <span className="shrink-0 text-[11px] font-medium text-text-muted">
-                  {option.durationLabel}
-                </span>
-              </button>
-            );
-          })}
-        </fieldset>
+                <button
+                  type="button"
+                  aria-label="Sumar 5 minutos"
+                  onClick={() => setDurationMin((prev) => Math.min(120, prev + 5))}
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]"
+                >
+                  +
+                </button>
+              </div>
+            </div>
 
-        {selectedOption && (
-          <div className="rounded-[16px] bg-[#EAF3FF] px-3.5 py-2.5">
-            <p className="text-[12px] font-bold text-domain-running-ink">
-              {selectedIsAgainst
-                ? `Se marcará como «${AGAINST_RECOMMENDATION_LABEL}».`
-                : "Dentro del límite de seguridad de hoy."}
-            </p>
-            <p className="mt-0.5 text-[11px] text-text-secondary">
-              Tu plan guardado no cambia · Mañana se recalcula con este dato.
-            </p>
-          </div>
-        )}
+            <div className="h-px bg-[#E5E5EA]" />
 
-        <p className="text-center text-[10.5px] text-text-muted">
-          Orientación deportiva, no consejo médico.
-        </p>
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-semibold text-[#5A5A60]">Esfuerzo percibido</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {EFFORT_LEVELS.map((lvl) => {
+                  const isActive = effort === lvl.id;
+                  const activeClass = lvl.highEffort
+                    ? "border-[#E06500] bg-[#FFF7ED] text-[#B54708] font-bold"
+                    : "border-[#007AFF] bg-[#EAF3FF] text-[#0066DB] font-bold";
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setEffort(lvl.id)}
+                      className={`rounded-full border py-1 text-[11px] transition-colors ${
+                        isActive
+                          ? activeClass
+                          : "border-transparent bg-[#F5F5F9] font-medium text-[#5A5A60] hover:bg-[#EBEBF0]"
+                      }`}
+                    >
+                      {lvl.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!selectedId}
-          className="w-full rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Guardar registro
-        </button>
+          {/* Honest Blue Feedback Banner */}
+          {selectedOption && (
+            <div className="rounded-[16px] bg-[#EAF3FF] px-3.5 py-2">
+              <p className="text-[11.5px] font-bold text-[#0066DB]">
+                {selectedIsAgainst
+                  ? `Se marcará como «${AGAINST_RECOMMENDATION_LABEL}».`
+                  : "Dentro del límite de seguridad de hoy."}
+              </p>
+              <p className="mt-0.5 text-[10.5px] font-medium text-[#0066DB]/85">
+                Tu plan guardado no cambia · Mañana se recalcula con este dato.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="shrink-0 space-y-2 border-t border-[#E5E5EA]/70 bg-[#F2F2F7] px-4 pt-2 pb-4">
+          <p className="text-center text-[10.5px] text-[#6C6C72]">
+            Orientación deportiva, no consejo médico.
+          </p>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!selectedId}
+            className="h-[48px] w-full rounded-full bg-[#0066DB] text-[15.5px] font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            Guardar registro
+          </button>
+        </div>
       </div>
     </div>
   );

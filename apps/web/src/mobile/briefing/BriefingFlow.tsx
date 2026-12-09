@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useMockStore } from "../MockStoreContext";
 import type { AlternativeActivityId } from "../types";
 import { AlternativeActivityModal } from "./AlternativeActivityModal";
@@ -8,20 +8,34 @@ import {
   RecoverySlide,
   SleepSlide,
 } from "./BriefingDataSlides";
-import {
-  DecisionConfirmation,
-  type DecisionHandlers,
-  DecisionSlide,
-  GymSessionSlide,
-} from "./BriefingDecisionSlides";
+import { DecisionSlide, GymSessionSlide } from "./BriefingDecisionSlides";
+import { BriefingNutritionSlide } from "./BriefingNutritionSlide";
 import { BriefingProgressBar } from "./BriefingProgressBar";
 import {
+  BRIEFING_AI_NOTICE,
   type BriefingSlideId,
+  getAuroraStyle,
   getBriefingSlides,
   getDualGymRoutine,
   getLatestAlternativeLog,
+  getTodayPlanItem,
   SLIDE_TITLES,
 } from "./briefingModel";
+
+export const STORY_SLIDE_DURATION_MS = 6000;
+const SWIPE_THRESHOLD_PX = 45;
+
+const PRIMARY_BTN =
+  "h-[50px] rounded-full bg-[#0066DB] px-4 text-[16px] font-semibold text-white transition-opacity hover:opacity-92 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
+const SECONDARY_BTN =
+  "h-[50px] rounded-full bg-[#E5E5EA] px-4 text-[15.5px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#D1D1D6] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
+
+function getPrefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export function BriefingFlow() {
   const { state, setOverlay, setActiveTab, decideBriefing, logAlternativeActivity } =
@@ -29,42 +43,140 @@ export function BriefingFlow() {
   const { profile, sessionLogs } = state;
   const slides = getBriefingSlides(profile);
   const gymRoutine = getDualGymRoutine(profile);
+  const today = getTodayPlanItem(profile.week1Days);
+
   const [slideIndex, setSlideIndex] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isAlternativeOpen, setIsAlternativeOpen] = useState(false);
+  const [isPointerHeld, setIsPointerHeld] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(getPrefersReducedMotion);
+
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const remainingMsRef = useRef<number>(STORY_SLIDE_DURATION_MS);
+  const timerStartRef = useRef<number | null>(null);
+  const lastSlideRef = useRef<number>(0);
 
   const currentIndex = Math.min(slideIndex, slides.length - 1);
   const currentSlide: BriefingSlideId = slides[currentIndex] ?? "db01";
-  const isDecided = profile.briefing.decision !== "pending";
-  const isDecisionSlide = currentSlide === "db05" || currentSlide === "db05b";
+  const aurora = getAuroraStyle(currentSlide, profile);
+  const isRestDay = today?.sessionType === "rest";
+  const isDataSlide =
+    currentSlide === "db01" ||
+    currentSlide === "db02" ||
+    currentSlide === "db03" ||
+    currentSlide === "db04";
+  const isAiSlide =
+    currentSlide === "db05" ||
+    currentSlide === "db05b" ||
+    currentSlide === "db06a" ||
+    currentSlide === "db06b";
+  const isAutoAdvancing = isDataSlide && !isAlternativeOpen && !prefersReducedMotion;
 
-  const goTo = (index: number) => {
-    setSlideIndex(Math.max(0, Math.min(slides.length - 1, index)));
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setPrefersReducedMotion(mq.matches);
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const goTo = useCallback(
+    (nextRaw: number) => {
+      const clamped = Math.max(0, Math.min(slides.length - 1, nextRaw));
+      setSlideIndex((prev) => {
+        if (clamped !== prev) {
+          setDirection(clamped > prev ? "forward" : "backward");
+        }
+        return clamped;
+      });
+    },
+    [slides.length],
+  );
+
+  // Stories-style timed auto-advance for data slides (DB_01 -> DB_04), paused on hold/modal/decision slides
+  useEffect(() => {
+    if (lastSlideRef.current !== currentIndex) {
+      lastSlideRef.current = currentIndex;
+      remainingMsRef.current = STORY_SLIDE_DURATION_MS;
+    }
+
+    if (!isAutoAdvancing || isPointerHeld) {
+      return;
+    }
+
+    timerStartRef.current = Date.now();
+    const waitMs = Math.max(50, remainingMsRef.current);
+    const id = window.setTimeout(() => {
+      remainingMsRef.current = STORY_SLIDE_DURATION_MS;
+      goTo(currentIndex + 1);
+    }, waitMs);
+
+    return () => {
+      window.clearTimeout(id);
+      if (timerStartRef.current !== null) {
+        const elapsed = Date.now() - timerStartRef.current;
+        remainingMsRef.current = Math.max(0, remainingMsRef.current - elapsed);
+        timerStartRef.current = null;
+      }
+    };
+  }, [currentIndex, goTo, isAutoAdvancing, isPointerHeld]);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (isAlternativeOpen) return;
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest("button")) {
+      setIsPointerHeld(true);
+    }
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    setIsPointerHeld(false);
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    if (!start || isAlternativeOpen) return;
+
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) {
+        goTo(currentIndex + 1);
+      } else {
+        goTo(currentIndex - 1);
+      }
+    }
+  };
+
+  const handlePointerCancel = () => {
+    pointerStartRef.current = null;
+    setIsPointerHeld(false);
+  };
+
+  const advanceToNextOrSummary = () => {
+    if (currentIndex < slides.length - 1) {
+      goTo(currentIndex + 1);
+    } else {
+      setActiveTab("resumen");
+    }
+  };
+
+  const handleAccept = () => {
+    decideBriefing("accepted_change");
+    advanceToNextOrSummary();
+  };
+
+  const handleKeepPlan = () => {
+    decideBriefing("kept_plan");
+    advanceToNextOrSummary();
   };
 
   const handleSaveAlternative = (activityId: AlternativeActivityId) => {
     logAlternativeActivity(activityId);
     setIsAlternativeOpen(false);
+    advanceToNextOrSummary();
   };
 
-  const handlers: DecisionHandlers = {
-    onAccept: () => decideBriefing("accepted_change"),
-    onKeepPlan: () => decideBriefing("kept_plan"),
-    onDoSomethingElse: () => setIsAlternativeOpen(true),
-    onPostpone: () => setOverlay(null),
-    onViewWeek: () => setActiveTab("entreno"),
-    onNextSlide: () => goTo(currentIndex + 1),
-  };
-
-  const renderSlide = () => {
-    if (isDecisionSlide && isDecided) {
-      return (
-        <DecisionConfirmation
-          profile={profile}
-          alternativeLog={getLatestAlternativeLog(sessionLogs)}
-          onBackToSummary={() => setActiveTab("resumen")}
-        />
-      );
-    }
+  const renderSlideBody = () => {
     switch (currentSlide) {
       case "db01":
         return <DayOverviewSlide profile={profile} />;
@@ -75,25 +187,222 @@ export function BriefingFlow() {
       case "db04":
         return <GeneralStatusSlide profile={profile} />;
       case "db05":
-        return (
-          <DecisionSlide profile={profile} hasGymSlide={gymRoutine !== null} handlers={handlers} />
-        );
+        return <DecisionSlide profile={profile} />;
       case "db05b":
-        return gymRoutine ? <GymSessionSlide routine={gymRoutine} handlers={handlers} /> : null;
+        return gymRoutine ? <GymSessionSlide routine={gymRoutine} /> : null;
+      case "db06a":
+      case "db06b":
+        return (
+          <BriefingNutritionSlide
+            variant={currentSlide}
+            profile={profile}
+            gymRoutine={gymRoutine}
+            alternativeLog={getLatestAlternativeLog(sessionLogs)}
+          />
+        );
+    }
+  };
+
+  const renderFooterActions = () => {
+    switch (currentSlide) {
+      case "db01":
+        return (
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            Comenzar resumen
+          </button>
+        );
+      case "db02":
+        return (
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            Continuar a Variabilidad
+          </button>
+        );
+      case "db03":
+        return (
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            Estado de entrenamiento
+          </button>
+        );
+      case "db04":
+        return (
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            Ver entreno de hoy
+          </button>
+        );
+      case "db05": {
+        if (isRestDay) {
+          return (
+            <button
+              type="button"
+              onClick={() => setActiveTab("resumen")}
+              className={`w-full ${PRIMARY_BTN}`}
+            >
+              Ir a Resumen
+            </button>
+          );
+        }
+        if (profile.briefing.kind === "safety_veto") {
+          return (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setIsAlternativeOpen(true)}
+                className={SECONDARY_BTN}
+              >
+                Hacer otra cosa
+              </button>
+              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
+                Aceptar cambio
+              </button>
+            </div>
+          );
+        }
+        if (profile.briefing.kind === "moderate_change") {
+          return (
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={handleKeepPlan} className={SECONDARY_BTN}>
+                Mantener plan
+              </button>
+              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
+                Aceptar cambio
+              </button>
+            </div>
+          );
+        }
+        if (profile.briefing.kind === "missed_session") {
+          return (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("entreno")}
+                className={SECONDARY_BTN}
+              >
+                Ver plan
+              </button>
+              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
+                Entendido
+              </button>
+            </div>
+          );
+        }
+        if (gymRoutine) {
+          return (
+            <button
+              type="button"
+              onClick={() => goTo(currentIndex + 1)}
+              className={`w-full ${PRIMARY_BTN}`}
+            >
+              Ver sesión de gimnasio
+            </button>
+          );
+        }
+        return (
+          <div className="grid grid-cols-[1fr_1.35fr] gap-3">
+            <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
+              Posponer
+            </button>
+            <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
+              Aceptar sesión
+            </button>
+          </div>
+        );
+      }
+      case "db05b":
+        return (
+          <div className="grid grid-cols-[1fr_1.35fr] gap-3">
+            <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
+              Posponer
+            </button>
+            <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
+              Aceptar sesión
+            </button>
+          </div>
+        );
+      case "db06a":
+      case "db06b":
+        return (
+          <button
+            type="button"
+            onClick={() => setActiveTab("resumen")}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            Ir a Resumen
+          </button>
+        );
     }
   };
 
   return (
-    <div className="space-y-4" data-testid="briefing-flow" data-slide={currentSlide}>
+    <div
+      data-testid="briefing-flow"
+      data-slide={currentSlide}
+      data-paused={isPointerHeld ? "true" : "false"}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onPointerLeave={handlePointerCancel}
+      className="absolute inset-0 z-20 flex touch-pan-y select-none flex-col overflow-hidden bg-[#F2F2F7]"
+    >
+      {/* Penpot Aurora_Top ambient gradient behind StatusBar & top header */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 transition-all duration-300"
+        style={{ height: `${aurora.height}px`, background: aurora.background }}
+      />
+
+      {/* Top Story Progress Bar + circular Close button */}
       <BriefingProgressBar
         currentIndex={currentIndex}
         totalSlides={slides.length}
         slideTitle={SLIDE_TITLES[currentSlide]}
+        slideKey={`${profile.id}-${currentSlide}-${currentIndex}`}
+        isAutoAdvancing={isAutoAdvancing}
+        isPaused={isPointerHeld}
+        durationMs={STORY_SLIDE_DURATION_MS}
         onBack={() => goTo(currentIndex - 1)}
         onNext={() => goTo(currentIndex + 1)}
         onClose={() => setOverlay(null)}
       />
-      {renderSlide()}
+
+      {/* Scrollable Slide Content with smooth horizontal directional slide animation */}
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-3">
+        <div
+          key={`${profile.id}-${currentSlide}`}
+          className={direction === "forward" ? "briefing-slide-forward" : "briefing-slide-backward"}
+        >
+          {renderSlideBody()}
+        </div>
+      </div>
+
+      {/* Pinned Bottom CTA + Art. 50 EU AI Act Notice + iOS Home Indicator */}
+      <div className="relative z-10 shrink-0 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/96 to-transparent px-4 pt-2 pb-2.5">
+        {isAiSlide && (
+          <p className="mb-2.5 px-2 text-center text-[11px] leading-[1.35] text-[#6C6C72]">
+            {BRIEFING_AI_NOTICE}
+          </p>
+        )}
+        {renderFooterActions()}
+        <div className="mt-3 flex justify-center" aria-hidden="true">
+          <div className="h-[4.5px] w-[134px] rounded-full bg-[#C7C7CC]" />
+        </div>
+      </div>
+
       {isAlternativeOpen && (
         <AlternativeActivityModal
           safetyCapTitle={profile.briefing.proposedTitle}

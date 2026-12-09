@@ -66,8 +66,9 @@ test("safety veto never offers Mantener plan and logs an alternative against the
   const phone = await openShowcase(page, /Sofía · Veto de seguridad/);
 
   await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
-  await expect(progress).toHaveAttribute("aria-valuemax", "5");
+  await expect(progress).toHaveAttribute("aria-valuemax", "6");
   for (let slide = 2; slide <= 5; slide += 1) {
     await phone.getByRole("button", { name: "Siguiente" }).click();
     await expect(progress).toHaveAttribute("aria-valuenow", String(slide));
@@ -87,7 +88,8 @@ test("safety veto never offers Mantener plan and logs an alternative against the
   await expect(dialog).toHaveCount(0);
   await expect(phone.getByText(/El límite de seguridad de hoy sigue siendo/)).toBeVisible();
 
-  await phone.getByRole("button", { name: "Volver a Resumen" }).click();
+  await phone.getByRole("button", { name: "Ir a Resumen" }).click();
+  await expect(phone.getByRole("tablist")).toBeVisible();
   await expect(phone.getByTestId("briefing-decision-status")).toHaveText(
     "Briefing de hoy · Alternativa registrada",
   );

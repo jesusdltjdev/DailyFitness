@@ -15,22 +15,32 @@ export const BRIEFING_DATE_LABEL = "Viernes, 4 de diciembre";
 
 export const AGAINST_RECOMMENDATION_LABEL = "Hecho contra la recomendación";
 
-export type BriefingSlideId = "db01" | "db02" | "db03" | "db04" | "db05" | "db05b";
+export type BriefingSlideId =
+  | "db01"
+  | "db02"
+  | "db03"
+  | "db04"
+  | "db05"
+  | "db05b"
+  | "db06a"
+  | "db06b";
 
 export const SLIDE_TITLES: Record<BriefingSlideId, string> = {
   db01: "Tu día",
-  db02: "Sueño",
-  db03: "Recuperación",
+  db02: "Sueño de anoche",
+  db03: "Variabilidad cardíaca",
   db04: "Estado general",
   db05: "Decisión de hoy",
   db05b: "Gimnasio",
+  db06a: "Nutrición para hoy",
+  db06b: "Nutrición para hoy",
 };
 
 export const MUSCLE_GROUP_LABELS: Record<MuscleGroupTag, string> = {
   chest: "Pecho",
   back: "Espalda",
   shoulders: "Hombros",
-  arms: "Brazos",
+  arms: "Tríceps",
   core: "Core",
   quads: "Cuádriceps",
   hamstrings: "Isquiotibiales",
@@ -38,15 +48,92 @@ export const MUSCLE_GROUP_LABELS: Record<MuscleGroupTag, string> = {
   calves: "Gemelos",
 };
 
+export interface AuroraStyle {
+  height: number;
+  background: string;
+}
+
+/** Exact Penpot Aurora_Top ambient gradient wash per slide. */
+export function getAuroraStyle(slideId: BriefingSlideId, profile: ScenarioProfile): AuroraStyle {
+  const today = getTodayPlanItem(profile.week1Days);
+
+  switch (slideId) {
+    case "db01":
+      return {
+        height: 240,
+        background:
+          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(255, 232, 204, 0.48), rgba(242, 242, 247, 0) 78%)",
+      };
+    case "db02":
+      return {
+        height: 260,
+        background:
+          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(199, 194, 248, 0.50), rgba(242, 242, 247, 0) 78%)",
+      };
+    case "db03":
+      return {
+        height: 220,
+        background:
+          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(194, 224, 255, 0.42), rgba(242, 242, 247, 0) 78%)",
+      };
+    case "db04":
+      return {
+        height: 220,
+        background:
+          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(195, 240, 211, 0.44), rgba(242, 242, 247, 0) 78%)",
+      };
+    case "db05":
+      if (today?.sessionType === "rest") {
+        return {
+          height: 270,
+          background:
+            "linear-gradient(180deg, rgba(195, 240, 211, 0.58) 0%, rgba(242, 242, 247, 0) 100%)",
+        };
+      }
+      return {
+        height: 220,
+        background:
+          "radial-gradient(ellipse 85% 85% at 50% 0%, rgba(0, 122, 255, 0.16), rgba(0, 122, 255, 0.05) 55%, rgba(242, 242, 247, 0) 100%)",
+      };
+    case "db05b":
+      return {
+        height: 220,
+        background:
+          "radial-gradient(ellipse 85% 85% at 50% 0%, rgba(249, 115, 22, 0.16), rgba(249, 115, 22, 0.05) 55%, rgba(242, 242, 247, 0) 100%)",
+      };
+    case "db06a":
+    case "db06b":
+      return {
+        height: 280,
+        background:
+          "linear-gradient(180deg, rgba(195, 240, 211, 0.62) 0%, rgba(242, 242, 247, 0) 100%)",
+      };
+  }
+}
+
 /** Returns the gym routine shown on DB_05b, only for an optimal day with gym access. */
 export function getDualGymRoutine(profile: ScenarioProfile): GymRoutine | null {
   if (profile.briefing.kind !== "optimal" || !profile.hasGymAccess) return null;
   return profile.savedRoutines.find((routine) => routine.id === profile.activeRoutineId) ?? null;
 }
 
+/** Determines whether Slide 6 uses DB_06b (gym focus / after DB_05b) or DB_06a (running). */
+export function getNutritionSlideId(profile: ScenarioProfile): "db06a" | "db06b" {
+  const today = getTodayPlanItem(profile.week1Days);
+  if (getDualGymRoutine(profile) !== null) return "db06b";
+  if (profile.focus === "muscle" || today?.sessionType === "strength") return "db06b";
+  return "db06a";
+}
+
 export function getBriefingSlides(profile: ScenarioProfile): BriefingSlideId[] {
+  const today = getTodayPlanItem(profile.week1Days);
   const base: BriefingSlideId[] = ["db01", "db02", "db03", "db04", "db05"];
-  return getDualGymRoutine(profile) ? [...base, "db05b"] : base;
+  if (today?.sessionType === "rest") {
+    return base;
+  }
+  const hasGym = getDualGymRoutine(profile) !== null;
+  const nutritionSlide = getNutritionSlideId(profile);
+  return hasGym ? [...base, "db05b", nutritionSlide] : [...base, nutritionSlide];
 }
 
 export function getTodayPlanItem(days: DayPlanItem[]): DayPlanItem | null {
@@ -66,6 +153,26 @@ export function getDecisionStatusLabel(briefing: DailyBriefingState): string {
   return labels[briefing.decision];
 }
 
+export function getConfirmationText(profile: ScenarioProfile): string {
+  const { briefing } = profile;
+  switch (briefing.decision) {
+    case "kept_plan":
+      return `Plan mantenido: ${briefing.storedPlanTitle}.`;
+    case "logged_alternative":
+      return `Alternativa registrada. El límite de seguridad de hoy sigue siendo ${briefing.proposedTitle}.`;
+    case "accepted_change":
+      if (briefing.kind === "missed_session") {
+        return `Reajuste aceptado: ${briefing.proposedTitle}.`;
+      }
+      if (briefing.kind === "optimal" || briefing.kind === "cold_start") {
+        return `Sesión aceptada: ${briefing.proposedTitle}.`;
+      }
+      return `Cambio aceptado: ${briefing.proposedTitle}. El plan guardado no cambia.`;
+    case "pending":
+      return "";
+  }
+}
+
 export function getLatestAlternativeLog(logs: SessionLogEntry[]): SessionLogEntry | null {
   return logs.find((entry) => entry.category === "alternative") ?? null;
 }
@@ -74,20 +181,167 @@ export interface SleepStageShare {
   key: "deep" | "rem" | "light" | "awake";
   label: string;
   percent: number;
+  durationLabel: string;
   color: string;
 }
 
-/** Deterministic mock split of sleep stages derived from the sleep score (0 means no data). */
-export function getSleepStages(sleepScore: number): SleepStageShare[] {
+/** Parses Spanish duration labels like "7 h 48 m" into total minutes. */
+export function parseSleepMinutes(label: string): number {
+  const hoursMatch = label.match(/(\d+)\s*h/);
+  const minsMatch = label.match(/(\d+)\s*m/);
+  const hours = hoursMatch ? Number(hoursMatch[1]) : 0;
+  const mins = minsMatch ? Number(minsMatch[1]) : 0;
+  return hours * 60 + mins;
+}
+
+function formatCompactDuration(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h === 0) return `${m}m`;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+/** Deterministic mock split of sleep stages matching Penpot DB_02 colors & durations. */
+export function getSleepStages(
+  sleepScore: number,
+  sleepDurationLabel = "7 h 48 m",
+): SleepStageShare[] {
   if (sleepScore <= 0) return [];
-  const deep = Math.round(10 + sleepScore / 10);
-  const rem = Math.round(15 + sleepScore / 15);
-  const awake = Math.max(3, Math.round(20 - sleepScore / 6));
-  const light = 100 - deep - rem - awake;
+  const totalMinutes = Math.max(180, parseSleepMinutes(sleepDurationLabel) || 444);
+  const deep = Math.round(11 + sleepScore / 8);
+  const rem = Math.round(14 + sleepScore / 9);
+  const awake = Math.max(4, Math.round(19 - sleepScore / 6));
+  const light = Math.max(30, 100 - deep - rem - awake);
+
   return [
-    { key: "deep", label: "Profundo", percent: deep, color: "#3A38A8" },
-    { key: "rem", label: "REM", percent: rem, color: "#5856D6" },
-    { key: "light", label: "Ligero", percent: light, color: "#A9A8EC" },
-    { key: "awake", label: "Despierto", percent: awake, color: "#E0244D" },
+    {
+      key: "deep",
+      label: "Profundo",
+      percent: deep,
+      durationLabel: formatCompactDuration((totalMinutes * deep) / 100),
+      color: "#4745C2",
+    },
+    {
+      key: "rem",
+      label: "REM",
+      percent: rem,
+      durationLabel: formatCompactDuration((totalMinutes * rem) / 100),
+      color: "#0A8FC7",
+    },
+    {
+      key: "light",
+      label: "Ligero",
+      percent: light,
+      durationLabel: formatCompactDuration((totalMinutes * light) / 100),
+      color: "#007AFF",
+    },
+    {
+      key: "awake",
+      label: "Despierto",
+      percent: awake,
+      durationLabel: formatCompactDuration((totalMinutes * awake) / 100),
+      color: "#E8563A",
+    },
   ];
+}
+
+export interface HrvBaselineBounds {
+  low: number;
+  high: number;
+  avg7d: number;
+  markerPercent: number;
+  peakMs: number;
+  dailyPoints: ReadonlyArray<{
+    day: string;
+    value: number;
+    spread: number;
+    isLow: boolean;
+    isToday?: boolean;
+  }>;
+}
+
+export function getHrvChartModel(profile: ScenarioProfile): HrvBaselineBounds {
+  const { hrvMs, hrvRangeLabel } = profile.health;
+  const rangeMatch = hrvRangeLabel.match(/(\d+)[–-](\d+)/);
+  const low = rangeMatch ? Number(rangeMatch[1]) : 58;
+  const high = rangeMatch ? Number(rangeMatch[2]) : 74;
+  const mid = Math.round((low + high) / 2);
+
+  // Map HRV onto the 4-zone Penpot bar (low-18 .. high+14 -> 6% .. 94%)
+  const minVal = low - 18;
+  const maxVal = high + 14;
+  const rawPct = hrvMs > 0 ? ((hrvMs - minVal) / (maxVal - minVal)) * 100 : 50;
+  const markerPercent = Math.max(6, Math.min(94, Math.round(rawPct)));
+
+  const todayVal = hrvMs > 0 ? hrvMs : mid;
+  const offsets = [0, -14, 2, -1, 4, -2];
+  const days = ["S", "D", "L", "M", "X", "J"];
+  const dailyPoints = [
+    ...days.map((day, idx) => {
+      const value = Math.max(32, mid + (offsets[idx] ?? 0));
+      return { day, value, spread: 7, isLow: value < low };
+    }),
+    { day: "Hoy", value: todayVal, spread: 7, isLow: todayVal < low, isToday: true },
+  ];
+
+  const avg7d = Math.round(
+    dailyPoints.reduce((acc, item) => acc + item.value, 0) / dailyPoints.length,
+  );
+  const peakMs = hrvMs > 0 ? hrvMs + 26 : 0;
+
+  return { low, high, avg7d, markerPercent, peakMs, dailyPoints };
+}
+
+export interface AcwrModel {
+  ratioLabel: string;
+  ratioValue: number;
+  statusLabel: string;
+  badgeLabel: string;
+  acuteLoad: number;
+  chronicLoad: number;
+  isAlert: boolean;
+}
+
+export function getAcwrModel(profile: ScenarioProfile): AcwrModel {
+  const match = profile.health.acwrLabel.match(/(\d+[,.]\d+)/);
+  const ratioLabel = (match?.[1] ?? "1,06").replace(".", ",");
+  const ratioValue = Number(ratioLabel.replace(",", ".")) || 1.06;
+  const isAlert = ratioValue >= 1.3 || profile.briefing.hasSafetyVeto;
+  const chronicLoad = profile.isColdStart ? 0 : 573;
+  const acuteLoad = profile.isColdStart ? 0 : Math.round(chronicLoad * ratioValue);
+
+  if (profile.isColdStart) {
+    return {
+      ratioLabel: "—",
+      ratioValue: 0,
+      statusLabel: "Calibrando",
+      badgeLabel: "Día 1",
+      acuteLoad: 0,
+      chronicLoad: 0,
+      isAlert: false,
+    };
+  }
+
+  return {
+    ratioLabel,
+    ratioValue,
+    statusLabel: isAlert ? "Alerta" : ratioValue >= 1.18 ? "Moderado" : "Óptimo",
+    badgeLabel: isAlert ? "Sobrecarga" : ratioValue >= 1.18 ? "Controlar" : "Productivo",
+    acuteLoad,
+    chronicLoad,
+    isAlert,
+  };
+}
+
+export function formatKcal(value: number): string {
+  return new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format(Math.round(value));
+}
+
+export function getMuscleSummaryText(muscleGroups: MuscleGroupTag[]): string {
+  if (muscleGroups.length === 0) return "Cuerpo completo";
+  const primary = muscleGroups.slice(0, 3).map((tag) => MUSCLE_GROUP_LABELS[tag]);
+  const secondary = muscleGroups.slice(3).map((tag) => MUSCLE_GROUP_LABELS[tag]);
+  if (secondary.length === 0) return `Primarios: ${primary.join(", ")}`;
+  return `Primarios: ${primary.join(", ")} · Sec.: ${secondary.join(", ")}`;
 }
