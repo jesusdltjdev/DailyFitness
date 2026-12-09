@@ -1,10 +1,12 @@
 import type { DayPlanItem, GymRoutine, ScenarioProfile } from "../types";
-import { DumbbellIcon, RunnerIcon, WarningCircleIcon } from "./tabShared";
+import { ChevronRightIcon, DumbbellIcon, RunnerIcon, WarningCircleIcon } from "./tabShared";
 
 interface MonthlyPlanSheetProps {
   profile: ScenarioProfile;
   activeRoutine: GymRoutine | null;
   onClose: () => void;
+  onOpenRunningPreview?: () => void;
+  onOpenLiveGym?: () => void;
 }
 
 function getDayDots(day: DayPlanItem): { run: boolean; strength: boolean; alert: boolean } {
@@ -45,7 +47,13 @@ function getDayStatusBadge(day: DayPlanItem): { label: string; className: string
   return { label: "Programada", className: "bg-surface-subtle text-text-secondary" };
 }
 
-export function MonthlyPlanSheet({ profile, activeRoutine, onClose }: MonthlyPlanSheetProps) {
+export function MonthlyPlanSheet({
+  profile,
+  activeRoutine,
+  onClose,
+  onOpenRunningPreview,
+  onOpenLiveGym,
+}: MonthlyPlanSheetProps) {
   const week1 = profile.fourWeekOutline[0];
   const outlineWeeks = profile.fourWeekOutline.slice(1);
   const todayItem =
@@ -189,12 +197,14 @@ export function MonthlyPlanSheet({ profile, activeRoutine, onClose }: MonthlyPla
         </h3>
 
         {todayItem && (
-          <section
-            className={`rounded-[20px] border bg-surface-card p-3.5 ${
+          <button
+            type="button"
+            onClick={onOpenRunningPreview}
+            className={`w-full rounded-[20px] border bg-surface-card p-3.5 text-left transition-colors hover:bg-surface-subtle/40 ${
               hasSafetyVeto ? "border-[#F3B6BE]" : "border-border-hairline"
             }`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] p-2 ${
                   hasSafetyVeto
@@ -226,14 +236,20 @@ export function MonthlyPlanSheet({ profile, activeRoutine, onClose }: MonthlyPla
                   <p className="mt-0.5 text-[11.5px] text-text-secondary">{todayItem.subtitle}</p>
                 )}
               </div>
+
+              <ChevronRightIcon className="h-4 w-4 shrink-0 text-[#8E8E93]" />
             </div>
-          </section>
+          </button>
         )}
 
         {showGymToday && activeRoutine && (
-          <section className="rounded-[20px] border border-border-hairline bg-surface-card p-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenLiveGym}
+            className="w-full rounded-[20px] border border-border-hairline bg-surface-card p-3.5 text-left transition-colors hover:bg-surface-subtle/40"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#FFF2E6] text-domain-strength">
                   <DumbbellIcon className="h-5 w-5" />
                 </div>
@@ -247,11 +263,14 @@ export function MonthlyPlanSheet({ profile, activeRoutine, onClose }: MonthlyPla
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-[#FFF2E6] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-strength-ink">
-                Fuerza
-              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="rounded-full bg-[#FFF2E6] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-strength-ink">
+                  Fuerza
+                </span>
+                <ChevronRightIcon className="h-4 w-4 text-[#8E8E93]" />
+              </div>
             </div>
-          </section>
+          </button>
         )}
       </div>
 

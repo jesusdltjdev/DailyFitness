@@ -475,6 +475,23 @@ export function LiveGymView({
         })}
       </div>
 
+      {/* Structural footer note matching Tab_03b_Modo_Gimnasio_En_Vivo.png */}
+      <div className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-bold text-text-primary">+ Añadir ejercicio</span>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="text-[12.5px] font-semibold text-[#005EC4] hover:underline"
+          >
+            Reordenar
+          </button>
+        </div>
+        <p className="mt-1 text-[11px] text-[#6C6C72]">
+          Los cambios estructurales se preguntan al finalizar
+        </p>
+      </div>
+
       {/* Routine Picker Modal inside Live Gym */}
       {pickerOpen && (
         <RoutinePickerSheet

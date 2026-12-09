@@ -320,3 +320,91 @@ export function ProfileAvatarButton({
     </button>
   );
 }
+
+export function FolderIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M3.5 7.5C3.5 6.4 4.4 5.5 5.5 5.5H9.6L11.4 7.5H18.5C19.6 7.5 20.5 8.4 20.5 9.5V17.5C20.5 18.6 19.6 19.5 18.5 19.5H5.5C4.4 19.5 3.5 18.6 3.5 17.5V7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ShareIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M12 4V15M12 4L8 8M12 4L16 8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 13V18.5C5 19.3 5.7 20 6.5 20H17.5C18.3 20 19 19.3 19 18.5V13"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MiniMuscleThumb({ focus = "upper" }: { focus?: "upper" | "lower" }) {
+  const upperColor = focus === "upper" ? "#E06500" : "#FDBA74";
+  const lowerColor = focus === "lower" ? "#E06500" : "#D1D1D6";
+  return (
+    <div
+      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border border-border-hairline/70 bg-[#F2F2F7]"
+      aria-hidden="true"
+    >
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        {/* Left mini silhouette (Frontal) */}
+        <circle cx="12" cy="8.5" r="2.7" fill="#D1D1D6" />
+        <rect x="8" y="13" width="8" height="10" rx="2.5" fill={upperColor} />
+        <rect x="8.8" y="23.5" width="2.8" height="10" rx="1.4" fill={lowerColor} />
+        <rect x="12.4" y="23.5" width="2.8" height="10" rx="1.4" fill={lowerColor} />
+        {/* Right mini silhouette (Posterior) */}
+        <circle cx="28" cy="8.5" r="2.7" fill="#D1D1D6" />
+        <rect
+          x="24"
+          y="13"
+          width="8"
+          height="10"
+          rx="2.5"
+          fill={focus === "upper" ? "#F08C3E" : "#FDBA74"}
+        />
+        <rect x="24.8" y="23.5" width="2.8" height="10" rx="1.4" fill={lowerColor} />
+        <rect x="28.4" y="23.5" width="2.8" height="10" rx="1.4" fill={lowerColor} />
+      </svg>
+    </div>
+  );
+}
+
+export function MiniRouteThumb() {
+  return (
+    <div
+      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[14px] border border-border-hairline/70 bg-[#F2F3F5]"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 52 52" className="h-full w-full" aria-hidden="true">
+        <rect x="0" y="0" width="52" height="52" fill="#F2F3F5" />
+        <path d="M0 14H52M0 36H52M18 0V52M38 0V52" stroke="#FFFFFF" strokeWidth="2.8" />
+        <rect x="4" y="6" width="22" height="30" rx="6" fill="#DCEFD8" />
+        <rect x="30" y="12" width="18" height="22" rx="5" fill="#DCEFD8" />
+        <path
+          d="M14 38 C13 24 23 12 36 14 C44 16 42 32 30 38 C22 41 15 41 14 38 Z"
+          fill="none"
+          stroke="#0066DB"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}

@@ -430,10 +430,15 @@ export function ResumenTab() {
             onOpenCalendar={() => setDetail("consistency_calendar")}
           />
 
-          {/* Entrenamiento de hoy card -> switches to Entreno */}
+          {/* Entrenamiento de hoy card -> pushes Detail_Entreno_Running_Previo */}
           <button
             type="button"
-            onClick={() => setActiveTab("entreno")}
+            onClick={() =>
+              setDetail("running_pre_session", {
+                returnTo: "resumen",
+                runningPreviewId: null,
+              })
+            }
             className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <div className="flex items-center justify-between gap-2">
@@ -515,10 +520,10 @@ export function ResumenTab() {
             )}
           </button>
 
-          {/* Última actividad card matching Tab_01_Home.png */}
+          {/* Última actividad card matching Tab_01_Home.png -> pushes History_Actividades_Unificado */}
           <button
             type="button"
-            onClick={() => setActiveTab("entreno")}
+            onClick={() => setDetail("activity_history", { returnTo: "resumen" })}
             className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <div className="mb-2.5 flex items-center justify-between gap-2">

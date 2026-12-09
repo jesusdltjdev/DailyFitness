@@ -24,7 +24,15 @@ export type MobileDetailView =
   | "hrv_detail"
   | "resting_hr_detail"
   | "weight_detail"
-  | "fueling_detail";
+  | "fueling_detail"
+  | "running_pre_session"
+  | "routines_catalog"
+  | "activity_history"
+  | "run_session_detail"
+  | "post_gym_summary"
+  | "live_gym";
+
+export type DetailReturnTarget = "entreno" | "resumen" | "activity_history" | "routines_catalog";
 
 export type NutritionGoalMode = "cut" | "maintain" | "bulk";
 
@@ -262,6 +270,10 @@ export interface MockStoreState {
   activeTab: MobileTab;
   activeOverlay: MobileOverlay;
   activeDetail: MobileDetailView | null;
+  detailReturnTo?: DetailReturnTarget;
+  selectedRunHistoryId?: string | null;
+  selectedGymHistoryId?: string | null;
+  selectedRunningPreviewId?: string | null;
   profile: ScenarioProfile;
   baseNutrition: NutritionSnapshot;
   nutritionGoalMode: NutritionGoalMode;
@@ -274,9 +286,17 @@ export type MockStoreAction =
   | { type: "RESET_SCENARIO" }
   | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
   | { type: "SET_OVERLAY"; overlay: MobileOverlay }
-  | { type: "SET_DETAIL"; detail: MobileDetailView | null }
+  | {
+      type: "SET_DETAIL";
+      detail: MobileDetailView | null;
+      returnTo?: DetailReturnTarget;
+      runHistoryId?: string | null;
+      gymHistoryId?: string | null;
+      runningPreviewId?: string | null;
+    }
   | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
   | { type: "SELECT_ROUTINE"; routineId: string }
+  | { type: "CLONE_ROUTINE"; routine: GymRoutine }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
   | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
   | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
