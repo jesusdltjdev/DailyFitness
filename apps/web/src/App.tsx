@@ -40,16 +40,17 @@ import { PlanCalendar } from "./features/training/PlanCalendar";
 import { TodaySession } from "./features/training/TodaySession";
 import { ShowcaseShell } from "./mobile/ShowcaseShell";
 
-export function isMobileMockRoute(location: Pick<Location, "search" | "hash">): boolean {
+/** The API-connected desktop app stays reachable at `/?legacy=1` or `#/legacy`. */
+export function isLegacyDesktopRoute(location: Pick<Location, "search" | "hash">): boolean {
   const params = new URLSearchParams(location.search);
-  if (params.get("mock") === "1") {
+  if (params.get("legacy") === "1") {
     return true;
   }
   const normalizedHash = location.hash.toLowerCase();
   return (
-    normalizedHash === "#/mock" ||
-    normalizedHash.startsWith("#/mock/") ||
-    normalizedHash.startsWith("#/mock?")
+    normalizedHash === "#/legacy" ||
+    normalizedHash.startsWith("#/legacy/") ||
+    normalizedHash.startsWith("#/legacy?")
   );
 }
 
@@ -81,10 +82,10 @@ const DEFAULT_DEMO_PROFILES: ProfileSummary[] = [
 ];
 
 export function App() {
-  const [isMock, setIsMock] = useState<boolean>(() => isMobileMockRoute(window.location));
+  const [isLegacy, setIsLegacy] = useState<boolean>(() => isLegacyDesktopRoute(window.location));
 
   useEffect(() => {
-    const syncRoute = () => setIsMock(isMobileMockRoute(window.location));
+    const syncRoute = () => setIsLegacy(isLegacyDesktopRoute(window.location));
     window.addEventListener("hashchange", syncRoute);
     window.addEventListener("popstate", syncRoute);
     return () => {
@@ -93,14 +94,10 @@ export function App() {
     };
   }, []);
 
-  if (isMock) {
-    return <ShowcaseShell />;
-  }
-
-  return <LegacyWebApp />;
+  return isLegacy ? <LegacyDesktopApp /> : <ShowcaseShell />;
 }
 
-function LegacyWebApp() {
+export function LegacyDesktopApp() {
   // Off in the public demo: no mode toggle, no key modal, precalculated prescriptions only.
   const liveEnabled = import.meta.env.VITE_ENABLE_LIVE_COACH === "true";
   const [activeView, setActiveView] = useState<NavView>("resumen");

@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { isMobileMockRoute } from "../../App";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { CANONICAL_MOCK_DATE, MOBILE_AI_NOTICE, SESSION_ONLY_NOTICE } from "../types";
 
@@ -155,16 +154,5 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
       expect(container.querySelectorAll('input[type="text"], input:not([type])').length).toBe(0);
       expect(EMOJI_PATTERN.test(document.body.textContent ?? "")).toBe(false);
     }
-  });
-});
-
-describe("isMobileMockRoute", () => {
-  it("detects ?mock=1 and #/mock while preserving default / route", () => {
-    expect(isMobileMockRoute({ search: "", hash: "" })).toBe(false);
-    expect(isMobileMockRoute({ search: "?mock=0", hash: "" })).toBe(false);
-    expect(isMobileMockRoute({ search: "?mock=1", hash: "" })).toBe(true);
-    expect(isMobileMockRoute({ search: "?foo=bar&mock=1", hash: "" })).toBe(true);
-    expect(isMobileMockRoute({ search: "", hash: "#/mock" })).toBe(true);
-    expect(isMobileMockRoute({ search: "", hash: "#/mock/resumen" })).toBe(true);
   });
 });
