@@ -171,7 +171,7 @@ export function PhoneFrame({ activeTab, onSelectTab, children }: PhoneFrameProps
     >
       {/* Hardware outer bezel on desktop, subtle card frame on small screens */}
       <div className="flex h-[760px] w-full flex-col rounded-[36px] bg-[#1C1C1E] p-[8px] shadow-[0_24px_60px_rgba(28,28,30,0.16)] ring-1 ring-[#2C2C2E] lg:h-[844px] lg:rounded-[52px] lg:p-[11px]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface-canvas lg:rounded-[42px]">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface-canvas lg:rounded-[42px]">
           <StatusBar />
 
           {/* Scrollable mobile viewport */}
