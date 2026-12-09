@@ -36,13 +36,16 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     // 2. Salud
     fireEvent.click(within(tablist).getByRole("tab", { name: "Salud" }));
     expect(within(phone).getByRole("heading", { name: "Salud" })).toBeDefined();
-    expect(within(phone).getByText("Viernes, 4 dic")).toBeDefined();
-    expect(within(phone).getByText("Sueño")).toBeDefined();
+    expect(within(phone).getByText("Hoy, 4 dic")).toBeDefined();
+    expect(within(phone).getByText("Sueño · 7 días")).toBeDefined();
     expect(within(phone).getByText("7 h 48 m")).toBeDefined();
-    expect(within(phone).getByRole("img", { name: "Fases del sueño" })).toBeDefined();
-    expect(within(phone).getByText("VFC y recuperación")).toBeDefined();
-    expect(within(phone).getByText("68 ms")).toBeDefined();
-    expect(within(phone).getByText("49 lpm")).toBeDefined();
+    expect(
+      within(phone).getByRole("img", { name: "Historial de sueño de los últimos 7 días" }),
+    ).toBeDefined();
+    expect(within(phone).getByText("Variabilidad (VHR)")).toBeDefined();
+    expect(within(phone).getByText("68")).toBeDefined();
+    expect(within(phone).getByText("FC en reposo")).toBeDefined();
+    expect(within(phone).getByText("Peso y composición")).toBeDefined();
     expect(within(phone).getByText("Carga y ACWR")).toBeDefined();
     expect(within(phone).getByText("1,06 · Óptima")).toBeDefined();
     expect(
@@ -68,13 +71,15 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));
     expect(within(phone).getByRole("heading", { name: "Nutrición" })).toBeDefined();
     expect(within(phone).getByText("Viernes, 4 dic")).toBeDefined();
+    expect(within(phone).getByText("Presupuesto de hoy")).toBeDefined();
     expect(within(phone).getByText(/2\.?540 kcal/)).toBeDefined();
-    expect(within(phone).getByText(/2\.?120 kcal/)).toBeDefined();
+    expect(within(phone).getByText(/Base 2\.?120/)).toBeDefined();
     expect(within(phone).getByText("Proteína")).toBeDefined();
-    expect(within(phone).getByText("Carbohidratos")).toBeDefined();
-    expect(within(phone).getByText("Grasa")).toBeDefined();
-    expect(within(phone).getByText("Antes de entrenar")).toBeDefined();
-    expect(within(phone).getByText("Después de entrenar")).toBeDefined();
+    expect(within(phone).getByText("Carbos")).toBeDefined();
+    expect(within(phone).getByText("Grasas")).toBeDefined();
+    expect(within(phone).getByText("Combustible de entreno")).toBeDefined();
+    expect(within(phone).getByText("Balance calórico · 7 días")).toBeDefined();
+    expect(within(phone).getByText("Peso y etapa")).toBeDefined();
     expect(within(phone).getByText(MOBILE_AI_NOTICE)).toBeDefined();
     assertNoFreeTextOrEmojis(container);
   });

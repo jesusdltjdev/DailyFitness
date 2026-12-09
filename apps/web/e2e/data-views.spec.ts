@@ -17,7 +17,7 @@ test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => 
 
   await selectTab(phone, "Salud");
   await expect(phone.getByText("7 h 48 m")).toBeVisible();
-  await expect(phone.getByText("68 ms")).toBeVisible();
+  await expect(phone.getByText("Variabilidad (VHR)")).toBeVisible();
   await expect(phone.getByText("1,06 · Óptima")).toBeVisible();
 
   await selectTab(phone, "Entreno");
@@ -25,9 +25,51 @@ test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => 
   await expect(phone.getByText("Sesiones de hoy")).toBeVisible();
 
   await selectTab(phone, "Nutrición");
-  await expect(phone.getByText("Objetivo energético hoy")).toBeVisible();
+  await expect(phone.getByText("Presupuesto de hoy")).toBeVisible();
   await expect(phone.getByText("Proteína", { exact: true })).toBeVisible();
   await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
+
+  await assertClosedInputsAndNoEmojis(page);
+  errors.assertNoErrors();
+});
+
+test("consistency calendar, Salud detail views, and Nutrición modals work end-to-end", async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  const phone = await openShowcase(page);
+
+  // Resumen -> Constancia semanal -> Detail_Calendario_Constancia
+  await phone.getByRole("button", { name: /Constancia semanal/ }).click();
+  await expect(phone.getByTestId("consistency-calendar-detail")).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Diciembre 2026" })).toBeVisible();
+  await expect(phone.getByRole("tablist", { name: "Navegación principal móvil" })).toHaveCount(0);
+  await phone.getByRole("button", { name: "Volver a Resumen" }).click();
+  await expect(phone.getByRole("tablist", { name: "Navegación principal móvil" })).toBeVisible();
+
+  // Salud -> Sueño detail
+  await selectTab(phone, "Salud");
+  await phone.getByRole("button", { name: /Sueño · 7 días/ }).click();
+  await expect(phone.getByTestId("sleep-detail-view")).toBeVisible();
+  await expect(phone.getByText("Hipnograma completo")).toBeVisible();
+  await phone.getByRole("button", { name: "Volver a Salud" }).click();
+
+  // Salud -> VHR detail
+  await phone.getByRole("button", { name: /Variabilidad \(VHR\)/ }).click();
+  await expect(phone.getByTestId("hrv-detail-view")).toBeVisible();
+  await phone.getByRole("button", { name: "Volver a Salud" }).click();
+
+  // Nutrición -> Combustible detail + Meta nutricional modal
+  await selectTab(phone, "Nutrición");
+  await phone.getByRole("button", { name: /Combustible de entreno/ }).click();
+  await expect(phone.getByTestId("fueling-detail-view")).toBeVisible();
+  await phone.getByRole("button", { name: "Volver a Nutrición" }).click();
+
+  await phone.getByRole("button", { name: "Ajustar meta nutricional" }).click();
+  const goalDialog = page.getByRole("dialog", { name: "Meta nutricional" });
+  await goalDialog.getByRole("button", { name: /Mantenimiento/ }).click();
+  await goalDialog.getByRole("button", { name: "Guardar meta nutricional" }).click();
+  await expect(phone.getByText("Mantenimiento · 0")).toBeVisible();
 
   await assertClosedInputsAndNoEmojis(page);
   errors.assertNoErrors();

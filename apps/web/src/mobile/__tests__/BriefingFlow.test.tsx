@@ -41,11 +41,16 @@ function goToSlide(phone: HTMLElement, slideNumber: number) {
 }
 
 function createState(scenarioId: ScenarioId): MockStoreState {
+  const profile = createScenarioProfile(scenarioId);
   return {
     activeScenarioId: scenarioId,
     activeTab: "resumen",
     activeOverlay: "briefing",
-    profile: createScenarioProfile(scenarioId),
+    activeDetail: null,
+    profile,
+    baseNutrition: structuredClone(profile.nutrition),
+    nutritionGoalMode: "cut",
+    weightEntries: [],
     sessionLogs: [],
   };
 }

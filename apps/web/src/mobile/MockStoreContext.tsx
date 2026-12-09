@@ -8,22 +8,118 @@ import {
   CANONICAL_MOCK_DATE,
   GOAL_LABELS,
   type GymSessionLogPayload,
+  type MobileDetailView,
   type MobileOverlay,
   type MobileTab,
   type MockStoreAction,
   type MockStoreState,
+  type NutritionGoalMode,
+  type NutritionSnapshot,
   type OnboardingPayload,
   type ScenarioId,
   type SessionLogEntry,
   type TrainingConfigPatch,
+  type WeightLogEntry,
 } from "./types";
 
+const INITIAL_WEIGHT_ENTRIES: readonly WeightLogEntry[] = [
+  {
+    id: "w-1",
+    weightKg: 73.2,
+    bodyFatPct: 14.8,
+    source: "Apple Salud",
+    dateLabel: "Hoy 07:30",
+  },
+  {
+    id: "w-2",
+    weightKg: 73.3,
+    bodyFatPct: 14.9,
+    source: "Apple Salud",
+    dateLabel: "Ayer 07:25",
+  },
+  {
+    id: "w-3",
+    weightKg: 73.5,
+    bodyFatPct: 14.9,
+    source: "Manual",
+    dateLabel: "25 nov",
+  },
+  {
+    id: "w-4",
+    weightKg: 73.6,
+    bodyFatPct: 15.0,
+    source: "Apple Salud",
+    dateLabel: "24 nov",
+  },
+];
+
+export const NUTRITION_GOAL_CONFIG: Record<
+  NutritionGoalMode,
+  {
+    label: string;
+    shortDelta: string;
+    kcalDelta: number;
+    proteinDelta: number;
+    carbsDelta: number;
+    fatDelta: number;
+    description: string;
+  }
+> = {
+  cut: {
+    label: "Definición",
+    shortDelta: "-300",
+    kcalDelta: 0,
+    proteinDelta: 0,
+    carbsDelta: 0,
+    fatDelta: 0,
+    description: "Déficit controlado (−300 kcal/día) priorizando proteína y rendimiento.",
+  },
+  maintain: {
+    label: "Mantenimiento",
+    shortDelta: "0",
+    kcalDelta: 300,
+    proteinDelta: -6,
+    carbsDelta: 60,
+    fatDelta: 9,
+    description: "Balance neutro para consolidar rendimiento y recuperación diaria.",
+  },
+  bulk: {
+    label: "Volumen",
+    shortDelta: "+250",
+    kcalDelta: 550,
+    proteinDelta: 8,
+    carbsDelta: 105,
+    fatDelta: 11,
+    description: "Superávit moderado (+250 kcal/día) para apoyar hipertrofia y fuerza.",
+  },
+};
+
+export function computeNutritionForGoal(
+  base: NutritionSnapshot,
+  mode: NutritionGoalMode,
+): NutritionSnapshot {
+  const cfg = NUTRITION_GOAL_CONFIG[mode];
+  return {
+    ...base,
+    kcalTarget: Math.max(1500, base.kcalTarget + cfg.kcalDelta),
+    kcalRest: Math.max(1400, base.kcalRest + cfg.kcalDelta),
+    proteinG: Math.max(90, base.proteinG + cfg.proteinDelta),
+    carbsG: Math.max(120, base.carbsG + cfg.carbsDelta),
+    fatG: Math.max(45, base.fatG + cfg.fatDelta),
+  };
+}
+
 function createInitialState(scenarioId: ScenarioId = "hybrid_optimal"): MockStoreState {
+  const profile = createScenarioProfile(scenarioId);
   return {
     activeScenarioId: scenarioId,
     activeTab: "resumen",
     activeOverlay: null,
-    profile: createScenarioProfile(scenarioId),
+    activeDetail: null,
+    profile,
+    baseNutrition: structuredClone(profile.nutrition),
+    nutritionGoalMode: "cut",
+    weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
   };
 }
@@ -59,12 +155,19 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         ...state,
         activeTab: action.tab,
         activeOverlay: null,
+        activeDetail: null,
       };
 
     case "SET_OVERLAY":
       return {
         ...state,
         activeOverlay: action.overlay,
+      };
+
+    case "SET_DETAIL":
+      return {
+        ...state,
+        activeDetail: action.detail,
       };
 
     case "DECIDE_BRIEFING": {
@@ -262,6 +365,59 @@ export function mockStoreReducer(state: MockStoreState, action: MockStoreAction)
         }),
       };
     }
+
+    case "LOG_WEIGHT": {
+      const roundedWeight = Math.round(action.weightKg * 10) / 10;
+      const roundedFat = Math.round(action.bodyFatPct * 10) / 10;
+      const source = action.syncAppleHealth ? "Apple Salud" : "Manual";
+      const formattedWeight = new Intl.NumberFormat("es-ES", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(roundedWeight);
+      const nextEntry: WeightLogEntry = {
+        id: `w-${Date.now()}-${state.weightEntries.length + 1}`,
+        weightKg: roundedWeight,
+        bodyFatPct: roundedFat,
+        source,
+        dateLabel: "Hoy 07:35",
+      };
+
+      return {
+        ...state,
+        weightEntries: [nextEntry, ...state.weightEntries],
+        sessionLogs: appendLog(state.sessionLogs, {
+          category: "weight",
+          summary: `Peso registrado: ${formattedWeight} kg (${source}).`,
+        }),
+      };
+    }
+
+    case "DELETE_WEIGHT_ENTRY": {
+      if (state.weightEntries.length <= 1) return state;
+      return {
+        ...state,
+        weightEntries: state.weightEntries.filter((entry) => entry.id !== action.id),
+      };
+    }
+
+    case "UPDATE_NUTRITION_GOAL": {
+      const nextNutrition = computeNutritionForGoal(state.baseNutrition, action.mode);
+      const cfg = NUTRITION_GOAL_CONFIG[action.mode];
+      const formattedKcal = new Intl.NumberFormat("es-ES").format(nextNutrition.kcalTarget);
+
+      return {
+        ...state,
+        nutritionGoalMode: action.mode,
+        profile: {
+          ...state.profile,
+          nutrition: nextNutrition,
+        },
+        sessionLogs: appendLog(state.sessionLogs, {
+          category: "nutrition",
+          summary: `Meta nutricional actualizada: ${cfg.label} (${formattedKcal} kcal/día).`,
+        }),
+      };
+    }
   }
 }
 
@@ -271,12 +427,16 @@ export interface MockStoreContextValue {
   resetScenario: () => void;
   setActiveTab: (tab: MobileTab) => void;
   setOverlay: (overlay: MobileOverlay) => void;
+  setDetail: (detail: MobileDetailView | null) => void;
   decideBriefing: (decision: Exclude<BriefingDecision, "pending">) => void;
   logAlternativeActivity: (activityId: AlternativeActivityId) => void;
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
   completeOnboarding: (payload: OnboardingPayload) => void;
+  logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
+  deleteWeightEntry: (id: string) => void;
+  updateNutritionGoal: (mode: NutritionGoalMode) => void;
 }
 
 const MockStoreContext = createContext<MockStoreContextValue | null>(null);
@@ -308,6 +468,10 @@ export function MockStoreProvider({
     dispatch({ type: "SET_OVERLAY", overlay });
   }, []);
 
+  const setDetail = useCallback((detail: MobileDetailView | null) => {
+    dispatch({ type: "SET_DETAIL", detail });
+  }, []);
+
   const decideBriefing = useCallback((decision: Exclude<BriefingDecision, "pending">) => {
     dispatch({ type: "DECIDE_BRIEFING", decision });
   }, []);
@@ -332,6 +496,21 @@ export function MockStoreProvider({
     dispatch({ type: "COMPLETE_ONBOARDING", payload });
   }, []);
 
+  const logWeight = useCallback(
+    (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => {
+      dispatch({ type: "LOG_WEIGHT", weightKg, bodyFatPct, syncAppleHealth });
+    },
+    [],
+  );
+
+  const deleteWeightEntry = useCallback((id: string) => {
+    dispatch({ type: "DELETE_WEIGHT_ENTRY", id });
+  }, []);
+
+  const updateNutritionGoal = useCallback((mode: NutritionGoalMode) => {
+    dispatch({ type: "UPDATE_NUTRITION_GOAL", mode });
+  }, []);
+
   const value = useMemo<MockStoreContextValue>(
     () => ({
       state,
@@ -339,12 +518,16 @@ export function MockStoreProvider({
       resetScenario,
       setActiveTab,
       setOverlay,
+      setDetail,
       decideBriefing,
       logAlternativeActivity,
       logGymSession,
       selectRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      logWeight,
+      deleteWeightEntry,
+      updateNutritionGoal,
     }),
     [
       state,
@@ -352,12 +535,16 @@ export function MockStoreProvider({
       resetScenario,
       setActiveTab,
       setOverlay,
+      setDetail,
       decideBriefing,
       logAlternativeActivity,
       logGymSession,
       selectRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      logWeight,
+      deleteWeightEntry,
+      updateNutritionGoal,
     ],
   );
 

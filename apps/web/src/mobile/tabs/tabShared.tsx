@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 export function formatNumberEs(value: number): string {
-  return new Intl.NumberFormat("es-ES").format(value);
+  return new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format(value);
 }
 
 export function formatDecimalEs(value: number): string {
@@ -90,6 +92,215 @@ export function WarningCircleIcon({ className = "h-5 w-5" }: { className?: strin
   );
 }
 
+export function ChevronLeftIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M10 3.5L5.5 8L10 12.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function BoltIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path d="M13 2.5L5.5 13H11.5L10.5 21.5L18.5 11H12.5L13 2.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function AppleIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M12 20.5C8.2 20.5 5 17.4 5 13.1C5 9.3 7.7 6.8 10.6 6.8C11.3 6.8 11.7 7.1 12 7.1C12.3 7.1 12.8 6.8 13.5 6.8C16.3 6.8 19 9.3 19 13.1C19 17.4 15.8 20.5 12 20.5Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 6.8C12.3 4.8 13.7 3.5 15.3 3.2"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function CalendarIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M3.5 10H20.5M8 3.2V6.5M16 3.2V6.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function HeartOutlineIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M12 20C12 20 4.5 15.2 4.5 9.8C4.5 7.2 6.4 5.2 8.9 5.2C10.3 5.2 11.4 5.9 12 6.9C12.6 5.9 13.7 5.2 15.1 5.2C17.6 5.2 19.5 7.2 19.5 9.8C19.5 15.2 12 20 12 20Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ScaleIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M8.5 12.5A4.2 4.2 0 0 1 15.5 12.5"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path d="M12 12.5L14 9.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function CheckCircleSolidIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="10" r="8.5" fill="currentColor" />
+      <path
+        d="M6.5 10.3L8.8 12.6L13.6 7.5"
+        stroke="#FFFFFF"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function TrendUpIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M4 16.5L9.5 11L13.5 14.5L20 7.5M20 7.5H15.5M20 7.5V12"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function StepsIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <ellipse cx="9" cy="9" rx="2.4" ry="3.8" fill="currentColor" />
+      <circle cx="9" cy="15.2" r="1.4" fill="currentColor" />
+      <ellipse cx="15.5" cy="13.5" rx="2.4" ry="3.8" fill="currentColor" />
+      <circle cx="15.5" cy="19.5" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function WindIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M3.5 9.5H15.5C17 9.5 18 8.5 18 7.2C18 5.9 17 5 15.7 5C14.7 5 13.9 5.5 13.5 6.3M3.5 13.5H19C20.2 13.5 21 14.3 21 15.4C21 16.6 20.1 17.5 18.8 17.5C17.8 17.5 17 16.9 16.7 16.1M3.5 17H11.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function DropletIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M12 3.8C12 3.8 6 10.6 6 14.6C6 17.9 8.7 20.5 12 20.5C15.3 20.5 18 17.9 18 14.6C18 10.6 12 3.8 12 3.8Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ExpandArrowsIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M10 2.5H13.5V6M6 13.5H2.5V10M13.3 2.7L9.2 6.8M2.7 13.3L6.8 9.2"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SettingsSunIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="1.9" />
+      <path
+        d="M12 3.5V5.8M12 18.2V20.5M3.5 12H5.8M18.2 12H20.5M6 6L7.6 7.6M16.4 16.4L18 18M18 6L16.4 7.6M7.6 16.4L6 18"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function DetailBackBar({
+  backLabel,
+  title,
+  rightContent,
+  onBack,
+}: {
+  backLabel: string;
+  title: string;
+  rightContent?: ReactNode;
+  onBack: () => void;
+}) {
+  return (
+    <header className="flex items-center justify-between gap-2 pb-2 pt-0.5">
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={`Volver a ${backLabel}`}
+        className="inline-flex min-w-[76px] items-center gap-0.5 text-[15px] font-medium text-[#005EC4] transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      >
+        <ChevronLeftIcon className="h-[18px] w-[18px] -ml-1" />
+        <span>{backLabel}</span>
+      </button>
+      <h1 className="truncate text-center text-[16px] font-bold tracking-tight text-text-primary">
+        {title}
+      </h1>
+      <div className="flex min-w-[76px] items-center justify-end">{rightContent}</div>
+    </header>
+  );
+}
+
 export function ProfileAvatarButton({
   initials,
   onClick,
@@ -103,7 +314,7 @@ export function ProfileAvatarButton({
       aria-label="Perfil y ajustes"
       title="Perfil y ajustes"
       onClick={onClick}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-domain-running-ink text-[12px] font-bold text-white shadow-[0_2px_8px_rgba(0,102,219,0.25)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E5E5EA] text-[12px] font-bold text-[#1C1C1E] transition-colors hover:bg-[#D8D8E0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
     >
       {initials}
     </button>
