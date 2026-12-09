@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { MobileTab } from "./types";
 
 interface PhoneFrameProps {
   activeTab: MobileTab;
   onSelectTab: (tab: MobileTab) => void;
   hideTabBar?: boolean;
+  scrollResetKey?: string;
   children: ReactNode;
 }
 
@@ -29,18 +30,10 @@ function TabIcon({ tab, active }: { tab: MobileTab; active: boolean }) {
           aria-hidden="true"
           className="shrink-0"
         >
-          <circle
-            cx="12"
-            cy="12"
-            r="8.5"
-            stroke={strokeColor}
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
           <path
-            d="M12 7.5V12L15 14"
+            d="M4.5 10.8L12 4.5L19.5 10.8V18.8C19.5 19.4 19 19.8 18.4 19.8H14.5V14.5H9.5V19.8H5.6C5 19.8 4.5 19.4 4.5 18.8V10.8Z"
             stroke={strokeColor}
-            strokeWidth="2"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -75,10 +68,11 @@ function TabIcon({ tab, active }: { tab: MobileTab; active: boolean }) {
           aria-hidden="true"
           className="shrink-0"
         >
+          <circle cx="15" cy="5.5" r="2" fill={strokeColor} />
           <path
-            d="M6.5 9V15M17.5 9V15M3.5 10.5V13.5M20.5 10.5V13.5M6.5 12H17.5"
+            d="M12.5 9.5L9.5 12L12.5 14.5L11 19.5M12.5 9.5L16.5 11.5L19 9.5M12.5 9.5L9 9.5L6.5 12M12.5 14.5L16 18.5"
             stroke={strokeColor}
-            strokeWidth="2"
+            strokeWidth="1.9"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -168,8 +162,18 @@ export function PhoneFrame({
   activeTab,
   onSelectTab,
   hideTabBar = false,
+  scrollResetKey,
   children,
 }: PhoneFrameProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollResetKey === undefined) return;
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [scrollResetKey]);
+
   return (
     <div
       data-testid="phone-frame"
@@ -181,7 +185,9 @@ export function PhoneFrame({
           <StatusBar />
 
           {/* Scrollable mobile viewport */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">{children}</div>
+          <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
+            {children}
+          </div>
 
           {/* Floating iOS 26 glass bottom tab bar (hidden during immersive Briefing & Onboarding) */}
           {hideTabBar ? (

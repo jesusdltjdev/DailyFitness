@@ -86,7 +86,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     fireEvent.click(saludTab);
     expect(saludTab.getAttribute("aria-selected")).toBe("true");
     expect(within(phoneFrame).getByRole("heading", { name: "Salud" })).toBeDefined();
-    expect(within(phoneFrame).getByText("VFC y recuperación")).toBeDefined();
+    expect(within(phoneFrame).getByText("Variabilidad (VHR)")).toBeDefined();
 
     fireEvent.click(entrenoTab);
     expect(entrenoTab.getAttribute("aria-selected")).toBe("true");
@@ -97,7 +97,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     fireEvent.click(nutricionTab);
     expect(nutricionTab.getAttribute("aria-selected")).toBe("true");
     expect(within(phoneFrame).getByRole("heading", { name: "Nutrición" })).toBeDefined();
-    expect(within(phoneFrame).getByText("Objetivo energético hoy")).toBeDefined();
+    expect(within(phoneFrame).getByText("Presupuesto de hoy")).toBeDefined();
 
     fireEvent.click(resumenTab);
     expect(resumenTab.getAttribute("aria-selected")).toBe("true");

@@ -84,11 +84,12 @@ function getToneClasses(tone: AccentTone, isSelected: boolean) {
 
 function ShowcaseShellInner() {
   const { state, switchScenario, resetScenario, setActiveTab } = useMockStore();
-  const { activeScenarioId, activeTab, activeOverlay, profile, sessionLogs } = state;
+  const { activeScenarioId, activeTab, activeOverlay, activeDetail, profile, sessionLogs } = state;
   const onboardingMeta = getScenarioMetadata("onboarding");
   const isOnboardingSelected = activeScenarioId === "onboarding";
   const hideTabBar =
     activeOverlay === "briefing" ||
+    activeDetail !== null ||
     (activeScenarioId === "onboarding" && !profile.onboardingCompleted);
 
   return (
@@ -249,7 +250,12 @@ function ShowcaseShellInner() {
 
         {/* Center column: 390x844 iPhone Frame */}
         <main aria-label="Vista previa móvil de DailyFitness" className="flex justify-center">
-          <PhoneFrame activeTab={activeTab} onSelectTab={setActiveTab} hideTabBar={hideTabBar}>
+          <PhoneFrame
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            hideTabBar={hideTabBar}
+            scrollResetKey={`${activeScenarioId}:${activeTab}:${activeOverlay ?? ""}:${activeDetail ?? ""}`}
+          >
             <PhoneScreenContent />
           </PhoneFrame>
         </main>

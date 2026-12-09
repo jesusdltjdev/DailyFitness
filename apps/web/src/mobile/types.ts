@@ -18,6 +18,24 @@ export type MobileTab = "resumen" | "salud" | "entreno" | "nutricion";
 
 export type MobileOverlay = null | "briefing" | "perfil" | "config_entrenamiento";
 
+export type MobileDetailView =
+  | "consistency_calendar"
+  | "sleep_detail"
+  | "hrv_detail"
+  | "resting_hr_detail"
+  | "weight_detail"
+  | "fueling_detail";
+
+export type NutritionGoalMode = "cut" | "maintain" | "bulk";
+
+export interface WeightLogEntry {
+  id: string;
+  weightKg: number;
+  bodyFatPct: number;
+  source: string;
+  dateLabel: string;
+}
+
 export type AthleteFocus = "health" | "muscle" | "run" | "hybrid";
 
 export type TrainingGoal = "5k" | "10k" | "half" | "marathon" | "hyrox" | "fitness";
@@ -170,7 +188,7 @@ export interface GymSessionLogPayload {
 export interface SessionLogEntry {
   id: string;
   dateLabel: string;
-  category: "briefing" | "gym" | "config" | "onboarding" | "alternative";
+  category: "briefing" | "gym" | "config" | "onboarding" | "alternative" | "weight" | "nutrition";
   summary: string;
   againstRecommendation?: boolean;
 }
@@ -243,7 +261,11 @@ export interface MockStoreState {
   activeScenarioId: ScenarioId;
   activeTab: MobileTab;
   activeOverlay: MobileOverlay;
+  activeDetail: MobileDetailView | null;
   profile: ScenarioProfile;
+  baseNutrition: NutritionSnapshot;
+  nutritionGoalMode: NutritionGoalMode;
+  weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
 }
 
@@ -252,12 +274,21 @@ export type MockStoreAction =
   | { type: "RESET_SCENARIO" }
   | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
   | { type: "SET_OVERLAY"; overlay: MobileOverlay }
+  | { type: "SET_DETAIL"; detail: MobileDetailView | null }
   | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
   | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
   | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
-  | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload };
+  | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }
+  | {
+      type: "LOG_WEIGHT";
+      weightKg: number;
+      bodyFatPct: number;
+      syncAppleHealth: boolean;
+    }
+  | { type: "DELETE_WEIGHT_ENTRY"; id: string }
+  | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode };
 
 export const ALL_WEEKDAYS: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
 
