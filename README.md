@@ -1,27 +1,78 @@
+<div align="center">
+
 # DailyFitness
+
+**Entrenador híbrido de carrera, fuerza, recuperación y nutrición, con IA explicable.**<br/>
+Un motor determinista en Python fija los límites de seguridad y un grafo RAG en LangGraph redacta la sesión del día citando su evidencia.
 
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
+[![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: Apache-2.0](docs/assets/badges/license-apache-2.0.svg)](LICENSE)
 
-Entrenador híbrido (carrera, fuerza, recuperación y nutrición) en versión web. Un motor determinista en Python calcula las métricas y los límites de seguridad; un grafo RAG redacta la sesión del día y cita las fuentes que ha usado.
+[**Demo en vivo**](https://dailyfitness-sigma.vercel.app) ·
+[Contrato OpenAPI](openapi.json) ·
+[Arquitectura](#arquitectura) ·
+[Documentación](docs/MASTER_INDEX.md) ·
+[Changelog](CHANGELOG.md)
 
-**Demo:** <https://dailyfitness-sigma.vercel.app>
+<img src="docs/assets/screenshots/resumen.webp" alt="Pantalla Resumen de DailyFitness: Fitness Score de 88, sesión de intervalos en Z4 propuesta por el Coach IA, constancia semanal y última actividad" width="860"/>
 
-> Las sesiones y explicaciones del Coach las genera una inteligencia artificial. Es orientación deportiva, no consejo médico: no diagnostica, no trata y no sustituye a un profesional sanitario.
+</div>
 
-## English summary
+> [!NOTE]
+> Las sesiones y explicaciones del Coach las genera una inteligencia artificial (art. 50 del Reglamento de IA de la UE). Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
-**DailyFitness** is a hybrid training web application covering running, strength, recovery, and nutrition.
-A deterministic Python domain engine (`>= 90%` unit test coverage) computes physiological metrics and hard safety guardrails, while a 4-node LangGraph RAG workflow prescribes the daily session with cited evidence.
-**Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW) and Row Level Security.
-**Live demo (read-only synthetic profiles, no login):** <https://dailyfitness-sigma.vercel.app>
-**Run locally:** `git clone https://github.com/jesusdltjdev/DailyFitness.git && cd DailyFitness && docker compose up --build` (web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`).
-Licensed under [Apache-2.0](LICENSE) · See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
+<details>
+<summary><strong>English summary</strong></summary>
+
+**DailyFitness** is a hybrid training web application covering running, strength, recovery and nutrition.
+A deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits, while a 4-node **LangGraph** RAG workflow drafts the daily session and cites the evidence it used. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
+
+- **Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW), full-text search fused with RRF, and Row Level Security.
+- **Hosting:** Vercel (web + Python Functions in Frankfurt) and Neon Postgres (EU).
+- **Live demo** (read-only synthetic profiles, no login): <https://dailyfitness-sigma.vercel.app>
+- **Run locally:** `docker compose up --build` → web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`.
+
+</details>
+
+## Índice
+
+- [Aspectos destacados](#aspectos-destacados)
+- [La demo](#la-demo)
+- [Funcionalidades](#funcionalidades)
+- [Arquitectura](#arquitectura)
+  - [Vista general](#vista-general)
+  - [Flujo de una petición](#flujo-de-una-petición)
+  - [Grafo del Coach (LangGraph)](#grafo-del-coach-langgraph)
+  - [Recuperación híbrida (RAG)](#recuperación-híbrida-rag)
+  - [Modelo de datos y aislamiento (RLS)](#modelo-de-datos-y-aislamiento-rls)
+- [Stack tecnológico](#stack-tecnológico)
+- [Calidad, CI y entrega](#calidad-ci-y-entrega)
+- [Estado del proyecto](#estado-del-proyecto)
+- [Arranque local](#arranque-local)
+- [Pruebas](#pruebas)
+- [Privacidad y seguridad](#privacidad-y-seguridad)
+- [Cómo se construyó](#cómo-se-construyó)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Hoja de ruta](#hoja-de-ruta)
+- [Licencia](#licencia)
+
+## Aspectos destacados
+
+| Principio | Qué significa |
+| :--- | :--- |
+| **El modelo no decide la seguridad** | Los límites de zona, RPE y volumen los calcula el dominio **antes** del *prompt* y se vuelven a comprobar **después** sobre el borrador. Si falla dos veces, se sirve una sesión determinista. |
+| **El modelo no calcula** | El LLM elige tipo de sesión, pasos y ejercicios de un catálogo cerrado. Pulsaciones, cargas, duración y nutrición las calcula el código. |
+| **Evidencia trazable** | Cada sesión cita los fragmentos del corpus que la respaldan, con su puntuación RRF, visibles en el cajón «Evidencia utilizada». |
+| **RAG híbrido sin *embeddings* en caliente** | Consultas por plantilla ya vectorizadas offline; búsqueda vectorial HNSW y de texto completo fusionadas con *Reciprocal Rank Fusion* dentro de PostgreSQL. |
+| **Aislamiento en la base de datos** | Rol sin privilegios y *Row Level Security*: los perfiles Demo son de solo lectura por política SQL, no por convención. |
+| **Contrato primero** | `openapi.json` se exporta desde FastAPI y el cliente TypeScript se genera de él; la CI falla si divergen. |
+| **Cero texto libre** | La interfaz solo ofrece opciones y números; la API rechaza campos no declarados (`extra="forbid"`). |
 
 ## La demo
 
-No pide cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
+**<https://dailyfitness-sigma.vercel.app>** — sin cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
 
 | Perfil | Situación | Sesión precalculada |
 | :--- | :--- | :--- |
@@ -29,112 +80,359 @@ No pide cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectu
 | Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
 | Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
 
-Las sesiones y los planes de 4 semanas se generaron de antemano con el grafo del proyecto y un modelo local (`qwen3.5-9b-coach`). La demo no llama a ningún modelo mientras se usa.
+Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
 
-## Capturas
+<table>
+  <tr>
+    <td width="33%"><img src="docs/assets/screenshots/calendario.webp" alt="Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso"/></td>
+    <td width="33%"><img src="docs/assets/screenshots/carrera.webp" alt="Detalle de una carrera de 10,59 km con mapa OpenStreetMap, ritmo, frecuencia cardíaca, desnivel y parciales"/></td>
+    <td width="33%"><img src="docs/assets/screenshots/coach-evidencia.webp" alt="Cajón Evidencia utilizada del Coach IA con dos fragmentos citados y su puntuación RRF"/></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Plan de 4 semanas</sub></td>
+    <td align="center"><sub>Detalle de carrera</sub></td>
+    <td align="center"><sub>Evidencia del Coach</sub></td>
+  </tr>
+</table>
 
-Tomadas de la demo pública el 8 de diciembre de 2026 con el perfil inventado `demo-optimo`. El recorrido, los parciales y las series de la carrera también son sintéticos.
+<sub>Capturas de la demo pública (8 de diciembre de 2026, perfil inventado `demo-optimo`). El recorrido, los parciales y las series también son sintéticos.</sub>
 
-**Resumen**
-
-![Pantalla Resumen: Fitness Score de 88, sesión de intervalos en Z4 propuesta por el Coach IA, constancia semanal y última actividad](docs/assets/screenshots/resumen.webp)
-
-**Calendario del plan**
-
-![Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso, y el detalle del día seleccionado](docs/assets/screenshots/calendario.webp)
-
-**Detalle de una carrera**
-
-![Detalle de una carrera de 10,59 km: trazado del recorrido sobre mapa de OpenStreetMap (solo en perfiles Demo), ritmo, frecuencia cardíaca, desnivel y parciales por kilómetro](docs/assets/screenshots/carrera.webp)
-
-**Evidencia del Coach**
-
-![Cajón «Evidencia utilizada» del Coach IA con dos fragmentos citados, su puntuación RRF y las referencias bibliográficas](docs/assets/screenshots/coach-evidencia.webp)
-
-## Qué hace
+## Funcionalidades
 
 | Pantalla | Contenido |
 | :--- | :--- |
 | Resumen y Daily Briefing | *Fitness Score* (30 % descanso, 30 % nutrición, 40 % actividad), sesión del Coach, constancia, sueño, VHR y nutrición |
 | Coach IA | Sesión del día, aviso de IA y cajón con los fragmentos de evidencia citados |
-| Salud | Sueño, VHR, FC en reposo y otras constantes |
+| Salud | Sueño, VHR, FC en reposo y otras constantes con sus bandas de referencia |
 | Entreno y Calendario | Sesión estructurada (pasos, ejercicios, series y cargas), progresión y plan de 4 semanas |
-| Carreras e Historial | Actividades, resumen semanal y eficiencia aeróbica (`Pa:Hr`) |
-| Gimnasio en vivo | Series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
+| Carreras e Historial | Actividades, resumen semanal, eficiencia aeróbica (`Pa:Hr`), detección de intervalos y GAP |
+| Gimnasio en vivo | Rutinas, series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
 | Nutrición | Presupuesto de energía y macronutrientes del día y balance semanal |
-| Perfil y conexiones | Nivel como corredor y, solo en local, sincronización con Garmin |
+| Perfil y conexiones | Nivel por disciplina y, solo en local, sincronización con Garmin |
 
-El usuario no escribe texto libre en ningún momento: solo elige opciones e introduce números. La API rechaza campos no declarados (`extra="forbid"`).
+<details>
+<summary><strong>Casos de uso y dónde están en el código</strong></summary>
 
-## Casos de uso
-
-| ID | Caso de uso | Dónde está |
+| ID | Caso de uso | Implementación |
 | :--- | :--- | :--- |
-| `CU-01` | Demo inmutable y sincronización biométrica local | `apps/api/app/api/users.py`, `apps/api/app/garmin/` |
-| `CU-02` | Cálculo fisiológico determinista | `apps/api/app/domain/` |
-| `CU-03` | Prescripción diaria con RAG | `apps/api/app/agent/` |
-| `CU-04` | Trazabilidad de la evidencia en la interfaz | `apps/web/src/components/EvidenceDrawer.tsx` |
+| `CU-01` | Demo inmutable y sincronización biométrica local | [`app/api/users.py`](apps/api/app/api/users.py), [`app/garmin/`](apps/api/app/garmin) |
+| `CU-02` | Cálculo fisiológico determinista | [`app/domain/`](apps/api/app/domain) |
+| `CU-03` | Prescripción diaria con RAG | [`app/agent/`](apps/api/app/agent) |
+| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceDrawer.tsx`](apps/web/src/components/EvidenceDrawer.tsx) |
 | `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` |
 
 Requisitos y criterios de aceptación: [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md).
 
+</details>
+
 ## Arquitectura
+
+Monorepo con dos aplicaciones desplegadas por separado y un contrato OpenAPI entre ellas. Decisiones principales en [`ADR-002`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md) (arquitectura) y [`ADR-004`](docs/core/adr/ADR-004-vercel-hobby-neon-free-hosting.md) (alojamiento en Vercel y Neon).
+
+### Vista general
 
 ```mermaid
 flowchart LR
-    WEB["apps/web<br/>React + Vite<br/>(Vercel)"] -->|"cliente generado<br/>desde openapi.json"| API
+    U(["Usuario<br/>navegador"])
 
-    subgraph API["apps/api · FastAPI (Vercel Functions, Fráncfort)"]
-        DOM["app/domain/<br/>cálculo determinista"]
-        subgraph LG["LangGraph"]
-            N1["1. Seguridad"] --> N2["2. Consultas por plantilla"] --> N3["3. Recuperación híbrida"] --> N4["4. Coach y guardrails"]
+    subgraph VERCEL["Vercel"]
+        direction TB
+        WEB["<b>apps/web</b><br/>React 19 · Vite 8 · TS 7<br/>SPA estática con CSP"]
+        FW{{"Vercel Firewall<br/>120 req/min por IP en /api"}}
+        subgraph API["<b>apps/api</b> · FastAPI en Vercel Functions (fra1)"]
+            direction TB
+            ROUTES["Routers /api/v1<br/>Pydantic extra=forbid"]
+            DOMAIN["app/domain<br/>motor determinista"]
+            AGENT["app/agent<br/>grafo LangGraph"]
+            ROUTES --> DOMAIN
+            ROUTES --> AGENT
+            AGENT --> DOMAIN
         end
-        DOM --> N1
     end
 
-    API --> DB[("Neon (UE)<br/>PostgreSQL 17 + pgvector<br/>RLS")]
-    N4 -.->|"solo Modo Live (local)"| LLM["Gemini, OpenAI o<br/>modelo local"]
-    INGEST["knowledge/<br/>ingesta offline"] -.-> DB
+    subgraph NEON["Neon · UE"]
+        DB[("PostgreSQL 17<br/>pgvector HNSW · tsvector<br/>Row Level Security")]
+    end
+
+    subgraph LOCAL["Solo en local"]
+        direction TB
+        LLM["LLM del Modo Live<br/>Ollama, Gemini u OpenAI (BYOK)"]
+        GARMIN["Garmin Personal API"]
+        LF["Langfuse<br/>trazas opcionales"]
+    end
+
+    INGEST["knowledge/ + ingesta offline<br/>multilingual-e5-small · 384d"]
+
+    U --> WEB
+    WEB -- "cliente generado<br/>desde openapi.json" --> FW --> ROUTES
+    ROUTES -- "rol dailyfitness_app<br/>+ contexto RLS" --> DB
+    AGENT -. "solo Modo Live" .-> LLM
+    AGENT -. "async, fail-open" .-> LF
+    ROUTES -. "sincronización" .-> GARMIN
+    INGEST -. "corpus y plantillas" .-> DB
 ```
 
-* **El modelo no calcula.** Propone tipo de sesión, pasos y ejercicios de un catálogo cerrado; el código calcula pulsaciones, cargas, duración y nutrición.
-* **Seguridad antes y después del modelo.** Los límites de zona y esfuerzo se fijan antes de construir el *prompt*; el borrador se valida después. Hay un intento de corrección y, si falla, se sirve una sesión determinista.
-* **Recuperación sin *embeddings* en tiempo de petición.** Las consultas salen de plantillas ya vectorizadas y combinan HNSW y búsqueda de texto con RRF sobre un corpus propio de 20 documentos (47 fragmentos).
-* **Contrato primero.** `openapi.json` se exporta desde FastAPI, el cliente TypeScript se genera a partir de él y la CI falla si divergen.
+**Principios de diseño**
+
+- **Dominio puro.** [`app/domain/`](apps/api/app/domain) es Python determinista: sin FastAPI, SQL, HTTP ni LLM. Se prueba con cobertura `>= 90 %` obligatoria.
+- **El modelo propone, el código dispone.** El LLM devuelve un borrador JSON validado por esquema; la sesión final la construye [`session_builder.py`](apps/api/app/agent/session_builder.py) con las zonas y cargas calculadas.
+- **Demo sin coste de inferencia.** En producción el Coach sirve *snapshots* precalculados; el Modo Live (`POST /api/v1/coach/prescribe`) está desactivado por configuración y responde `403`.
+- **Contrato primero.** El cliente web en `apps/web/src/api/generated` se genera con `@hey-api/openapi-ts`; no hay tipos HTTP escritos a mano.
+
+### Flujo de una petición
+
+El mismo *frontend* habla con la API de dos formas, según el modo del Coach:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant W as Web (React)
+    participant A as API (FastAPI)
+    participant D as Dominio
+    participant G as Grafo LangGraph
+    participant P as PostgreSQL (RLS)
+    participant L as LLM
+
+    U->>W: Abre el Resumen
+    W->>A: GET /api/v1/users/{id}/prescription
+    A->>P: set_config('app.current_user_id', id)
+    P-->>A: Snapshot guardado (políticas RLS)
+    A-->>W: DailyPrescription con citas
+
+    rect rgba(127, 127, 127, 0.12)
+    Note over U,L: Modo Live · solo en local, con ENABLE_LIVE_COACH
+    U->>W: Elige proveedor (y su clave, solo en memoria)
+    W->>A: POST /api/v1/coach/prescribe<br/>X-LLM-Provider · X-LLM-API-Key
+    A->>P: Biometría, cargas, historial
+    A->>D: Métricas, zonas, nutrición
+    A->>G: invoke(CoachContext)
+    G->>P: match_knowledge_chunks_by_template
+    G->>L: Prompt con métricas sin identificadores
+    L-->>G: Borrador JSON
+    G-->>A: Borrador validado o fallback
+    A-->>W: DailyPrescription (source_mode = live_byok)
+    end
+```
+
+### Grafo del Coach (LangGraph)
+
+Cuatro nodos en secuencia ([`app/agent/graph.py`](apps/api/app/agent/graph.py)). Los tres primeros son deterministas; solo el cuarto llama al modelo, y su salida no se sirve sin pasar los *guardrails*.
+
+```mermaid
+flowchart TD
+    CTX(["CoachContext<br/>métricas numéricas sin identificadores"])
+
+    N1["<b>① evaluate_safety_guardrails</b><br/>app/domain/safety_guardrails.py<br/>flags, zona máxima, RPE máximo, reducción de volumen"]
+    N2["<b>② synthesize_queries</b><br/>app/agent/query_synthesizer.py<br/>elige claves de plantilla según contexto y flags"]
+    N3["<b>③ retrieve_evidence</b><br/>app/agent/retriever.py<br/>HNSW + texto completo + RRF · hasta 8 fragmentos"]
+
+    subgraph N4["<b>④ coach_and_guardrail</b> · app/agent/coach.py"]
+        direction TB
+        DRAFT["LLM redacta un borrador JSON<br/>con esquema forzado"]
+        CHECK{"check_draft<br/>¿respeta seguridad, catálogo,<br/>nivel y citas?"}
+        OK(["accepted / repaired"])
+        FB(["fallback determinista<br/>session_plans.fallback_draft"])
+        DRAFT --> CHECK
+        CHECK -- "sí" --> OK
+        CHECK -- "no · 1.er intento:<br/>se reenvían las violaciones" --> DRAFT
+        CHECK -- "no · 2.º intento" --> FB
+    end
+
+    BUILD["<b>assemble_prescription</b><br/>el código calcula FC, cargas, duración y nutrición"]
+    OUT(["DailyPrescription<br/>from_fallback · safety_flags · citations"])
+
+    CTX --> N1 --> N2 --> N3 --> N4 --> BUILD --> OUT
+```
+
+Los *flags* del nodo ① son vinculantes y la decisión final aplica el límite más restrictivo:
+
+| *Flag* | Cuándo se activa (resumen) | Límite |
+| :--- | :--- | :--- |
+| `SEVERE_BIOMETRIC_ANOMALY` | VFC en estado crítico con FC en reposo ≥ +12 lpm, o < 4 h de sueño con la peor valoración de la sesión anterior | Descanso |
+| `VETO_Z4_Z5` | < 5 h de sueño, FC en reposo ≥ +10 lpm o última sesión con RPE ≥ 9, entre otras señales de mala recuperación | Z1, RPE ≤ 3 |
+| `OVERLOAD_SPIKE` | ACWR > 1,5 con RPE ≥ 9 o monotonía semanal > 2 | Z2, RPE ≤ 6, −20 % volumen |
+| `MODULATE_TO_Z2` | VFC moderadamente suprimida o deriva cardíaca, sin vetos más graves | Z2, RPE ≤ 6, −20 % volumen |
+| `COLD_START_SAFE` | Menos de 7 días de historial o VFC calibrando | Z3, RPE ≤ 7 |
+| `HYBRID_SPACING` | Interferencia alta entre carrera y fuerza | Sin ejercicios de pierna |
+| `REDS_FLOOR` | Disponibilidad energética baja | Suelo calórico en nutrición |
+
+Umbrales exactos en [`safety_guardrails.py`](apps/api/app/domain/safety_guardrails.py) y [`docs/core/02-DOMAIN_MATH_ENGINE.md`](docs/core/02-DOMAIN_MATH_ENGINE.md).
+
+### Recuperación híbrida (RAG)
+
+El corpus propio ([`knowledge/`](knowledge)) son 20 documentos científicos resumidos, troceados en 47 fragmentos. En tiempo de petición **no se calcula ningún *embedding***: las consultas salen de plantillas cuyo vector se calculó offline.
+
+```mermaid
+flowchart LR
+    subgraph OFFLINE["Offline · scripts/ingest_knowledge.py"]
+        direction TB
+        MD["knowledge/*.md"] --> E5["multilingual-e5-small<br/>384 dimensiones"]
+        QT["query_templates.json"] --> E5
+    end
+
+    E5 --> KC[("knowledge_chunks<br/>embedding · search_tsv")]
+    E5 --> QTE[("query_template_embeddings")]
+
+    subgraph SQL["PostgreSQL · match_knowledge_chunks_by_template(key, 5)"]
+        direction TB
+        KEY["template_key"] --> VEC["Vectorial<br/>coseno con índice HNSW<br/>top 30"]
+        KEY --> LEX["Léxica<br/>websearch_to_tsquery('spanish')<br/>ts_rank_cd · top 30"]
+        VEC --> RRF["Reciprocal Rank Fusion<br/>Σ 1 / (60 + rango)"]
+        LEX --> RRF
+        RRF --> TOP["top 5 por plantilla"]
+    end
+
+    QTE --> KEY
+    KC --> VEC
+    KC --> LEX
+    TOP --> MERGE["retrieve_evidence<br/>intercala plantillas, sin duplicados<br/>máx. 8 fragmentos"]
+```
+
+- **HNSW** (`vector_cosine_ops`, `ef_search = 100`, `iterative_scan = relaxed_order`); IVFFlat está descartado por diseño.
+- **RRF con k = 60** combina rangos, no puntuaciones, así que no hace falta normalizar el coseno frente a `ts_rank_cd`. Empates resueltos por `chunk_id` para que el resultado sea reproducible.
+- Detalle y evaluación: [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md).
+
+### Modelo de datos y aislamiento (RLS)
+
+15 migraciones SQL versionadas en [`apps/api/db/migrations`](apps/api/db/migrations). Todas las tablas de usuario cuelgan de `users` y llevan políticas RLS.
+
+```mermaid
+erDiagram
+    users ||--o{ daily_biometrics : registra
+    users ||--o{ workouts : realiza
+    workouts ||--o{ strength_sets : contiene
+    users ||--o{ daily_nutrition_logs : registra
+    users ||--o{ daily_prescriptions : recibe
+    users ||--o{ training_plans : sigue
+    users ||--o{ weight_logs : registra
+    users ||--o{ gym_routines : guarda
+
+    users {
+        text user_id PK
+        boolean is_demo
+        text runner_level
+        text strength_level
+    }
+    daily_prescriptions {
+        text user_id FK
+        date prescription_date
+        jsonb safety_flags
+        jsonb citations
+        boolean from_fallback
+    }
+    knowledge_chunks {
+        text chunk_id PK
+        vector_384 embedding "HNSW"
+        tsvector search_tsv "GIN"
+        knowledge_domain domain
+    }
+    query_template_embeddings {
+        text template_key PK
+        vector_384 embedding
+        text lexical_query
+    }
+```
+
+```mermaid
+flowchart LR
+    REQ["Petición<br/>user_id"] --> TX["Transacción con rol<br/><b>dailyfitness_app</b><br/>sin BYPASSRLS"]
+    TX --> CFG["set_config<br/>app.current_user_id<br/>app.allow_personal_profile<br/>(local a la transacción)"]
+    CFG --> POL{"Políticas RLS"}
+    POL -- "SELECT" --> R["can_read_user_row<br/>solo filas de ese usuario"]
+    POL -- "INSERT · UPDATE · DELETE" --> W["can_write_personal_row<br/>solo perfil personal habilitado<br/>is_demo = false"]
+    W -. "perfil Demo" .-> DENY(["rechazado por PostgreSQL"])
+```
+
+El esquema completo, los roles y las funciones de búsqueda están en [`docs/backend/03-DATABASE_SCHEMA_RLS.md`](docs/backend/03-DATABASE_SCHEMA_RLS.md).
+
+## Stack tecnológico
 
 | Capa | Tecnología |
 | :--- | :--- |
-| Web | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, Recharts, Biome, Vitest, Playwright |
-| API | Python 3.14, uv, FastAPI, Pydantic 2, LangGraph, Psycopg 3, Ruff, Pytest |
-| Datos | PostgreSQL 17 con `pgvector` (índice HNSW) y *Row Level Security*; Neon en producción |
-| *Embeddings* | `intfloat/multilingual-e5-small` (384 dimensiones), calculados offline |
-| Entrega | GitHub Actions; cada cambio en `main` se despliega en Vercel (las migraciones y los datos de la base, no) |
+| **Web** | React 19, Vite 8, TypeScript 7 (estricto), Tailwind CSS 4 con 32 *design tokens* W3C, Recharts, Biome, Vitest, Playwright |
+| **API** | Python 3.14, uv, FastAPI, Pydantic 2, LangGraph, Psycopg 3, Ruff, Pytest |
+| **Datos** | PostgreSQL 17, `pgvector` (HNSW), búsqueda de texto completo en español, *Row Level Security* |
+| **IA** | `intfloat/multilingual-e5-small` (384d, offline) · LLM local por Ollama o BYOK (Gemini, OpenAI) solo en Modo Live · trazas en Langfuse |
+| **Infraestructura** | Vercel (web estática y Python Functions en `fra1`), Vercel Firewall, Neon (UE), Docker Compose en local |
+| **Entrega** | GitHub Actions, CodeQL, Dependabot, *rulesets* de rama, SemVer con [`CHANGELOG.md`](CHANGELOG.md) y GitHub Releases |
 
-Decisiones: [`ADR-002`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md). Su enmienda sustituye Google Cloud Run por Vercel Functions; las menciones a Cloud Run que quedan en la documentación ya no aplican.
+## Calidad, CI y entrega
 
-## Estado real
+Ningún cambio llega a `main` sin pasar las cinco comprobaciones obligatorias, y ninguno llega a producción sin una aprobación manual.
 
-**Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails*, el registro de gimnasio, la sincronización con la Garmin Personal API (solo local) y la demo pública.
+```mermaid
+flowchart LR
+    BR["Rama corta<br/>Conventional Commits"] --> PR["Pull request<br/>con plantilla"]
 
-**Sin verificar:**
+    subgraph CI["ci.yml · checks obligatorios del ruleset de main"]
+        direction TB
+        C1["api<br/>Ruff · Pytest · dominio ≥ 90 %"]
+        C2["web<br/>Biome · tsc · Vitest · build"]
+        C3["contracts<br/>OpenAPI ↔ cliente TS"]
+        C4["compose<br/>stack completo + Playwright E2E"]
+        C5["privacy<br/>guarda de datos y secretos"]
+        C1 ~~~ C2 ~~~ C3 ~~~ C4 ~~~ C5
+    end
 
-* Ningún proveedor de IA en la nube se ha probado con llamadas reales. Los modelos por defecto de Gemini y OpenAI no están confirmados.
-* No se ha medido la latencia del Modo Live. Con un proveedor en la nube, dos intentos de 25 s pueden superar con mucho el objetivo de 8 s.
-* Las trazas a Langfuse solo se han probado con un transporte simulado.
+    PR --> CI
+    PR --> CQ["CodeQL"]
+    CI --> AM["Auto-merge<br/>squash"]
+    AM --> MAIN[("main")]
+    MAIN --> TAG["Etiqueta vX.Y.Z"]
+    TAG --> REL["release.yml<br/>GitHub Release<br/>desde CHANGELOG"]
+    TAG --> DEP
 
-**Evaluación RAG (`eval-rag`).** Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sintéticos superó los cuatro criterios (seguridad, esquema JSON, citas existentes y *Hit Rate@5*), pero eso significa menos de lo que parece:
+    subgraph DEP["deploy.yml · manual, entorno production con aprobación"]
+        direction TB
+        D1["Migraciones Neon<br/>+ seed Demo"] --> D2["Deploy API<br/>Vercel"] --> D3["Deploy Web<br/>Vercel"] --> D4["Smoke checks<br/>de producción"]
+    end
+```
 
-* La seguridad mide los *guardrails*: en 6 de los 10 casos el borrador falso se rechazó y se sirvió la sesión determinista.
-* Las citas se comprueban por existencia, no porque el fragmento respalde el texto.
-* *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
-* Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
+| Comprobación | Qué garantiza |
+| :--- | :--- |
+| `api` | Lint, tests de la API y **cobertura `>= 90 %` del dominio** (`app/domain`) |
+| `web` | Formato y lint, tipado estricto, tests unitarios y *build* de producción |
+| `contracts` | El `openapi.json` exportado y el cliente TypeScript generado coinciden con lo versionado |
+| `compose` | El *stack* completo arranca en Docker y supera las pruebas extremo a extremo |
+| `privacy` | No se versionan exportaciones de salud, volcados, `.env` ni valores con forma de credencial |
 
-Detalle: [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md).
+Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009`](docs/core/adr/ADR-009-auto-merge-and-shared-worker-postgres.md)). El despliegue **no** es automático: `deploy.yml` se lanza a mano con una etiqueta de versión, requiere aprobación en el entorno `production`, aplica las migraciones y termina con *smoke checks*. Guía de publicación y *rollback*: [`docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md).
 
-**Limitaciones:**
+## Estado del proyecto
 
-* El plan de 4 semanas del modelo local periodiza mal y sus reglas no comprueban la decisión de seguridad del día: el calendario puede mostrar un día duro con un veto activo.
-* La web no tiene pantalla para generar un plan nuevo; solo existe el endpoint.
+Versión actual: **v0.2.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
+
+**Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local) y la demo pública.
+
+<details>
+<summary><strong>Sin verificar</strong></summary>
+
+- Ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
+- No se ha medido la latencia del Modo Live. Con un proveedor en la nube, dos intentos de 25 s pueden superar con mucho el objetivo de 8 s.
+- Las trazas a Langfuse solo se han probado con un transporte simulado.
+
+</details>
+
+<details>
+<summary><strong>Evaluación RAG (<code>eval-rag</code>) y sus límites</strong></summary>
+
+Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sintéticos superó los cuatro criterios (seguridad, esquema JSON, citas existentes y *Hit Rate@5*), pero eso significa menos de lo que parece:
+
+- La seguridad mide los *guardrails*: en 6 de los 10 casos el borrador falso se rechazó y se sirvió la sesión determinista.
+- Las citas se comprueban por existencia, no porque el fragmento respalde el texto.
+- *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
+- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
+
+</details>
+
+<details>
+<summary><strong>Limitaciones conocidas</strong></summary>
+
+- El plan de 4 semanas del modelo local periodiza mal y sus reglas no comprueban la decisión de seguridad del día: el calendario puede mostrar un día duro con un veto activo.
+- La web no tiene pantalla para generar un plan nuevo; solo existe el *endpoint*.
+
+</details>
 
 **No implementado:** cuentas de usuario, Apple Salud, Health Connect, app móvil, modo oscuro, envío de sesiones al reloj y edición manual del plan.
 
@@ -156,9 +454,10 @@ docker compose up --build
 
 La base se crea con los tres perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona). Si el puerto 5432 está ocupado, define `DB_PORT`.
 
-En local, Compose activa además el **Modo Live**. Para verlo como la demo pública, arranca con `ENABLE_LIVE_COACH=false` (en `.env` o como variable de entorno).
+En local, Compose activa además el **Modo Live**. Para verlo como la demo pública, arranca con `ENABLE_LIVE_COACH=false`.
 
-### Modo Live (opcional)
+<details>
+<summary><strong>Modo Live (opcional)</strong></summary>
 
 1. Carga el corpus y las plantillas. Necesita [uv](https://docs.astral.sh/uv/) y descarga el modelo de *embeddings*:
 
@@ -171,12 +470,17 @@ En local, Compose activa además el **Modo Live**. Para verlo como la demo públ
    La contraseña es el valor local desechable de `compose.yaml`.
 
 2. Elige el modelo en el selector **Live** de la web:
-   * **Local:** por defecto se usa Ollama en el equipo anfitrión. Indica en `COMPOSE_LLM_LOCAL_MODEL` un modelo que tengas instalado.
-   * **Gemini u OpenAI:** introduce tu propia clave. Se mantiene solo en la memoria de la pestaña.
+   - **Local:** por defecto se usa Ollama en el equipo anfitrión. Indica en `COMPOSE_LLM_LOCAL_MODEL` un modelo que tengas instalado.
+   - **Gemini u OpenAI:** introduce tu propia clave. Se mantiene solo en la memoria de la pestaña.
 
-### Perfil personal con Garmin (opcional)
+</details>
 
-Solo funciona en local. Define `ENABLE_PERSONAL_PROFILE=true` y `GARMIN_PERSONAL_API_TOKEN` en `.env`. Contrato y limitaciones: [`docs/backend/05-HEALTH_SYNC_CONTRACTS.md`](docs/backend/05-HEALTH_SYNC_CONTRACTS.md).
+<details>
+<summary><strong>Perfil personal con Garmin (opcional, solo local)</strong></summary>
+
+Define `ENABLE_PERSONAL_PROFILE=true` y `GARMIN_PERSONAL_API_TOKEN` en `.env`. Contrato y limitaciones: [`docs/backend/05-HEALTH_SYNC_CONTRACTS.md`](docs/backend/05-HEALTH_SYNC_CONTRACTS.md).
+
+</details>
 
 ## Pruebas
 
@@ -189,7 +493,7 @@ uv run ruff check . && uv run pytest --cov=app/domain --cov-fail-under=90
 # Web (en apps/web)
 pnpm biome check . && pnpm tsc --noEmit && pnpm vitest run && pnpm build
 
-# Extremo a extremo: con el stack arrancado con ENABLE_LIVE_COACH=false (en apps/web)
+# Extremo a extremo, con el stack arrancado con ENABLE_LIVE_COACH=false (en apps/web)
 pnpm exec playwright install chromium   # solo la primera vez
 pnpm test:e2e
 
@@ -202,43 +506,66 @@ git diff --exit-code
 bash tools/privacy-guard.sh
 ```
 
-Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntando a una base **desechable** y migrada; sin la variable se omiten en local. Más detalle: [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
+Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntando a una base **desechable** y migrada; sin la variable se omiten en local. Más detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
 
-## Privacidad
+## Privacidad y seguridad
 
-* La demo desplegada solo contiene datos inventados; el script que prepara la base alojada excluye el perfil personal.
-* La API usa un rol sin privilegios con *Row Level Security*: los perfiles Demo no se pueden modificar.
-* La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
-* El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
-* El perfil personal existe solo en local. Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
-* El recorrido de tus carreras (perfil personal) se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas; solo los perfiles Demo cargan teselas de OpenStreetMap bajo sus rutas inventadas.
-* El navegador guarda en `localStorage` que se ha cerrado el aviso de la demo y el borrador del gimnasio.
-* La CI falla si se versionan exportaciones de salud, volcados de base de datos, `.env` o valores con forma de credencial.
+- **Datos sintéticos en público.** La demo desplegada solo contiene perfiles inventados; el *seed* de la base alojada excluye el perfil personal.
+- **Solo lectura por diseño.** La API usa un rol sin privilegios con *Row Level Security*: los perfiles Demo no se pueden modificar.
+- **Sin claves en reposo.** La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
+- **Minimización.** El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
+- **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
+- **Mapas.** El recorrido del perfil personal se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas; solo los perfiles Demo cargan teselas de OpenStreetMap ([`ADR-008`](docs/core/adr/ADR-008-osm-tiles-demo-routes-only.md)).
+- **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).
+- **Almacenamiento del navegador.** `localStorage` solo guarda que se cerró el aviso de la demo y el borrador del gimnasio.
+
+Política de divulgación responsable: [`SECURITY.md`](SECURITY.md). Análisis de cumplimiento en la UE (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
 
 ## Cómo se construyó
 
-El propietario del repositorio actúa como *product owner*, arquitecto técnico y revisor: define los requisitos, las decisiones de arquitectura (`ADR-002`, `ADR-003`), el modelo de datos y los criterios de aceptación, y aprueba cada entrega.
+DailyFitness se desarrolla con una metodología de **ingeniería dirigida por especificación y asistida por IA**: las personas definen el producto y las restricciones, y los agentes de IA (**Claude Code** y **Gemini**) implementan dentro de ellas.
 
-La implementación se apoya en desarrollo asistido por IA (**Claude Code** y **Gemini**), acotado por una gobernanza escrita en [`AGENTS.md`](AGENTS.md) y verificada automáticamente en cada *pull request*:
+| Fase | Responsable | Resultado |
+| :--- | :--- | :--- |
+| Producto y arquitectura | Autor del proyecto | Requisitos, criterios de aceptación, modelo de datos y decisiones registradas como [ADR](docs/core/adr) |
+| Gobernanza | Autor del proyecto | Reglas de trabajo de los agentes en [`AGENTS.md`](AGENTS.md): límites de arquitectura, flujo de ramas, *Definition of Done* |
+| Implementación | Agentes de IA | Código y pruebas en ramas cortas, con *Conventional Commits* y una PR por cambio |
+| Verificación | CI automatizada | Cinco *checks* obligatorios, análisis estático con CodeQL y cobertura mínima del dominio |
+| Publicación | Autor del proyecto | Aprobación manual de cada despliegue a producción |
 
-* **Contratos y reglas explícitas:** motor de dominio 100 % determinista en `apps/api/app/domain/`, contrato `openapi.json` sincronizado con el cliente TypeScript y cero entradas de texto libre (`extra="forbid"`).
-* **Definition of Done y CI obligatoria en `main`:** ningún cambio entra sin superar las cinco comprobaciones requeridas (`api` con `>= 90 %` de cobertura en dominio, `web`, `contracts`, `compose` extremo a extremo y `privacy`), además del análisis estático de CodeQL.
-* **Qué implica para la calidad:** la IA acelera la implementación y las pruebas, pero las decisiones de diseño, los límites de seguridad fisiológica, la privacidad (RLS, datos sintéticos, guarda de secretos) y la coherencia de contratos se imponen por código y verificación automática, no por *prompt*.
+Los controles críticos se imponen por código y verificación automática, no por instrucciones a un modelo:
 
-## Futuro: app móvil
+- **Contratos explícitos:** dominio 100 % determinista, `openapi.json` sincronizado con el cliente TypeScript y cero entradas de texto libre.
+- **Seguridad y privacidad por construcción:** límites fisiológicos calculados por el dominio, aislamiento con RLS, datos sintéticos en público y guarda de secretos en CI.
+- **Puerta de calidad en `main`:** un *ruleset* exige los cinco *checks* antes de fusionar ([`ADR-009`](docs/core/adr/ADR-009-auto-merge-and-shared-worker-postgres.md)).
+- **Trazabilidad:** cada cambio va de *issue* a PR y a *release* ([GitHub Releases](https://github.com/jesusdltjdev/DailyFitness/releases)). Guía de contribución en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-La app final prevista es **React Native (Expo)** sobre este mismo back-end, con Apple Salud y Health Connect. Está diseñada y **no implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md) y [requisitos de privacidad en la UE](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
+## Estructura del repositorio
 
-## Repositorio
+```text
+DailyFitness/
+├── apps/
+│   ├── web/                 # SPA React: features/, components/, cliente generado en src/api/generated
+│   └── api/
+│       ├── app/
+│       │   ├── domain/      # motor determinista (zonas, carga, VFC, nutrición, seguridad)
+│       │   ├── agent/       # grafo LangGraph, retriever, guardrails, fallback
+│       │   ├── api/         # routers FastAPI /api/v1
+│       │   ├── db/          # acceso a datos y contexto RLS
+│       │   └── garmin/      # sincronización local
+│       ├── db/migrations/   # 001–015 SQL versionado
+│       └── scripts/         # export OpenAPI, ingesta del corpus
+├── knowledge/               # corpus científico resumido y plantillas de consulta
+├── tokens/                  # 32 design tokens (formato W3C)
+├── tools/                   # generador del cliente y guarda de privacidad
+├── docs/                    # especificaciones y ADR; empieza por MASTER_INDEX.md
+└── compose.yaml             # stack local completo
+```
 
-| Ruta | Contenido |
-| :--- | :--- |
-| `apps/web` | Interfaz web |
-| `apps/api` | API, dominio, agente, migraciones y *seeds* |
-| `knowledge/` | Corpus científico resumido y plantillas de consulta |
-| `tokens/` | Tokens de diseño |
-| `tools/` | Generador del cliente y guarda de privacidad |
-| `docs/` | Especificaciones; empieza por [`MASTER_INDEX.md`](docs/MASTER_INDEX.md) |
+## Hoja de ruta
+
+- **Corto plazo:** periodización del plan de 4 semanas respetando la decisión de seguridad diaria, evaluación `eval-rag` con un modelo real y medición de la latencia del Modo Live.
+- **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Diseñada y **no implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 
 ## Licencia
 
