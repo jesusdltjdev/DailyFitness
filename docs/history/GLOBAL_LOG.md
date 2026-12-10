@@ -18,6 +18,11 @@
 
 ---
 
+## [2026-12-10] — Versión v0.3.1: portada del repositorio y vista previa al compartir
+- **Chat / Contexto origen:** Main Chat (Claude Code), petición del propietario antes de enviar el CV.
+- **Qué se cambió:** README con acceso destacado a la demo, capturas nuevas y distinción entre prototipo móvil y versión con API (`#146`); balance calórico con el viernes como hoy, etiquetas Open Graph y `og.png`; borradas 26 ramas remotas ya fusionadas.
+- **Por qué se decidió así:** El repositorio y la demo se enseñan a empresas; la portada debe ser clara y no prometer lo que el prototipo no hace.
+
 ## [2026-12-10] — Hito: maqueta móvil iPhone completa en web y preparación de lanzamiento `v0.3.0`
 - **Chat / Contexto origen:** Chat principal (Gemini 4 Neon), coordinando *workers* secuenciales Gemini (Antigravity) y Claude (Claude Code).
 - **Qué se cambió:** Diseño Penpot completado (Fase A + Fase B + `05_Showcase_Mock`) y construcción completa de la maqueta móvil interactiva en `apps/web/src/mobile/` mediante 9 PRs secuenciales fusionados en `main` (`#135`–`#143`): carcasa Showcase `390×844` como ruta por defecto `/` (vista escritorio previa en `/?legacy=1`), Onboarding de 8 pasos + `State_01_Calibracion_Dia1`, Daily Briefing inmersivo 1:1 (`DB_01`–`DB_06b` + swipe + progreso animado), las 4 pestañas principales con todas sus pantallas de detalle (calendario de constancia, vista previa de intervalos de carrera, rutinas, historial, resumen post-gimnasio) y `Perfil y ajustes` con pantallas de detalle dedicadas. Suite web con 154 pruebas Vitest y E2E Playwright en verde.
