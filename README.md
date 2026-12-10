@@ -440,7 +440,7 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.3.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 

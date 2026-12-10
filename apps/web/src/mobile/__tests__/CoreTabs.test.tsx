@@ -79,6 +79,7 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     expect(within(phone).getByText("Grasas")).toBeDefined();
     expect(within(phone).getByText("Combustible de entreno")).toBeDefined();
     expect(within(phone).getByText("Balance calórico · 7 días")).toBeDefined();
+    expect(phone.querySelector("[aria-current=date]")?.textContent).toBe("V");
     expect(within(phone).getByText("Peso y etapa")).toBeDefined();
     expect(within(phone).getByText(MOBILE_AI_NOTICE)).toBeDefined();
     assertNoFreeTextOrEmojis(container);

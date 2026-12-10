@@ -4,6 +4,16 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
+### Añadido
+
+- **Vista previa al compartir la demo**: etiquetas Open Graph e imagen `og.png` (1280×640).
+
+### Corregido
+
+- **Maqueta móvil, Nutrición**: el balance calórico de 7 días marca como hoy el viernes (fecha de la demo), no el jueves.
+
 ### Cambiado
 
 - **README**: acceso destacado a la demo en vivo, recorrido de un minuto, capturas de la vista móvil y distinción entre el prototipo móvil y la versión conectada a la API.
@@ -71,7 +81,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.1.0-design-freeze...v0.1.0

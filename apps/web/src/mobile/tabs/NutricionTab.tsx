@@ -24,8 +24,8 @@ const CALORIE_BANK_DAYS = [
   { day: "L", delta: -100, label: "-100", kind: "save" as const },
   { day: "M", delta: -70, label: "-70", kind: "save" as const },
   { day: "X", delta: -50, label: "-50", kind: "save" as const },
-  { day: "J", delta: 0, label: "", kind: "today" as const },
-  { day: "V", delta: 0, label: "", kind: "target" as const },
+  { day: "J", delta: 0, label: "", kind: "target" as const },
+  { day: "V", delta: 0, label: "", kind: "today" as const },
   { day: "S", delta: 220, label: "+220", kind: "reserve" as const },
   { day: "D", delta: 0, label: "", kind: "target" as const },
 ] as const;
@@ -313,6 +313,7 @@ export function NutricionTab() {
           {CALORIE_BANK_DAYS.map((item) => (
             <span
               key={item.day}
+              aria-current={item.kind === "today" ? "date" : undefined}
               className={
                 item.kind === "today" ? "font-bold text-[#005EC4]" : "font-medium text-[#6C6C72]"
               }

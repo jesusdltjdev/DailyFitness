@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-10] — Balance calórico: hoy es viernes + vista previa al compartir (v0.3.1)
+- Claude Code, rama `fix/web-nutrition-today`: `NutricionTab` marca `V` (4 dic) como hoy con `aria-current`, con prueba en `CoreTabs.test.tsx` (el tablero Penpot `Tab_04_Nutricion` sigue marcando `J`). Añade etiquetas Open Graph en `index.html` y `public/og.png`; recaptura `movil-portada.webp`.
+
 ## [2026-12-10] — README de portada y capturas de la maqueta móvil
 - Claude Code, rama `docs/readme-showcase`: botón y enlace destacado a la demo, recorrido de un minuto, aclaración de las dos vistas (móvil sin API; conectada en `/?legacy=1`), capturas nuevas de la demo `v0.3.0` (`docs/assets/screenshots/movil-*.webp`) y hoja de componentes de Penpot (`diseno-componentes.webp`). Solo documentación.
 
