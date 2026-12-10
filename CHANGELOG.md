@@ -3,6 +3,9 @@
 Todos los cambios relevantes de **DailyFitness** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico ([SemVer](https://semver.org/lang/es/)).
 
 ## [Unreleased]
+n### Cambiado
+
+- **Licencia**: a partir de este cambio, el proyecto es propietario (todos los derechos reservados). Las versiones hasta `v0.3.0` se publicaron bajo Apache-2.0.
 
 ## [0.3.0] - 2026-12-10
 

@@ -7,7 +7,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `AGENTS.md` — reglas de agentes (`CLAUDE.md` apunta aquí) — siempre (se carga solo)
 - `.agents/rules/00-project-governance.md` — regla `always_on` de Antigravity — al cambiar políticas globales
 - `README.md` — portada pública y arranque local — al cambiar demo, stack, alcance, comandos o métricas
-- `LICENSE` y `NOTICE` — licencia Apache-2.0 y atribución — referencia legal y metadatos SPDX
+- `LICENSE` y `NOTICE` — licencia propietaria (todos los derechos reservados) y atribución — referencia legal y metadatos SPDX
 - `SECURITY.md` — política de seguridad y reporte privado — al cambiar controles de seguridad o divulgación
 - `CONTRIBUTING.md` — guía breve de ramas, *commits*, DoD y PRs — al cambiar el flujo de contribución
 - `CHANGELOG.md` y `scripts/release/changelog.py` — historial SemVer (`v0.1.0`, `v0.2.0`) y script stdlib de notas — al preparar una *release* o consultar versiones
@@ -84,7 +84,7 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | `.agents/rules/00-project-governance.md` | Infra/Git | Regla persistente (`always_on`) de Antigravity sincronizada con `AGENTS.md`, OpenSpec Lite y trazabilidad de historial. | Activo | 2026-12-08 | Inyectada automáticamente en Antigravity; editar solo al cambiar políticas globales. |
 | `.claude/settings.json` | Infra/Agentes | Ajustes de Claude Code versionados: desactiva los *plugins* de Neon y Vercel en las sesiones de worktrees. | Activo | 2026-12-08 | Al cambiar qué *plugins* cargan los agentes. |
 | `README.md` | Core | Portada pública del repositorio: insignias, resumen en inglés, demo, pantallas, casos de uso, arquitectura, «Cómo se construyó», estado real, arranque local, pruebas y privacidad. | Activo | 2026-12-08 | Al cambiar la demo, el stack, el alcance implementado, los comandos o al publicar métricas. |
-| `LICENSE` y `NOTICE` | Core / Legal | Licencia pública **Apache-2.0** (texto íntegro) y aviso de atribución del proyecto (`Copyright 2026 jesusdltjdev`), reflejada vía SPDX en `package.json` y `apps/api/pyproject.toml`. | Activo | 2026-12-08 | Al publicar paquetes, incluir dependencias o revisar atribución legal. |
+| `LICENSE` y `NOTICE` | Core / Legal | **Todos los derechos reservados** (hasta `v0.3.0`: Apache-2.0) y aviso de autoría (`Copyright 2026 jesusdltjdev`), reflejada vía SPDX en `package.json` y `apps/api/pyproject.toml`. | Activo | 2026-12-08 | Al publicar paquetes, incluir dependencias o revisar atribución legal. |
 | `SECURITY.md` | Infra/Seguridad | Política de seguridad: versiones soportadas, canal privado de reporte en GitHub, política de cero secretos y enlace a la auditoría (`doc 12`). | Activo | 2026-12-08 | Al actualizar el proceso de reporte o controles de seguridad del despliegue. |
 | `CONTRIBUTING.md` | Infra/Git | Guía breve de contribución (ramas, Conventional Commits, DoD y plantilla de PR) alineada con `AGENTS.md`. | Activo | 2026-12-08 | Como entrada rápida para contribuciones externas o cambios en el flujo de PR. |
 | `CHANGELOG.md` y `scripts/release/changelog.py` | Infra/Release | Historial Keep a Changelog por versión (`v0.1.0`, `v0.2.0`) y script Python stdlib para actualizar `[Unreleased]` desde Conventional Commits y extraer notas de lanzamiento. | Activo | 2026-12-08 | Al preparar una etiqueta SemVer (`vX.Y.Z`) o revisar qué entró en cada versión. |

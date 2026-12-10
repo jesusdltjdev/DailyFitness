@@ -8,7 +8,7 @@ Un motor determinista en Python fija los límites de seguridad y un grafo RAG en
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
-[![License: Apache-2.0](docs/assets/badges/license-apache-2.0.svg)](LICENSE)
+[![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
 [**Demo en vivo**](https://dailyfitness-sigma.vercel.app) ·
 [Contrato OpenAPI](openapi.json) ·
@@ -569,4 +569,4 @@ DailyFitness/
 
 ## Licencia
 
-Distribuido bajo licencia [Apache-2.0](LICENSE). Consulta [`NOTICE`](NOTICE), [`SECURITY.md`](SECURITY.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Copyright © 2026 jesusdltjdev. Todos los derechos reservados: el código se publica para su lectura y evaluación, no es software de código abierto ([`LICENSE`](LICENSE)). Las versiones hasta `v0.3.0` se publicaron bajo Apache-2.0. Consulta [`NOTICE`](NOTICE), [`SECURITY.md`](SECURITY.md) y [`CONTRIBUTING.md`](CONTRIBUTING.md).

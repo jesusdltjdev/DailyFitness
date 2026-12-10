@@ -2,6 +2,8 @@
 
 Gracias por el interés en **DailyFitness**. Este repositorio sigue reglas estrictas de calidad, seguridad y trazabilidad descritas en [`AGENTS.md`](AGENTS.md) y [`docs/MASTER_INDEX.md`](docs/MASTER_INDEX.md).
 
+> **Licencia:** proyecto propietario, todos los derechos reservados ([`LICENSE`](LICENSE)). No se aceptan contribuciones externas sin un acuerdo previo por escrito.
+
 ## Ramas y *commits*
 
 * **Sin *push* directo a `main`:** trabaja siempre en ramas cortas de corte vertical (por ejemplo `feat/cu-02-domain-math`, `fix/web-a11y`, `docs/readme-update`).
