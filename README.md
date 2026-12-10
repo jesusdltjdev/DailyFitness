@@ -7,7 +7,7 @@ Un motor determinista en Python fija los límites de seguridad y un grafo RAG en
 
 <a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/badges/demo.svg" alt="Abrir la demo en vivo" width="360"/></a>
 
-### 👉 [dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)
+### [dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)
 
 Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](#english-summary)
 
