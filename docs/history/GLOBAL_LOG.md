@@ -18,6 +18,13 @@
 
 ---
 
+## [2026-12-10] — Hito: maqueta móvil iPhone completa en web y preparación de lanzamiento `v0.3.0`
+- **Chat / Contexto origen:** Chat principal (Gemini 4 Neon), coordinando *workers* secuenciales Gemini (Antigravity) y Claude (Claude Code).
+- **Qué se cambió:** Diseño Penpot completado (Fase A + Fase B + `05_Showcase_Mock`) y construcción completa de la maqueta móvil interactiva en `apps/web/src/mobile/` mediante 9 PRs secuenciales fusionados en `main` (`#135`–`#143`): carcasa Showcase `390×844` como ruta por defecto `/` (vista escritorio previa en `/?legacy=1`), Onboarding de 8 pasos + `State_01_Calibracion_Dia1`, Daily Briefing inmersivo 1:1 (`DB_01`–`DB_06b` + swipe + progreso animado), las 4 pestañas principales con todas sus pantallas de detalle (calendario de constancia, vista previa de intervalos de carrera, rutinas, historial, resumen post-gimnasio) y `Perfil y ajustes` con pantallas de detalle dedicadas. Suite web con 154 pruebas Vitest y E2E Playwright en verde.
+- **Por qué se decidió así:** Metodología *Frontend-first*: validar toda la experiencia móvil interactiva contra Penpot antes de extraer los casos de uso atómicos (`CU-06+`) y construir los cambios de backend en `apps/api/`.
+- **Archivos afectados:** `apps/web/src/mobile/**`, `apps/web/src/App.tsx`, `apps/web/e2e/**`, `CHANGELOG.md`, `docs/history/FRONTEND_LOG.md`, `docs/history/GLOBAL_LOG.md`.
+- **Ideas / Pendientes para futuros chats:** Verificar despliegue en Vercel (`v0.3.0`), recoger últimos ajustes visuales del propietario, extraer y aprobar `CU-06+` y ADRs desde el frontend, e implementar backend (`apps/api`, migraciones `016+`, `plan_rules.py`, corpus RAG y conexión real).
+
 ## [2026-12-08] — Hito: lanzamiento y publicación de `v0.2.0` (niveles, intervalos/GAP, rutinas y portafolio)
 - **Chat / Contexto origen:** Chat principal (Gemini 4 Neon High), coordinando *workers* Gemini.
 - **Qué se cambió:** Etiquetas y *GitHub Releases* `v0.1.0` (backfill en `#93`) y `v0.2.0` (`70b3ab9`); despliegue a producción ejecutado mediante `.github/workflows/deploy.yml` (ejecución `48128503083` con aprobación manual en entorno `production`); verificados en producción `/health`, los 3 perfiles Demo, `/routines`, `404` en `personal-garmin`/`/docs`/`/openapi.json`/`/api/v1/garmin/sync`, caché CDN `HIT`, CORS estricto y recorrido Playwright por los 3 perfiles Demo con `0` errores de consola. Captura `docs/assets/screenshots/calendario.webp` actualizada desde la demo `v0.2.0` (plan regenerado sin doble día exigente en descarga y nombres visibles sin IDs internos). Hito `v0.2.0` cerrado en GitHub.
