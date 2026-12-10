@@ -3,8 +3,10 @@
 Todos los cambios relevantes de **DailyFitness** se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico ([SemVer](https://semver.org/lang/es/)).
 
 ## [Unreleased]
-n### Cambiado
 
+### Cambiado
+
+- **README**: acceso destacado a la demo en vivo, recorrido de un minuto, capturas de la vista móvil y distinción entre el prototipo móvil y la versión conectada a la API.
 - **Licencia**: a partir de este cambio, el proyecto es propietario (todos los derechos reservados). Las versiones hasta `v0.3.0` se publicaron bajo Apache-2.0.
 
 ## [0.3.0] - 2026-12-10
@@ -69,6 +71,7 @@ n### Cambiado
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.1.0-design-freeze...v0.1.0

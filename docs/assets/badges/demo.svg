@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="56" viewBox="0 0 360 56" role="img" aria-label="Abrir la demo en vivo">
+  <title>Abrir la demo en vivo</title>
+  <rect width="360" height="56" rx="28" fill="#0366D6"/>
+  <circle cx="40" cy="28" r="14" fill="#FFFFFF"/>
+  <path d="M36 21.5 L47 28 L36 34.5 Z" fill="#0366D6"/>
+  <text x="196" y="35" fill="#FFFFFF" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">Abrir la demo en vivo</text>
+</svg>

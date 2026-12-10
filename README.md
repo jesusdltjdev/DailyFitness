@@ -5,41 +5,101 @@
 **Entrenador híbrido de carrera, fuerza, recuperación y nutrición, con IA explicable.**<br/>
 Un motor determinista en Python fija los límites de seguridad y un grafo RAG en LangGraph redacta la sesión del día citando su evidencia.
 
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/badges/demo.svg" alt="Abrir la demo en vivo" width="360"/></a>
+
+### 👉 [dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)
+
+Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](#english-summary)
+
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
-[**Demo en vivo**](https://dailyfitness-sigma.vercel.app) ·
-[Contrato OpenAPI](openapi.json) ·
-[Arquitectura](#arquitectura) ·
-[Documentación](docs/MASTER_INDEX.md) ·
-[Changelog](CHANGELOG.md)
-
-<img src="docs/assets/screenshots/resumen.webp" alt="Pantalla Resumen de DailyFitness: Fitness Score de 88, sesión de intervalos en Z4 propuesta por el Coach IA, constancia semanal y última actividad" width="860"/>
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: resumen diario, plan de entrenamiento de 4 semanas, gimnasio en vivo y nutrición" width="100%"/></a>
 
 </div>
 
 > [!NOTE]
-> Las sesiones y explicaciones del Coach las genera una inteligencia artificial (art. 50 del Reglamento de IA de la UE). Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
+> En la versión conectada a la API, las sesiones y explicaciones del Coach las genera una inteligencia artificial (art. 50 del Reglamento de IA de la UE); los textos del prototipo móvil son ejemplos escritos de antemano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
+
+## Pruébala en un minuto
+
+Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges el escenario y a la derecha se explica qué probar.
+
+| | Haz esto | Qué verás |
+| :---: | :--- | :--- |
+| 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: la sesión de series se rebaja a rodaje suave y el plan guardado no cambia |
+| 2 | Elige **Carlos · Atleta híbrido**, pestaña **Entreno** → **Empezar entrenamiento** | Gimnasio en vivo: series, pesos y descanso |
+| 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
+| 4 | Abre **[la versión conectada a la API](https://dailyfitness-sigma.vercel.app/?legacy=1)** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
+
+## Dos vistas, un proyecto
+
+El producto es una app de iPhone y el desarrollo va **primero por la interfaz**, así que la web tiene hoy dos vistas:
+
+| Vista | Qué es | Datos |
+| :--- | :--- | :--- |
+| [**Móvil** (portada)](https://dailyfitness-sigma.vercel.app) | Prototipo interactivo de la app, diseñado en Penpot. Es el diseño más reciente (`v0.3.0`) | Inventados y escritos en el propio *frontend*: no llama a la API ni a ningún modelo, y los cambios se pierden al recargar |
+| [**Conectada a la API** (`/?legacy=1`)](https://dailyfitness-sigma.vercel.app/?legacy=1) | Versión de escritorio sobre FastAPI, el motor determinista, PostgreSQL y el grafo RAG | Perfiles Demo sintéticos de solo lectura, servidos por la API |
+
+El siguiente paso es conectar la vista móvil al *back-end*, caso de uso a caso de uso ([hoja de ruta](#hoja-de-ruta)).
+
+### Un mal día: el veto de seguridad
+
+<img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 45 minutos, variabilidad cardíaca crítica, sobrecarga de entrenamiento y propuesta de rodaje suave en lugar de series" width="100%"/>
+
+### Alta inicial y salud
+
+<img src="docs/assets/screenshots/movil-alta.webp" alt="Pantallas de enfoque, objetivo de carrera y días disponibles del alta inicial, y pestaña Salud con sueño y variabilidad cardíaca" width="100%"/>
 
 <details>
-<summary><strong>English summary</strong></summary>
+<summary><strong>Ver la demo completa, con el selector de escenarios</strong></summary>
+<br/>
+<img src="docs/assets/screenshots/movil-demo.webp" alt="Demo móvil: selector de escenarios a la izquierda, iPhone simulado en el centro y guía de prueba a la derecha" width="100%"/>
+</details>
 
-**DailyFitness** is a hybrid training web application covering running, strength, recovery and nutrition.
-A deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits, while a 4-node **LangGraph** RAG workflow drafts the daily session and cites the evidence it used. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
+### Versión conectada a la API
 
+<table>
+  <tr>
+    <td width="33%"><img src="docs/assets/screenshots/calendario.webp" alt="Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso"/></td>
+    <td width="33%"><img src="docs/assets/screenshots/carrera.webp" alt="Detalle de una carrera de 10,59 km con mapa OpenStreetMap, ritmo, frecuencia cardíaca, desnivel y parciales"/></td>
+    <td width="33%"><img src="docs/assets/screenshots/coach-evidencia.webp" alt="Cajón Evidencia utilizada del Coach IA con dos fragmentos citados y su puntuación RRF"/></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Plan de 4 semanas</sub></td>
+    <td align="center"><sub>Detalle de carrera</sub></td>
+    <td align="center"><sub>Evidencia del Coach</sub></td>
+  </tr>
+</table>
+
+Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
+
+| Perfil | Situación | Sesión precalculada |
+| :--- | :--- | :--- |
+| Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
+| Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
+| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
+
+Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
+
+<sub>Capturas de la demo pública con perfiles inventados (vista móvil: 10 de diciembre de 2026; vista conectada: 8 de diciembre). Recorridos, parciales y series también son sintéticos.</sub>
+
+## English summary
+
+**DailyFitness** is a hybrid training app covering running, strength, recovery and nutrition. **[Try the live demo](https://dailyfitness-sigma.vercel.app)** (no sign-up).
+
+- **Back end:** a deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits; a 4-node **LangGraph** RAG workflow drafts the daily session and cites its evidence. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
+- **Two views:** the home page is an interactive **iPhone prototype** with invented, session-only data (no API calls yet). The API-connected desktop version is at **[`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1)**.
 - **Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW), full-text search fused with RRF, and Row Level Security.
 - **Hosting:** Vercel (web + Python Functions in Frankfurt) and Neon Postgres (EU).
-- **Live demo** (read-only synthetic profiles, no login): <https://dailyfitness-sigma.vercel.app>
 - **Run locally:** `docker compose up --build` → web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`.
-
-</details>
+- **How it is built:** the author defines product, design, constraints and acceptance criteria; AI agents (Claude Code and Gemini) implement behind mandatory CI gates.
 
 ## Índice
 
 - [Aspectos destacados](#aspectos-destacados)
-- [La demo](#la-demo)
 - [Funcionalidades](#funcionalidades)
 - [Arquitectura](#arquitectura)
   - [Vista general](#vista-general)
@@ -70,34 +130,9 @@ A deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in C
 | **Contrato primero** | `openapi.json` se exporta desde FastAPI y el cliente TypeScript se genera de él; la CI falla si divergen. |
 | **Cero texto libre** | La interfaz solo ofrece opciones y números; la API rechaza campos no declarados (`extra="forbid"`). |
 
-## La demo
-
-**<https://dailyfitness-sigma.vercel.app>** — sin cuenta ni claves. Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
-
-| Perfil | Situación | Sesión precalculada |
-| :--- | :--- | :--- |
-| Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
-| Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
-| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
-
-Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
-
-<table>
-  <tr>
-    <td width="33%"><img src="docs/assets/screenshots/calendario.webp" alt="Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso"/></td>
-    <td width="33%"><img src="docs/assets/screenshots/carrera.webp" alt="Detalle de una carrera de 10,59 km con mapa OpenStreetMap, ritmo, frecuencia cardíaca, desnivel y parciales"/></td>
-    <td width="33%"><img src="docs/assets/screenshots/coach-evidencia.webp" alt="Cajón Evidencia utilizada del Coach IA con dos fragmentos citados y su puntuación RRF"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Plan de 4 semanas</sub></td>
-    <td align="center"><sub>Detalle de carrera</sub></td>
-    <td align="center"><sub>Evidencia del Coach</sub></td>
-  </tr>
-</table>
-
-<sub>Capturas de la demo pública (8 de diciembre de 2026, perfil inventado `demo-optimo`). El recorrido, los parciales y las series también son sintéticos.</sub>
-
 ## Funcionalidades
+
+Pantallas de la versión conectada a la API:
 
 | Pantalla | Contenido |
 | :--- | :--- |
@@ -109,6 +144,8 @@ Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo gra
 | Gimnasio en vivo | Rutinas, series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
 | Nutrición | Presupuesto de energía y macronutrientes del día y balance semanal |
 | Perfil y conexiones | Nivel por disciplina y, solo en local, sincronización con Garmin |
+
+La vista móvil recorre además el alta de 8 pasos, el *Daily Briefing* con aceptación o rechazo del cambio propuesto, las pestañas Resumen, Salud, Entreno y Nutrición con sus pantallas de detalle, el gimnasio en vivo y los ajustes (código en [`apps/web/src/mobile`](apps/web/src/mobile)).
 
 <details>
 <summary><strong>Casos de uso y dónde están en el código</strong></summary>
@@ -171,6 +208,8 @@ flowchart LR
     ROUTES -. "sincronización" .-> GARMIN
     INGEST -. "corpus y plantillas" .-> DB
 ```
+
+La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y todavía no usa la API; el diagrama describe la versión conectada.
 
 **Principios de diseño**
 
@@ -401,9 +440,11 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.2.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.3.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
 
-**Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local) y la demo pública.
+**Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
+
+**Solo en el prototipo móvil (sin *back-end*):** objetivo y fecha de carrera, días disponibles, plan rodante de 4 semanas, propuesta diaria de cambio y recolocación de sesiones perdidas.
 
 <details>
 <summary><strong>Sin verificar</strong></summary>
@@ -434,7 +475,7 @@ Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sin
 
 </details>
 
-**No implementado:** cuentas de usuario, Apple Salud, Health Connect, app móvil, modo oscuro, envío de sesiones al reloj y edición manual del plan.
+**No implementado:** cuentas de usuario, Apple Salud, Health Connect, app móvil nativa, modo oscuro, envío de sesiones al reloj y edición manual del plan.
 
 ## Arranque local
 
@@ -448,7 +489,8 @@ docker compose up --build
 
 | Servicio | URL |
 | :--- | :--- |
-| Web | <http://localhost:5173> |
+| Web (vista móvil) | <http://localhost:5173> |
+| Web (conectada a la API) | <http://localhost:5173/?legacy=1> |
 | API (documentación interactiva) | <http://localhost:8000/docs> |
 | PostgreSQL | `localhost:5432` |
 
@@ -525,9 +567,12 @@ Política de divulgación responsable: [`SECURITY.md`](SECURITY.md). Análisis d
 
 DailyFitness se desarrolla con una metodología de **ingeniería dirigida por especificación y asistida por IA**: las personas definen el producto y las restricciones, y los agentes de IA (**Claude Code** y **Gemini**) implementan dentro de ellas.
 
+El orden de trabajo es **diseño en Penpot → prototipo navegable → casos de uso aprobados → *back-end***: la interfaz se valida con la demo antes de escribir la lógica.
+
 | Fase | Responsable | Resultado |
 | :--- | :--- | :--- |
 | Producto y arquitectura | Autor del proyecto | Requisitos, criterios de aceptación, modelo de datos y decisiones registradas como [ADR](docs/core/adr) |
+| Diseño | Autor del proyecto con agentes de IA | Pantallas y componentes en Penpot, con *design tokens* W3C |
 | Gobernanza | Autor del proyecto | Reglas de trabajo de los agentes en [`AGENTS.md`](AGENTS.md): límites de arquitectura, flujo de ramas, *Definition of Done* |
 | Implementación | Agentes de IA | Código y pruebas en ramas cortas, con *Conventional Commits* y una PR por cambio |
 | Verificación | CI automatizada | Cinco *checks* obligatorios, análisis estático con CodeQL y cobertura mínima del dominio |
@@ -540,12 +585,17 @@ Los controles críticos se imponen por código y verificación automática, no p
 - **Puerta de calidad en `main`:** un *ruleset* exige los cinco *checks* antes de fusionar ([`ADR-009`](docs/core/adr/ADR-009-auto-merge-and-shared-worker-postgres.md)).
 - **Trazabilidad:** cada cambio va de *issue* a PR y a *release* ([GitHub Releases](https://github.com/jesusdltjdev/DailyFitness/releases)). Guía de contribución en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+<img src="docs/assets/screenshots/diseno-componentes.webp" alt="Hoja de componentes del sistema de diseño en Penpot: casillas de métricas, calendario semanal, instrumentos biométricos e iconos" width="100%"/>
+
+<sub>Hoja de componentes del sistema de diseño en Penpot.</sub>
+
 ## Estructura del repositorio
 
 ```text
 DailyFitness/
 ├── apps/
-│   ├── web/                 # SPA React: features/, components/, cliente generado en src/api/generated
+│   ├── web/                 # SPA React: mobile/ (prototipo), features/ y components/ (versión con API),
+│   │                        # cliente generado en src/api/generated
 │   └── api/
 │       ├── app/
 │       │   ├── domain/      # motor determinista (zonas, carga, VFC, nutrición, seguridad)
@@ -564,8 +614,9 @@ DailyFitness/
 
 ## Hoja de ruta
 
+- **Siguiente:** aprobar los casos de uso de la vista móvil y conectarla al *back-end*, uno por PR (objetivo, disponibilidad, plan rodante y propuesta diaria).
 - **Corto plazo:** periodización del plan de 4 semanas respetando la decisión de seguridad diaria, evaluación `eval-rag` con un modelo real y medición de la latencia del Modo Live.
-- **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Diseñada y **no implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
+- **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 
 ## Licencia
 
