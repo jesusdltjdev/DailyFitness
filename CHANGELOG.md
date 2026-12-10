@@ -4,6 +4,16 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Añadido
+
+- **Maqueta móvil iPhone en web (`ShowcaseShell` por defecto en `/`)**: carcasa interactiva `390×844` con 4 escenarios Demo (`Carlos · Atleta híbrido`, `Sofía · Veto de seguridad`, `Marcos · Cambio moderado`, `Elena · Sesión no realizada`) más flujo de **Onboarding de 8 pasos** con estado local de sesión (`MockStoreContext`) y vista escritorio previa accesible en `/?legacy=1` (#135, #139).
+- **Onboarding en frío de 8 pasos y calibración Día 1**: selector de enfoque, objetivo (`5K`, `10K`, `21K`, `42K`, `Hyrox`, `Salud y fitness`), modal `Modal_Fecha_Objetivo`, disponibilidad por días de la semana en círculos, acceso a gimnasio, volumen semanal cerrado y estado inicial `State_01_Calibracion_Dia1` (#136).
+- **Daily Briefing inmersivo 1:1 con Penpot (`DB_01`–`DB_06b`)**: vista a pantalla completa sin barra inferior, progreso animado estilo Stories con gesto táctil de deslizado, degradados `Aurora_Top`, hipnograma de sueño, gráfica VFC, mapa muscular frontal/posterior SVG, diapositivas de nutrición `DB_06a`/`DB_06b`, invariantes de veto de seguridad y hoja cerrada `Modal_Registrar_Alternativa` con registro «Hecho contra la recomendación» (#137, #140).
+- **Pestañas principales y vistas de detalle completas (`Resumen`, `Salud`, `Entreno`, `Nutrición`)**: calendario mensual `Detail_Calendario_Constancia`, detalles de sueño, VFC, FC en reposo, peso (con modal cerrado) y combustible; vista previa con barras de intervalos `Detail_Entreno_Running_Previo`, plan rodante de 4 semanas (`Tab_03d`), `Tab_03c` Progresión, catálogo `Hub_Rutinas_y_Catalogo`, historial unificado `History_Actividades_Unificado`, detalle de carrera `Detail_Sesion_Running_Rapida`, gimnasio en vivo `Tab_03b` con cambio de rutina y resumen post-sesión `Summary_Gimnasio_PostSesion` (#138, #141, #142).
+- **Perfil y ajustes con pantallas de detalle iOS**: `Hub_Perfil_Ajustes` con 11 iconos semánticos y pantallas dedicadas para `Detail_Config_Entrenamiento`, `Detail_Conexiones_Salud`, `Detail_Resumen_Semanal`, `Detail_Unidades_Notificaciones` y `Detail_Privacidad_Export_Borrar` (confirmación cerrada sin texto libre, `RF-05`) (#139, #143).
+
 ## [0.2.0] - 2026-12-08
 
 ### Añadido
