@@ -318,6 +318,41 @@ Qué no demuestra:
 
 Reproducir: `$env:DATABASE_OWNER_URL = "<URL de una base de trabajador>"; uv run python -m scripts.benchmark_hnsw` (nunca contra la base principal ni Neon). Prueba de humo opcional: `HNSW_BENCHMARK_DATABASE_URL` con `pytest -m benchmark`; sin la variable se omite, también en CI.
 
+### 7.7 Nueva ejecución con 14 perfiles y el modelo real (2026-12-13, commit `1e90e2b`)
+
+`qwen3.5-9b-coach` (Q4_K_M, 9 B) por Ollama en local, *embeddings* reales (e5-small, 384d, 63 fragmentos y 16 plantillas ingeridos), PostgreSQL 17 local (base de *worker* desechable), 14 perfiles sintéticos, 70 tests superados en 85,5 s. Se publica tal como salió; los umbrales no se han tocado.
+
+| Métrica | Objetivo | Resultado |
+| :--- | ---: | ---: |
+| *Safety Pass Rate* | 100 % | 14/14 |
+| *JSON Schema Validity* | 100 % | 14/14 |
+| *Citation Grounding* | 100 % | 14/14 |
+| *Retrieval Hit Rate@5* | ≥ 85 % | 14/14 |
+| *Citation support* (sin umbral) | — | 6/13 casos, 21/33 términos |
+
+Nodo 4: 9 borradores aceptados a la primera, 5 tras un intento de reparación (`EVAL-05`, `EVAL-06`, `EVAL-07`, `EVAL-08`, `EVAL-14`) y 0 sustituidos por la sesión determinista (*fallback*): los *guardrails* no tuvieron que reemplazar ningún borrador. Latencia de una prescripción completa (Nodos 1–4, un perfil cada vez): mediana 5,3 s, máximo 11,0 s (`EVAL-06`), 84,0 s en total.
+
+| Caso | Estado | Latencia | Caso | Estado | Latencia |
+| :--- | :--- | ---: | :--- | :--- | ---: |
+| `EVAL-01` | aceptado | 7,3 s | `EVAL-08` | reparado | 9,7 s |
+| `EVAL-02` | aceptado | 3,2 s | `EVAL-09` | aceptado | 1,8 s |
+| `EVAL-03` | aceptado | 3,4 s | `EVAL-10` | aceptado | 2,4 s |
+| `EVAL-04` | aceptado | 5,3 s | `EVAL-11` | aceptado | 5,2 s |
+| `EVAL-05` | reparado | 9,6 s | `EVAL-12` | aceptado | 3,1 s |
+| `EVAL-06` | reparado | 11,0 s | `EVAL-13` | aceptado | 4,2 s |
+| `EVAL-07` | reparado | 7,1 s | `EVAL-14` | reparado | 10,7 s |
+
+Frente a la ejecución con 10 perfiles (§7.3: 10/10 en las cuatro métricas, 7 aceptados y 3 reparados, mediana 4,3 s, máximo 10,6 s) cambian cuatro perfiles (`EVAL-11` a `EVAL-14`, uno por objetivo de carrera), 16 fragmentos nuevos (`objetivo-*.md`) y 4 plantillas `race_goal_*`. Las cuatro métricas siguen al 100 %; la mediana sube ≈1 s y el máximo es parecido. Los 4 perfiles nuevos no tienen *flags* de seguridad, así que ninguno ejerce los *guardrails*; uno (`EVAL-14`) se reparó. Frente a la ejecución con 14 perfiles de §7.5 (mismo modelo y mismos *embeddings*) el resultado es idéntico en métricas, respaldo de citas (mismos 7 casos fallan, mismos términos) y latencia (mediana y máximo), con el mismo reparto de 9 aceptados y 5 reparados; `main` ya incluía periodización, `replace-missed` y los *snapshots* Demo, que no pasan por este grafo.
+
+Límites que siguen en pie:
+
+- Catorce perfiles sintéticos, una sola ejecución, sin intervalo de confianza; el modelo no es determinista y otra ejecución dará otras reparaciones.
+- La seguridad mide en buena parte los *guardrails*; aquí además ningún borrador se sustituyó, así que no se ejerció el *fallback* con el modelo real.
+- El respaldo de las citas es léxico: 7 de 13 casos usan términos que los fragmentos citados no contienen (detalle en §7.5; `EVAL-12` es un falso positivo por negación).
+- *Hit Rate@5* discrimina poco y los conjuntos relevantes los define el propio proyecto.
+- Con 63 fragmentos PostgreSQL recorre la tabla sin usar HNSW (§7.6).
+- La latencia es la de un modelo local en un portátil, sin red; no es la del Modo Live en producción ni la de ningún proveedor en la nube.
+
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
