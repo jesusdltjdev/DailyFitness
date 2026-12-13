@@ -218,6 +218,15 @@ Lo que sigue sin demostrarse:
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
 
+Latencia del Modo Live con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo, `apps/api/scripts/measure_live_latency.py`): 20 llamadas al grafo completo sobre los 10 perfiles sintéticos, una en frío y 19 en caliente.
+
+| Tramo | n | p50 | p95 | Mín. | Máx. |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Frío | 1 | 7,4 s | — | — | — |
+| Caliente | 19 | 5,1 s | 11,1 s | 1,3 s | 11,1 s |
+
+El p95 supera el objetivo de 8 s (`RNF-02`). Límites: la llamada en frío no lo fue del todo (el modelo ya estaba cargado), el p95 de 19 muestras equivale al máximo, el modelo local no es el de producción y no se ha medido ningún proveedor en la nube.
+
 Los Nodos 1–3 son deterministas: un test repite la ejecución y compara plantillas y fragmentos.
 
 Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p50 ≈ 1,2 ms y p95 ≈ 1,3 ms. No incluye red hasta Neon ni LLM y no sirve para acreditar `RNF-02`.
