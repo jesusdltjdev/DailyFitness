@@ -1,9 +1,17 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockDataSource, type PhoneDataSource } from "../data";
+import {
+  createInitialMockState,
+  createMockStoreReducer,
+  MockStoreProvider,
+} from "../MockStoreContext";
+import { buildColdStartPlan } from "../onboarding/coldStartPlan";
 import { LEGAL_NOTICE } from "../profile/PrivacyAccountDetail";
 import { LOGOUT_NOTICE } from "../profile/ProfileHubOverlay";
+import { TrainingConfigOverlay } from "../profile/TrainingConfigOverlay";
 import { ShowcaseShell } from "../ShowcaseShell";
-import { MOBILE_AI_NOTICE } from "../types";
+import { MOBILE_AI_NOTICE, type OnboardingPayload } from "../types";
 
 // Matches Unicode emoji presentation / pictographic code points.
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
@@ -232,17 +240,78 @@ describe("Settings detail screens", () => {
   });
 });
 
-describe("Training config (Detail_Config_Entrenamiento)", () => {
-  it("updates focus, goal, race date, weekdays and gym access live and reflects them in Entreno and Perfil", () => {
+function completeOnboardingToProfileHub() {
+  const view = render(<ShowcaseShell initialScenarioId="onboarding" />);
+  const phone = screen.getByTestId("phone-frame");
+  fireEvent.click(within(phone).getByRole("button", { name: "Empezar configuración" }));
+  fireEvent.click(within(phone).getByRole("button", { name: /Híbrido \(Running \+ Fuerza\)/i }));
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 3/8 Objetivo
+  fireEvent.click(within(phone).getByRole("button", { name: /10K/i }));
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 4/8 Disponibilidad
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 5/8 Datos básicos
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 6/8 Nivel
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 7/8 Volumen
+  fireEvent.click(within(phone).getByRole("button", { name: "Continuar" })); // -> 8/8 Permisos
+  fireEvent.click(within(phone).getByRole("button", { name: "Crear plan inicial" }));
+  fireEvent.click(within(phone).getByRole("button", { name: "Perfil y ajustes" }));
+  return { ...view, phone, hub: within(phone).getByTestId("profile-hub") };
+}
+
+describe("Training config (Detail_Config_Entrenamiento · CU-11)", () => {
+  it("renders read-only for demo profiles and blocks mutations", () => {
     const { container, phone } = openProfileHub();
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
 
     fireEvent.click(hubRow(phone, /Entrenamiento y zonas FC/));
     const config = within(phone).getByTestId("training-config");
+    expect(config.getAttribute("data-readonly")).toBe("true");
     expect(within(config).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
+    expect(within(config).getByTestId("training-config-readonly-banner")).toBeDefined();
+    expect(within(config).getByText("Perfil de demostración en solo lectura")).toBeDefined();
     expect(within(config).getByText("Z5")).toBeDefined();
     expect(within(config).getByText("FC máx. 190 lpm")).toBeDefined();
     expect(within(config).getByText("Modo Gimnasio en Vivo")).toBeDefined();
+    expect(within(config).getByText(new RegExp(MOBILE_AI_NOTICE))).toBeDefined();
+
+    // Guardar and all CU-11 controls are disabled for demo profiles
+    expect(
+      (within(config).getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    const runFocus = within(config).getByRole("button", { name: "Correr" }) as HTMLButtonElement;
+    expect(runFocus.disabled).toBe(true);
+    fireEvent.click(runFocus);
+    expect(runFocus.getAttribute("aria-pressed")).toBe("false");
+
+    const goalRow = within(config).getByRole("button", {
+      name: "Meta del plan: 10K",
+    }) as HTMLButtonElement;
+    expect(goalRow.disabled).toBe(true);
+    fireEvent.click(goalRow);
+    expect(within(phone).queryByRole("dialog", { name: "Meta del plan" })).toBeNull();
+
+    const gymSwitch = within(config).getByRole("switch", {
+      name: "Acceso a gimnasio",
+    }) as HTMLButtonElement;
+    expect(gymSwitch.disabled).toBe(true);
+    fireEvent.click(gymSwitch);
+    expect(gymSwitch.getAttribute("aria-checked")).toBe("true");
+
+    expect(within(rightGuide).queryByText(/Configuración actualizada/)).toBeNull();
+    assertNoFreeTextOrEmojis(container);
+    expect((container.textContent ?? "").toLowerCase()).not.toContain("mesociclo");
+  });
+
+  it("edits all CU-11 closed choices on a user-created plan and confirms back to Perfil and Entreno", () => {
+    const { container, phone } = completeOnboardingToProfileHub();
+    const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
+
+    fireEvent.click(hubRow(phone, /Entrenamiento y zonas FC/));
+    const config = within(phone).getByTestId("training-config");
+    expect(config.getAttribute("data-readonly")).toBe("false");
+    expect(within(config).queryByTestId("training-config-readonly-banner")).toBeNull();
+
+    // Closed choices only (RF-05: zero input / textarea)
+    expect(config.querySelectorAll("input, textarea").length).toBe(0);
 
     // Focus chips
     const focus = within(config).getByRole("group", { name: "Enfoque principal" });
@@ -251,12 +320,12 @@ describe("Training config (Detail_Config_Entrenamiento)", () => {
       "true",
     );
 
-    // Weekday circles
-    const wednesday = within(config).getByRole("button", { name: "Miércoles (X)" });
-    expect(wednesday.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(wednesday);
-    expect(wednesday.getAttribute("aria-pressed")).toBe("true");
-    expect(within(config).getByText("6 días/sem")).toBeDefined();
+    // Weekday circles (add Martes -> 5 days/sem)
+    const tuesday = within(config).getByRole("button", { name: "Martes (M)" });
+    expect(tuesday.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(tuesday);
+    expect(tuesday.getAttribute("aria-pressed")).toBe("true");
+    expect(within(config).getByText("5 días/sem")).toBeDefined();
 
     // Goal via closed option sheet: 10K -> Media maratón
     fireEvent.click(within(config).getByRole("button", { name: "Meta del plan: 10K" }));
@@ -278,16 +347,17 @@ describe("Training config (Detail_Config_Entrenamiento)", () => {
     const gym = within(config).getByRole("switch", { name: "Acceso a gimnasio" });
     fireEvent.click(gym);
     expect(gym.getAttribute("aria-checked")).toBe("false");
-    expect(
-      within(rightGuide).getAllByText(/Configuración actualizada: Media maratón \(21K\), 6 días/)
-        .length,
-    ).toBeGreaterThan(0);
     assertNoFreeTextOrEmojis(container);
 
-    // Back to Perfil reflects the weekday count and focus
-    backToHub(phone);
-    expect(within(phone).getByText("6 días/sem")).toBeDefined();
+    // Confirm triggers plan rebuild and returns to Perfil
+    fireEvent.click(within(config).getByRole("button", { name: "Guardar" }));
+    expect(within(phone).getByTestId("profile-hub")).toBeDefined();
+    expect(within(phone).getByText("5 días/sem")).toBeDefined();
     expect(within(phone).getByText("Corredor")).toBeDefined();
+    expect(
+      within(rightGuide).getAllByText(/Configuración actualizada: Media maratón \(21K\), 5 días/)
+        .length,
+    ).toBeGreaterThan(0);
 
     // Entreno hides the gym card and shows the new goal and date
     fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
@@ -299,11 +369,11 @@ describe("Training config (Detail_Config_Entrenamiento)", () => {
   });
 
   it("never lets the athlete deselect the last training day and keeps the long-run day valid", () => {
-    const { phone } = openProfileHub();
+    const { phone } = completeOnboardingToProfileHub();
     fireEvent.click(hubRow(phone, /Entrenamiento y zonas FC/));
     const config = within(phone).getByTestId("training-config");
 
-    for (const name of ["Lunes (L)", "Martes (M)", "Jueves (J)", "Sábado (S)"]) {
+    for (const name of ["Lunes (L)", "Miércoles (X)", "Sábado (S)"]) {
       fireEvent.click(within(config).getByRole("button", { name }));
     }
     const friday = within(config).getByRole("button", { name: "Viernes (V)" });
@@ -317,5 +387,41 @@ describe("Training config (Detail_Config_Entrenamiento)", () => {
     expect(options).toHaveLength(1);
     expect(options[0]?.textContent).toBe("Viernes");
     expect(within(sheet).getAllByRole("button")).toHaveLength(2); // Cancelar + Viernes
+  });
+
+  it("confirm calls PhoneDataSource.previewColdStartPlan on the data seam and blocks demo reducer mutations", () => {
+    const previewSpy = vi.fn((payload: OnboardingPayload) => buildColdStartPlan(payload));
+    const fakeSource: PhoneDataSource = {
+      ...mockDataSource,
+      previewColdStartPlan: previewSpy,
+    };
+
+    // Demo reducer guard: never calls previewColdStartPlan for demo profiles
+    const demoReducer = createMockStoreReducer(fakeSource);
+    const demoState = createInitialMockState("hybrid_optimal", fakeSource);
+    const unchanged = demoReducer(demoState, {
+      type: "UPDATE_TRAINING_CONFIG",
+      patch: { goal: "marathon" },
+    });
+    expect(unchanged).toBe(demoState);
+    expect(previewSpy).not.toHaveBeenCalled();
+
+    // Editable TrainingConfigOverlay calls previewColdStartPlan on confirm
+    render(
+      <MockStoreProvider initialScenarioId="onboarding" dataSource={fakeSource}>
+        <TrainingConfigOverlay />
+      </MockStoreProvider>,
+    );
+
+    const config = screen.getByTestId("training-config");
+    fireEvent.click(within(config).getByRole("button", { name: "Correr" }));
+    fireEvent.click(within(config).getByRole("button", { name: "Guardar" }));
+
+    expect(previewSpy).toHaveBeenCalledOnce();
+    expect(previewSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        focus: "run",
+      }),
+    );
   });
 });

@@ -34,7 +34,12 @@ function DecisionConfirmationStrip({
         {getConfirmationText(profile)}
       </p>
       {isAlternative && alternativeLog && (
-        <p className="mt-0.5 text-[11px] text-[#5A5A60]">{alternativeLog.summary}</p>
+        <p
+          data-testid="confirmed-alternative-summary"
+          className="mt-0.5 text-[11.5px] font-semibold text-[#1C1C1E]"
+        >
+          {alternativeLog.alternativeRecord?.summaryLine ?? alternativeLog.summary}
+        </p>
       )}
       {isAgainst && (
         <span className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-bold text-[#C41E16]">

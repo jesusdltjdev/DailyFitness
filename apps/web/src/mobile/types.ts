@@ -139,6 +139,24 @@ export type AlternativeActivityId =
   | "gym_light_35"
   | "total_rest";
 
+export type AlternativeEffortLevel = "suave" | "medio" | "exigente" | "maximo";
+
+export interface AlternativeActivityLogPayload {
+  activityId: AlternativeActivityId;
+  durationMin: number;
+  distanceKm?: number | null;
+  effort: AlternativeEffortLevel;
+}
+
+export interface AlternativeActivityRecord {
+  activityId: AlternativeActivityId;
+  durationMin: number;
+  distanceKm: number | null;
+  effort: AlternativeEffortLevel;
+  summaryLine: string;
+  againstRecommendation: boolean;
+}
+
 export type AccentTone = "running" | "hr" | "strength" | "nutrition";
 
 export interface GymExercise {
@@ -307,6 +325,7 @@ export interface SessionLogEntry {
   category: "briefing" | "gym" | "config" | "onboarding" | "alternative" | "weight" | "nutrition";
   summary: string;
   againstRecommendation?: boolean;
+  alternativeRecord?: AlternativeActivityRecord;
 }
 
 export interface ChecklistItem {
@@ -411,7 +430,13 @@ export type MockStoreAction =
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
   | { type: "UPDATE_SETTINGS_PREFS"; patch: Partial<SettingsPrefs> }
   | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
-  | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
+  | {
+      type: "LOG_ALTERNATIVE_ACTIVITY";
+      activityId: AlternativeActivityId;
+      durationMin?: number;
+      distanceKm?: number | null;
+      effort?: AlternativeEffortLevel;
+    }
   | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }
   | {
       type: "LOG_WEIGHT";
@@ -463,40 +488,139 @@ export const WEEKLY_VOLUME_LABELS: Record<WeeklyVolumeRange, string> = {
   "40_plus": "40+ km/sem",
 };
 
-export const ALTERNATIVE_ACTIVITY_OPTIONS: ReadonlyArray<{
+export const ALTERNATIVE_DURATION_MIN = 0;
+export const ALTERNATIVE_DURATION_MAX = 120;
+export const ALTERNATIVE_DURATION_STEP = 5;
+
+export const ALTERNATIVE_DISTANCE_MIN = 0;
+export const ALTERNATIVE_DISTANCE_MAX = 50;
+export const ALTERNATIVE_DISTANCE_STEP = 0.5;
+
+export const ALTERNATIVE_EFFORT_OPTIONS: ReadonlyArray<{
+  id: AlternativeEffortLevel;
+  label: string;
+  highEffort: boolean;
+}> = [
+  { id: "suave", label: "Suave", highEffort: false },
+  { id: "medio", label: "Medio", highEffort: false },
+  { id: "exigente", label: "Exigente", highEffort: true },
+  { id: "maximo", label: "Máximo", highEffort: true },
+];
+
+export const ALTERNATIVE_EFFORT_LABELS: Record<AlternativeEffortLevel, string> = {
+  suave: "Suave",
+  medio: "Medio",
+  exigente: "Exigente",
+  maximo: "Máximo",
+};
+
+export interface AlternativeActivityOption {
   id: AlternativeActivityId;
   label: string;
+  shortLabel: string;
   durationLabel: string;
+  defaultDurationMin: number;
+  defaultDistanceKm: number | null;
+  supportsDistance: boolean;
   againstVeto: boolean;
-}> = [
+}
+
+export const ALTERNATIVE_ACTIVITY_OPTIONS: ReadonlyArray<AlternativeActivityOption> = [
   {
     id: "total_rest",
     label: "Descanso completo",
+    shortLabel: "Descanso",
     durationLabel: "0 min",
+    defaultDurationMin: 0,
+    defaultDistanceKm: null,
+    supportsDistance: false,
     againstVeto: false,
   },
   {
     id: "mobility_20",
     label: "Movilidad y estiramientos suaves",
+    shortLabel: "Movilidad",
     durationLabel: "20 min",
+    defaultDurationMin: 20,
+    defaultDistanceKm: null,
+    supportsDistance: false,
     againstVeto: false,
   },
   {
     id: "easy_walk_20",
     label: "Caminata aeróbica suave",
+    shortLabel: "Caminata",
     durationLabel: "25 min",
+    defaultDurationMin: 25,
+    defaultDistanceKm: null,
+    supportsDistance: false,
     againstVeto: false,
   },
   {
     id: "easy_run_z2_30",
     label: "Rodaje suave Z2",
+    shortLabel: "Carrera",
     durationLabel: "30 min",
+    defaultDurationMin: 30,
+    defaultDistanceKm: 5.5,
+    supportsDistance: true,
     againstVeto: false,
   },
   {
     id: "gym_light_35",
     label: "Fuerza completa de gimnasio",
+    shortLabel: "Gimnasio",
     durationLabel: "35 min",
+    defaultDurationMin: 35,
+    defaultDistanceKm: null,
+    supportsDistance: false,
     againstVeto: true,
   },
 ];
+
+export function isDemoScenario(scenarioId: ScenarioId): boolean {
+  return scenarioId !== "onboarding";
+}
+
+export function clampAlternativeDuration(minutes: number): number {
+  const clamped = Math.max(ALTERNATIVE_DURATION_MIN, Math.min(ALTERNATIVE_DURATION_MAX, minutes));
+  return Math.round(clamped / ALTERNATIVE_DURATION_STEP) * ALTERNATIVE_DURATION_STEP;
+}
+
+export function clampAlternativeDistance(km: number): number {
+  const clamped = Math.max(ALTERNATIVE_DISTANCE_MIN, Math.min(ALTERNATIVE_DISTANCE_MAX, km));
+  return Math.round(clamped / ALTERNATIVE_DISTANCE_STEP) * ALTERNATIVE_DISTANCE_STEP;
+}
+
+export function formatAlternativeDistanceKm(km: number): string {
+  return `${new Intl.NumberFormat("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(km)} km`;
+}
+
+export function formatAlternativeSummary(payload: AlternativeActivityLogPayload): string {
+  const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === payload.activityId);
+  const shortLabel = option?.shortLabel ?? payload.activityId;
+  const duration = clampAlternativeDuration(payload.durationMin);
+  const effortLabel = ALTERNATIVE_EFFORT_LABELS[payload.effort];
+  const parts: string[] = [shortLabel, `${duration} min`];
+
+  if (option?.supportsDistance && payload.distanceKm != null && payload.distanceKm > 0) {
+    parts.push(formatAlternativeDistanceKm(clampAlternativeDistance(payload.distanceKm)));
+  }
+
+  parts.push(`Esfuerzo ${effortLabel}`);
+  return parts.join(" · ");
+}
+
+export function isAlternativeAgainstRecommendation(
+  hasSafetyVeto: boolean,
+  payload: AlternativeActivityLogPayload,
+): boolean {
+  if (!hasSafetyVeto) return false;
+  const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === payload.activityId);
+  return Boolean(
+    option?.againstVeto || payload.effort === "exigente" || payload.effort === "maximo",
+  );
+}

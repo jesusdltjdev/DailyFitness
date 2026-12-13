@@ -10,13 +10,20 @@ import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
   type AlternativeActivityId,
+  type AlternativeActivityLogPayload,
+  type AlternativeActivityRecord,
   type BriefingDecision,
   CANONICAL_MOCK_DATE,
+  clampAlternativeDistance,
+  clampAlternativeDuration,
   DEFAULT_SETTINGS_PREFS,
   type DetailReturnTarget,
+  formatAlternativeSummary,
   GOAL_LABELS,
   type GymRoutine,
   type GymSessionLogPayload,
+  isAlternativeAgainstRecommendation,
+  isDemoScenario,
   type MobileDetailView,
   type MobileOverlay,
   type MobileTab,
@@ -283,10 +290,36 @@ export function createMockStoreReducer(
         const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === action.activityId);
         if (!option) return state;
 
-        const againstRecommendation = state.profile.briefing.hasSafetyVeto && option.againstVeto;
+        const durationMin = clampAlternativeDuration(
+          action.durationMin ?? option.defaultDurationMin,
+        );
+        const distanceKm = option.supportsDistance
+          ? clampAlternativeDistance(action.distanceKm ?? option.defaultDistanceKm ?? 0)
+          : null;
+        const effort = action.effort ?? (option.againstVeto ? "exigente" : "suave");
+
+        const payload: AlternativeActivityLogPayload = {
+          activityId: option.id,
+          durationMin,
+          distanceKm,
+          effort,
+        };
+        const summaryLine = formatAlternativeSummary(payload);
+        const againstRecommendation = isAlternativeAgainstRecommendation(
+          state.profile.briefing.hasSafetyVeto,
+          payload,
+        );
+        const alternativeRecord: AlternativeActivityRecord = {
+          activityId: option.id,
+          durationMin,
+          distanceKm,
+          effort,
+          summaryLine,
+          againstRecommendation,
+        };
         const summary = againstRecommendation
-          ? `Actividad registrada contra la recomendación: ${option.label} (${option.durationLabel}).`
-          : `Actividad alternativa registrada: ${option.label} (${option.durationLabel}).`;
+          ? `Actividad registrada contra la recomendación: ${summaryLine}.`
+          : `Actividad alternativa registrada: ${summaryLine}.`;
 
         return {
           ...state,
@@ -301,6 +334,7 @@ export function createMockStoreReducer(
             category: "alternative",
             summary,
             againstRecommendation,
+            alternativeRecord,
           }),
         };
       }
@@ -348,19 +382,42 @@ export function createMockStoreReducer(
       }
 
       case "UPDATE_TRAINING_CONFIG": {
+        // CU-11 demo rule: demo profiles are strictly read-only.
+        if (isDemoScenario(state.activeScenarioId)) {
+          return state;
+        }
+
         const nextFocus = action.patch.focus ?? state.profile.focus;
-        const nextGoal = action.patch.goal ?? state.profile.goal;
-        const nextRaceDate =
+        const isGeneralFocus = nextFocus === "health" || nextFocus === "muscle";
+        const rawGoal = action.patch.goal ?? state.profile.goal;
+        const nextGoal = isGeneralFocus ? "fitness" : rawGoal === "fitness" ? "10k" : rawGoal;
+        const rawRaceDate =
           action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
+        const nextRaceDate = isGeneralFocus || nextGoal === "fitness" ? null : rawRaceDate;
         const nextAvailableDays =
           action.patch.availableDays && action.patch.availableDays.length > 0
             ? action.patch.availableDays
             : state.profile.availableDays;
-        const nextLongRunDay = action.patch.longRunDay ?? state.profile.longRunDay;
+        const candidateLongRun = action.patch.longRunDay ?? state.profile.longRunDay;
+        const nextLongRunDay = nextAvailableDays.includes(candidateLongRun)
+          ? candidateLongRun
+          : (nextAvailableDays[nextAvailableDays.length - 1] ?? state.profile.longRunDay);
         const nextHasGymAccess =
           action.patch.hasGymAccess !== undefined
             ? action.patch.hasGymAccess
             : state.profile.hasGymAccess;
+
+        const previewPayload: OnboardingPayload = {
+          focus: nextFocus,
+          goal: nextGoal,
+          raceDate: nextRaceDate,
+          availableDays: nextAvailableDays,
+          longRunDay: nextLongRunDay,
+          hasGymAccess: nextHasGymAccess,
+          runnerLevel: state.profile.runnerLevel,
+          weeklyVolume: state.profile.weeklyVolume,
+        };
+        const refreshedPlan = dataSource.previewColdStartPlan(previewPayload);
 
         const nextGoalLabel = GOAL_LABELS[nextGoal];
         const nextRaceDateLabel = formatRaceDateLabel(nextRaceDate);
@@ -372,6 +429,14 @@ export function createMockStoreReducer(
           raceDate: nextRaceDate,
           currentBlock: state.profile.planBlocks.currentBlock,
         });
+        const nextRoutines = nextHasGymAccess
+          ? state.profile.savedRoutines.length > 0
+            ? state.profile.savedRoutines
+            : structuredClone([...DEFAULT_STARTER_ROUTINES])
+          : [];
+        const nextActiveRoutineId = nextHasGymAccess
+          ? (state.profile.activeRoutineId ?? nextRoutines[0]?.id ?? null)
+          : null;
 
         return {
           ...state,
@@ -385,7 +450,12 @@ export function createMockStoreReducer(
             availableDays: nextAvailableDays,
             longRunDay: nextLongRunDay,
             hasGymAccess: nextHasGymAccess,
+            briefing: refreshedPlan.briefing,
+            week1Days: refreshedPlan.week1Days,
+            fourWeekOutline: enrichFourWeekOutline(refreshedPlan.fourWeekOutline),
             planBlocks: nextPlanBlocks,
+            savedRoutines: nextRoutines,
+            activeRoutineId: nextActiveRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
@@ -543,7 +613,7 @@ export interface MockStoreContextValue {
   setOverlay: (overlay: MobileOverlay) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
   decideBriefing: (decision: Exclude<BriefingDecision, "pending">) => void;
-  logAlternativeActivity: (activityId: AlternativeActivityId) => void;
+  logAlternativeActivity: (payload: AlternativeActivityId | AlternativeActivityLogPayload) => void;
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   cloneRoutine: (routine: GymRoutine) => void;
@@ -606,9 +676,22 @@ export function MockStoreProvider({
     dispatch({ type: "DECIDE_BRIEFING", decision });
   }, []);
 
-  const logAlternativeActivity = useCallback((activityId: AlternativeActivityId) => {
-    dispatch({ type: "LOG_ALTERNATIVE_ACTIVITY", activityId });
-  }, []);
+  const logAlternativeActivity = useCallback(
+    (payload: AlternativeActivityId | AlternativeActivityLogPayload) => {
+      if (typeof payload === "string") {
+        dispatch({ type: "LOG_ALTERNATIVE_ACTIVITY", activityId: payload });
+        return;
+      }
+      dispatch({
+        type: "LOG_ALTERNATIVE_ACTIVITY",
+        activityId: payload.activityId,
+        durationMin: payload.durationMin,
+        distanceKm: payload.distanceKm,
+        effort: payload.effort,
+      });
+    },
+    [],
+  );
 
   const logGymSession = useCallback((payload: GymSessionLogPayload) => {
     dispatch({ type: "LOG_GYM_SESSION", payload });

@@ -360,35 +360,43 @@ export function ResumenTab() {
         ? `${health.sleepScore} · Medio`
         : `${health.sleepScore} · Bajo`;
 
+  const isDayOneCalibration = activeScenarioId === "onboarding" && profile.onboardingCompleted;
+
   return (
     <div className="space-y-3 pb-2">
-      {/* Top header matching Tab_01_Home.png */}
+      {/* Top header matching Tab_01_Home.png and State_01_Calibracion_Dia1.png */}
       <header className="flex items-center justify-between gap-2 pt-0.5">
         <div className="min-w-0">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">
             Resumen
           </h1>
-          <p className="text-[11px] font-medium text-[#6C6C72]">{CANONICAL_MOCK_DATE}</p>
+          {!isDayOneCalibration && (
+            <p className="text-[11px] font-medium text-[#6C6C72]">{CANONICAL_MOCK_DATE}</p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            aria-label="Briefing de hoy"
+            aria-label={isDayOneCalibration ? "Día 1 · Briefing de hoy" : "Briefing de hoy"}
             onClick={() => setOverlay("briefing")}
-            className="rounded-full border border-border-hairline/70 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#005EC4] shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-[#EAF3FF]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className={`rounded-full border border-border-hairline/70 bg-white px-3.5 py-1.5 text-[13px] font-semibold shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-[#EAF3FF]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
+              isDayOneCalibration ? "text-text-primary" : "text-[#005EC4]"
+            }`}
           >
-            Briefing
+            {isDayOneCalibration ? "Día 1" : "Briefing"}
           </button>
           <ProfileAvatarButton initials={profile.initials} onClick={() => setOverlay("perfil")} />
         </div>
       </header>
 
-      {activeScenarioId === "onboarding" && profile.onboardingCompleted ? (
+      {isDayOneCalibration ? (
         <DayOneCalibrationCard
           profile={profile}
           onStartSession={() => setOverlay("briefing")}
           onViewPlan={() => setActiveTab("entreno")}
-          onOpenHealthConnect={() => setOverlay("perfil")}
+          onOpenHealthConnect={() => setOverlay("conexiones_salud")}
+          onOpenSleep={() => setDetail("sleep_detail", { returnTo: "resumen" })}
+          onOpenHrv={() => setDetail("hrv_detail", { returnTo: "resumen" })}
           onRestartOnboarding={resetScenario}
         />
       ) : (

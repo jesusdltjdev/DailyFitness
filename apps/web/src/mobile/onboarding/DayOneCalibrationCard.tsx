@@ -1,3 +1,5 @@
+import { getTodayPlanItem } from "../briefing/briefingModel";
+import { ChevronRightIcon } from "../tabs/tabShared";
 import { MOBILE_AI_NOTICE, type ScenarioProfile, WEEKDAY_NAMES } from "../types";
 
 interface DayOneCalibrationCardProps {
@@ -5,6 +7,8 @@ interface DayOneCalibrationCardProps {
   onStartSession: () => void;
   onViewPlan: () => void;
   onOpenHealthConnect: () => void;
+  onOpenSleep?: () => void;
+  onOpenHrv?: () => void;
   onRestartOnboarding: () => void;
 }
 
@@ -13,13 +17,32 @@ export function DayOneCalibrationCard({
   onStartSession,
   onViewPlan,
   onOpenHealthConnect,
+  onOpenSleep,
+  onOpenHrv,
   onRestartOnboarding,
 }: DayOneCalibrationCardProps) {
   const gymLabel = profile.hasGymAccess ? "Con gimnasio" : "Sin gimnasio";
   const raceLabel = profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : "";
+  const todayItem = getTodayPlanItem(profile.week1Days);
+  const todaySessionTitle = todayItem?.title ?? profile.briefing.proposedTitle;
+  const fitnessScoreDisplay = profile.fitness.total > 0 ? String(profile.fitness.total) : "—";
+  const fitnessStatusLabel = profile.fitness.total > 0 ? profile.fitness.statusLabel : "Calibrando";
+  const fitnessRows: ReadonlyArray<{ label: string; value: string }> = [
+    { label: "Descanso", value: profile.fitness.rest > 0 ? String(profile.fitness.rest) : "—" },
+    {
+      label: "Actividad",
+      value: profile.fitness.activity > 0 ? String(profile.fitness.activity) : "—",
+    },
+    {
+      label: "Nutrición",
+      value: profile.fitness.nutrition > 0 ? String(profile.fitness.nutrition) : "—",
+    },
+  ];
+  const sleepValue = profile.health.sleepScore > 0 ? profile.health.sleepDurationLabel : "—";
+  const hrvValue = profile.health.hrvMs > 0 ? `${profile.health.hrvMs} ms` : "—";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-testid="state-01-calibration">
       {/* Top Day-1 Calibration Banner */}
       <section className="rounded-[22px] border border-domain-running-ink/20 bg-[#EAF3FF] p-4">
         <div className="flex items-center justify-between gap-2">
@@ -64,13 +87,14 @@ export function DayOneCalibrationCard({
         </p>
 
         <p className="mt-2 text-[11px] font-semibold text-domain-running-ink">
+          Bloque {profile.planBlocks.currentBlock} de {profile.planBlocks.totalBlocks} ·{" "}
           {profile.goalLabel}
           {raceLabel} · {profile.availableDays.length} días/sem · Tirada larga{" "}
           {WEEKDAY_NAMES[profile.longRunDay]} · {gymLabel}
         </p>
       </section>
 
-      {/* Cold-start Fitness Score card */}
+      {/* Cold-start Fitness Score card matching State_01_Calibracion_Dia1.png */}
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4">
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-center gap-1.5 shrink-0">
@@ -103,20 +127,22 @@ export function DayOneCalibrationCard({
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="absolute text-[22px] font-bold text-text-primary">—</span>
+              <span className="absolute text-[22px] font-bold text-text-primary">
+                {fitnessScoreDisplay}
+              </span>
             </div>
             <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
-              Calibrando
+              {fitnessStatusLabel}
             </span>
           </div>
 
           <div className="min-w-0 flex-1 space-y-2.5">
             <h3 className="text-[14.5px] font-bold text-text-primary">Fitness Score</h3>
-            {(["Descanso", "Actividad", "Nutrición"] as const).map((label) => (
-              <div key={label} className="space-y-1">
+            {fitnessRows.map((row) => (
+              <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-medium text-text-secondary">{label}</span>
-                  <span className="font-semibold text-text-muted">—</span>
+                  <span className="font-medium text-text-secondary">{row.label}</span>
+                  <span className="font-semibold text-text-muted tabular-nums">{row.value}</span>
                 </div>
                 <div className="h-[5px] w-full rounded-full bg-border-hairline" />
               </div>
@@ -125,7 +151,7 @@ export function DayOneCalibrationCard({
         </div>
       </section>
 
-      {/* Day-1 Session Card */}
+      {/* Day-1 Session Card matching State_01_Calibracion_Dia1.png */}
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -141,14 +167,22 @@ export function DayOneCalibrationCard({
             </span>
             <h3 className="text-[14px] font-bold text-text-primary">Plan de hoy</h3>
           </div>
-          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
-            Plan inicial
-          </span>
+          <button
+            type="button"
+            onClick={onViewPlan}
+            aria-label="Plan inicial · Ver plan"
+            className="flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+          >
+            <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+              Plan inicial
+            </span>
+            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          </button>
         </div>
 
         <div>
           <p className="text-[16px] font-bold leading-snug text-text-primary">
-            {profile.briefing.proposedTitle}
+            {todaySessionTitle}
           </p>
           <p className="mt-1 text-[12px] text-text-secondary">
             Hecho con tus respuestas · Se ajustará con tus datos.
@@ -177,16 +211,24 @@ export function DayOneCalibrationCard({
         </p>
       </section>
 
-      {/* Cold-start Sueño & VHR tiles */}
+      {/* Cold-start Sueño & VHR tiles matching State_01_Calibracion_Dia1.png */}
       <div className="grid grid-cols-2 gap-2.5">
         <section className="rounded-[22px] border border-border-hairline bg-surface-card p-3.5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-domain-sleep">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M19 14.8A7.5 7.5 0 0 1 9.2 5a7.5 7.5 0 1 0 9.8 9.8Z" fill="currentColor" />
-            </svg>
-            <span className="text-[13px] font-bold text-text-primary">Sueño</span>
-          </div>
-          <p className="text-[22px] font-bold text-text-primary">—</p>
+          <button
+            type="button"
+            onClick={onOpenSleep ?? onOpenHealthConnect}
+            aria-label="Detalle de Sueño"
+            className="flex w-full items-center justify-between gap-1 text-left"
+          >
+            <span className="flex items-center gap-1.5 text-domain-sleep">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M19 14.8A7.5 7.5 0 0 1 9.2 5a7.5 7.5 0 1 0 9.8 9.8Z" fill="currentColor" />
+              </svg>
+              <span className="text-[13px] font-bold text-text-primary">Sueño</span>
+            </span>
+            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          </button>
+          <p className="text-[22px] font-bold text-text-primary tabular-nums">{sleepValue}</p>
           <button
             type="button"
             onClick={onOpenHealthConnect}
@@ -197,19 +239,27 @@ export function DayOneCalibrationCard({
         </section>
 
         <section className="rounded-[22px] border border-border-hairline bg-surface-card p-3.5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-domain-hr">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M3.5 12H7.5L10 6.5L13.5 17.5L16 12H20.5"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="text-[13px] font-bold text-text-primary">VHR</span>
-          </div>
-          <p className="text-[22px] font-bold text-text-primary">—</p>
+          <button
+            type="button"
+            onClick={onOpenHrv ?? onOpenHealthConnect}
+            aria-label="Detalle de VHR"
+            className="flex w-full items-center justify-between gap-1 text-left"
+          >
+            <span className="flex items-center gap-1.5 text-domain-hr">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M3.5 12H7.5L10 6.5L13.5 17.5L16 12H20.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="text-[13px] font-bold text-text-primary">VHR</span>
+            </span>
+            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          </button>
+          <p className="text-[22px] font-bold text-text-primary tabular-nums">{hrvValue}</p>
           <button
             type="button"
             onClick={onOpenHealthConnect}

@@ -1,6 +1,6 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useMockStore } from "../MockStoreContext";
-import type { AlternativeActivityId } from "../types";
+import type { AlternativeActivityLogPayload } from "../types";
 import { AlternativeActivityModal } from "./AlternativeActivityModal";
 import {
   DayOverviewSlide,
@@ -170,8 +170,8 @@ export function BriefingFlow() {
     advanceToNextOrSummary();
   };
 
-  const handleSaveAlternative = (activityId: AlternativeActivityId) => {
-    logAlternativeActivity(activityId);
+  const handleSaveAlternative = (payload: AlternativeActivityLogPayload) => {
+    logAlternativeActivity(payload);
     setIsAlternativeOpen(false);
     advanceToNextOrSummary();
   };
