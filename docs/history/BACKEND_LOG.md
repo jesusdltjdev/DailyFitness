@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Avance semanal del plan (`CU-08`) en `app/domain/weekly_advance.py`: detalla la semana siguiente y desliza el esquema; factor = mínimo entre esquema, nivel y `ACWR` (doc 10), tope de +10 % sobre la semana de carga terminada, descarga 0,7 tras 3 semanas de carga, puesta a punto según periodización, sin subir la carga tras una semana sin cumplir (menos de la mitad de sesiones) y con menos de 4 semanas de historial el factor no pasa de 1,0. Solo dominio puro; sin cambios de esquema ni de contrato (refs #160).
+
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
 
 ## [2026-12-13] — `CU-09` (dominio): `app/domain/daily_decision.py` resuelve aceptar o rechazar la sugerencia diaria con veto: el día propuesto nunca supera el límite de seguridad, etiqueta «Ajustado por seguridad», marca «contra la recomendación» si lo registrado excede el límite, plan guardado intacto y errores tipados (`422` en la API) para decisión, duración (0-120 de 5 en 5) y alternativa. Sin endpoint, esquema ni contrato (refs #161).
