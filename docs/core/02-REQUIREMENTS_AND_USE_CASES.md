@@ -287,7 +287,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 * **Tablero Penpot:** `DB_05d_Cambio_Propuesto` (aprobado), `DB_05e_Cambio_Moderado` (aprobado), `Modal_Registrar_Alternativa` (aprobado; muestra el resumen «Carrera · 40 min · 7,5 km · Esfuerzo Exigente», conserva «Hecho contra la recomendación» y el aviso Art. 50).
 * ***Endpoint* propuesto:** `POST /api/v1/daily/decision` (calcula el día; el registro queda en memoria del navegador).
 * **Regla Demo:** nada se guarda; el cálculo usa la decisión de seguridad del perfil Demo.
-* **Pruebas:** `apps/api/tests/unit/test_cu09_daily_decision.py`; `apps/api/tests/integration/test_cu09_daily_decision.py`; `apps/web/src/mobile/briefing/AlternativeActivityModal.test.tsx`; `apps/web/e2e/cu09-daily-decision.spec.ts`.
+* **Pruebas:** `apps/api/tests/unit/test_cu09_daily_decision.py`; `apps/api/tests/integration/test_cu09_daily_decision_endpoint.py`; `apps/web/src/mobile/briefing/AlternativeActivityModal.test.tsx`; `apps/web/e2e/cu09-daily-decision.spec.ts`.
 
 ## `CU-10` — Recolocación de una sesión no realizada
 
