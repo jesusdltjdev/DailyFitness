@@ -13,12 +13,20 @@ import {
 import { calculateWeeksUntilRace, formatShortRaceDate } from "./coldStartPlan";
 import { OnboardingStepper } from "./OnboardingStepper";
 import { RaceDateModal } from "./RaceDateModal";
+import { assessRaceLeadTime } from "./raceLeadTime";
 
 interface OnboardingFlowProps {
   onComplete: (payload: OnboardingPayload) => void;
 }
 
 type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+const RUNNING_FOCUS_STEPS: readonly OnboardingStep[] = [1, 2, 3, 4, 5, 6, 7, 8];
+const NON_RUNNING_FOCUS_STEPS: readonly OnboardingStep[] = [1, 2, 4, 5, 6, 8];
+
+export function getOnboardingStepsForFocus(focus: AthleteFocus): readonly OnboardingStep[] {
+  return focus === "run" || focus === "hybrid" ? RUNNING_FOCUS_STEPS : NON_RUNNING_FOCUS_STEPS;
+}
 
 const STEP_TITLES: Record<OnboardingStep, string> = {
   1: "Bienvenida",
@@ -321,7 +329,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [garminManualEnabled, setGarminManualEnabled] = useState<boolean>(false);
   const [googleCalendarEnabled, setGoogleCalendarEnabled] = useState<boolean>(false);
 
-  const requiresGoalStep = focus === "run" || focus === "hybrid";
+  const requiresRunningSteps = focus === "run" || focus === "hybrid";
+  const activeSteps = getOnboardingStepsForFocus(focus);
+  const currentStepIndex = Math.max(0, activeSteps.indexOf(step));
+  const displayStepNumber = currentStepIndex + 1;
+  const totalSteps = activeSteps.length;
 
   const handleSelectFocus = (nextFocus: AthleteFocus) => {
     setFocus(nextFocus);
@@ -336,26 +348,28 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     }
   };
 
-  const handleContinueFromFocus = () => {
-    if (requiresGoalStep) {
-      if (goal === "fitness") {
-        setGoal("10k");
+  const handleNext = () => {
+    if (step === 2) {
+      if (requiresRunningSteps) {
+        if (goal === "fitness") {
+          setGoal("10k");
+        }
+      } else {
+        setGoal("fitness");
+        setRaceDate(null);
       }
-      setStep(3);
-    } else {
-      setGoal("fitness");
-      setRaceDate(null);
-      setStep(4);
+    }
+    const nextStep = activeSteps[currentStepIndex + 1];
+    if (nextStep) {
+      setStep(nextStep);
     }
   };
 
   const handleBack = () => {
-    if (step === 1) return;
-    if (step === 4 && !requiresGoalStep) {
-      setStep(2);
-      return;
+    const prevStep = activeSteps[currentStepIndex - 1];
+    if (prevStep) {
+      setStep(prevStep);
     }
-    setStep((prev) => (prev - 1) as OnboardingStep);
   };
 
   const toggleWeekday = (dayKey: WeekdayKey) => {
@@ -378,8 +392,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   };
 
   const handleFinish = () => {
-    const finalGoal: TrainingGoal = requiresGoalStep ? goal : "fitness";
-    const finalRaceDate: string | null = requiresGoalStep ? raceDate : null;
+    const finalGoal: TrainingGoal = requiresRunningSteps ? goal : "fitness";
+    const finalRaceDate: string | null = requiresRunningSteps ? raceDate : null;
+    const finalWeeklyVolume: WeeklyVolumeRange = requiresRunningSteps ? weeklyVolume : "0_10";
 
     onComplete({
       focus,
@@ -389,7 +404,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       longRunDay,
       hasGymAccess,
       runnerLevel,
-      weeklyVolume,
+      weeklyVolume: finalWeeklyVolume,
       connectedSources: {
         appleHealth: appleHealthEnabled,
         garminManual: garminManualEnabled,
@@ -400,14 +415,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const formattedRaceDate = formatShortRaceDate(raceDate);
   const raceWeeks = raceDate ? calculateWeeksUntilRace(raceDate) : null;
+  const raceWeeksLabel = raceWeeks === 1 ? "1 semana" : `${raceWeeks} semanas`;
+  const raceLeadTime = raceWeeks !== null ? assessRaceLeadTime(goal, raceWeeks) : null;
 
   return (
     <div className="flex min-h-full flex-col justify-between gap-4 pb-1">
       <div className="space-y-4">
         <OnboardingStepper
-          currentStep={step}
+          currentStep={displayStepNumber}
+          totalSteps={totalSteps}
           stepTitle={STEP_TITLES[step]}
-          canGoBack={step > 1}
+          canGoBack={currentStepIndex > 0}
           onBack={handleBack}
         />
 
@@ -645,9 +663,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </span>
                 <div>
                   <p className="text-[13.5px] font-bold text-text-primary">Fecha objetivo</p>
-                  <p className="text-[11.5px] text-text-secondary">
-                    {raceWeeks
-                      ? `${raceWeeks} semanas · bloques de 4 semanas`
+                  <p
+                    className={`text-[11.5px] ${
+                      raceLeadTime?.isShortLeadTime
+                        ? "font-medium text-domain-strength-ink"
+                        : "text-text-secondary"
+                    }`}
+                  >
+                    {raceWeeks !== null
+                      ? raceLeadTime?.isShortLeadTime && raceLeadTime.minimumWeeks !== null
+                        ? `Plazo corto · ${raceWeeksLabel} (mín. ${raceLeadTime.minimumWeeks} sem)`
+                        : `${raceWeeksLabel} · bloques de 4 semanas`
                       : "Opcional · bloques continuos de 4 semanas"}
                   </p>
                 </div>
@@ -1276,7 +1302,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         {step === 2 && (
           <button
             type="button"
-            onClick={handleContinueFromFocus}
+            onClick={handleNext}
             className="w-full rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
           >
             Continuar
@@ -1287,7 +1313,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <>
             <button
               type="button"
-              onClick={() => setStep((prev) => (prev + 1) as OnboardingStep)}
+              onClick={handleNext}
               className="w-full rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               Continuar
@@ -1295,7 +1321,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             {step === 5 && (
               <button
                 type="button"
-                onClick={() => setStep(6)}
+                onClick={handleNext}
                 className="w-full py-1.5 text-[13px] font-semibold text-text-secondary hover:text-text-primary"
               >
                 Omitir por ahora
