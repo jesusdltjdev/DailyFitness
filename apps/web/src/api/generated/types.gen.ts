@@ -421,6 +421,8 @@ export type GarminSyncResult = {
     hr_max_updated: boolean;
 };
 
+export type Goal = '5k' | '10k' | 'half' | 'marathon' | 'hyrox' | 'general_fitness';
+
 /**
  * GoalRequest
  *
@@ -2278,6 +2280,67 @@ export type StrengthSessionRequest = {
 };
 
 /**
+ * TrainingGoal
+ *
+ * What the athlete trains for and when. The same rules as the database checks.
+ */
+export type TrainingGoal = {
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Weekdays
+     */
+    weekdays: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+};
+
+/**
+ * TrainingGoalRequest
+ *
+ * A goal being set: a stored race date may later pass, a new one may not be in the past.
+ */
+export type TrainingGoalRequest = {
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Weekdays
+     */
+    weekdays: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+};
+
+/**
+ * TrainingGoalSettings
+ *
+ * The stored goal; None until the athlete sets one (profiles that predate it).
+ */
+export type TrainingGoalSettings = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    training_goal: TrainingGoal | null;
+};
+
+/**
  * TrainingPlan
  *
  * Four weeks from the Monday of the current week. The source of each planned session.
@@ -2478,6 +2541,8 @@ export type WeekVolume = {
      */
     runs: number;
 };
+
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 /**
  * WeightEntry
@@ -3007,6 +3072,78 @@ export type LogWeightResponses = {
 };
 
 export type LogWeightResponse = LogWeightResponses[keyof LogWeightResponses];
+
+export type GetTrainingGoalData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/training-goal';
+};
+
+export type GetTrainingGoalErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTrainingGoalError = GetTrainingGoalErrors[keyof GetTrainingGoalErrors];
+
+export type GetTrainingGoalResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingGoalSettings;
+};
+
+export type GetTrainingGoalResponse = GetTrainingGoalResponses[keyof GetTrainingGoalResponses];
+
+export type SetTrainingGoalData = {
+    body: TrainingGoalRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/training-goal';
+};
+
+export type SetTrainingGoalErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetTrainingGoalError = SetTrainingGoalErrors[keyof SetTrainingGoalErrors];
+
+export type SetTrainingGoalResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingGoalSettings;
+};
+
+export type SetTrainingGoalResponse = SetTrainingGoalResponses[keyof SetTrainingGoalResponses];
 
 export type PrescribeLiveData = {
     body: PrescribeRequest;
