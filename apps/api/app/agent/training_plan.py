@@ -37,6 +37,7 @@ from app.domain.plan_rules import (
     WEEK_DAYS,
     WEEKDAYS,
     PlanLimits,
+    blocked_kinds_today,
     day_label,
     drop_hard_days,
     fueling_profile,
@@ -126,7 +127,8 @@ including easy_runs_until (a return after a break).
 day into easy_run.
 - Before answering, count in each week the intensity days and the days with running, and \
 check them against level_rules.
-- Respect the safety decision for the first days and the load state for the whole block.
+- The safety decision is binding for plan_request.today: unless that day is fixed, its kind \
+cannot be any of plan_request.today_cannot_be. Respect the load state for the whole block.
 - With metrics.running_level "beginner", heart-rate drift is expected and never a reason \
 to plan easier days.
 - Do not write durations, loads or calories: the app computes them.
@@ -203,7 +205,11 @@ class PlanInputs:
             if fixed.intervals_with_gym
         )
         return PlanLimits(
-            level=athlete.running, easy_until=easy_until, interval_gym_days=interval_gym_days
+            level=athlete.running,
+            easy_until=easy_until,
+            interval_gym_days=interval_gym_days,
+            today=(self.context.as_of - self.start_date).days,
+            today_blocked=blocked_kinds_today(self.safety),
         )
 
     def fixed_mask(self) -> list[bool]:
@@ -252,6 +258,7 @@ def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str
             "start_date": inputs.start_date.isoformat(),
             "today": _day_ref(dates.index(inputs.context.as_of)),
             "day_before_start_hard": inputs.hard_before_start,
+            "today_cannot_be": sorted(inputs.limits().today_blocked),
             "fixed_days": [
                 {**_day_ref(i), "kind": inputs.fixed[day].kind}
                 | ({"hard": True} if inputs.fixed[day].intervals_with_gym else {})

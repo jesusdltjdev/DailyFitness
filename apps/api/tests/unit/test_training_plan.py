@@ -173,6 +173,50 @@ def test_load_state_slows_the_progression() -> None:
     assert [w.volume_factor for w in run.plan.weeks] == [0.8, 0.9, 1.0, 0.7]
 
 
+def test_a_veto_today_never_leaves_a_hard_day_in_the_plan() -> None:
+    veto = safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3)
+    inputs = replace(INPUTS, safety=veto)
+    month = GOOD_WEEK + LONG_WEEK + GOOD_WEEK + LONG_WEEK  # saturday (today) is a long run
+    llm = FakeLLM(answer(month))
+
+    run = generate_training_plan(inputs, retrieve=retriever, llm=llm, source_mode="live_byok")
+
+    assert "plan_request" in llm.prompts[0] and '"today_cannot_be"' in llm.prompts[0]
+    assert run.outcome == "repaired" and not run.plan.from_fallback
+    today = kinds_of(run.plan)[5]
+    assert today == "rest"
+    assert kinds_of(run.plan)[6:] == month[6:]  # only today changed
+    assert spacing_violations(kinds_of(run.plan), inputs.fixed_mask(), limits=inputs.limits()) == []
+
+
+def test_the_fallback_plan_respects_the_safety_decision_of_today() -> None:
+    veto = safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3)
+    inputs = replace(INPUTS, safety=veto)
+
+    run = generate_training_plan(inputs, retrieve=retriever, llm=FakeLLM(), source_mode="live_byok")
+
+    assert run.plan.from_fallback and kinds_of(run.plan)[5] == "rest"
+
+
+def test_a_moderate_ceiling_keeps_the_long_run_but_not_the_intensity_day() -> None:
+    modulate = safety(SafetyFlag.MODULATE_TO_Z2, zone="Z2", rpe=6, cut=20)
+    inputs = replace(INPUTS, safety=modulate)
+    saturday_quality = [*GOOD_WEEK[:5], "quality_run", "rest"]
+
+    kept = generate_training_plan(
+        inputs, retrieve=retriever, llm=FakeLLM(answer(LONG_WEEK * 4)), source_mode="live_byok"
+    )
+    eased = generate_training_plan(
+        inputs,
+        retrieve=retriever,
+        llm=FakeLLM(answer(saturday_quality + LONG_WEEK * 3)),
+        source_mode="live_byok",
+    )
+
+    assert (kept.outcome, kinds_of(kept.plan)[5]) == ("accepted", "long_run")
+    assert eased.outcome == "repaired" and kinds_of(eased.plan)[5] == "easy_run"
+
+
 def test_plan_retrieval_puts_periodization_before_the_safety_concern() -> None:
     assert plan_queries(safety()) == ["training_block_periodization"]
     veto = safety(SafetyFlag.VETO_Z4_Z5, zone="Z1", rpe=3)
@@ -188,9 +232,11 @@ def test_plan_prompt_is_numeric_identifier_free_and_locked() -> None:
         "start_date",
         "today",
         "day_before_start_hard",
+        "today_cannot_be",
         "fixed_days",
         "level_rules",
     }
+    assert request["today_cannot_be"] == []
     assert request["today"] == {"week": 1, "day": "saturday"}
     assert request["day_before_start_hard"] is False
     assert [(d["week"], d["day"]) for d in request["fixed_days"]] == [

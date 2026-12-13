@@ -470,7 +470,7 @@ Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sin
 <details>
 <summary><strong>Limitaciones conocidas</strong></summary>
 
-- El plan de 4 semanas del modelo local periodiza mal y sus reglas no comprueban la decisión de seguridad del día: el calendario puede mostrar un día duro con un veto activo.
+- El plan de 4 semanas del modelo local periodiza mal (repite el patrón de la primera semana). Las reglas del plan ya impiden que el día de hoy contradiga la decisión de seguridad; los planes guardados antes no se corrigen hasta generar otro.
 - La web no tiene pantalla para generar un plan nuevo; solo existe el *endpoint*.
 
 </details>

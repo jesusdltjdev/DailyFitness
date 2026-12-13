@@ -29,6 +29,7 @@ from app.agent.contracts import (
 from app.domain.athlete_level import SessionProfile
 from app.domain.models import AthleteLevel, MuscleGroup, SafetyDecision, SafetyFlag
 from app.domain.plan_rules import RUN_MIN
+from app.domain.safety_guardrails import P0_FLAGS
 from app.domain.session_targets import exercise_seconds, step_seconds
 from app.services.exercise_catalog import CATALOG
 
@@ -54,11 +55,6 @@ MOBILITY_RPE = 2
 EASY_RUN_S_RANGE = (30 * 60, 45 * 60)
 
 ZONE_RANK: dict[str, int] = {"REST": 0, "Z1": 1, "Z2": 2, "Z3": 3, "Z4": 4, "Z5": 5}
-P0_FLAGS = {
-    SafetyFlag.SEVERE_BIOMETRIC_ANOMALY,
-    SafetyFlag.VETO_Z4_Z5,
-    SafetyFlag.OVERLOAD_SPIKE,
-}
 REFERRAL_NOTICE = (
     "Si esta alteración de tus métricas persiste, consulta con un profesional sanitario."
 )
