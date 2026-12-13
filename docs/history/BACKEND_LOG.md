@@ -5,6 +5,7 @@
 
 ---
 
+## [2026-12-13] — Corpus de objetivos de carrera (#175): 4 documentos `knowledge/objetivo-*.md` (5K, media maratón, maratón, Hyrox; 16 fragmentos, fuentes con PMID comprobado), 4 plantillas `race_goal_*` con *embeddings* e5 de 384d por `ingest_knowledge.py`, `CoachContext.goal` opcional (plantilla detrás de la de la sesión) y perfiles `EVAL-11` a `EVAL-14`. *Hit Rate*: 14/14 con *embeddings* reales y 13/14 con los de prueba (falla `EVAL-12`); umbrales sin cambios. Sin cambios de esquema ni de contrato HTTP. Neon necesita volver a ejecutar la ingesta antes de usar las plantillas nuevas.
 ## [2026-12-13] — Avance semanal del plan (`CU-08`) en `app/domain/weekly_advance.py`: detalla la semana siguiente y desliza el esquema; factor = mínimo entre esquema, nivel y `ACWR` (doc 10), tope de +10 % sobre la semana de carga terminada, descarga 0,7 tras 3 semanas de carga, puesta a punto según periodización, sin subir la carga tras una semana sin cumplir (menos de la mitad de sesiones) y con menos de 4 semanas de historial el factor no pasa de 1,0. Solo dominio puro; sin cambios de esquema ni de contrato (refs #160).
 
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.

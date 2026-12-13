@@ -300,7 +300,7 @@ Umbrales exactos en [`safety_guardrails.py`](apps/api/app/domain/safety_guardrai
 
 ### Recuperación híbrida (RAG)
 
-El corpus propio ([`knowledge/`](knowledge)) son 20 documentos científicos resumidos, troceados en 47 fragmentos. En tiempo de petición **no se calcula ningún *embedding***: las consultas salen de plantillas cuyo vector se calculó offline.
+El corpus propio ([`knowledge/`](knowledge)) son 24 documentos científicos resumidos, troceados en 63 fragmentos. En tiempo de petición **no se calcula ningún *embedding***: las consultas salen de plantillas cuyo vector se calculó offline.
 
 ```mermaid
 flowchart LR
@@ -458,12 +458,13 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 <details>
 <summary><strong>Evaluación RAG (<code>eval-rag</code>) y sus límites</strong></summary>
 
-Dos ejecuciones sobre 10 perfiles sintéticos, ambas con los cuatro criterios superados (seguridad, esquema JSON, citas existentes y *Hit Rate@5*):
+Tres ejecuciones sobre 10 y luego 14 perfiles sintéticos (los 4 últimos, uno por objetivo de carrera), todas con los cuatro criterios superados (seguridad, esquema JSON, citas existentes y *Hit Rate@5*):
 
 | Ejecución | Seguridad | Esquema | Citas | *Hit Rate@5* | Latencia por prescripción |
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | LLM falso (CI, 2026-12-07) | 10/10 | 10/10 | 10/10 | 10/10 | — |
 | `qwen3.5-9b-coach` local con *embeddings* reales (2026-12-13) | 10/10 | 10/10 | 10/10 | 10/10 | mediana 4,3 s, máx. 10,6 s |
+| LLM falso, 14 perfiles con objetivos de carrera, *embeddings* reales (2026-12-13) | 14/14 | 14/14 | 14/14 | 14/14 (13/14 con los de prueba) | — |
 
 Con el modelo real, 7 borradores se aceptaron a la primera, 3 tras una reparación y ninguno se sustituyó por la sesión determinista. El modelo no es determinista: otra ejecución del mismo día dio 4 reparaciones. Detalle en [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md). Lo que estos números no demuestran:
 

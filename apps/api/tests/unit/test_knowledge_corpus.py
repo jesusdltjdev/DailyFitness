@@ -45,5 +45,9 @@ def test_templates_match_the_documented_catalog() -> None:
         "planned_rest_adherence": {"recovery_nutrition", "hybrid"},
         "strength_progression_dosing": {"strength"},
         "training_block_periodization": {"running", "hybrid", "strength"},
+        "race_goal_5k": {"running"},
+        "race_goal_half_marathon": {"running", "recovery_nutrition"},
+        "race_goal_marathon": {"running", "recovery_nutrition"},
+        "race_goal_hyrox": {"hybrid", "running", "strength"},
     }
     assert all(t.query.startswith("query: ") for t in TEMPLATES)
