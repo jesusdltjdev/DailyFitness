@@ -1,11 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import type { WorkoutEntry as ApiWorkoutEntry } from "../../api/client";
+import {
+  DASHBOARD_NETWORK_ERROR_MESSAGE,
+  formatCompactWorkoutDateEs,
+  formatIntegerEs,
+  WORKOUT_DISCIPLINE_LABELS,
+} from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { MOBILE_AI_NOTICE } from "../types";
+import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import {
   BoltIcon,
   CheckCircleSolidIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  DashboardErrorCard,
+  DashboardLoadingCard,
   DetailBackBar,
   DumbbellIcon,
   RunnerIcon,
@@ -27,7 +36,6 @@ interface MonthCalendarData {
   label: string;
   shortLabel: string;
   monthLower: string;
-  /** Offset of day 1 in Monday-first week (0 = L, 1 = M, ..., 6 = D) */
   startOffset: number;
   distanceKm: number;
   distanceDelta: string;
@@ -39,6 +47,7 @@ interface MonthCalendarData {
   activeDaysPerWeek: string;
   days: CalendarDayRecord[];
   recentSessions: ReadonlyArray<{
+    id: string;
     kind: "run" | "strength";
     dateShort: string;
     title: string;
@@ -57,268 +66,142 @@ const WEEKDAY_FULL = [
   "Domingo",
 ] as const;
 
-function buildMonthDays(
-  totalDays: number,
+function formatMinutesAsHm(totalMinutes: number): string {
+  const rounded = Math.max(0, Math.round(totalMinutes));
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`;
+}
+
+function summarizeApiWorkoutsForDay(
+  workouts: readonly ApiWorkoutEntry[],
+): Omit<CalendarDayRecord, "day" | "weekdayLabel"> {
+  const hasRun = workouts.some((w) => w.discipline === "running");
+  const hasStrength = workouts.some((w) => w.discipline === "strength");
+  const kind: CalendarDayKind = hasRun && hasStrength ? "dual" : hasRun ? "run" : "strength";
+  const badge = kind === "dual" ? "Doble" : kind === "run" ? "Running" : "Fuerza";
+  const title = workouts.map((w) => WORKOUT_DISCIPLINE_LABELS[w.discipline]).join(" + ");
+  const totalMin = workouts.reduce((sum, w) => sum + w.duration_min, 0);
+  const totalDistM = workouts.reduce((sum, w) => sum + (w.distance_m ?? 0), 0);
+  const detailParts: string[] = [];
+  if (totalDistM > 0) {
+    detailParts.push(
+      `${(totalDistM / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} km`,
+    );
+  }
+  detailParts.push(`${formatIntegerEs(totalMin)} min`);
+  return { kind, title, detail: detailParts.join(" · "), badge };
+}
+
+function buildMonthFromWorkouts(
+  id: "nov_2026" | "dec_2026",
+  year: number,
+  monthIndex0: number,
+  label: string,
+  shortLabel: string,
+  monthLower: string,
   startOffset: number,
-  overrides: Record<number, Omit<CalendarDayRecord, "day" | "weekdayLabel">>,
-): CalendarDayRecord[] {
-  return Array.from({ length: totalDays }, (_, idx) => {
+  totalDays: number,
+  asOfIso: string,
+  workouts: readonly ApiWorkoutEntry[],
+): MonthCalendarData {
+  const monthPrefix = `${year}-${String(monthIndex0 + 1).padStart(2, "0")}-`;
+  const byDate = new Map<string, ApiWorkoutEntry[]>();
+  const monthWorkouts: ApiWorkoutEntry[] = [];
+
+  for (const w of workouts) {
+    if (!w.date.startsWith(monthPrefix)) continue;
+    monthWorkouts.push(w);
+    const list = byDate.get(w.date);
+    if (list) list.push(w);
+    else byDate.set(w.date, [w]);
+  }
+
+  const days: CalendarDayRecord[] = Array.from({ length: totalDays }, (_, idx) => {
     const day = idx + 1;
-    const weekdayIndex = (startOffset + idx) % 7;
-    const weekdayLabel = WEEKDAY_FULL[weekdayIndex] ?? "Lunes";
-    const entry = overrides[day];
-    if (entry) {
-      return { day, weekdayLabel, ...entry };
+    const iso = `${monthPrefix}${String(day).padStart(2, "0")}`;
+    const weekdayLabel = WEEKDAY_FULL[(startOffset + idx) % 7] ?? "Lunes";
+    const entries = byDate.get(iso);
+
+    if (entries && entries.length > 0) {
+      return { day, weekdayLabel, ...summarizeApiWorkoutsForDay(entries) };
+    }
+    if (iso === asOfIso) {
+      return {
+        day,
+        weekdayLabel,
+        kind: "today",
+        title: "Sesión de hoy",
+        detail: `Hoy · Datos actualizados al ${formatCompactWorkoutDateEs(asOfIso)}`,
+        badge: "Hoy",
+      };
+    }
+    if (iso > asOfIso) {
+      return {
+        day,
+        weekdayLabel,
+        kind: "future",
+        title: "Pendiente de detalle semanal",
+        detail: "Planificación futura",
+        badge: "Planificada",
+      };
     }
     return {
       day,
       weekdayLabel,
       kind: "rest",
-      title: "Descanso programado",
-      detail: "Recuperación activa y movilidad ligera",
+      title: "Sin sesión registrada",
+      detail: "Descanso o fuera de ventana de 14 días",
       badge: "Descanso",
     };
   });
+
+  const runSessions = monthWorkouts.filter((w) => w.discipline === "running").length;
+  const strengthSessions = monthWorkouts.filter((w) => w.discipline === "strength").length;
+  const totalDistKm = Math.round(
+    monthWorkouts.reduce((sum, w) => sum + (w.distance_m ?? 0), 0) / 1000,
+  );
+  const totalMin = monthWorkouts.reduce((sum, w) => sum + w.duration_min, 0);
+  const activeDays = byDate.size;
+
+  const recentSessions = [...monthWorkouts]
+    .reverse()
+    .slice(0, 5)
+    .map((w) => {
+      const parts: string[] = [];
+      if (w.distance_m && w.distance_m > 0) {
+        parts.push(
+          `${(w.distance_m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} km`,
+        );
+      }
+      parts.push(`${formatIntegerEs(w.duration_min)} min`);
+      return {
+        id: `${w.date}-${w.discipline}-${w.duration_min}-${w.distance_m ?? 0}`,
+        kind: (w.discipline === "strength" ? "strength" : "run") as "run" | "strength",
+        dateShort: formatCompactWorkoutDateEs(w.date),
+        title: WORKOUT_DISCIPLINE_LABELS[w.discipline],
+        metrics: parts.join(" · "),
+      };
+    });
+
+  return {
+    id,
+    label,
+    shortLabel,
+    monthLower,
+    startOffset,
+    distanceKm: totalDistKm,
+    distanceDelta: "Ventana API 14 días",
+    totalSessions: monthWorkouts.length,
+    sessionsSplit: `${runSessions} run · ${strengthSessions} fuerza`,
+    activeTime: formatMinutesAsHm(totalMin),
+    activeTimePerWeek: `${monthWorkouts.length} sesiones en ventana`,
+    activeDays,
+    activeDaysPerWeek: `${activeDays} días con registro`,
+    days,
+    recentSessions,
+  };
 }
-
-// December 2026 starts on Tuesday (offset = 1). Canonical today = Viernes 4 de diciembre de 2026.
-const DEC_2026: MonthCalendarData = {
-  id: "dec_2026",
-  label: "Diciembre 2026",
-  shortLabel: "Dic 2026",
-  monthLower: "diciembre",
-  startOffset: 1,
-  distanceKm: 142,
-  distanceDelta: "+14% vs noviembre",
-  totalSessions: 18,
-  sessionsSplit: "11 run · 7 fuerza",
-  activeTime: "19h 40m",
-  activeTimePerWeek: "4,9 h por semana",
-  activeDays: 16,
-  activeDaysPerWeek: "3,8 días/sem · Diciembre",
-  days: buildMonthDays(31, 1, {
-    1: {
-      kind: "strength",
-      title: "Tren Inferior A",
-      detail: "45 min · 15 series · 2 PRs",
-      badge: "Fuerza",
-    },
-    2: {
-      kind: "rest",
-      title: "Descanso programado",
-      detail: "Recuperación y movilidad opcional",
-      badge: "Descanso",
-    },
-    3: {
-      kind: "run",
-      title: "Cambios de ritmo Z3",
-      detail: "8,6 km · 42 min · 4×6 min umbral",
-      badge: "Running",
-    },
-    4: {
-      kind: "today",
-      title: "Rodaje aeróbico Z2 + Tren Superior A",
-      detail: "Hoy · 40 min carrera Z2 + 48 min gimnasio",
-      badge: "Hoy · Doble",
-    },
-    5: {
-      kind: "future",
-      title: "Tirada larga Z2 · 70 min",
-      detail: "Planificada · 12–13 km ritmo suave",
-      badge: "Planificada",
-    },
-    6: {
-      kind: "future",
-      title: "Descanso completo",
-      detail: "Cierre de semana 1",
-      badge: "Descanso",
-    },
-    7: {
-      kind: "future",
-      title: "Rodaje base Z2 · 45 min",
-      detail: "Semana 2 · Esquema general",
-      badge: "Planificada",
-    },
-    8: {
-      kind: "future",
-      title: "Fuerza Tren Inferior",
-      detail: "Semana 2 · Esquema general",
-      badge: "Planificada",
-    },
-    9: {
-      kind: "future",
-      title: "Descanso activo",
-      detail: "Semana 2 · Movilidad",
-      badge: "Descanso",
-    },
-    10: {
-      kind: "future",
-      title: "Series umbral 10K",
-      detail: "Semana 2 · Construcción umbral",
-      badge: "Planificada",
-    },
-    11: {
-      kind: "future",
-      title: "Doble sesión · Z2 + Tren Superior",
-      detail: "Semana 2 · Esquema general",
-      badge: "Planificada",
-    },
-    12: {
-      kind: "future",
-      title: "Tirada larga aeróbica",
-      detail: "Semana 2 · 14 km estimados",
-      badge: "Planificada",
-    },
-    ...Object.fromEntries(
-      Array.from({ length: 19 }, (_, idx) => [
-        idx + 13,
-        {
-          kind: "future" as const,
-          title: "Pendiente de detalle semanal",
-          detail: "Se concretará automáticamente al cierre de la semana previa",
-          badge: "Esquema",
-        },
-      ]),
-    ),
-  }),
-  recentSessions: [
-    {
-      kind: "run",
-      dateShort: "Jue 3",
-      title: "Cambios de ritmo Z3",
-      metrics: "8,6 km · 42 min",
-    },
-    {
-      kind: "strength",
-      dateShort: "Mar 1",
-      title: "Tren Inferior A",
-      metrics: "45 min · 15 series",
-    },
-    {
-      kind: "run",
-      dateShort: "Lun 30",
-      title: "Rodaje base Z2",
-      metrics: "8,2 km · 45 min",
-    },
-  ],
-};
-
-// November 2026 starts on Sunday (offset = 6) — full completed month matching Penpot's visual rhythm!
-const NOV_2026: MonthCalendarData = {
-  id: "nov_2026",
-  label: "Noviembre 2026",
-  shortLabel: "Nov 2026",
-  monthLower: "noviembre",
-  startOffset: 6,
-  distanceKm: 142,
-  distanceDelta: "+14% vs octubre",
-  totalSessions: 18,
-  sessionsSplit: "11 run · 7 fuerza",
-  activeTime: "19h 40m",
-  activeTimePerWeek: "4,9 h por semana",
-  activeDays: 16,
-  activeDaysPerWeek: "3,8 días/sem · Noviembre",
-  days: buildMonthDays(30, 6, {
-    1: { kind: "run", title: "Tirada larga Retiro", detail: "15,2 km · 1h 12m", badge: "Running" },
-    2: {
-      kind: "strength",
-      title: "Tren Superior A",
-      detail: "48 min · 16 series",
-      badge: "Fuerza",
-    },
-    3: { kind: "run", title: "Rodaje aeróbico Z2", detail: "8,4 km · 44 min", badge: "Running" },
-    5: {
-      kind: "dual",
-      title: "Doble sesión · Z2 + Fuerza",
-      detail: "7,8 km + 42 min gimnasio",
-      badge: "Doble",
-    },
-    6: { kind: "run", title: "Series 5×800 m", detail: "8,2 km · 41 min", badge: "Running" },
-    7: {
-      kind: "strength",
-      title: "Tren Inferior B",
-      detail: "50 min · 16 series",
-      badge: "Fuerza",
-    },
-    8: { kind: "run", title: "Tirada larga Z2", detail: "14,8 km · 1h 10m", badge: "Running" },
-    10: { kind: "run", title: "Rodaje suave Z2", detail: "8,0 km · 42 min", badge: "Running" },
-    11: {
-      kind: "strength",
-      title: "Tren Superior A",
-      detail: "46 min · 16 series",
-      badge: "Fuerza",
-    },
-    12: { kind: "run", title: "Tempo controlado Z3", detail: "9,5 km · 45 min", badge: "Running" },
-    13: {
-      kind: "dual",
-      title: "Doble sesión · Z2 + Core",
-      detail: "8,1 km + 38 min fuerza",
-      badge: "Doble",
-    },
-    14: {
-      kind: "strength",
-      title: "Tren Inferior A",
-      detail: "48 min · 15 series",
-      badge: "Fuerza",
-    },
-    15: {
-      kind: "run",
-      title: "Tirada larga Casa de Campo",
-      detail: "16,0 km · 1h 16m",
-      badge: "Running",
-    },
-    17: { kind: "run", title: "Rodaje aeróbico Z2", detail: "8,8 km · 45 min", badge: "Running" },
-    18: {
-      kind: "strength",
-      title: "Tren Superior B",
-      detail: "47 min · 16 series",
-      badge: "Fuerza",
-    },
-    19: { kind: "run", title: "Progresivo Z2–Z3", detail: "9,0 km · 44 min", badge: "Running" },
-    20: {
-      kind: "dual",
-      title: "Doble sesión · Z2 + Tren Superior",
-      detail: "8,4 km + 48 min gimnasio",
-      badge: "Doble",
-    },
-    21: {
-      kind: "strength",
-      title: "Tren Inferior B",
-      detail: "52 min · 16 series",
-      badge: "Fuerza",
-    },
-    22: { kind: "run", title: "Tirada larga Retiro", detail: "16,5 km · 1h 18m", badge: "Running" },
-    23: {
-      kind: "strength",
-      title: "Tren Inferior B",
-      detail: "52 min · 16 series",
-      badge: "Fuerza",
-    },
-    24: { kind: "run", title: "Rodaje aeróbico Z2", detail: "9,2 km · 46 min", badge: "Running" },
-    27: { kind: "run", title: "Series 4×1000 m", detail: "9,8 km · 46 min", badge: "Running" },
-    30: { kind: "run", title: "Rodaje base Z2", detail: "8,2 km · 45 min", badge: "Running" },
-  }),
-  recentSessions: [
-    {
-      kind: "run",
-      dateShort: "Mar 24",
-      title: "Rodaje aeróbico Z2",
-      metrics: "9,2 km · 46 min",
-    },
-    {
-      kind: "strength",
-      dateShort: "Lun 23",
-      title: "Tren Inferior B",
-      metrics: "52 min · 16 series",
-    },
-    {
-      kind: "run",
-      dateShort: "Dom 22",
-      title: "Tirada larga Retiro",
-      metrics: "16,5 km · 1h 18m",
-    },
-  ],
-};
 
 function getDayCircleClass(kind: CalendarDayKind, isSelected: boolean): string {
   const selectedRing = isSelected ? "ring-2 ring-offset-2 ring-[#005EC4]" : "";
@@ -344,16 +227,78 @@ function getDayCircleClass(kind: CalendarDayKind, isSelected: boolean): string {
 }
 
 export function ConsistencyCalendarDetail() {
-  const { setDetail } = useMockStore();
-  const [monthId, setMonthId] = useState<"dec_2026" | "nov_2026">("dec_2026");
-  const [selectedDayNum, setSelectedDayNum] = useState<number>(4);
+  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { activeScenarioId, dashboard, dashboardStatus, dashboardError } = state;
+  const isDemo = isDemoScenario(activeScenarioId);
 
-  const monthData = monthId === "dec_2026" ? DEC_2026 : NOV_2026;
+  const asOfIso = dashboard?.asOf.value ?? "2026-12-05";
+  const defaultDayNum = Number(asOfIso.slice(8, 10)) || 5;
+
+  const [monthId, setMonthId] = useState<"dec_2026" | "nov_2026">("dec_2026");
+  const [selectedDayNum, setSelectedDayNum] = useState<number>(defaultDayNum);
+
+  const workouts = dashboard?.consistency.workouts.value ?? [];
+
+  const { decData, novData } = useMemo(() => {
+    return {
+      decData: buildMonthFromWorkouts(
+        "dec_2026",
+        2026,
+        11,
+        "Diciembre 2026",
+        "Dic 2026",
+        "diciembre",
+        1,
+        31,
+        asOfIso,
+        workouts,
+      ),
+      novData: buildMonthFromWorkouts(
+        "nov_2026",
+        2026,
+        10,
+        "Noviembre 2026",
+        "Nov 2026",
+        "noviembre",
+        6,
+        30,
+        asOfIso,
+        workouts,
+      ),
+    };
+  }, [asOfIso, workouts]);
+
+  if (isDemo && dashboardStatus === "error") {
+    return (
+      <div data-testid="consistency-calendar-detail" className="space-y-3 pb-2">
+        <DetailBackBar backLabel="Resumen" title="Constancia" onBack={() => setDetail(null)} />
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (isDemo && (dashboardStatus !== "ready" || !dashboard)) {
+    return (
+      <div data-testid="consistency-calendar-detail" className="space-y-3 pb-2">
+        <DetailBackBar backLabel="Resumen" title="Constancia" onBack={() => setDetail(null)} />
+        <DashboardLoadingCard sectionLabel="Constancia" />
+      </div>
+    );
+  }
+
+  const monthData = monthId === "dec_2026" ? decData : novData;
   const selectedDay = monthData.days.find((d) => d.day === selectedDayNum) ?? monthData.days[0];
+  const streakWeeks = dashboard?.consistency.streakWeeks.value ?? 8;
+  const bestStreakWeeks = dashboard?.consistency.bestStreakWeeks.value ?? 14;
 
   const handleToggleMonth = (target: "dec_2026" | "nov_2026") => {
     setMonthId(target);
-    setSelectedDayNum(target === "dec_2026" ? 4 : 24);
+    setSelectedDayNum(target === "dec_2026" ? defaultDayNum : 30);
   };
 
   return (
@@ -367,25 +312,25 @@ export function ConsistencyCalendarDetail() {
         onBack={() => setDetail(null)}
       />
 
-      {/* Active streak card */}
+      {/* Active streak card (illustrative — not in Dashboard API) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#005EC4]">
             RACHA ACTIVA
           </span>
           <span className="rounded-full bg-[#EAF3FF] px-3 py-1 text-[11.5px] font-semibold text-[#005EC4]">
-            Mejor: 14 sem
+            Mejor: {bestStreakWeeks} sem
           </span>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="tabular-nums text-[40px] font-extrabold leading-none tracking-tight text-text-primary">
-            8
+            {streakWeeks}
           </span>
           <span className="text-[16px] font-medium text-[#5A5A60]">semanas</span>
         </div>
       </section>
 
-      {/* Month Calendar Grid */}
+      {/* Month Calendar Grid (API workouts overlaid onto month days) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[17px] font-bold text-text-primary">{monthData.label}</h2>
@@ -411,14 +356,12 @@ export function ConsistencyCalendarDetail() {
           </div>
         </div>
 
-        {/* Weekday headers */}
         <div className="mb-2 grid grid-cols-7 text-center text-[11px] font-semibold text-[#6C6C72]">
           {WEEKDAY_HEADERS.map((day) => (
             <span key={day}>{day}</span>
           ))}
         </div>
 
-        {/* Day cells */}
         <div className="grid grid-cols-7 gap-y-2.5 text-center">
           {WEEKDAY_HEADERS.slice(0, monthData.startOffset).map((dayKey) => (
             <div key={`pad-${dayKey}`} aria-hidden="true" />
@@ -444,7 +387,6 @@ export function ConsistencyCalendarDetail() {
           })}
         </div>
 
-        {/* Legend */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3 text-[11px] font-medium text-[#5A5A60]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#007AFF]" aria-hidden="true" />
@@ -470,7 +412,6 @@ export function ConsistencyCalendarDetail() {
           </span>
         </div>
 
-        {/* Selected day compact summary */}
         {selectedDay && (
           <div
             data-testid="calendar-selected-day"
@@ -490,7 +431,7 @@ export function ConsistencyCalendarDetail() {
         )}
       </section>
 
-      {/* 2x2 Monthly summary stats */}
+      {/* 2x2 Monthly summary stats (API workouts in month) */}
       <div className="grid grid-cols-2 gap-2.5">
         <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
           <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#005EC4]">
@@ -541,45 +482,49 @@ export function ConsistencyCalendarDetail() {
             {monthData.activeDays}{" "}
             <span className="text-[13px] font-medium text-[#5A5A60]">días</span>
           </p>
-          <p className="mt-1.5 text-[11px] font-medium text-[#5A5A60]">
+          <p className="mt-1.5 text-[11.5px] font-medium text-[#5A5A60]">
             {monthData.activeDaysPerWeek}
           </p>
         </section>
       </div>
 
-      {/* Recent sessions list */}
+      {/* Recent sessions list (API workouts) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-[14.5px] font-bold text-text-primary">Últimas sesiones</h2>
-          <span className="text-[11.5px] font-medium text-[#6C6C72]">Esta semana</span>
+          <span className="text-[11.5px] font-medium text-[#6C6C72]">Ventana 14 días</span>
         </div>
 
-        <ul className="divide-y divide-border-hairline">
-          {monthData.recentSessions.map((session) => (
-            <li
-              key={`${session.dateShort}-${session.title}`}
-              className="flex items-center justify-between gap-2 py-2.5 first:pt-1 last:pb-0"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    session.kind === "run" ? "bg-[#007AFF]" : "bg-[#E06500]"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="shrink-0 text-[12px] font-medium text-[#6C6C72]">
-                  {session.dateShort}
+        {monthData.recentSessions.length === 0 ? (
+          <p className="text-[12px] text-[#5A5A60]">Sin sesiones registradas en este mes.</p>
+        ) : (
+          <ul className="divide-y divide-border-hairline">
+            {monthData.recentSessions.map((session) => (
+              <li
+                key={session.id}
+                className="flex items-center justify-between gap-2 py-2.5 first:pt-1 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      session.kind === "run" ? "bg-[#007AFF]" : "bg-[#E06500]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="shrink-0 text-[12px] font-medium text-[#6C6C72]">
+                    {session.dateShort}
+                  </span>
+                  <span className="truncate text-[12.5px] font-semibold text-text-primary">
+                    {session.title}
+                  </span>
+                </div>
+                <span className="tabular-nums shrink-0 text-[11.5px] font-medium text-[#6C6C72]">
+                  {session.metrics}
                 </span>
-                <span className="truncate text-[12.5px] font-semibold text-text-primary">
-                  {session.title}
-                </span>
-              </div>
-              <span className="tabular-nums shrink-0 text-[11.5px] font-medium text-[#6C6C72]">
-                {session.metrics}
-              </span>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <p className="px-2 text-center text-[10px] text-text-muted">{MOBILE_AI_NOTICE}</p>

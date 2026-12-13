@@ -385,6 +385,67 @@ export function MiniMuscleThumb({ focus = "upper" }: { focus?: "upper" | "lower"
   );
 }
 
+export function DashboardLoadingCard({ sectionLabel }: { sectionLabel: string }) {
+  return (
+    <section
+      role="status"
+      aria-live="polite"
+      data-testid="dashboard-loading-card"
+      className="space-y-3 rounded-[24px] bg-white p-5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
+    >
+      <div className="space-y-1">
+        <p className="text-[14px] font-bold text-text-primary">
+          Cargando {sectionLabel.toLowerCase()} desde la API…
+        </p>
+        <p className="text-[12px] text-[#5A5A60]">
+          Consultando biometría, carga y nutrición del perfil demo.
+        </p>
+      </div>
+      <div className="space-y-2" aria-hidden="true">
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-[#EFEFF4]" />
+        <div className="h-3 w-1/2 animate-pulse rounded-full bg-[#EFEFF4]" />
+        <div className="h-14 w-full animate-pulse rounded-[16px] bg-[#F5F5F9]" />
+      </div>
+    </section>
+  );
+}
+
+export function DashboardErrorCard({
+  errorMessage,
+  onRetry,
+}: {
+  errorMessage: string;
+  onRetry: () => void;
+}) {
+  return (
+    <section
+      role="alert"
+      data-testid="dashboard-error-card"
+      className="space-y-3 rounded-[24px] border border-[#E0244D]/25 bg-white p-5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
+    >
+      <div className="flex items-start gap-2.5">
+        <WarningCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#C41E16]" />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-[15px] font-bold text-text-primary">
+            No se pudieron cargar los datos del perfil
+          </h2>
+          <p className="text-[12.5px] leading-relaxed text-[#5A5A60]">{errorMessage}</p>
+          <p className="text-[11.5px] text-[#6C6C72]">
+            No mostramos cifras de ejemplo como si fueran reales sin respuesta de la API.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="w-full rounded-[14px] bg-domain-running-ink px-4 py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      >
+        Reintentar
+      </button>
+    </section>
+  );
+}
+
 export function MiniRouteThumb() {
   return (
     <div

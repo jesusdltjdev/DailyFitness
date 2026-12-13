@@ -9,7 +9,11 @@ import {
 } from "../../api/client";
 import { STORY_SLIDE_DURATION_MS } from "../briefing/BriefingFlow";
 import { BRIEFING_AI_NOTICE } from "../briefing/briefingModel";
-import { DAILY_DECISION_NETWORK_ERROR_MESSAGE } from "../data";
+import {
+  DAILY_DECISION_NETWORK_ERROR_MESSAGE,
+  DEMO_DASHBOARD_FIXTURES,
+  SCENARIO_TO_DEMO_USER_ID,
+} from "../data";
 import { mockStoreReducer } from "../MockStoreContext";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { createScenarioProfile } from "../scenarios";
@@ -121,9 +125,22 @@ function stubBriefingApis(
   decisionHandler?: (body: DailyDecisionRequest) => Response | Promise<Response>,
 ) {
   const decisionRequests: DailyDecisionRequest[] = [];
+  const dashboardByUserId = new Map(
+    (Object.keys(SCENARIO_TO_DEMO_USER_ID) as Array<keyof typeof SCENARIO_TO_DEMO_USER_ID>).map(
+      (scenarioId) => [SCENARIO_TO_DEMO_USER_ID[scenarioId], DEMO_DASHBOARD_FIXTURES[scenarioId]],
+    ),
+  );
   vi.stubGlobal("fetch", async (request: Request) => {
     if (request.url.includes("/prescription")) {
       return jsonResponse(200, SAMPLE_PRESCRIPTION_RESPONSE);
+    }
+    const dashboardMatch = request.url.match(/\/api\/v1\/users\/([^/]+)\/dashboard$/);
+    if (dashboardMatch) {
+      const userId = dashboardMatch[1] as keyof typeof SCENARIO_TO_DEMO_USER_ID | string;
+      const fixture = dashboardByUserId.get(
+        userId as (typeof SCENARIO_TO_DEMO_USER_ID)[keyof typeof SCENARIO_TO_DEMO_USER_ID],
+      );
+      return fixture ? jsonResponse(200, fixture) : jsonResponse(404, { detail: "NOT_FOUND" });
     }
     if (request.url.endsWith("/api/v1/plans/replace-missed")) {
       return jsonResponse(200, MOVED_MISSED_RESPONSE);
@@ -205,6 +222,9 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     weightEntries: [],
     sessionLogs: [],
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
+    dashboard: null,
+    dashboardStatus: "idle",
+    dashboardError: null,
     onboardingStatus: "idle",
     onboardingError: null,
     missedSessionStatus: "idle",
@@ -305,12 +325,13 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     );
   });
 
-  it("closes the briefing with the close button, restores tab bar, and keeps decision pending", () => {
+  it("closes the briefing with the close button, restores tab bar, and keeps decision pending", async () => {
+    stubBriefingApis();
     const { phone } = openBriefing("hybrid_optimal");
     expect(within(phone).queryByRole("tablist")).toBeNull();
     fireEvent.click(within(phone).getByRole("button", { name: "Cerrar briefing" }));
     expect(within(phone).getByRole("tablist")).toBeDefined();
-    expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
+    expect((await within(phone).findByTestId("briefing-decision-status")).textContent).toBe(
       "Briefing de hoy · Pendiente",
     );
   });

@@ -40,7 +40,9 @@ function assertNoFreeTextOrEmojis(container: HTMLElement) {
 }
 
 function openProfileHub() {
-  const view = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  const view = render(
+    <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+  );
   const phone = screen.getByTestId("phone-frame");
   fireEvent.click(within(phone).getByRole("button", { name: "Perfil y ajustes" }));
   return { ...view, phone, hub: within(phone).getByTestId("profile-hub") };
@@ -56,7 +58,7 @@ function backToHub(phone: HTMLElement) {
 }
 
 describe("Profile hub (Hub_Perfil_Ajustes)", () => {
-  it("lists all 11 rows with live trailing values, no tab bar and no inline dropdowns", () => {
+  it("lists all 11 rows with live trailing values, no tab bar and no inline dropdowns", async () => {
     const { container, phone, hub } = openProfileHub();
 
     expect(within(hub).getByRole("heading", { name: "Perfil y ajustes" })).toBeDefined();
@@ -67,7 +69,7 @@ describe("Profile hub (Hub_Perfil_Ajustes)", () => {
       expect(within(hub).getByText(label)).toBeDefined();
     }
     expect(within(hub).getByText("5 días/sem")).toBeDefined();
-    expect(within(hub).getByText(/Definición · 2\.?540 kcal/)).toBeDefined();
+    expect(await within(hub).findByText(/Mantenimiento · 2\.?247 kcal/)).toBeDefined();
     expect(within(hub).getByText("Métrico · km, kg, kcal")).toBeDefined();
     expect(within(hub).getByText("07:30 Briefing")).toBeDefined();
     expect(within(phone).queryByRole("tablist")).toBeNull();
@@ -85,22 +87,23 @@ describe("Profile hub (Hub_Perfil_Ajustes)", () => {
 
     fireEvent.click(within(hub).getByRole("button", { name: "Volver a Resumen" }));
     expect(within(phone).queryByTestId("profile-hub")).toBeNull();
-    expect(within(phone).getByText("Constancia semanal")).toBeDefined();
+    expect(await within(phone).findByText("Constancia semanal")).toBeDefined();
   });
 
-  it("opens the Meta nutricional modal and syncs the new goal with Perfil and Nutrición", () => {
-    const { phone } = openProfileHub();
+  it("opens the Meta nutricional modal and syncs the new goal with Perfil and Nutrición", async () => {
+    const { phone, hub } = openProfileHub();
+    await within(hub).findByText(/Mantenimiento · 2\.?247 kcal/);
     fireEvent.click(hubRow(phone, /Meta nutricional/));
 
     const dialog = screen.getByRole("dialog", { name: "Meta nutricional" });
-    fireEvent.click(within(dialog).getByRole("button", { name: /Mantenimiento/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Volumen/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Guardar meta nutricional" }));
     expect(screen.queryByRole("dialog", { name: "Meta nutricional" })).toBeNull();
-    expect(within(phone).getByText(/Mantenimiento · 2\.?840 kcal/)).toBeDefined();
+    expect(within(phone).getByText(/Volumen · 2\.?497 kcal/)).toBeDefined();
 
     fireEvent.click(within(phone).getByRole("button", { name: "Volver a Resumen" }));
     fireEvent.click(within(phone).getByRole("tab", { name: "Nutrición" }));
-    expect(within(phone).getAllByText(/Mantenimiento/).length).toBeGreaterThan(0);
+    expect(within(phone).getAllByText(/Volumen/).length).toBeGreaterThan(0);
   });
 
   it("resets the phone scroll to the top when pushing a settings detail", () => {

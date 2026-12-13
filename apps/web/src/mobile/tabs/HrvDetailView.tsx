@@ -1,18 +1,87 @@
 import { useState } from "react";
+import { DASHBOARD_NETWORK_ERROR_MESSAGE, formatSignedIntegerEs } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { MOBILE_AI_NOTICE } from "../types";
+import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import { HrvRangeBandChart } from "./SaludCharts";
-import { DetailBackBar, ExpandArrowsIcon } from "./tabShared";
+import {
+  DashboardErrorCard,
+  DashboardLoadingCard,
+  DetailBackBar,
+  ExpandArrowsIcon,
+} from "./tabShared";
 
 export function HrvDetailView() {
-  const { state, setDetail } = useMockStore();
-  const { activeTab, profile } = state;
+  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { activeTab, activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } =
+    state;
   const { health } = profile;
   const [range, setRange] = useState<"7D" | "30D">("7D");
+  const isDemo = isDemoScenario(activeScenarioId);
 
   const backLabel = activeTab === "resumen" ? "Resumen" : "Salud";
-  const isVeto = profile.accentTone === "hr";
-  const markerLeftPct = isVeto ? 16 : 54;
+
+  if (isDemo && dashboardStatus === "error") {
+    return (
+      <div data-testid="hrv-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar
+          backLabel={backLabel}
+          title="Variabilidad (VHR)"
+          onBack={() => setDetail(null)}
+        />
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (isDemo && (dashboardStatus !== "ready" || !dashboard)) {
+    return (
+      <div data-testid="hrv-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar
+          backLabel={backLabel}
+          title="Variabilidad (VHR)"
+          onBack={() => setDetail(null)}
+        />
+        <DashboardLoadingCard sectionLabel="Variabilidad (VHR)" />
+      </div>
+    );
+  }
+
+  const todayMs = dashboard ? dashboard.hrv.todayMs.value : health.hrvMs;
+  const statusLabel = dashboard ? dashboard.hrv.statusLabel.value : health.hrvStatusLabel;
+  const tone = dashboard
+    ? dashboard.hrv.tone.value
+    : profile.accentTone === "hr"
+      ? "alert"
+      : "optimal";
+  const isAlert = tone === "alert";
+  const basalRangeMs = dashboard ? dashboard.hrv.basalRangeMs.value : null;
+  const basalLabel = dashboard ? dashboard.hrv.basalLabel.value : "Basal 62–76 ms";
+  const basalRangeShort = basalRangeMs ? `${basalRangeMs[0]}–${basalRangeMs[1]} ms` : "Calibrando";
+  const mean7dMs = dashboard ? dashboard.hrv.mean7dMs.value : isAlert ? 54 : 67;
+  const peak14dMs = dashboard ? dashboard.hrv.peak14dMs.value : null;
+  const peak14dDate = dashboard ? dashboard.hrv.peak14dDateLabel.value : null;
+  const deltaMs = dashboard ? dashboard.hrv.deltaVsBaselineMs.value : null;
+  const deltaPct = dashboard ? dashboard.hrv.deltaVsBaselinePct.value : null;
+  const markerLeftPct = dashboard ? dashboard.hrv.positionPct.value : isAlert ? 16 : 54;
+  const nightWindow = dashboard ? dashboard.hrv.illustrativeNightWindow.value : "23:24–07:12";
+
+  const chartPoints = dashboard
+    ? range === "30D"
+      ? dashboard.hrv.series14d.value
+      : dashboard.hrv.series7d.value
+    : undefined;
+
+  const deviationDisplay =
+    deltaPct != null && Math.abs(deltaPct) >= 10
+      ? `${deltaPct > 0 ? "+" : "−"}${Math.abs(deltaPct)}%`
+      : deltaMs != null
+        ? `${formatSignedIntegerEs(deltaMs)} ms`
+        : "—";
 
   return (
     <div data-testid="hrv-detail-view" className="space-y-3 pb-2">
@@ -22,30 +91,30 @@ export function HrvDetailView() {
         onBack={() => setDetail(null)}
       />
 
-      {/* Hero metric block */}
+      {/* Hero metric block (API) */}
       <div className="px-1">
         <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C6C72]">
           VARIABILIDAD NOCTURNA
         </p>
         <div className="mt-1.5 flex items-center gap-3">
           <p className="tabular-nums text-[38px] font-extrabold leading-none tracking-tight text-text-primary">
-            {health.hrvMs}
+            {todayMs != null ? todayMs : "—"}
             <span className="ml-1.5 text-[18px] font-medium text-[#6C6C72]">ms</span>
           </p>
           <span
             className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
-              isVeto ? "bg-[#FDECEC] text-[#C41E16]" : "bg-[#E8F8EE] text-[#157A34]"
+              isAlert ? "bg-[#FDECEC] text-[#C41E16]" : "bg-[#E8F8EE] text-[#157A34]"
             }`}
           >
-            {health.hrvStatusLabel}
+            {statusLabel}
           </span>
         </div>
         <p className="mt-1.5 text-[12.5px] font-medium text-[#5A5A60]">
-          Basal personal: 62–76 ms · Media 7D: {isVeto ? "54 ms" : "67 ms"}
+          Basal personal: {basalRangeShort} · Media 7D: {mean7dMs != null ? `${mean7dMs} ms` : "—"}
         </p>
       </div>
 
-      {/* Main chart card with 7D / 30D toggle */}
+      {/* Main chart card with 7D / 30D toggle (API 7d & 14d points) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div
@@ -79,10 +148,16 @@ export function HrvDetailView() {
           </span>
         </div>
 
-        <HrvRangeBandChart range={range} isVeto={isVeto} basalLabel="Basal 62–76 ms" />
+        <HrvRangeBandChart
+          range={range}
+          isVeto={isAlert}
+          basalLabel={basalLabel}
+          basalRangeMs={basalRangeMs}
+          apiPoints={chartPoints}
+        />
       </section>
 
-      {/* Posición respecto a tu basal */}
+      {/* Posición respecto a tu basal (API) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[13.5px] font-bold text-text-primary">
@@ -90,14 +165,13 @@ export function HrvDetailView() {
           </h2>
           <span
             className={`tabular-nums text-[12px] font-bold ${
-              isVeto ? "text-[#C41E16]" : "text-[#157A34]"
+              isAlert ? "text-[#C41E16]" : "text-[#157A34]"
             }`}
           >
-            {health.hrvMs} ms · {health.hrvStatusLabel}
+            {todayMs != null ? `${todayMs} ms` : "—"} · {statusLabel}
           </span>
         </div>
 
-        {/* 4-segment spectrum bar with indicator */}
         <div className="relative mt-3.5">
           <div className="flex h-[9px] w-full gap-0.5 overflow-hidden rounded-full">
             <div className="h-full w-[22%] bg-[#E02820]" />
@@ -114,34 +188,34 @@ export function HrvDetailView() {
 
         <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold">
           <span className="text-[#C41E16]">Bajo</span>
-          <span className="text-[#157A34]">62–76 ms · Equilibrado</span>
+          <span className="text-[#157A34]">{basalRangeShort} · Equilibrado</span>
           <span className="text-[#B45309]">Desequil.</span>
         </div>
       </section>
 
-      {/* 2x2 Summary metrics card */}
+      {/* 2x2 Summary metrics card (API 7d mean, 14d peak, baseline delta; night window illustrative) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="grid grid-cols-2 divide-x divide-border-hairline">
           <div className="pb-3 pr-3">
             <p className="text-[11.5px] font-medium text-[#6C6C72]">Media 7 días</p>
             <p className="tabular-nums mt-1 text-[21px] font-extrabold leading-none text-text-primary">
-              {isVeto ? "54 ms" : "67 ms"}
+              {mean7dMs != null ? `${mean7dMs} ms` : "—"}
             </p>
             <p
               className={`mt-1 text-[11.5px] font-semibold ${
-                isVeto ? "text-[#C41E16]" : "text-[#157A34]"
+                isAlert ? "text-[#C41E16]" : "text-[#157A34]"
               }`}
             >
-              {isVeto ? "Descenso sostenido" : "Tendencia estable"}
+              {isAlert ? "Descenso sostenido" : "Tendencia estable"}
             </p>
           </div>
           <div className="pb-3 pl-3">
-            <p className="text-[11.5px] font-medium text-[#6C6C72]">Pico nocturno</p>
+            <p className="text-[11.5px] font-medium text-[#6C6C72]">Pico 14 días</p>
             <p className="tabular-nums mt-1 text-[21px] font-extrabold leading-none text-text-primary">
-              {isVeto ? "61 ms" : "94 ms"}
+              {peak14dMs != null ? `${peak14dMs} ms` : "—"}
             </p>
             <p className="mt-1 text-[11.5px] font-medium text-[#5A5A60]">
-              Registrado a las 03:40 h
+              {peak14dDate ? `Registrado el ${peak14dDate}` : "Sin histórico"}
             </p>
           </div>
         </div>
@@ -151,19 +225,19 @@ export function HrvDetailView() {
             <p className="text-[11.5px] font-medium text-[#6C6C72]">Desviación vs basal</p>
             <p
               className={`tabular-nums mt-1 text-[21px] font-extrabold leading-none ${
-                isVeto ? "text-[#C41E16]" : "text-[#157A34]"
+                isAlert ? "text-[#C41E16]" : "text-[#157A34]"
               }`}
             >
-              {isVeto ? "−18%" : "+1 ms"}
+              {deviationDisplay}
             </p>
             <p className="mt-1 text-[11.5px] font-medium text-[#5A5A60]">
-              {isVeto ? "Por debajo de tu umbral" : "Dentro de tu rango"}
+              {isAlert ? "Por debajo de tu umbral" : "Dentro de tu rango"}
             </p>
           </div>
           <div className="pl-3">
             <p className="text-[11.5px] font-medium text-[#6C6C72]">Ventana nocturna</p>
             <p className="tabular-nums mt-1 text-[18px] font-extrabold leading-none text-text-primary">
-              23:24–07:12
+              {nightWindow}
             </p>
             <p className="mt-1 text-[11.5px] font-medium text-[#5A5A60]">Promedio nocturno</p>
           </div>

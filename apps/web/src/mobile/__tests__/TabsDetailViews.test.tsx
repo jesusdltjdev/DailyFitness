@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { mockDataSource } from "../data";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { MOBILE_AI_NOTICE } from "../types";
 
@@ -16,12 +17,17 @@ function assertNoFreeTextOrEmojis(container: HTMLElement) {
 }
 
 describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
-  it("Resumen -> Constancia semanal pushes Detail_Calendario_Constancia with Diciembre 2026 grid, day selection, and < Resumen back", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  it("Resumen -> Constancia semanal pushes Detail_Calendario_Constancia with Diciembre 2026 grid, day selection, and < Resumen back", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
 
-    // Tap Constancia semanal card
-    fireEvent.click(within(phone).getByRole("button", { name: /Constancia semanal/i }));
+    // Tap Constancia semanal card once dashboard loads
+    const consistencyButton = await within(phone).findByRole("button", {
+      name: /Constancia semanal/i,
+    });
+    fireEvent.click(consistencyButton);
 
     // Detail screen hides bottom tab bar
     expect(within(phone).queryByRole("tablist", { name: "Navegación principal móvil" })).toBeNull();
@@ -31,14 +37,12 @@ describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
     expect(within(detail).getByText("RACHA ACTIVA")).toBeDefined();
     expect(within(detail).getByText("Mejor: 14 sem")).toBeDefined();
     expect(within(detail).getByTestId("calendar-selected-day").textContent).toContain(
-      "Viernes 4 de diciembre",
+      "Sábado 5 de diciembre",
     );
 
-    // Tap Tuesday 1 (strength day) and verify summary updates
+    // Tap Tuesday 1 (running workout in demo-optimo fixture) and verify summary updates
     fireEvent.click(within(detail).getByRole("button", { name: /Martes 1 de diciembre/i }));
-    expect(within(detail).getByTestId("calendar-selected-day").textContent).toContain(
-      "Tren Inferior A",
-    );
+    expect(within(detail).getByTestId("calendar-selected-day").textContent).toContain("Carrera");
 
     // Switch to Noviembre 2026 and back
     fireEvent.click(within(detail).getByRole("button", { name: "Mes anterior" }));
@@ -56,12 +60,15 @@ describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
     ).toBeDefined();
   });
 
-  it("Salud pushes all 4 detail views (Sleep, HRV, Resting HR, Weight) and logs weight via closed stepper modal", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  it("Salud pushes all 4 detail views (Sleep, HRV, Resting HR, Weight) and logs weight via closed stepper modal", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
+    await within(phone).findByText("Estado físico");
     fireEvent.click(within(tablist).getByRole("tab", { name: "Salud" }));
 
     // 1. SleepDetailView
@@ -120,12 +127,15 @@ describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
     expect(within(phone).getByRole("heading", { name: "Salud" })).toBeDefined();
   });
 
-  it("Nutrición pushes FuelingDetailView and updates daily kcal & macros via NutritionGoalModal", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  it("Nutrición pushes FuelingDetailView and updates daily kcal & macros via NutritionGoalModal", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
+    await within(phone).findByText("Estado físico");
     fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));
 
     // 1. Open Detail_Combustible_Entreno
@@ -150,7 +160,7 @@ describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
 
     expect(screen.queryByRole("dialog", { name: "Meta nutricional" })).toBeNull();
     expect(within(phone).getByText("Volumen · +250")).toBeDefined();
-    expect(within(phone).getByText(/3\.?090 kcal/)).toBeDefined();
+    expect(within(phone).getByText(/2\.?497 kcal/)).toBeDefined();
     expect(within(rightGuide).getByText(/Meta nutricional actualizada: Volumen/i)).toBeDefined();
   });
 });

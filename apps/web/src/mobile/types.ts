@@ -15,6 +15,7 @@ import type {
   ZoneCeiling as ApiZoneCeiling,
   WeekKind,
 } from "../api/client";
+import type { DashboardViewModel } from "./data/dashboardMapper";
 
 export const CANONICAL_MOCK_DATE = "Viernes, 4 de diciembre de 2026";
 export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
@@ -530,9 +531,13 @@ export interface MockStoreState {
   profile: ScenarioProfile;
   baseNutrition: NutritionSnapshot;
   nutritionGoalMode: NutritionGoalMode;
+  nutritionGoalUserSelected?: boolean;
   weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
   settingsPrefs: SettingsPrefs;
+  dashboard: DashboardViewModel | null;
+  dashboardStatus: "idle" | "loading" | "ready" | "error";
+  dashboardError: string | null;
   onboardingStatus: "idle" | "submitting" | "error";
   onboardingError: string | null;
   weeklyAdvanceStatus?: "idle" | "submitting" | "error";
@@ -605,7 +610,10 @@ export type MockStoreAction =
       syncAppleHealth: boolean;
     }
   | { type: "DELETE_WEIGHT_ENTRY"; id: string }
-  | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode };
+  | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode }
+  | { type: "START_DASHBOARD_LOAD" }
+  | { type: "APPLY_DASHBOARD_LOAD"; dashboard: DashboardViewModel }
+  | { type: "FAIL_DASHBOARD_LOAD"; errorMessage: string };
 
 export const ALL_WEEKDAYS: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
 

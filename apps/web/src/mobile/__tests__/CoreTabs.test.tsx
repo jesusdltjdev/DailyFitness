@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { mockDataSource } from "../data";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { MOBILE_AI_NOTICE } from "../types";
 
@@ -17,15 +18,17 @@ function assertNoFreeTextOrEmojis(container: HTMLElement) {
 }
 
 describe("CoreTabs (Mobile Mock Slice 4)", () => {
-  it("renders all 4 core tabs with canonical Viernes, 4 de diciembre / 30 nov – 6 dic data and zero emojis/free-text", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  it("renders all 4 core tabs with dashboard fixture data and zero emojis/free-text", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
-    // 1. Resumen
+    // 1. Resumen (loaded from GET /api/v1/users/demo-optimo/dashboard fixture)
     expect(within(phone).getByRole("heading", { name: "Resumen" })).toBeDefined();
-    expect(within(phone).getByText(/Viernes, 4 de diciembre/i)).toBeDefined();
-    expect(within(phone).getByText("Estado físico")).toBeDefined();
+    expect(await within(phone).findByText("Estado físico")).toBeDefined();
+    expect(within(phone).getByText(/Sábado, 5 de diciembre/i)).toBeDefined();
     expect(within(phone).getByText("Constancia semanal")).toBeDefined();
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Pendiente",
@@ -36,18 +39,18 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     // 2. Salud
     fireEvent.click(within(tablist).getByRole("tab", { name: "Salud" }));
     expect(within(phone).getByRole("heading", { name: "Salud" })).toBeDefined();
-    expect(within(phone).getByText("Hoy, 4 dic")).toBeDefined();
+    expect(within(phone).getByText("Hoy, 5 dic")).toBeDefined();
     expect(within(phone).getByText("Sueño · 7 días")).toBeDefined();
-    expect(within(phone).getByText("7 h 48 m")).toBeDefined();
+    expect(within(phone).getByText("7 h 52 m")).toBeDefined();
     expect(
       within(phone).getByRole("img", { name: "Historial de sueño de los últimos 7 días" }),
     ).toBeDefined();
     expect(within(phone).getByText("Variabilidad (VHR)")).toBeDefined();
-    expect(within(phone).getByText("68")).toBeDefined();
+    expect(within(phone).getByText("62")).toBeDefined();
     expect(within(phone).getByText("FC en reposo")).toBeDefined();
     expect(within(phone).getByText("Peso y composición")).toBeDefined();
     expect(within(phone).getByText("Carga y ACWR")).toBeDefined();
-    expect(within(phone).getByText("1,06 · Óptima")).toBeDefined();
+    expect(within(phone).getByText("1,08 · Óptima")).toBeDefined();
     expect(
       within(phone).getByRole("img", { name: "Tendencia de carga y ACWR de los últimos 7 días" }),
     ).toBeDefined();
@@ -75,16 +78,16 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     // 4. Nutrición
     fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));
     expect(within(phone).getByRole("heading", { name: "Nutrición" })).toBeDefined();
-    expect(within(phone).getByText("Viernes, 4 dic")).toBeDefined();
+    expect(within(phone).getByText("Sábado, 5 dic")).toBeDefined();
     expect(within(phone).getByText("Presupuesto de hoy")).toBeDefined();
-    expect(within(phone).getByText(/2\.?540 kcal/)).toBeDefined();
-    expect(within(phone).getByText(/Base 2\.?120/)).toBeDefined();
+    expect(within(phone).getByText(/2\.?247 kcal/)).toBeDefined();
+    expect(within(phone).getByText(/Base 1\.?767/)).toBeDefined();
     expect(within(phone).getByText("Proteína")).toBeDefined();
     expect(within(phone).getByText("Carbos")).toBeDefined();
     expect(within(phone).getByText("Grasas")).toBeDefined();
     expect(within(phone).getByText("Combustible de entreno")).toBeDefined();
     expect(within(phone).getByText("Balance calórico · 7 días")).toBeDefined();
-    expect(phone.querySelector("[aria-current=date]")?.textContent).toBe("V");
+    expect(phone.querySelector("[aria-current=date]")?.textContent).toBe("S");
     expect(within(phone).getByText("Peso y etapa")).toBeDefined();
     expect(within(phone).getByText(MOBILE_AI_NOTICE)).toBeDefined();
     assertNoFreeTextOrEmojis(container);
@@ -148,9 +151,12 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     assertNoFreeTextOrEmojis(container);
   });
 
-  it("LiveGymView (Tab_03b): adjusts sets with closed steppers, checks sets, switches routine inside live gym, and logs sRPE session", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
+  it("LiveGymView (Tab_03b): adjusts sets with closed steppers, checks sets, switches routine inside live gym, and logs sRPE session", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="hybrid_optimal" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
+    await within(phone).findByText("Estado físico");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 

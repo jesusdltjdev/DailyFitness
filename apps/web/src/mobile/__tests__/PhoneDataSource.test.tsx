@@ -21,7 +21,11 @@ import {
   createApiDataSource,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
   DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
+  DASHBOARD_NETWORK_ERROR_MESSAGE,
+  DASHBOARD_NOT_FOUND_ERROR_MESSAGE,
   DailyDecisionApiError,
+  DashboardApiError,
+  DEMO_DASHBOARD_FIXTURES,
   DROP_REASON_COPY,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
@@ -716,6 +720,71 @@ describe("apiDataSource (POST /api/v1/plans/advance)", () => {
   });
 });
 
+describe("apiDataSource (GET /api/v1/users/{id}/dashboard)", () => {
+  it("fetches GET /api/v1/users/{id}/dashboard for each demo scenario and maps API + illustrative fields", async () => {
+    const capturedUrls: string[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedUrls.push(request.url);
+      if (request.url.endsWith("/demo-optimo/dashboard")) {
+        return jsonResponse(200, DEMO_DASHBOARD_FIXTURES.hybrid_optimal);
+      }
+      if (request.url.endsWith("/demo-fatiga/dashboard")) {
+        return jsonResponse(200, DEMO_DASHBOARD_FIXTURES.fatigue_veto);
+      }
+      if (request.url.endsWith("/demo-doble/dashboard")) {
+        return jsonResponse(200, DEMO_DASHBOARD_FIXTURES.moderate_change);
+      }
+      if (request.url.endsWith("/demo-inicio/dashboard")) {
+        return jsonResponse(200, DEMO_DASHBOARD_FIXTURES.missed_session);
+      }
+      return jsonResponse(404, { detail: "NOT_FOUND" });
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const optimo = await source.getDashboard("hybrid_optimal");
+    const fatiga = await source.getDashboard("fatigue_veto");
+    const doble = await source.getDashboard("moderate_change");
+    const inicio = await source.getDashboard("missed_session");
+
+    expect(capturedUrls).toEqual([
+      expect.stringMatching(/\/api\/v1\/users\/demo-optimo\/dashboard$/),
+      expect.stringMatching(/\/api\/v1\/users\/demo-fatiga\/dashboard$/),
+      expect.stringMatching(/\/api\/v1\/users\/demo-doble\/dashboard$/),
+      expect.stringMatching(/\/api\/v1\/users\/demo-inicio\/dashboard$/),
+    ]);
+    expect(optimo.fitness.total).toEqual({ value: 88, source: "api" });
+    expect(fatiga.hrv.todayMs).toEqual({ value: 32, source: "api" });
+    expect(doble.nutrition.plannedKcal).toEqual({ value: 2847, source: "api" });
+    expect(inicio.sleep.durationLabel).toEqual({ value: "7 h 20 m", source: "api" });
+  });
+
+  it("throws an honest Spanish DashboardApiError on network failure, 503, and 404", async () => {
+    const source = createApiDataSource();
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getDashboard("hybrid_optimal")).rejects.toMatchObject({
+      name: "DashboardApiError",
+      message: DASHBOARD_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(503, { detail: "UNAVAILABLE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getDashboard("hybrid_optimal")).rejects.toBeInstanceOf(DashboardApiError);
+
+    vi.stubGlobal("fetch", async () => jsonResponse(404, { detail: "NOT_FOUND" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getDashboard("hybrid_optimal")).rejects.toMatchObject({
+      message: DASHBOARD_NOT_FOUND_ERROR_MESSAGE,
+      status: 404,
+    });
+  });
+});
+
 function SeamProbe() {
   const {
     state,
@@ -856,6 +925,10 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       }): Promise<WeeklyAdvanceResult> => mockDataSource.advanceWeeklyPlan({ profile }),
     );
 
+    const getDashboard = vi.fn((scenarioId: Parameters<PhoneDataSource["getDashboard"]>[0]) =>
+      mockDataSource.getDashboard(scenarioId),
+    );
+
     const fakeSource: PhoneDataSource = {
       getScenarioProfile,
       getTodayBriefing,
@@ -864,6 +937,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       previewColdStartPlan,
       advanceWeeklyPlan,
       getPrescription: (input) => mockDataSource.getPrescription(input),
+      getDashboard,
     };
 
     render(

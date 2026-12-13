@@ -1,6 +1,7 @@
 import {
   advancePlan,
   decideDaily as decideDailyApi,
+  getDashboard as getDashboardApi,
   getPrescription as getPrescriptionApi,
   previewPlan,
   replaceMissedRun,
@@ -15,6 +16,12 @@ import type {
   WeeklyAdvanceResult,
 } from "../types";
 import { mapApiDailyDecisionToOutcome, mapDecideDailyInputToRequest } from "./dailyDecisionMapper";
+import {
+  type DashboardViewModel,
+  type DemoScenarioId,
+  mapApiDashboardToView,
+  SCENARIO_TO_DEMO_USER_ID,
+} from "./dashboardMapper";
 import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
 import { mockDataSource } from "./mockDataSource";
 import type {
@@ -57,6 +64,12 @@ export const PRESCRIPTION_NETWORK_ERROR_MESSAGE =
 
 export const PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE =
   "No hay una recomendación guardada disponible para este perfil demo.";
+
+export const DASHBOARD_NETWORK_ERROR_MESSAGE =
+  "No pudimos cargar los datos reales del perfil desde la API. Comprueba la conexión e inténtalo de nuevo.";
+
+export const DASHBOARD_NOT_FOUND_ERROR_MESSAGE =
+  "No encontramos datos de dashboard para este perfil demo en el servidor.";
 
 export class PlanPreviewApiError extends Error {
   readonly status: number | null;
@@ -104,6 +117,16 @@ export class PrescriptionApiError extends Error {
   constructor(message: string, status: number | null = null) {
     super(message);
     this.name = "PrescriptionApiError";
+    this.status = status;
+  }
+}
+
+export class DashboardApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.name = "DashboardApiError";
     this.status = status;
   }
 }
@@ -244,6 +267,26 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           result.response?.status ?? null,
         );
       }
+    },
+
+    async getDashboard(scenarioId: DemoScenarioId): Promise<DashboardViewModel> {
+      const userId = SCENARIO_TO_DEMO_USER_ID[scenarioId];
+
+      let result: Awaited<ReturnType<typeof getDashboardApi>>;
+      try {
+        result = await getDashboardApi({ path: { user_id: userId } });
+      } catch {
+        throw new DashboardApiError(DASHBOARD_NETWORK_ERROR_MESSAGE, null);
+      }
+
+      if (result.error || !result.data) {
+        const status = result.response?.status ?? null;
+        const message =
+          status === 404 ? DASHBOARD_NOT_FOUND_ERROR_MESSAGE : DASHBOARD_NETWORK_ERROR_MESSAGE;
+        throw new DashboardApiError(message, status);
+      }
+
+      return mapApiDashboardToView(result.data, scenarioId);
     },
   };
 }

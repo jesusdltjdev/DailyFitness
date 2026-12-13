@@ -1,8 +1,15 @@
 import { useState } from "react";
+import { DASHBOARD_NETWORK_ERROR_MESSAGE } from "../data";
 import { NUTRITION_GOAL_CONFIG, useMockStore } from "../MockStoreContext";
-import { MOBILE_AI_NOTICE } from "../types";
+import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import { NutritionGoalModal } from "./NutritionGoalModal";
-import { ChevronRightIcon, DetailBackBar, ExpandArrowsIcon } from "./tabShared";
+import {
+  ChevronRightIcon,
+  DashboardErrorCard,
+  DashboardLoadingCard,
+  DetailBackBar,
+  ExpandArrowsIcon,
+} from "./tabShared";
 import { WeightLogModal } from "./WeightLogModal";
 
 function formatEsOneDecimal(value: number): string {
@@ -13,13 +20,63 @@ function formatEsOneDecimal(value: number): string {
 }
 
 export function WeightDetailView() {
-  const { state, setDetail, deleteWeightEntry } = useMockStore();
-  const { activeTab, weightEntries, nutritionGoalMode } = state;
+  const { state, setDetail, deleteWeightEntry, reloadDashboard } = useMockStore();
+  const {
+    activeTab,
+    activeScenarioId,
+    weightEntries,
+    nutritionGoalMode,
+    dashboard,
+    dashboardStatus,
+    dashboardError,
+  } = state;
   const [range, setRange] = useState<"30D" | "90D" | "Etapa">("30D");
   const [showLogModal, setShowLogModal] = useState(false);
   const [showGoalModal, setShowGoalModal] = useState(false);
+  const isDemo = isDemoScenario(activeScenarioId);
 
   const backLabel = activeTab === "salud" ? "Salud" : "Nutrición";
+
+  if (isDemo && dashboardStatus === "error") {
+    return (
+      <div data-testid="weight-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar
+          backLabel={backLabel}
+          title="Peso y composición"
+          onBack={() => setDetail(null)}
+        />
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (isDemo && (dashboardStatus !== "ready" || !dashboard)) {
+    return (
+      <div data-testid="weight-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar
+          backLabel={backLabel}
+          title="Peso y composición"
+          onBack={() => setDetail(null)}
+        />
+        <DashboardLoadingCard sectionLabel="Peso y composición" />
+      </div>
+    );
+  }
+
+  // Weight & body composition are not returned by GET /users/{id}/dashboard (explicitly typed illustrative).
+  const weightIllustrative = dashboard?.illustrativeHealthExtras.weight.value ?? {
+    startKg: 76.2,
+    goalKg: 72.0,
+    weeklyRateLabel: "−0,30 kg/sem",
+    heightM: 1.78,
+    bodyWaterPct: 61.4,
+    bodyWaterKg: 45.1,
+  };
   const latest = weightEntries[0] ?? {
     id: "fallback",
     weightKg: 73.2,
@@ -28,8 +85,8 @@ export function WeightDetailView() {
     dateLabel: "Hoy 07:30",
   };
   const trendKg = Math.round((latest.weightKg + 0.2) * 10) / 10;
-  const startKg = 76.2;
-  const goalKg = 72.0;
+  const startKg = weightIllustrative.startKg;
+  const goalKg = weightIllustrative.goalKg;
   const lostKg = Math.round((startKg - trendKg) * 10) / 10;
   const progressPct = Math.min(
     100,
@@ -37,7 +94,8 @@ export function WeightDetailView() {
   );
   const fatMassKg = Math.round(trendKg * (latest.bodyFatPct / 100) * 10) / 10;
   const leanMassKg = Math.round((trendKg - fatMassKg) * 10) / 10;
-  const bmi = Math.round((trendKg / (1.78 * 1.78)) * 10) / 10;
+  const bmi =
+    Math.round((trendKg / (weightIllustrative.heightM * weightIllustrative.heightM)) * 10) / 10;
   const goalCfg = NUTRITION_GOAL_CONFIG[nutritionGoalMode];
 
   // Trend chart data

@@ -8,7 +8,7 @@ import {
   trackErrors,
 } from "./helpers";
 
-test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => {
+test("core tabs render live demo-optimo dashboard data from the API", async ({ page }) => {
   const errors = trackErrors(page);
   const phone = await openShowcase(page);
 
@@ -16,9 +16,9 @@ test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => 
   await expect(phone.getByText("Constancia semanal")).toBeVisible();
 
   await selectTab(phone, "Salud");
-  await expect(phone.getByText("7 h 48 m")).toBeVisible();
+  await expect(phone.getByText("7 h 52 m")).toBeVisible();
   await expect(phone.getByText("Variabilidad (VHR)")).toBeVisible();
-  await expect(phone.getByText("1,06 · Óptima")).toBeVisible();
+  await expect(phone.getByText("1,08 · Óptima")).toBeVisible();
 
   await selectTab(phone, "Entreno");
   await expect(phone.getByText("Bloque 2 de 4 · 10K")).toBeVisible();
@@ -67,9 +67,9 @@ test("consistency calendar, Salud detail views, and Nutrición modals work end-t
 
   await phone.getByRole("button", { name: "Ajustar meta nutricional" }).click();
   const goalDialog = page.getByRole("dialog", { name: "Meta nutricional" });
-  await goalDialog.getByRole("button", { name: /Mantenimiento/ }).click();
+  await goalDialog.getByRole("button", { name: /Volumen/ }).click();
   await goalDialog.getByRole("button", { name: "Guardar meta nutricional" }).click();
-  await expect(phone.getByText("Mantenimiento · 0")).toBeVisible();
+  await expect(phone.getByText("Volumen · +250")).toBeVisible();
 
   await assertClosedInputsAndNoEmojis(page);
   errors.assertNoErrors();
