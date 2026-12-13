@@ -561,6 +561,109 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/training-goal": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get Training Goal",
+        "operationId": "getTrainingGoal",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingGoalSettings"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Set Training Goal",
+        "operationId": "setTrainingGoal",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{3,48}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingGoalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingGoalSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Demo profiles are read-only"
+          },
+          "404": {
+            "description": "Unknown or hidden profile"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coach/prescribe": {
       "post": {
         "tags": [
@@ -2778,6 +2881,17 @@
           "hr_max_updated"
         ],
         "title": "GarminSyncResult"
+      },
+      "Goal": {
+        "type": "string",
+        "enum": [
+          "5k",
+          "10k",
+          "half",
+          "marathon",
+          "hyrox",
+          "general_fitness"
+        ]
       },
       "GoalRequest": {
         "properties": {
@@ -6523,6 +6637,139 @@
         ],
         "title": "StrengthSessionRequest"
       },
+      "TrainingGoal": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "long_run_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gym": {
+            "type": "boolean",
+            "title": "Gym"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "weekdays",
+          "gym"
+        ],
+        "title": "TrainingGoal",
+        "description": "What the athlete trains for and when. The same rules as the database checks."
+      },
+      "TrainingGoalRequest": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Weekdays"
+          },
+          "long_run_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gym": {
+            "type": "boolean",
+            "title": "Gym"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "weekdays",
+          "gym"
+        ],
+        "title": "TrainingGoalRequest",
+        "description": "A goal being set: a stored race date may later pass, a new one may not be in the past."
+      },
+      "TrainingGoalSettings": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          },
+          "training_goal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingGoal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "is_demo",
+          "training_goal"
+        ],
+        "title": "TrainingGoalSettings",
+        "description": "The stored goal; None until the athlete sets one (profiles that predate it)."
+      },
       "TrainingPlan": {
         "properties": {
           "start_date": {
@@ -6867,6 +7114,18 @@
           "runs"
         ],
         "title": "WeekVolume"
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+          "sunday"
+        ]
       },
       "WeightEntry": {
         "properties": {

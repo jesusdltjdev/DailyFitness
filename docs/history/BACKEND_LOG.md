@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Migración `016_training_goal.sql` (aditiva, nulos en filas antiguas): objetivo cerrado (`5k`, `10k`, `half`, `marathon`, `hyrox`, `general_fitness`), fecha de carrera opcional, días de entrenamiento, día de tirada larga y gimnasio en `users`, con *checks* de coherencia; `GET/PUT /users/{id}/training-goal` (`getTrainingGoal`, `setTrainingGoal`; `422` fuera de reglas, `403` en la Demo) y cliente web regenerado. Base de `CU-06`. Neon necesita la migración antes de publicar (rama `feat/profile-goal-schedule`).
+
 ## [2026-12-13] — `CU-06` a `CU-11` (maqueta móvil: onboarding, plan en frío, avance semanal, aceptar o rechazar con veto, sesión no realizada, configuración) escritos en el documento 02 §5 con las respuestas del propietario y los tableros Penpot verificados; issues bajo `v0.4.0`. Solo documentación; sin cambios de esquema ni de contrato.
 
 ## [2026-12-13] — Registrados `ADR-011` (la web como maqueta del iPhone, demo *stateless*, solo el perfil personal persiste) y `ADR-012` (objetivo cerrado, fecha opcional, bloques 3+1 hacia atrás, puesta a punto y plazos mínimos como convención, sin la palabra «mesociclo» en la interfaz); nota de resolución en `ADR-003` §4. Solo documentación; `CU-06` a `CU-10` siguen retenidos.
