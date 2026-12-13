@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Registrados `ADR-011` (la web como maqueta del iPhone, demo *stateless*, solo el perfil personal persiste) y `ADR-012` (objetivo cerrado, fecha opcional, bloques 3+1 hacia atrás, puesta a punto y plazos mínimos como convención, sin la palabra «mesociclo» en la interfaz); nota de resolución en `ADR-003` §4. Solo documentación; `CU-06` a `CU-10` siguen retenidos.
+
 ## [2026-12-13] — Latencia del Modo Live medida con el modelo local (`qwen3.5-9b-coach`, 20 llamadas): frío 7,4 s; caliente p50 5,1 s, p95 11,1 s. Script solo de desarrollo `scripts/measure_live_latency.py` con su test unitario; README y doc 08 actualizados. Sin cambios de esquema ni de contrato
 
 ## [2026-12-13] — `eval-rag` con el modelo local real (`qwen3.5-9b-coach` por Ollama) y *embeddings* reales: 10/10 en seguridad, esquema, citas y *Hit Rate@5* (7 aceptados, 3 reparados, 0 *fallback*; mediana 4,3 s por prescripción). Resumen JSON opcional `EVAL_REPORT_PATH`; CI y umbrales sin cambios. Doc 08 §7.3 y README actualizados. Sin cambios de esquema
