@@ -549,7 +549,11 @@ export type MockStoreAction =
   | { type: "FAIL_MISSED_SESSION_ADJUSTMENT"; errorMessage: string }
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "CLONE_ROUTINE"; routine: GymRoutine }
-  | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
+  | {
+      type: "UPDATE_TRAINING_CONFIG";
+      patch: TrainingConfigPatch;
+      preview?: PlanPreview;
+    }
   | { type: "UPDATE_SETTINGS_PREFS"; patch: Partial<SettingsPrefs> }
   | { type: "START_ONBOARDING_PREVIEW" }
   | { type: "APPLY_ONBOARDING_PREVIEW"; payload: OnboardingPayload; preview: PlanPreview }
@@ -653,3 +657,7 @@ export const ALTERNATIVE_ACTIVITY_OPTIONS: ReadonlyArray<{
     againstVeto: true,
   },
 ];
+
+export function isDemoScenario(scenarioId: ScenarioId): boolean {
+  return scenarioId !== "onboarding";
+}

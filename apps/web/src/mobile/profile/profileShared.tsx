@@ -95,20 +95,24 @@ interface ToggleSwitchProps {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }
 
 /** iOS switch (48x28, green track) — a closed boolean control. */
-export function ToggleSwitch({ label, checked, onChange }: ToggleSwitchProps) {
+export function ToggleSwitch({ label, checked, onChange, disabled = false }: ToggleSwitchProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
-      onClick={() => onChange(!checked)}
+      disabled={disabled}
+      onClick={() => {
+        if (!disabled) onChange(!checked);
+      }}
       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
         checked ? "bg-[#24A148]" : "bg-[#E5E5EA]"
-      }`}
+      } ${disabled ? "cursor-not-allowed opacity-55" : ""}`}
     >
       <span
         className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.18)] transition-all ${
@@ -235,21 +239,31 @@ interface ValueRowProps {
   label: string;
   value: string;
   onClick: () => void;
+  disabled?: boolean;
 }
 
 /** Card row "Label ········ Value ›" opening a closed option sheet. */
-export function ValueRow({ label, value, onClick }: ValueRowProps) {
+export function ValueRow({ label, value, onClick, disabled = false }: ValueRowProps) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      disabled={disabled}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
       aria-label={`${label}: ${value}`}
-      className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
+      className={`flex w-full items-center justify-between gap-3 py-2.5 text-left ${
+        disabled ? "cursor-not-allowed opacity-65" : ""
+      }`}
     >
       <span className="text-[14px] font-medium text-text-primary">{label}</span>
-      <span className="flex items-center gap-1 text-[14px] font-semibold text-[#0066DB]">
+      <span
+        className={`flex items-center gap-1 text-[14px] font-semibold ${
+          disabled ? "text-[#6C6C72]" : "text-[#0066DB]"
+        }`}
+      >
         {value}
-        <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+        {!disabled && <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />}
       </span>
     </button>
   );

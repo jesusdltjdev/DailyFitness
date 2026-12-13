@@ -36,6 +36,52 @@ const DEFAULT_DURATION_BY_ACTIVITY: Record<AlternativeActivityId, number> = {
   gym_light_35: 35,
 };
 
+const SUMMARY_ACTIVITY_LABEL: Record<AlternativeActivityId, string> = {
+  total_rest: "Descanso",
+  mobility_20: "Movilidad",
+  easy_walk_20: "Caminata",
+  easy_run_z2_30: "Carrera",
+  gym_light_35: "Gimnasio",
+};
+
+const EFFORT_LABELS: Record<AlternativeEffortLevel, string> = {
+  suave: "Suave",
+  medio: "Medio",
+  exigente: "Exigente",
+  maximo: "Máximo",
+};
+
+const MIN_DISTANCE_KM = 0;
+const MAX_DISTANCE_KM = 50;
+const DISTANCE_STEP_KM = 0.5;
+const DEFAULT_RUN_DISTANCE_KM = 5.5;
+
+function clampDistanceKm(value: number): number {
+  const clamped = Math.max(MIN_DISTANCE_KM, Math.min(MAX_DISTANCE_KM, value));
+  return Math.round(clamped / DISTANCE_STEP_KM) * DISTANCE_STEP_KM;
+}
+
+function formatDistanceKm(km: number): string {
+  return `${new Intl.NumberFormat("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(km)} km`;
+}
+
+function formatConfirmationSummary(
+  activityId: AlternativeActivityId,
+  durationMin: number,
+  distanceKm: number | null,
+  effort: AlternativeEffortLevel,
+): string {
+  const parts = [SUMMARY_ACTIVITY_LABEL[activityId], `${durationMin} min`];
+  if (activityId === "easy_run_z2_30" && distanceKm !== null && distanceKm > 0) {
+    parts.push(formatDistanceKm(distanceKm));
+  }
+  parts.push(`Esfuerzo ${EFFORT_LABELS[effort]}`);
+  return parts.join(" · ");
+}
+
 export function AlternativeActivityModal({
   safetyCapTitle,
   hasSafetyVeto,
@@ -46,14 +92,22 @@ export function AlternativeActivityModal({
 }: AlternativeActivityModalProps) {
   const [selectedId, setSelectedId] = useState<AlternativeActivityId | null>(null);
   const [durationMin, setDurationMin] = useState<number>(30);
+  const [distanceKm, setDistanceKm] = useState<number>(DEFAULT_RUN_DISTANCE_KM);
   const [effort, setEffort] = useState<AlternativeEffortLevel>("suave");
 
   const selectedOption = ALTERNATIVE_ACTIVITY_OPTIONS.find((option) => option.id === selectedId);
+  const showDistance = selectedId === "easy_run_z2_30";
   const selectedIsAgainst = Boolean(hasSafetyVeto && selectedOption?.againstVeto);
+  const summaryLine = selectedId
+    ? formatConfirmationSummary(selectedId, durationMin, showDistance ? distanceKm : null, effort)
+    : null;
 
   const handleSelectOption = (id: AlternativeActivityId) => {
     setSelectedId(id);
     setDurationMin(DEFAULT_DURATION_BY_ACTIVITY[id]);
+    if (id === "easy_run_z2_30") {
+      setDistanceKm(DEFAULT_RUN_DISTANCE_KM);
+    }
     const opt = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === id);
     if (opt?.againstVeto) {
       setEffort("exigente");
@@ -199,6 +253,45 @@ export function AlternativeActivityModal({
               </div>
             </div>
 
+            {showDistance && (
+              <>
+                <div className="h-px bg-[#E5E5EA]" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-[#1C1C1E]">Distancia</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Restar 0,5 km"
+                      disabled={distanceKm <= MIN_DISTANCE_KM || isSubmitting}
+                      onClick={() =>
+                        setDistanceKm((prev) => clampDistanceKm(prev - DISTANCE_STEP_KM))
+                      }
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <span
+                      data-testid="alternative-distance-value"
+                      className="w-[56px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]"
+                    >
+                      {formatDistanceKm(distanceKm)}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Sumar 0,5 km"
+                      disabled={distanceKm >= MAX_DISTANCE_KM || isSubmitting}
+                      onClick={() =>
+                        setDistanceKm((prev) => clampDistanceKm(prev + DISTANCE_STEP_KM))
+                      }
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
             <div className="h-px bg-[#E5E5EA]" />
 
             <div className="space-y-1.5">
@@ -229,15 +322,21 @@ export function AlternativeActivityModal({
             </div>
           </section>
 
-          {/* Honest Blue Feedback Banner */}
-          {selectedOption && (
-            <div className="rounded-[16px] bg-[#EAF3FF] px-3.5 py-2">
+          {/* Honest Blue Feedback Banner matching Modal_Registrar_Alternativa.png */}
+          {selectedOption && summaryLine && (
+            <div className="space-y-1 rounded-[16px] bg-[#EAF3FF] px-3.5 py-2.5">
               <p className="text-[11.5px] font-bold text-[#0066DB]">
                 {selectedIsAgainst
                   ? `Se marcará como «${AGAINST_RECOMMENDATION_LABEL}».`
                   : "Dentro del límite de seguridad de hoy."}
               </p>
-              <p className="mt-0.5 text-[10.5px] font-medium text-[#0066DB]/85">
+              <p
+                data-testid="alternative-summary-line"
+                className="text-[11.5px] font-bold text-[#1C1C1E]"
+              >
+                Resumen: {summaryLine}
+              </p>
+              <p className="text-[10.5px] font-medium text-[#0066DB]/85">
                 Tu plan guardado no cambia · Mañana se recalcula con este dato.
               </p>
             </div>

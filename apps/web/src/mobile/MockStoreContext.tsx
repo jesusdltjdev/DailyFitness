@@ -31,6 +31,7 @@ import {
   GOAL_LABELS,
   type GymRoutine,
   type GymSessionLogPayload,
+  isDemoScenario,
   type MobileDetailView,
   type MobileOverlay,
   type MobileTab,
@@ -189,6 +190,39 @@ function appendLog(
 
 function formatRaceDateLabel(isoDate: string | null): string | null {
   return formatShortRaceDate(isoDate);
+}
+
+function normalizeTrainingConfigPayload(
+  profile: ScenarioProfile,
+  patch: TrainingConfigPatch,
+): OnboardingPayload {
+  const nextFocus = patch.focus ?? profile.focus;
+  const isGeneralFocus = nextFocus === "health" || nextFocus === "muscle";
+  const rawGoal = patch.goal ?? profile.goal;
+  const nextGoal = isGeneralFocus ? "fitness" : rawGoal === "fitness" ? "10k" : rawGoal;
+  const rawRaceDate = patch.raceDate !== undefined ? patch.raceDate : profile.raceDate;
+  const nextRaceDate = isGeneralFocus || nextGoal === "fitness" ? null : rawRaceDate;
+  const nextAvailableDays =
+    patch.availableDays && patch.availableDays.length > 0
+      ? patch.availableDays
+      : profile.availableDays;
+  const candidateLongRun = patch.longRunDay ?? profile.longRunDay;
+  const nextLongRunDay = nextAvailableDays.includes(candidateLongRun)
+    ? candidateLongRun
+    : (nextAvailableDays[nextAvailableDays.length - 1] ?? profile.longRunDay);
+  const nextHasGymAccess =
+    patch.hasGymAccess !== undefined ? patch.hasGymAccess : profile.hasGymAccess;
+
+  return {
+    focus: nextFocus,
+    goal: nextGoal,
+    raceDate: nextRaceDate,
+    availableDays: nextAvailableDays,
+    longRunDay: nextLongRunDay,
+    hasGymAccess: nextHasGymAccess,
+    runnerLevel: profile.runnerLevel,
+    weeklyVolume: profile.weeklyVolume,
+  };
 }
 
 export function createMockStoreReducer(
@@ -501,30 +535,46 @@ export function createMockStoreReducer(
       }
 
       case "UPDATE_TRAINING_CONFIG": {
-        const nextFocus = action.patch.focus ?? state.profile.focus;
-        const nextGoal = action.patch.goal ?? state.profile.goal;
-        const nextRaceDate =
-          action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
-        const nextAvailableDays =
-          action.patch.availableDays && action.patch.availableDays.length > 0
-            ? action.patch.availableDays
-            : state.profile.availableDays;
-        const nextLongRunDay = action.patch.longRunDay ?? state.profile.longRunDay;
-        const nextHasGymAccess =
-          action.patch.hasGymAccess !== undefined
-            ? action.patch.hasGymAccess
-            : state.profile.hasGymAccess;
+        // CU-11 demo rule: demo profiles are strictly read-only.
+        if (isDemoScenario(state.activeScenarioId)) {
+          return state;
+        }
+
+        const normalized = normalizeTrainingConfigPayload(state.profile, action.patch);
+        const {
+          focus: nextFocus,
+          goal: nextGoal,
+          raceDate: nextRaceDate,
+          availableDays: nextAvailableDays,
+          longRunDay: nextLongRunDay,
+          hasGymAccess: nextHasGymAccess,
+        } = normalized;
+        const refreshedPlan = action.preview;
 
         const nextGoalLabel = GOAL_LABELS[nextGoal];
         const nextRaceDateLabel = formatRaceDateLabel(nextRaceDate);
         const gymText = nextHasGymAccess ? "Gimnasio" : "Sin gimnasio";
         const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
+        const daysUnit = nextAvailableDays.length === 1 ? "día" : "días";
 
-        const nextPlanBlocks = buildPlanBlockSummary({
-          goal: nextGoal,
-          raceDate: nextRaceDate,
-          currentBlock: state.profile.planBlocks.currentBlock,
-        });
+        const nextPlanBlocks =
+          refreshedPlan?.planBlocks ??
+          buildPlanBlockSummary({
+            goal: nextGoal,
+            raceDate: nextRaceDate,
+            currentBlock: state.profile.planBlocks.currentBlock,
+          });
+        const nextRoutines =
+          refreshedPlan?.savedRoutines !== undefined
+            ? refreshedPlan.savedRoutines
+            : nextHasGymAccess
+              ? state.profile.savedRoutines.length > 0
+                ? state.profile.savedRoutines
+                : structuredClone([...DEFAULT_STARTER_ROUTINES])
+              : [];
+        const nextActiveRoutineId = nextHasGymAccess
+          ? (state.profile.activeRoutineId ?? nextRoutines[0]?.id ?? null)
+          : null;
 
         return {
           ...state,
@@ -538,12 +588,20 @@ export function createMockStoreReducer(
             availableDays: nextAvailableDays,
             longRunDay: nextLongRunDay,
             hasGymAccess: nextHasGymAccess,
+            briefing: refreshedPlan?.briefing ?? state.profile.briefing,
+            week1Days: refreshedPlan?.week1Days ?? state.profile.week1Days,
+            fourWeekOutline: refreshedPlan
+              ? enrichFourWeekOutline(refreshedPlan.fourWeekOutline)
+              : state.profile.fourWeekOutline,
             planBlocks: nextPlanBlocks,
-            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
+            planFlags: refreshedPlan?.flags ?? state.profile.planFlags,
+            savedRoutines: nextRoutines,
+            activeRoutineId: nextActiveRoutineId,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
             category: "config",
-            summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} días/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
+            summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} ${daysUnit}/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
           }),
         };
       }
@@ -781,7 +839,7 @@ export interface MockStoreContextValue {
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   cloneRoutine: (routine: GymRoutine) => void;
-  updateTrainingConfig: (patch: TrainingConfigPatch) => void;
+  updateTrainingConfig: (patch: TrainingConfigPatch) => Promise<void>;
   completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
   clearOnboardingError: () => void;
   advanceWeeklyPlan: (requestOverride?: Partial<PlanAdvanceRequest>) => Promise<void>;
@@ -976,9 +1034,21 @@ export function MockStoreProvider({
     dispatch({ type: "CLONE_ROUTINE", routine });
   }, []);
 
-  const updateTrainingConfig = useCallback((patch: TrainingConfigPatch) => {
-    dispatch({ type: "UPDATE_TRAINING_CONFIG", patch });
-  }, []);
+  const updateTrainingConfig = useCallback(
+    async (patch: TrainingConfigPatch): Promise<void> => {
+      const current = stateRef.current;
+      if (isDemoScenario(current.activeScenarioId)) {
+        return;
+      }
+      onboardingRequestIdRef.current += 1;
+      const requestId = onboardingRequestIdRef.current;
+      const previewPayload = normalizeTrainingConfigPayload(current.profile, patch);
+      const preview = await dataSource.previewColdStartPlan(previewPayload);
+      if (requestId !== onboardingRequestIdRef.current) return;
+      dispatch({ type: "UPDATE_TRAINING_CONFIG", patch, preview });
+    },
+    [dataSource],
+  );
 
   const completeOnboarding = useCallback(
     async (payload: OnboardingPayload): Promise<void> => {

@@ -1,10 +1,14 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE } from "../data";
 import { useMockStore } from "../MockStoreContext";
+import { formatShortRaceDate } from "../onboarding/dateUtils";
 import { RaceDateModal } from "../onboarding/RaceDateModal";
 import { ChevronRightIcon } from "../tabs/tabShared";
 import {
   ALL_WEEKDAYS,
   type AthleteFocus,
+  isDemoScenario,
+  MOBILE_AI_NOTICE,
   SESSION_ONLY_NOTICE,
   type TrainingGoal,
   WEEKDAY_NAMES,
@@ -91,28 +95,110 @@ function PrefRow({
   );
 }
 
-export function TrainingConfigOverlay() {
+export interface TrainingConfigOverlayProps {
+  readOnly?: boolean;
+}
+
+export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps = {}) {
   const { state, setOverlay, updateTrainingConfig } = useMockStore();
-  const { profile } = state;
+  const { profile, activeScenarioId } = state;
+  const isReadOnly = readOnly ?? isDemoScenario(activeScenarioId);
+
+  const [draftFocus, setDraftFocus] = useState<AthleteFocus>(profile.focus);
+  const [draftGoal, setDraftGoal] = useState<TrainingGoal>(profile.goal);
+  const [draftRaceDate, setDraftRaceDate] = useState<string | null>(profile.raceDate);
+  const [draftAvailableDays, setDraftAvailableDays] = useState<WeekdayKey[]>(profile.availableDays);
+  const [draftLongRunDay, setDraftLongRunDay] = useState<WeekdayKey>(profile.longRunDay);
+  const [draftHasGymAccess, setDraftHasGymAccess] = useState<boolean>(profile.hasGymAccess);
+
   const [isRaceModalOpen, setIsRaceModalOpen] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [restSeconds, setRestSeconds] = useState<string>("90");
   const [keepScreenOn, setKeepScreenOn] = useState(true);
   const [autoScroll, setAutoScroll] = useState(true);
   const [zonesRecalculated, setZonesRecalculated] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftFocus(profile.focus);
+    setDraftGoal(profile.goal);
+    setDraftRaceDate(profile.raceDate);
+    setDraftAvailableDays(profile.availableDays);
+    setDraftLongRunDay(profile.longRunDay);
+    setDraftHasGymAccess(profile.hasGymAccess);
+  }, [
+    profile.focus,
+    profile.goal,
+    profile.raceDate,
+    profile.availableDays,
+    profile.longRunDay,
+    profile.hasGymAccess,
+  ]);
+
+  const isGeneralFocus = draftFocus === "health" || draftFocus === "muscle";
+  const displayedRaceDateLabel =
+    isGeneralFocus || draftGoal === "fitness"
+      ? "Sin fecha fija"
+      : (formatShortRaceDate(draftRaceDate) ?? "Sin fecha fija");
+
+  const handleSelectFocus = (focus: AthleteFocus) => {
+    if (isReadOnly) return;
+    setDraftFocus(focus);
+    if (focus === "health" || focus === "muscle") {
+      setDraftGoal("fitness");
+      setDraftRaceDate(null);
+      if (focus === "muscle") {
+        setDraftHasGymAccess(true);
+      }
+    } else if (draftGoal === "fitness") {
+      setDraftGoal("10k");
+    }
+  };
 
   const toggleDay = (day: WeekdayKey) => {
-    const availableDays = nextWeekdays(profile.availableDays, day);
+    if (isReadOnly) return;
+    const availableDays = nextWeekdays(draftAvailableDays, day);
     // Guardrail: a plan always keeps at least one training day.
     if (availableDays.length === 0) return;
-    const longRunDay = availableDays.includes(profile.longRunDay)
-      ? profile.longRunDay
-      : (availableDays[availableDays.length - 1] ?? profile.longRunDay);
-    updateTrainingConfig({ availableDays, longRunDay });
+    const longRunDay = availableDays.includes(draftLongRunDay)
+      ? draftLongRunDay
+      : (availableDays[availableDays.length - 1] ?? draftLongRunDay);
+    setDraftAvailableDays(availableDays);
+    setDraftLongRunDay(longRunDay);
+  };
+
+  const handleConfirm = async () => {
+    if (isReadOnly || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      await updateTrainingConfig({
+        focus: draftFocus,
+        goal: draftGoal,
+        raceDate: isGeneralFocus || draftGoal === "fitness" ? null : draftRaceDate,
+        availableDays: draftAvailableDays,
+        longRunDay: draftLongRunDay,
+        hasGymAccess: draftHasGymAccess,
+      });
+      setOverlay("perfil");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message
+          : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+      setSubmitError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="space-y-3 pb-2" data-testid="training-config">
+    <div
+      className="space-y-3 pb-2"
+      data-testid="training-config"
+      data-readonly={isReadOnly ? "true" : "false"}
+    >
       <SettingsNavBar
         backLabel="Ajustes"
         backAriaLabel="Volver a Perfil y ajustes"
@@ -121,30 +207,60 @@ export function TrainingConfigOverlay() {
         rightAction={
           <button
             type="button"
-            onClick={() => setOverlay("perfil")}
-            className="text-[16px] font-semibold text-[#0066DB] hover:opacity-80"
+            disabled={isReadOnly || isSubmitting}
+            onClick={() => {
+              void handleConfirm();
+            }}
+            className="text-[16px] font-semibold text-[#0066DB] hover:opacity-80 disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
           >
-            Guardar
+            {isSubmitting ? "Guardando..." : "Guardar"}
           </button>
         }
       />
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-[18px] border border-[#F5C2C0] bg-[#FCECEB] px-3.5 py-2.5"
+        >
+          <p className="text-[12.5px] font-bold text-[#C41C16]">No se pudo actualizar el plan</p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5A60]">{submitError}</p>
+        </div>
+      )}
+
+      {isReadOnly && (
+        <div
+          role="status"
+          data-testid="training-config-readonly-banner"
+          className="rounded-[18px] border border-[#C5DFFF] bg-[#EAF3FF] px-3.5 py-2.5"
+        >
+          <p className="text-[12.5px] font-bold text-[#0066DB]">
+            Perfil de demostración en solo lectura
+          </p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[#4A4A50]">
+            En la demo los perfiles de ejemplo no modifican el plan. Completa el alta inicial
+            (Onboarding) para probar cambios en esta sesión.
+          </p>
+        </div>
+      )}
 
       <SettingsCard label="Enfoque principal" className="space-y-3">
         <h2 className="text-[15px] font-bold text-text-primary">Enfoque principal</h2>
         <fieldset aria-label="Enfoque principal" className="grid grid-cols-2 gap-2 border-0">
           {FOCUS_OPTIONS.map(({ focus, label }) => {
-            const selected = profile.focus === focus;
+            const selected = draftFocus === focus;
             return (
               <button
                 key={focus}
                 type="button"
+                disabled={isReadOnly}
                 aria-pressed={selected}
-                onClick={() => updateTrainingConfig({ focus })}
+                onClick={() => handleSelectFocus(focus)}
                 className={`relative rounded-[14px] border py-3.5 text-[13.5px] font-semibold ${
                   selected
                     ? "border-[#0066DB] bg-[#EAF3FF] text-[#0066DB]"
                     : "border-[#E5E5EA] bg-[#F5F5F9] text-text-primary"
-                }`}
+                } ${isReadOnly ? "cursor-not-allowed opacity-75" : ""}`}
               >
                 {label}
                 {selected && (
@@ -163,12 +279,14 @@ export function TrainingConfigOverlay() {
         <div className="divide-y divide-[#E5E5EA]">
           <ValueRow
             label="Meta del plan"
-            value={goalLabel(profile.goal)}
+            value={goalLabel(draftGoal)}
+            disabled={isReadOnly || isGeneralFocus}
             onClick={() => setSheet("goal")}
           />
           <ValueRow
             label="Fecha de carrera"
-            value={profile.raceDateLabel ?? "Sin fecha fija"}
+            value={displayedRaceDateLabel}
+            disabled={isReadOnly || isGeneralFocus || draftGoal === "fitness"}
             onClick={() => setIsRaceModalOpen(true)}
           />
         </div>
@@ -178,20 +296,23 @@ export function TrainingConfigOverlay() {
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-bold text-text-primary">Disponibilidad</h2>
           <span className="text-[12px] font-medium text-[#6C6C72] tabular-nums">
-            {formatDaysPerWeek(profile.availableDays.length)}
+            {formatDaysPerWeek(draftAvailableDays.length)}
           </span>
         </div>
         <fieldset aria-label="Días de entrenamiento" className="grid grid-cols-7 border-0">
           {ALL_WEEKDAYS.map((day) => {
-            const selected = profile.availableDays.includes(day);
+            const selected = draftAvailableDays.includes(day);
             return (
               <button
                 key={day}
                 type="button"
+                disabled={isReadOnly}
                 aria-label={`${WEEKDAY_NAMES[day]} (${day})`}
                 aria-pressed={selected}
                 onClick={() => toggleDay(day)}
-                className="flex flex-col items-center gap-1"
+                className={`flex flex-col items-center gap-1 ${
+                  isReadOnly ? "cursor-not-allowed opacity-75" : ""
+                }`}
               >
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full ${
@@ -212,7 +333,8 @@ export function TrainingConfigOverlay() {
         <div className="divide-y divide-[#E5E5EA] border-t border-[#E5E5EA]">
           <ValueRow
             label="Día de tirada larga"
-            value={WEEKDAY_NAMES[profile.longRunDay]}
+            value={WEEKDAY_NAMES[draftLongRunDay]}
+            disabled={isReadOnly}
             onClick={() => setSheet("longRun")}
           />
           <div className="flex items-center justify-between gap-3 py-2.5">
@@ -222,8 +344,9 @@ export function TrainingConfigOverlay() {
             </div>
             <ToggleSwitch
               label="Acceso a gimnasio"
-              checked={profile.hasGymAccess}
-              onChange={(hasGymAccess) => updateTrainingConfig({ hasGymAccess })}
+              checked={draftHasGymAccess}
+              disabled={isReadOnly}
+              onChange={(hasGymAccess) => setDraftHasGymAccess(hasGymAccess)}
             />
           </div>
         </div>
@@ -263,8 +386,9 @@ export function TrainingConfigOverlay() {
         </ul>
         <button
           type="button"
+          disabled={isReadOnly}
           onClick={() => setZonesRecalculated(true)}
-          className="mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0066DB]"
+          className="mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
         >
           <RefreshIcon />
           Recalcular automático
@@ -282,18 +406,20 @@ export function TrainingConfigOverlay() {
           <PrefRow icon={<TimerIcon />} tone={TONES.strength} label="Descanso por defecto">
             <button
               type="button"
+              disabled={isReadOnly}
               aria-label={`Descanso por defecto: ${restSeconds} s`}
               onClick={() => setSheet("rest")}
-              className="flex items-center gap-1 text-[14px] font-semibold text-[#0066DB]"
+              className="flex items-center gap-1 text-[14px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#6C6C72]"
             >
               {restSeconds} s
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              {!isReadOnly && <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />}
             </button>
           </PrefRow>
           <PrefRow icon={<SunIcon />} tone={TONES.blue} label="Mantener pantalla activa">
             <ToggleSwitch
               label="Mantener pantalla activa"
               checked={keepScreenOn}
+              disabled={isReadOnly}
               onChange={setKeepScreenOn}
             />
           </PrefRow>
@@ -305,39 +431,45 @@ export function TrainingConfigOverlay() {
             <ToggleSwitch
               label="Auto-scroll en superseries"
               checked={autoScroll}
+              disabled={isReadOnly}
               onChange={setAutoScroll}
             />
           </PrefRow>
         </ul>
       </SettingsCard>
 
-      <InlineNotice>{SESSION_ONLY_NOTICE}</InlineNotice>
+      <InlineNotice>
+        {SESSION_ONLY_NOTICE} {MOBILE_AI_NOTICE}
+      </InlineNotice>
 
-      {sheet === "goal" && (
+      {!isReadOnly && sheet === "goal" && (
         <OptionSheet
           title="Meta del plan"
           options={GOAL_OPTIONS}
-          value={profile.goal}
+          value={draftGoal}
           onSelect={(goal) => {
-            updateTrainingConfig({ goal });
+            setDraftGoal(goal);
+            if (goal === "fitness") {
+              setDraftRaceDate(null);
+            }
             setSheet(null);
           }}
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet === "longRun" && (
+      {!isReadOnly && sheet === "longRun" && (
         <OptionSheet
           title="Día de tirada larga"
-          options={profile.availableDays.map((day) => ({ value: day, label: WEEKDAY_NAMES[day] }))}
-          value={profile.longRunDay}
+          options={draftAvailableDays.map((day) => ({ value: day, label: WEEKDAY_NAMES[day] }))}
+          value={draftLongRunDay}
           onSelect={(longRunDay) => {
-            updateTrainingConfig({ longRunDay });
+            setDraftLongRunDay(longRunDay);
             setSheet(null);
           }}
           onClose={() => setSheet(null)}
         />
       )}
-      {sheet === "rest" && (
+      {!isReadOnly && sheet === "rest" && (
         <OptionSheet
           title="Descanso por defecto"
           options={REST_OPTIONS.map((seconds) => ({ value: seconds, label: `${seconds} s` }))}
@@ -349,14 +481,14 @@ export function TrainingConfigOverlay() {
           onClose={() => setSheet(null)}
         />
       )}
-      {isRaceModalOpen && (
+      {!isReadOnly && isRaceModalOpen && (
         <RaceDateModal
           isOpen
-          goal={profile.goal === "fitness" ? "10k" : profile.goal}
-          initialRaceDate={profile.raceDate}
+          goal={draftGoal === "fitness" ? "10k" : draftGoal}
+          initialRaceDate={draftRaceDate}
           onClose={() => setIsRaceModalOpen(false)}
           onSave={(raceDate) => {
-            updateTrainingConfig({ raceDate });
+            setDraftRaceDate(raceDate);
             setIsRaceModalOpen(false);
           }}
         />

@@ -89,12 +89,13 @@ test("Tab_03d opens the 4-week plan without jargon and closes cleanly", async ({
   await expect(phone.getByRole("dialog", { name: "Plan de 4 semanas" })).toHaveCount(0);
 });
 
-test("Perfil y ajustes and Entrenamiento y zonas FC update the plan for this session", async ({
+test("Perfil y ajustes and Entrenamiento y zonas FC enforce read-only demo and update a user-created plan via API", async ({
   page,
 }) => {
   const errors = trackErrors(page);
   const phone = await openShowcase(page);
 
+  // 1. Demo profile (Carlos): Hub works and Entrenamiento y zonas FC is strictly read-only (CU-11).
   await phone.getByRole("button", { name: "Perfil y ajustes" }).click();
   const hub = phone.getByTestId("profile-hub");
   await expect(hub.getByRole("heading", { name: "Perfil y ajustes" })).toBeVisible();
@@ -105,12 +106,43 @@ test("Perfil y ajustes and Entrenamiento y zonas FC update the plan for this ses
   await privacy.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
 
   await hub.getByRole("button", { name: /Entrenamiento y zonas FC/ }).click();
-  const config = phone.getByTestId("training-config");
-  await expect(config.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
+  const demoConfig = phone.getByTestId("training-config");
+  await expect(demoConfig.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
+  await expect(demoConfig.getByTestId("training-config-readonly-banner")).toBeVisible();
+  await expect(demoConfig.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  await expect(demoConfig.getByRole("button", { name: "Miércoles (X)" })).toBeDisabled();
+  await expect(demoConfig.getByRole("button", { name: "Meta del plan: 10K" })).toBeDisabled();
+  await expect(demoConfig.getByRole("switch", { name: "Acceso a gimnasio" })).toBeDisabled();
 
-  const wednesday = config.getByRole("button", { name: "Miércoles (X)" });
-  await wednesday.click();
-  await expect(wednesday).toHaveAttribute("aria-pressed", "true");
+  // 2. User-created plan (Onboarding -> CU-06/CU-07): CU-11 closed choices confirm via POST /api/v1/plans/preview.
+  await page
+    .getByLabel("Selector de escenarios demo")
+    .getByRole("button", { name: /Onboarding \(8 pasos\)/ })
+    .click();
+  const next = phone.getByRole("button", { name: "Continuar" });
+  await phone.getByRole("button", { name: "Empezar configuración" }).click();
+  await phone.getByRole("button", { name: /Híbrido \(Running \+ Fuerza\)/ }).click();
+  await next.click();
+  await phone.getByRole("button", { name: /^10K / }).click();
+  for (let step = 3; step <= 7; step += 1) {
+    await next.click();
+  }
+  const initialPreviewPromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/plans/preview") && response.request().method() === "POST",
+  );
+  await phone.getByRole("button", { name: "Crear plan inicial" }).click();
+  expect((await initialPreviewPromise).status()).toBe(200);
+  await expect(phone.getByTestId("state-01-calibration")).toBeVisible();
+
+  await phone.getByRole("button", { name: "Perfil y ajustes" }).click();
+  await hub.getByRole("button", { name: /Entrenamiento y zonas FC/ }).click();
+  const config = phone.getByTestId("training-config");
+  await expect(config.getByTestId("training-config-readonly-banner")).toHaveCount(0);
+
+  const tuesday = config.getByRole("button", { name: "Martes (M)" });
+  await tuesday.click();
+  await expect(tuesday).toHaveAttribute("aria-pressed", "true");
 
   await config.getByRole("button", { name: "Meta del plan: 10K" }).click();
   await phone
@@ -129,14 +161,22 @@ test("Perfil y ajustes and Entrenamiento y zonas FC update the plan for this ses
   const gym = config.getByRole("switch", { name: "Acceso a gimnasio" });
   await gym.click();
   await expect(gym).toHaveAttribute("aria-checked", "false");
+
+  const configPreviewPromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/plans/preview") && response.request().method() === "POST",
+  );
+  await config.getByRole("button", { name: "Guardar" }).click();
+  expect((await configPreviewPromise).status()).toBe(200);
+
+  await expect(hub).toBeVisible();
+  await expect(hub.getByText("5 días/sem")).toBeVisible();
   await expect(
     testGuide(page)
       .getByText(/Configuración actualizada: Media maratón/)
       .first(),
   ).toBeVisible();
 
-  await config.getByRole("button", { name: "Volver a Perfil y ajustes" }).click();
-  await expect(hub.getByText("6 días/sem")).toBeVisible();
   await hub.getByRole("button", { name: "Volver a Resumen" }).click();
 
   await selectTab(phone, "Entreno");

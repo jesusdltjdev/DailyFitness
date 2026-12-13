@@ -120,4 +120,33 @@ describe("AlternativeActivityModal (CU-09 closed options & RF-05)", () => {
       effort: "medio",
     });
   });
+
+  it("renders the Penpot confirmation summary line for Carrera · 40 min · 7,5 km · Esfuerzo Exigente", () => {
+    const onSave = vi.fn();
+    render(
+      <AlternativeActivityModal
+        safetyCapTitle="Rodaje suave Z2 · 30 min"
+        hasSafetyVeto
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const dialog = screen.getByRole("dialog", { name: "Registrar otra actividad" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Rodaje suave Z2/ }));
+
+    const addDuration = within(dialog).getByRole("button", { name: "Sumar 5 minutos" });
+    fireEvent.click(addDuration);
+    fireEvent.click(addDuration);
+
+    const addDistance = within(dialog).getByRole("button", { name: "Sumar 0,5 km" });
+    for (let step = 0; step < 4; step += 1) {
+      fireEvent.click(addDistance);
+    }
+    fireEvent.click(within(dialog).getByRole("button", { name: "Exigente" }));
+
+    expect(within(dialog).getByTestId("alternative-summary-line").textContent).toBe(
+      "Resumen: Carrera · 40 min · 7,5 km · Esfuerzo Exigente",
+    );
+  });
 });
