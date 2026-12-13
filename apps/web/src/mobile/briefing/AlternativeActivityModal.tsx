@@ -1,17 +1,27 @@
 import { useState } from "react";
-import { ALTERNATIVE_ACTIVITY_OPTIONS, type AlternativeActivityId } from "../types";
+import {
+  ALTERNATIVE_ACTIVITY_OPTIONS,
+  type AlternativeActivityId,
+  type AlternativeActivitySubmission,
+  type AlternativeEffortLevel,
+  MOBILE_AI_NOTICE,
+} from "../types";
 import { AGAINST_RECOMMENDATION_LABEL } from "./briefingModel";
 
 interface AlternativeActivityModalProps {
   safetyCapTitle: string;
   hasSafetyVeto: boolean;
-  onSave: (activityId: AlternativeActivityId) => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onSave: (submission: AlternativeActivitySubmission) => void;
   onCancel: () => void;
 }
 
-type EffortLevel = "suave" | "medio" | "exigente" | "maximo";
-
-const EFFORT_LEVELS: ReadonlyArray<{ id: EffortLevel; label: string; highEffort: boolean }> = [
+const EFFORT_LEVELS: ReadonlyArray<{
+  id: AlternativeEffortLevel;
+  label: string;
+  highEffort: boolean;
+}> = [
   { id: "suave", label: "Suave", highEffort: false },
   { id: "medio", label: "Medio", highEffort: false },
   { id: "exigente", label: "Exigente", highEffort: true },
@@ -29,17 +39,17 @@ const DEFAULT_DURATION_BY_ACTIVITY: Record<AlternativeActivityId, number> = {
 export function AlternativeActivityModal({
   safetyCapTitle,
   hasSafetyVeto,
+  isSubmitting = false,
+  errorMessage = null,
   onSave,
   onCancel,
 }: AlternativeActivityModalProps) {
   const [selectedId, setSelectedId] = useState<AlternativeActivityId | null>(null);
   const [durationMin, setDurationMin] = useState<number>(30);
-  const [effort, setEffort] = useState<EffortLevel>("suave");
+  const [effort, setEffort] = useState<AlternativeEffortLevel>("suave");
 
   const selectedOption = ALTERNATIVE_ACTIVITY_OPTIONS.find((option) => option.id === selectedId);
-  const selectedIsAgainst = Boolean(
-    hasSafetyVeto && (selectedOption?.againstVeto || effort === "exigente" || effort === "maximo"),
-  );
+  const selectedIsAgainst = Boolean(hasSafetyVeto && selectedOption?.againstVeto);
 
   const handleSelectOption = (id: AlternativeActivityId) => {
     setSelectedId(id);
@@ -49,11 +59,20 @@ export function AlternativeActivityModal({
       setEffort("exigente");
     } else if (id === "total_rest") {
       setEffort("suave");
+    } else if (id === "easy_run_z2_30") {
+      setEffort("medio");
+    } else {
+      setEffort("suave");
     }
   };
 
   const handleSave = () => {
-    if (selectedId) onSave(selectedId);
+    if (!selectedId || isSubmitting) return;
+    onSave({
+      activityId: selectedId,
+      durationMin,
+      effort,
+    });
   };
 
   return (
@@ -84,10 +103,11 @@ export function AlternativeActivityModal({
             <button
               type="button"
               onClick={handleSave}
-              disabled={!selectedId}
+              disabled={!selectedId || isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="text-[14.5px] font-semibold text-[#0066DB] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Guardar
+              {isSubmitting ? "Guardando…" : "Guardar"}
             </button>
           </div>
         </div>
@@ -155,19 +175,24 @@ export function AlternativeActivityModal({
                 <button
                   type="button"
                   aria-label="Restar 5 minutos"
+                  disabled={durationMin <= 0 || isSubmitting}
                   onClick={() => setDurationMin((prev) => Math.max(0, prev - 5))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   −
                 </button>
-                <span className="w-[52px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]">
+                <span
+                  data-testid="alternative-duration-value"
+                  className="w-[52px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]"
+                >
                   {durationMin} min
                 </span>
                 <button
                   type="button"
                   aria-label="Sumar 5 minutos"
+                  disabled={durationMin >= 120 || isSubmitting}
                   onClick={() => setDurationMin((prev) => Math.min(120, prev + 5))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA]"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   +
                 </button>
@@ -217,20 +242,45 @@ export function AlternativeActivityModal({
               </p>
             </div>
           )}
+
+          {/* Honest Spanish API error card with retry — never fabricates a saved log */}
+          {errorMessage && (
+            <div
+              role="alert"
+              data-testid="daily-decision-modal-error"
+              className="space-y-2 rounded-[16px] border border-[#F3B6BE] bg-[#FDECEC] px-3.5 py-2.5 text-left"
+            >
+              <p className="text-[12px] font-bold text-[#C41E16]">No se pudo guardar el registro</p>
+              <p className="text-[11.5px] leading-snug text-[#1C1C1E]">{errorMessage}</p>
+              <p className="text-[10.5px] leading-snug text-[#5A5A60]">
+                No se ha guardado ningún registro provisional sin respuesta del servidor.
+              </p>
+              <button
+                type="button"
+                disabled={!selectedId || isSubmitting}
+                aria-busy={isSubmitting || undefined}
+                onClick={handleSave}
+                className="w-full rounded-full bg-[#C41E16] py-2 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isSubmitting ? "Reintentando…" : "Reintentar"}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="shrink-0 space-y-2 border-t border-[#E5E5EA]/70 bg-[#F2F2F7] px-4 pt-2 pb-4">
-          <p className="text-center text-[10.5px] text-[#6C6C72]">
-            Orientación deportiva, no consejo médico.
-          </p>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!selectedId}
-            className="h-[48px] w-full rounded-full bg-[#0066DB] text-[15.5px] font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            Guardar registro
-          </button>
+          <p className="text-center text-[10.5px] text-[#6C6C72]">{MOBILE_AI_NOTICE}</p>
+          {!errorMessage && (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!selectedId || isSubmitting}
+              aria-busy={isSubmitting || undefined}
+              className="h-[48px] w-full rounded-full bg-[#0066DB] text-[15.5px] font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {isSubmitting ? "Guardando…" : "Guardar registro"}
+            </button>
+          )}
         </div>
       </div>
     </div>

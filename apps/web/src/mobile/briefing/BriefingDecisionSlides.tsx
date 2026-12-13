@@ -1,9 +1,4 @@
-import {
-  type GymRoutine,
-  type MissedSessionOutcome,
-  type ScenarioProfile,
-  WEEKDAY_NAMES,
-} from "../types";
+import type { GymRoutine, ScenarioProfile } from "../types";
 import { DumbbellIcon, LeafIcon, MuscleMapSvg, RunIcon } from "./briefingIcons";
 import { formatKcal, getMuscleSummaryText, getTodayPlanItem } from "./briefingModel";
 
@@ -482,55 +477,92 @@ function ModerateChangeSlide({ profile }: { profile: ScenarioProfile }) {
   );
 }
 
-function resolveMissedSessionOutcome(profile: ScenarioProfile): MissedSessionOutcome {
-  if (profile.briefing.missedSessionAdjustment) {
-    return profile.briefing.missedSessionAdjustment;
-  }
-
-  const reallocatedDay = profile.week1Days.find((day) => day.status === "reallocated");
-  const missedDay = profile.week1Days.find((day) => day.status === "missed");
-
-  if (reallocatedDay) {
-    const missedKey = reallocatedDay.reallocatedFrom ?? missedDay?.dayKey ?? "J";
-    return {
-      outcome: "reallocated",
-      missedDayKey: missedKey,
-      missedDayLabel: WEEKDAY_NAMES[missedKey],
-      missedSessionTitle: reallocatedDay.title,
-      targetDayKey: reallocatedDay.dayKey,
-      targetDayLabel: WEEKDAY_NAMES[reallocatedDay.dayKey],
-      reallocatedTitle: reallocatedDay.title,
-      reallocatedSummary: `${reallocatedDay.title} pasa a hoy`,
-      discardedMinorSession: {
-        title: "Rodaje corto 20 min",
-        reason: "Rodaje corto 20 min eliminado por margen de descanso",
-      },
-      gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
-      manualMoveLaterNote:
-        "El reajuste ya está aplicado en tu semana. Más adelante podrás mover sesiones a mano en Plan sin avisos.",
-    };
-  }
-
-  const missedKey = missedDay?.dayKey ?? "J";
-  return {
-    outcome: "discarded",
-    missedDayKey: missedKey,
-    missedDayLabel: WEEKDAY_NAMES[missedKey],
-    missedSessionTitle: missedDay?.title ?? profile.briefing.storedPlanTitle,
-    noCompensationReason: "Sin margen sin doblar días; hoy viernes sigues tu plan.",
-    gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
-    manualMoveLaterNote:
-      "Tu semana sigue sin cambios en Plan. Más adelante podrás reorganizar sesiones a mano sin avisos.",
-  };
+export interface MissedSessionSlideProps {
+  profile: ScenarioProfile;
+  status?: "idle" | "loading" | "ready" | "error";
+  errorMessage?: string | null;
+  onRetry?: () => void;
 }
 
 /**
- * DB_05f: Missed Session slide supporting both Penpot variants from the discriminated union:
+ * DB_05f: Missed Session slide supporting both Penpot variants from the discriminated union
+ * returned by POST /api/v1/plans/replace-missed, plus loading and honest API error states:
  * - DB_05f_Sesion_No_Realizada ("reallocated")
  * - DB_05f_Sesion_No_Realizada_Descartada ("discarded")
  */
-export function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
-  const adjustment = resolveMissedSessionOutcome(profile);
+export function MissedSessionSlide({
+  profile,
+  status,
+  errorMessage,
+  onRetry,
+}: MissedSessionSlideProps) {
+  const adjustment = profile.briefing.missedSessionAdjustment;
+  const effectiveStatus = status ?? (adjustment ? "ready" : "loading");
+
+  if (effectiveStatus === "error") {
+    return (
+      <div className="space-y-3" data-testid="missed-session-error">
+        <div>
+          <span className="inline-block rounded-full bg-[#FDECEC] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#C41E16]">
+            Ajuste semanal · Sin conexión
+          </span>
+          <h2 className="mt-1.5 text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#1C1C1E]">
+            No se pudo calcular el reajuste
+          </h2>
+          <p className="mt-1 text-[14px] font-medium text-[#5A5A60]">
+            Necesitamos respuesta del servicio para comprobar tu semana.
+          </p>
+        </div>
+
+        <section
+          role="alert"
+          className="space-y-3 rounded-[22px] border border-[#F3B6BE] bg-[#FDECEC] p-4 shadow-[0_2px_10px_rgba(28,28,30,0.045)]"
+        >
+          <p className="text-[14px] font-bold text-[#C41E16]">Error al consultar el reajuste</p>
+          <p className="text-[13px] leading-snug text-[#1C1C1E]">
+            {errorMessage ??
+              "No pudimos calcular el reajuste de la sesión perdida. Comprueba que la API esté disponible e inténtalo de nuevo."}
+          </p>
+          <p className="text-[12px] leading-snug text-[#5A5A60]">
+            No se ha mostrado ningún reajuste provisional sin respuesta del servidor.
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="w-full rounded-full bg-[#C41E16] py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
+            >
+              Reintentar
+            </button>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  if (effectiveStatus === "loading" || !adjustment) {
+    return (
+      <div className="space-y-3" data-testid="missed-session-loading" aria-busy="true">
+        <div>
+          <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#0066DB]">
+            Ajuste semanal · Calculando
+          </span>
+          <h2 className="mt-1.5 text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#1C1C1E]">
+            Calculando reajuste semanal…
+          </h2>
+          <p className="mt-1 text-[14px] font-medium text-[#5A5A60]">
+            Comprobando días disponibles, descanso entre sesiones exigentes y tope semanal.
+          </p>
+        </div>
+
+        <section className={`${CARD} space-y-2.5`}>
+          <div className="h-4 w-44 animate-pulse rounded-full bg-[#E5E5EA]" />
+          <div className="h-3.5 w-full animate-pulse rounded-full bg-[#F0F0F5]" />
+          <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-[#F0F0F5]" />
+        </section>
+      </div>
+    );
+  }
 
   if (adjustment.outcome === "discarded") {
     const missedDayLower = adjustment.missedDayLabel.toLowerCase();
@@ -672,7 +704,30 @@ export function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
   );
 }
 
-export function DecisionSlide({ profile }: { profile: ScenarioProfile }) {
+export interface DecisionSlideProps {
+  profile: ScenarioProfile;
+  missedSessionStatus?: "idle" | "loading" | "ready" | "error";
+  missedSessionError?: string | null;
+  onRetryMissedSession?: () => void;
+}
+
+export function DecisionSlide({
+  profile,
+  missedSessionStatus,
+  missedSessionError,
+  onRetryMissedSession,
+}: DecisionSlideProps) {
+  if (profile.briefing.kind === "missed_session") {
+    return (
+      <MissedSessionSlide
+        profile={profile}
+        status={missedSessionStatus}
+        errorMessage={missedSessionError}
+        onRetry={onRetryMissedSession}
+      />
+    );
+  }
+
   const today = getTodayPlanItem(profile.week1Days);
   if (today?.sessionType === "rest") {
     return <RestDaySlide profile={profile} />;
@@ -683,8 +738,6 @@ export function DecisionSlide({ profile }: { profile: ScenarioProfile }) {
       return <SafetyVetoSlide profile={profile} />;
     case "moderate_change":
       return <ModerateChangeSlide profile={profile} />;
-    case "missed_session":
-      return <MissedSessionSlide profile={profile} />;
     case "optimal":
     case "cold_start":
       return <SessionProposalSlide profile={profile} />;

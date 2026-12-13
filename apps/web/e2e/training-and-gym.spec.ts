@@ -110,7 +110,7 @@ test("onboarding shows honest Spanish error state with retry when plans preview 
   await assertClosedInputsAndNoEmojis(page);
 });
 
-test("safety veto never offers Mantener plan and logs an alternative against the veto", async ({
+test("safety veto never offers Mantener plan and calls POST /api/v1/daily/decision on alternative against the veto", async ({
   page,
 }) => {
   const errors = trackErrors(page);
@@ -135,8 +135,17 @@ test("safety veto never offers Mantener plan and logs an alternative against the
   const save = dialog.getByRole("button", { name: "Guardar registro" });
   await expect(save).toBeDisabled();
   await dialog.getByRole("button", { name: /Fuerza completa de gimnasio/ }).click();
+
+  const decisionResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/daily/decision") && response.request().method() === "POST",
+  );
   await save.click();
+  const decisionResponse = await decisionResponsePromise;
+  expect(decisionResponse.status()).toBe(200);
+
   await expect(dialog).toHaveCount(0);
+  await expect(phone.getByText("Hecho contra la recomendación")).toBeVisible();
   await expect(phone.getByText(/El límite de seguridad de hoy sigue siendo/)).toBeVisible();
 
   await phone.getByRole("button", { name: "Ir a Resumen" }).click();
@@ -146,6 +155,52 @@ test("safety veto never offers Mantener plan and logs an alternative against the
   );
   await expect(testGuide(page).getByText(/Cambios en esta sesión \(1\)/)).toBeVisible();
   errors.assertNoErrors();
+});
+
+test("missed session slide calls POST /api/v1/plans/replace-missed and recovers from 503 via Reintentar", async ({
+  page,
+}) => {
+  const phone = await openShowcase(page, /Elena · Sesión no realizada/);
+  await expect(testGuide(page).getByText(/Objetivo 5K · Sin fecha/)).toBeVisible();
+
+  let failOnce = true;
+  await page.route("**/api/v1/plans/replace-missed", async (route) => {
+    if (failOnce) {
+      failOnce = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "SERVICE_UNAVAILABLE" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  const progress = phone.getByRole("progressbar");
+  for (let slide = 2; slide <= 5; slide += 1) {
+    await phone.getByRole("button", { name: "Siguiente" }).click();
+    await expect(progress).toHaveAttribute("aria-valuenow", String(slide));
+  }
+
+  const alert = phone.getByRole("alert");
+  await expect(alert.getByText("Error al consultar el reajuste")).toBeVisible();
+  await expect(phone.getByTestId("missed-session-reallocated")).toHaveCount(0);
+
+  const retryResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/plans/replace-missed") &&
+      response.request().method() === "POST",
+  );
+  await alert.getByRole("button", { name: "Reintentar" }).click();
+  const retryResponse = await retryResponsePromise;
+  expect(retryResponse.status()).toBe(200);
+
+  await expect(phone.getByTestId("missed-session-reallocated")).toBeVisible();
+  await expect(phone.getByText("Recolocada · Jueves → Domingo")).toBeVisible();
+  await expect(phone.getByText("Tu rutina de gimnasio no cambia.")).toBeVisible();
+  await assertClosedInputsAndNoEmojis(page);
 });
 
 test("Tab_03b Live Gym logs a session with a closed sRPE", async ({ page }) => {

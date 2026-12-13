@@ -2,16 +2,28 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type AdvanceReason,
+  type DailyDecision as ApiDailyDecision,
   type PlanAdvance as ApiPlanAdvance,
   type PlanPreview as ApiPlanPreview,
   client,
+  type DailyDecisionRequest,
+  type DropReason,
   type PlanAdvanceRequest,
   type PlanPreviewRequest,
+  type ReplaceMissed,
+  type ReplaceMissedRequest,
 } from "../../api/client";
 import {
   ADVANCE_REASON_META,
   createApiDataSource,
+  DAILY_DECISION_NETWORK_ERROR_MESSAGE,
+  DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
+  DailyDecisionApiError,
+  DROP_REASON_COPY,
+  MISSED_SESSION_NETWORK_ERROR_MESSAGE,
+  MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
   type MissedSessionAdjustment,
+  MissedSessionApiError,
   mapAdvanceReasonToChip,
   mockDataSource,
   type PhoneDataSource,
@@ -30,8 +42,12 @@ import {
   MockStoreProvider,
   useMockStore,
 } from "../MockStoreContext";
-import { createScenarioProfile, DEMO_SCENARIO_IDS } from "../scenarios";
-import type { OnboardingPayload, ScenarioId } from "../types";
+import {
+  createScenarioProfile,
+  DEMO_INICIO_MISSED_SESSION_REQUEST,
+  DEMO_SCENARIO_IDS,
+} from "../scenarios";
+import type { DailyDecisionOutcome, OnboardingPayload, ScenarioId } from "../types";
 
 afterEach(() => {
   cleanup();
@@ -198,50 +214,249 @@ describe("mockDataSource parity", () => {
     expect(preview.fourWeekOutline.slice(1).every((w) => !w.isDetailed)).toBe(true);
   });
 
-  it("returns missed-session adjustment only for missed_session and null for other scenarios", () => {
+  it("computes deterministic missed-session adjustments asynchronously for moved and dropped cases", async () => {
     const missedProfile = createScenarioProfile("missed_session");
-    const adjustment = mockDataSource.getMissedSessionAdjustment({
-      scenarioId: "missed_session",
+    const moved = await mockDataSource.replaceMissedSession({
+      request: DEMO_INICIO_MISSED_SESSION_REQUEST,
       week1Days: missedProfile.week1Days,
       briefing: missedProfile.briefing,
-      availableDays: missedProfile.availableDays,
     });
 
-    expect(adjustment).not.toBeNull();
-    expect(adjustment?.week1Days).toEqual(missedProfile.week1Days);
-    expect(adjustment?.briefing).toEqual(missedProfile.briefing);
-    expect(adjustment?.detail.outcome).toBe("reallocated");
-    expect(adjustment?.week1Days.find((day) => day.dayKey === "J")?.status).toBe("missed");
-    expect(adjustment?.week1Days.find((day) => day.dayKey === "V")?.reallocatedFrom).toBe("J");
+    expect(moved.detail.outcome).toBe("reallocated");
+    expect(moved.week1Days.find((day) => day.dayKey === "J")?.status).toBe("missed");
+    expect(moved.week1Days.find((day) => day.dayKey === "D")?.reallocatedFrom).toBe("J");
+    expect(moved.week1Days.find((day) => day.dayKey === "M")?.sessionType).toBe("strength");
 
-    const discardedAdjustment = mockDataSource.getMissedSessionAdjustment({
-      scenarioId: "missed_session",
-      week1Days: missedProfile.week1Days.map((day) =>
-        day.status === "reallocated"
-          ? { ...day, status: "today", reallocatedFrom: undefined }
-          : day,
-      ),
-      briefing: { ...missedProfile.briefing, missedSessionAdjustment: undefined },
-      availableDays: missedProfile.availableDays,
+    const droppedCap = await mockDataSource.replaceMissedSession({
+      request: { ...DEMO_INICIO_MISSED_SESSION_REQUEST, volume_cap_minutes: 60 },
+      week1Days: missedProfile.week1Days,
+      briefing: missedProfile.briefing,
     });
-    expect(discardedAdjustment?.detail.outcome).toBe("discarded");
-
-    for (const scenarioId of [
-      "hybrid_optimal",
-      "fatigue_veto",
-      "moderate_change",
-      "onboarding",
-    ] as const) {
-      const profile = createScenarioProfile(scenarioId);
-      expect(
-        mockDataSource.getMissedSessionAdjustment({
-          scenarioId,
-          week1Days: profile.week1Days,
-          briefing: profile.briefing,
-          availableDays: profile.availableDays,
-        }),
-      ).toBeNull();
+    expect(droppedCap.detail.outcome).toBe("discarded");
+    if (droppedCap.detail.outcome === "discarded") {
+      expect(droppedCap.detail.dropReason).toBe("volume_cap");
+      expect(droppedCap.detail.noCompensationReason).toBe(DROP_REASON_COPY.volume_cap);
     }
+  });
+
+  it("computes deterministic daily decisions asynchronously in mockDataSource", async () => {
+    const accepted = await mockDataSource.decideDaily({
+      savedKind: "interval_run",
+      safetyFlags: ["MODULATE_TO_Z2"],
+      decision: "accept",
+    });
+    expect(accepted).toEqual({
+      savedKind: "interval_run",
+      proposedKind: "easy_run",
+      adjustedBySafety: true,
+      againstRecommendation: false,
+      log: null,
+      storedPlanChanged: false,
+    });
+
+    const against = await mockDataSource.decideDaily({
+      savedKind: "interval_run",
+      safetyFlags: ["MODULATE_TO_Z2"],
+      decision: "decline",
+      alternative: { activityId: "gym_light_35", durationMin: 35, effort: "exigente" },
+    });
+    expect(against.againstRecommendation).toBe(true);
+    expect(against.storedPlanChanged).toBe(false);
+    expect(against.log).toEqual({
+      alternative: "full_gym",
+      durationMin: 35,
+      effort: "demanding",
+      againstRecommendation: true,
+    });
+  });
+});
+
+describe("apiDataSource (CU-10 replace-missed & CU-09 daily/decision)", () => {
+  it("posts ReplaceMissedRequest and maps moved and each dropped reason to Spanish copy", async () => {
+    const missedProfile = createScenarioProfile("missed_session");
+    let capturedUrl = "";
+    let capturedBody: ReplaceMissedRequest | null = null;
+
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedUrl = request.url;
+      capturedBody = (await request.json()) as ReplaceMissedRequest;
+      return jsonResponse(200, {
+        action: "moved",
+        missed: { weekday: "thursday", kind: "easy_run", minutes: 30 },
+        new_day: "sunday",
+        reason: null,
+        sessions: [
+          { weekday: "tuesday", kind: "strength", minutes: 40 },
+          { weekday: "saturday", kind: "long_run", minutes: 45 },
+          { weekday: "sunday", kind: "easy_run", minutes: 30 },
+        ],
+      } satisfies ReplaceMissed);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const moved = await source.replaceMissedSession({
+      request: DEMO_INICIO_MISSED_SESSION_REQUEST,
+      week1Days: missedProfile.week1Days,
+      briefing: missedProfile.briefing,
+    });
+
+    expect(capturedUrl).toMatch(/\/api\/v1\/plans\/replace-missed$/);
+    expect(capturedBody).toEqual(DEMO_INICIO_MISSED_SESSION_REQUEST);
+    expect(moved.detail.outcome).toBe("reallocated");
+
+    for (const reason of [
+      "volume_cap",
+      "hard_spacing",
+      "safety_veto",
+      "no_free_slot",
+    ] as const satisfies readonly DropReason[]) {
+      vi.stubGlobal("fetch", async () =>
+        jsonResponse(200, {
+          action: "dropped",
+          missed: { weekday: "thursday", kind: "easy_run", minutes: 30 },
+          new_day: null,
+          reason,
+          sessions: [
+            { weekday: "tuesday", kind: "strength", minutes: 40 },
+            { weekday: "saturday", kind: "long_run", minutes: 45 },
+          ],
+        } satisfies ReplaceMissed),
+      );
+      client.setConfig({ fetch: globalThis.fetch });
+
+      const dropped = await source.replaceMissedSession({
+        request: DEMO_INICIO_MISSED_SESSION_REQUEST,
+        week1Days: missedProfile.week1Days,
+        briefing: missedProfile.briefing,
+      });
+      expect(dropped.detail.outcome).toBe("discarded");
+      if (dropped.detail.outcome === "discarded") {
+        expect(dropped.detail.dropReason).toBe(reason);
+        expect(dropped.detail.noCompensationReason).toBe(DROP_REASON_COPY[reason]);
+      }
+    }
+  });
+
+  it("throws an honest Spanish MissedSessionApiError on network failure, 503, and 422", async () => {
+    const missedProfile = createScenarioProfile("missed_session");
+    const source = createApiDataSource();
+    const input = {
+      request: DEMO_INICIO_MISSED_SESSION_REQUEST,
+      week1Days: missedProfile.week1Days,
+      briefing: missedProfile.briefing,
+    };
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.replaceMissedSession(input)).rejects.toMatchObject({
+      name: "MissedSessionApiError",
+      message: MISSED_SESSION_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(503, { detail: "UNAVAILABLE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.replaceMissedSession(input)).rejects.toBeInstanceOf(MissedSessionApiError);
+
+    vi.stubGlobal("fetch", async () => jsonResponse(422, { detail: "INVALID_MISSED_SESSION" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.replaceMissedSession(input)).rejects.toMatchObject({
+      message: MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
+      status: 422,
+    });
+  });
+
+  it("posts DailyDecisionRequest and maps accept, decline + alternative, and errors", async () => {
+    let capturedUrl = "";
+    let capturedBody: DailyDecisionRequest | null = null;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedUrl = request.url;
+      capturedBody = (await request.json()) as DailyDecisionRequest;
+      return jsonResponse(200, {
+        saved_kind: "interval_run",
+        proposed_kind: "easy_run",
+        adjusted_by_safety: true,
+        against_recommendation: true,
+        log: {
+          alternative: "full_gym",
+          duration_min: 35,
+          effort: "demanding",
+          against_recommendation: true,
+        },
+        stored_plan_changed: false,
+      } satisfies ApiDailyDecision);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const outcome = await source.decideDaily({
+      savedKind: "interval_run",
+      safetyFlags: ["MODULATE_TO_Z2"],
+      decision: "decline",
+      alternative: { activityId: "gym_light_35", durationMin: 35, effort: "exigente" },
+    });
+
+    expect(capturedUrl).toMatch(/\/api\/v1\/daily\/decision$/);
+    expect(capturedBody).toEqual({
+      saved_kind: "interval_run",
+      safety_flags: ["MODULATE_TO_Z2"],
+      decision: "decline",
+      alternative: "full_gym",
+      duration_min: 35,
+      effort: "demanding",
+    });
+    expect(outcome).toEqual({
+      savedKind: "interval_run",
+      proposedKind: "easy_run",
+      adjustedBySafety: true,
+      againstRecommendation: true,
+      log: {
+        alternative: "full_gym",
+        durationMin: 35,
+        effort: "demanding",
+        againstRecommendation: true,
+      },
+      storedPlanChanged: false,
+    });
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(
+      source.decideDaily({
+        savedKind: "interval_run",
+        safetyFlags: ["MODULATE_TO_Z2"],
+        decision: "accept",
+      }),
+    ).rejects.toMatchObject({
+      name: "DailyDecisionApiError",
+      message: DAILY_DECISION_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(422, { detail: "INVALID_DAILY_DECISION" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(
+      source.decideDaily({
+        savedKind: "interval_run",
+        safetyFlags: ["MODULATE_TO_Z2"],
+        decision: "accept",
+      }),
+    ).rejects.toBeInstanceOf(DailyDecisionApiError);
+    await expect(
+      source.decideDaily({
+        savedKind: "interval_run",
+        safetyFlags: ["MODULATE_TO_Z2"],
+        decision: "accept",
+      }),
+    ).rejects.toMatchObject({
+      message: DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
+      status: 422,
+    });
   });
 });
 
@@ -494,18 +709,43 @@ describe("apiDataSource (POST /api/v1/plans/advance)", () => {
 });
 
 function SeamProbe() {
-  const { state, switchScenario, resetScenario, completeOnboarding } = useMockStore();
+  const {
+    state,
+    switchScenario,
+    resetScenario,
+    completeOnboarding,
+    loadMissedSessionAdjustment,
+    decideBriefing,
+  } = useMockStore();
   return (
     <div>
       <p data-testid="probe-headline">{state.profile.briefing.headline}</p>
       <p data-testid="probe-week1-focus">{state.profile.fourWeekOutline[0]?.focusLabel ?? ""}</p>
       <p data-testid="probe-today-title">
-        {state.profile.week1Days.find((d) => d.status === "today" || d.status === "reallocated")
-          ?.title ?? ""}
+        {state.profile.week1Days.find((d) => d.status === "reallocated")?.title ??
+          state.profile.week1Days.find((d) => d.status === "today")?.title ??
+          ""}
       </p>
+      <p data-testid="probe-decision">{state.profile.briefing.decision}</p>
       <p data-testid="probe-onboarding-error">{state.onboardingError ?? ""}</p>
       <button type="button" onClick={() => switchScenario("missed_session")}>
         Cambiar a perdida
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void loadMissedSessionAdjustment();
+        }}
+      >
+        Cargar reajuste
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void decideBriefing("accepted_change");
+        }}
+      >
+        Aceptar hoy
       </button>
       <button type="button" onClick={() => resetScenario()}>
         Reiniciar
@@ -523,7 +763,7 @@ function SeamProbe() {
 }
 
 describe("MockStoreProvider with injected fake PhoneDataSource", () => {
-  it("reads initial briefing, missed-session adjustment, switch/reset, and async onboarding preview from the injected source", async () => {
+  it("reads initial briefing, async missed-session adjustment, async daily decision, switch/reset, and onboarding preview from the injected source", async () => {
     const baseProfile = createScenarioProfile("hybrid_optimal");
     const fakeBriefing = {
       ...baseProfile.briefing,
@@ -535,10 +775,10 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       missedDayKey: "J",
       missedDayLabel: "Jueves",
       missedSessionTitle: "Reajuste desde API falsa · 32 min",
-      targetDayKey: "V",
-      targetDayLabel: "Viernes",
+      targetDayKey: "D",
+      targetDayLabel: "Domingo",
       reallocatedTitle: "Reajuste desde API falsa · 32 min",
-      reallocatedSummary: "Reajuste desde API falsa · 32 min pasa a hoy",
+      reallocatedSummary: "Reajuste desde API falsa · 32 min pasa al domingo",
       gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
       manualMoveLaterNote:
         "El reajuste ya está aplicado en tu semana. Más adelante podrás mover sesiones a mano en Plan sin avisos.",
@@ -546,7 +786,14 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
 
     const fakeMissedAdjustment: MissedSessionAdjustment = {
       week1Days: createScenarioProfile("missed_session").week1Days.map((day) =>
-        day.status === "reallocated" ? { ...day, title: "Reajuste desde API falsa · 32 min" } : day,
+        day.dayKey === "D"
+          ? {
+              ...day,
+              status: "reallocated",
+              reallocatedFrom: "J",
+              title: "Reajuste desde API falsa · 32 min",
+            }
+          : day,
       ),
       briefing: {
         ...createScenarioProfile("missed_session").briefing,
@@ -554,6 +801,15 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
         missedSessionAdjustment: fakeMissedDetail,
       },
       detail: fakeMissedDetail,
+    };
+
+    const fakeDecisionOutcome: DailyDecisionOutcome = {
+      savedKind: "easy_run",
+      proposedKind: "easy_run",
+      adjustedBySafety: false,
+      againstRecommendation: false,
+      log: null,
+      storedPlanChanged: false,
     };
 
     const fakeColdStartPreview: PlanPreview = {
@@ -581,9 +837,8 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     const getTodayBriefing = vi.fn((scenarioId: ScenarioId) =>
       scenarioId === "hybrid_optimal" ? fakeBriefing : createScenarioProfile(scenarioId).briefing,
     );
-    const getMissedSessionAdjustment = vi.fn(({ scenarioId }: { scenarioId: ScenarioId }) =>
-      scenarioId === "missed_session" ? fakeMissedAdjustment : null,
-    );
+    const replaceMissedSession = vi.fn(async () => fakeMissedAdjustment);
+    const decideDaily = vi.fn(async () => fakeDecisionOutcome);
     const previewColdStartPlan = vi.fn(async (_payload: OnboardingPayload) => fakeColdStartPreview);
     const advanceWeeklyPlan = vi.fn(
       async ({
@@ -596,7 +851,8 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     const fakeSource: PhoneDataSource = {
       getScenarioProfile,
       getTodayBriefing,
-      getMissedSessionAdjustment,
+      replaceMissedSession,
+      decideDaily,
       previewColdStartPlan,
       advanceWeeklyPlan,
     };
@@ -609,21 +865,27 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
 
     expect(getScenarioProfile).toHaveBeenCalledWith("hybrid_optimal");
     expect(getTodayBriefing).toHaveBeenCalledWith("hybrid_optimal");
-    expect(getMissedSessionAdjustment).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("probe-headline").textContent).toBe(
       "Briefing servido desde fuente inyectada",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Cambiar a perdida" }));
-    expect(getMissedSessionAdjustment).toHaveBeenLastCalledWith(
-      expect.objectContaining({ scenarioId: "missed_session" }),
-    );
-    expect(screen.getByTestId("probe-headline").textContent).toBe(
-      "Reajuste semanal desde fuente falsa",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Cargar reajuste" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("probe-headline").textContent).toBe(
+        "Reajuste semanal desde fuente falsa",
+      );
+    });
+    expect(replaceMissedSession).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("probe-today-title").textContent).toBe(
       "Reajuste desde API falsa · 32 min",
     );
+
+    fireEvent.click(screen.getByRole("button", { name: "Aceptar hoy" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("probe-decision").textContent).toBe("accepted_change");
+    });
+    expect(decideDaily).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Completar alta" }));
     expect(previewColdStartPlan).toHaveBeenCalledWith(SAMPLE_ONBOARDING_PAYLOAD);
@@ -640,9 +902,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     const callsBeforeReset = getScenarioProfile.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar" }));
     expect(getScenarioProfile.mock.calls.length).toBeGreaterThan(callsBeforeReset);
-    expect(screen.getByTestId("probe-headline").textContent).toBe(
-      "Reajuste semanal desde fuente falsa",
-    );
+    expect(screen.getByTestId("probe-decision").textContent).toBe("pending");
   });
 
   it("applies preview cleanly in createMockStoreReducer without mutating state on error", async () => {

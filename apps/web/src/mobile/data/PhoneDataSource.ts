@@ -1,20 +1,30 @@
-import type { PlanAdvanceRequest } from "../../api/client";
 import type {
+  Decision as ApiDecision,
+  PlannedSessionKind as ApiPlannedSessionKind,
+  ReplaceMissedRequest as ApiReplaceMissedRequest,
+  SafetyFlag as ApiSafetyFlag,
+  PlanAdvanceRequest,
+} from "../../api/client";
+import type {
+  AlternativeActivitySubmission,
   DailyBriefingState,
+  DailyDecisionOutcome,
   DayPlanItem,
   DiscardedMissedSessionDetail,
+  MissedSessionAdjustment,
   MissedSessionOutcome,
   OnboardingPayload,
   PlanPreview,
   ReallocatedMissedSessionDetail,
   ScenarioId,
   ScenarioProfile,
-  WeekdayKey,
   WeeklyAdvanceResult,
 } from "../types";
 
 export type {
+  DailyDecisionOutcome,
   DiscardedMissedSessionDetail,
+  MissedSessionAdjustment,
   MissedSessionOutcome,
   PlanPreview,
   ReallocatedMissedSessionDetail,
@@ -26,17 +36,17 @@ export interface WeeklyAdvanceInput {
   requestOverride?: Partial<PlanAdvanceRequest>;
 }
 
-export interface MissedSessionAdjustmentInput {
-  scenarioId: ScenarioId;
+export interface ReplaceMissedSessionInput {
+  request: ApiReplaceMissedRequest;
   week1Days: readonly DayPlanItem[];
   briefing: DailyBriefingState;
-  availableDays: readonly WeekdayKey[];
 }
 
-export interface MissedSessionAdjustment {
-  week1Days: DayPlanItem[];
-  briefing: DailyBriefingState;
-  detail: MissedSessionOutcome;
+export interface DecideDailyInput {
+  savedKind: ApiPlannedSessionKind;
+  safetyFlags: readonly ApiSafetyFlag[];
+  decision: ApiDecision;
+  alternative?: AlternativeActivitySubmission;
 }
 
 /**
@@ -53,8 +63,11 @@ export interface PhoneDataSource {
   /** Read today's daily briefing for the active scenario. */
   getTodayBriefing(scenarioId: ScenarioId): DailyBriefingState;
 
-  /** Compute the missed-session week adjustment when applicable, or null if none applies. */
-  getMissedSessionAdjustment(input: MissedSessionAdjustmentInput): MissedSessionAdjustment | null;
+  /** Re-place or drop a missed running session inside its own week (CU-10). */
+  replaceMissedSession(input: ReplaceMissedSessionInput): Promise<MissedSessionAdjustment>;
+
+  /** Submit today's accept/decline decision (and optional closed-option alternative) (CU-09). */
+  decideDaily(input: DecideDailyInput): Promise<DailyDecisionOutcome>;
 
   /** Advance the active 4-week plan by one week (CU-08, stateless). */
   advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult>;
