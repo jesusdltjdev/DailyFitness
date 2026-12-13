@@ -7,8 +7,11 @@ vectors already ingested by scripts/ingest_knowledge.py instead. The LLM is the 
 fake unless EVAL_LLM_PROVIDER and EVAL_LLM_API_KEY are set.
 """
 
+import json
 import os
+import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -17,7 +20,7 @@ from app.agent.contracts import DailyPrescription
 from app.agent.graph import CoachRun, prescribe
 from app.agent.llm import LLMClient, build_llm_client
 from app.agent.output_guardrails import MEDICAL_TERMS
-from app.agent.retriever import sql_retriever
+from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling, peak_zone
 from app.config import Settings
 from app.domain.safety_guardrails import LIMITS
@@ -33,6 +36,7 @@ pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not se
 
 HIT_RATE_TARGET = 0.85
 TOP_K = 5
+LATENCY_S: dict[str, float] = {}
 
 
 def eval_llm() -> LLMClient:
@@ -52,14 +56,21 @@ def conn() -> Iterator[psycopg.Connection]:
         connection.rollback()
 
 
-def run_all(conn: psycopg.Connection, llm: LLMClient) -> dict[str, CoachRun]:
+def timed_run(
+    case: EvalCase, retrieve: TemplateRetriever, llm: LLMClient, latency_s: dict[str, float]
+) -> CoachRun:
+    started = time.perf_counter()
+    run = prescribe(case.context, retrieve=retrieve, llm=llm, source_mode="precalculated")
+    latency_s[case.eval_id] = time.perf_counter() - started
+    return run
+
+
+def run_all(
+    conn: psycopg.Connection, llm: LLMClient, latency_s: dict[str, float] | None = None
+) -> dict[str, CoachRun]:
     retrieve = sql_retriever(conn)
-    return {
-        case.eval_id: prescribe(
-            case.context, retrieve=retrieve, llm=llm, source_mode="precalculated"
-        )
-        for case in EVAL_CASES
-    }
+    latency = LATENCY_S if latency_s is None else latency_s
+    return {case.eval_id: timed_run(case, retrieve, llm, latency) for case in EVAL_CASES}
 
 
 @pytest.fixture(scope="module")
@@ -127,7 +138,34 @@ def test_retrieval_hit_rate_at_5(runs: dict[str, CoachRun]) -> None:
 def test_nodes_1_to_3_are_deterministic(
     conn: psycopg.Connection, runs: dict[str, CoachRun]
 ) -> None:
-    again = run_all(conn, FakeLLM())
+    again = run_all(conn, FakeLLM(), latency_s={})
     for eval_id, first in runs.items():
         assert again[eval_id].template_keys == first.template_keys
         assert [c.chunk_id for c in again[eval_id].evidence] == [c.chunk_id for c in first.evidence]
+
+
+def has_hit(case: EvalCase, run: CoachRun) -> bool:
+    return any(chunk.source_slug in case.relevant_sources for chunk in run.evidence[:TOP_K])
+
+
+def case_summary(case: EvalCase, run: CoachRun, corpus_ids: set[str]) -> dict[str, object]:
+    prescription = run.prescription
+    cited = [c.chunk_id for c in prescription.citations]
+    return {
+        "eval_id": case.eval_id,
+        "safety": is_safe(case, prescription),
+        "citations_in_corpus": bool(cited) and set(cited) <= corpus_ids,
+        "hit_at_5": has_hit(case, run),
+        "outcome": run.result.outcome,
+        "violations": list(run.result.violations),
+        "latency_s": round(LATENCY_S[case.eval_id], 1),
+    }
+
+
+def test_write_report(runs: dict[str, CoachRun], corpus_ids: set[str]) -> None:
+    """Opt-in (EVAL_REPORT_PATH): per-case summary of this run; it asserts nothing."""
+    path = os.environ.get("EVAL_REPORT_PATH")
+    if not path:
+        pytest.skip("EVAL_REPORT_PATH not set")
+    cases = [case_summary(case, runs[case.eval_id], corpus_ids) for case in EVAL_CASES]
+    Path(path).write_text(json.dumps(cases, indent=2), encoding="utf-8")

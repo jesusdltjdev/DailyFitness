@@ -449,7 +449,7 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 <details>
 <summary><strong>Sin verificar</strong></summary>
 
-- Ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
+- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
 - No se ha medido la latencia del Modo Live. Con un proveedor en la nube, dos intentos de 25 s pueden superar con mucho el objetivo de 8 s.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
 
@@ -458,9 +458,16 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 <details>
 <summary><strong>Evaluación RAG (<code>eval-rag</code>) y sus límites</strong></summary>
 
-Se ha ejecutado con un **LLM falso**, no con un modelo real. Con 10 perfiles sintéticos superó los cuatro criterios (seguridad, esquema JSON, citas existentes y *Hit Rate@5*), pero eso significa menos de lo que parece:
+Dos ejecuciones sobre 10 perfiles sintéticos, ambas con los cuatro criterios superados (seguridad, esquema JSON, citas existentes y *Hit Rate@5*):
 
-- La seguridad mide los *guardrails*: en 6 de los 10 casos el borrador falso se rechazó y se sirvió la sesión determinista.
+| Ejecución | Seguridad | Esquema | Citas | *Hit Rate@5* | Latencia por prescripción |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| LLM falso (CI, 2026-12-07) | 10/10 | 10/10 | 10/10 | 10/10 | — |
+| `qwen3.5-9b-coach` local con *embeddings* reales (2026-12-13) | 10/10 | 10/10 | 10/10 | 10/10 | mediana 4,3 s, máx. 10,6 s |
+
+Con el modelo real, 7 borradores se aceptaron a la primera, 3 tras una reparación y ninguno se sustituyó por la sesión determinista. El modelo no es determinista: otra ejecución del mismo día dio 4 reparaciones. Detalle en [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md). Lo que estos números no demuestran:
+
+- Con el LLM falso, 6 de los 10 borradores se rechazaron y se sirvió la sesión determinista: la seguridad mide en buena parte los *guardrails*.
 - Las citas se comprueban por existencia, no porque el fragmento respalde el texto.
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
 - Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
