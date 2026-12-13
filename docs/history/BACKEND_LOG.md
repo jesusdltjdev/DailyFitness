@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Nueva ejecución de `eval-rag` con 14 perfiles sintéticos, `qwen3.5-9b-coach` (Ollama) y *embeddings* reales sobre `1e90e2b` (solo pruebas y docs): 14/14 en seguridad, esquema, citas y *Hit Rate@5*; 9 aceptados, 5 reparados, 0 *fallback*; mediana 5,3 s, máx. 11,0 s; respaldo de citas 6/13 casos (los mismos 7 fallan). Publicado en `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` §7.7 y el README; umbrales sin cambios.
+
 ## [2026-12-13] — Recorrido de arquitectura e índice de ADR (solo documentación): `docs/core/00-RECORRIDO-DE-ARQUITECTURA.md` (diagrama, los 5 *guardrails* con archivo y prueba, flujo principal con *endpoint* y CU, tabla de verificación en 1 minuto y lista de lo no construido) y `docs/core/adr/README.md` (ADR 001-012). Enlazados desde `README.md` y `MASTER_INDEX.md`. Sin cambios de código, esquema ni contrato.
 
 ## [2026-12-13] — Medición de HNSW a escala (refs #188): `scripts/benchmark_hnsw.py` (solo desarrollo, base aislada) carga 47, 1 000, 10 000 y 50 000 vectores sintéticos de 384 dimensiones con los parámetros del índice real y mide *recall@10* frente a la búsqueda exacta, latencia p50/p95 (`ef_search` 40 y 100), plan y tiempo de construcción. Resultado: recorrido secuencial hasta 1 000 filas, índice desde 10 000; con ruido gaussiano el *recall* a 100 es 0,998 (1 000), 0,589 (10 000) y 0,237 (50 000), una cota pesimista. Tabla y límites en doc 08 §7.6. Marcador `benchmark` y prueba omitida sin `HNSW_BENCHMARK_DATABASE_URL`. Sin cambios de esquema ni de contrato.
