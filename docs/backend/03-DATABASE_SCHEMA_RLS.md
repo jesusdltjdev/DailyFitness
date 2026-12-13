@@ -1015,8 +1015,19 @@ Se usa Psycopg síncrono (FastAPI ejecuta estas rutas en su *threadpool*), con `
 
 Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `LangGraph`** con citas reales en `pgvector`, nunca redactadas a mano) y mantener el repositorio auditable, la siembra se divide en dos artefactos idempotentes ejecutados bajo `dailyfitness_owner`:
 
-1. **`apps/api/db/seed_base.sql`:** Inserta/actualiza los 4 perfiles en `users` y el historial biométrico, de sesiones (`workouts` + `strength_sets`) y nutricional numérico (`daily_nutrition_logs`) de **14 días coherentes** para `demo-optimo`, `demo-fatiga`, `demo-doble` y `demo-inicio` (días `D-13` a `D0`). Cada perfil Demo lleva además su objetivo (migración `016`): `demo-optimo` 10K el 2027-04-18, `demo-fatiga` media maratón el 2027-03-21, `demo-doble` Hyrox el 2027-05-09 y `demo-inicio` 5K de principiante sin fecha; `demo-inicio` no tiene plan ni prescripciones guardados (el escenario `missed_session` se calcula en la petición, ADR-011).
+1. **`apps/api/db/seed_base.sql`:** Inserta/actualiza los 4 perfiles en `users` y el historial biométrico, de sesiones (`workouts` + `strength_sets`) y nutricional numérico (`daily_nutrition_logs`) de **14 días coherentes** para `demo-optimo`, `demo-fatiga`, `demo-doble` y `demo-inicio` (días `D-13` a `D0`). Cada perfil Demo lleva además su objetivo (migración `016`): `demo-optimo` 10K el 2027-04-18, `demo-fatiga` media maratón el 2027-03-21, `demo-doble` Hyrox el 2027-05-09 y `demo-inicio` 5K de principiante sin fecha; los cuatro tienen plan y prescripciones guardados (el escenario `missed_session` de `demo-inicio` se calcula en la petición, ADR-011).
 2. **`apps/api/db/seed_demo_prescriptions.sql`:** Generado automáticamente por `scripts/generate_demo_snapshots.py` tras ejecutar `scripts/ingest_knowledge.py`. Invoca el grafo `LangGraph` real sobre el Día 14 de cada perfil Demo en sus **dos variantes** (`planned_workout` y `total_rest`) y exporta los `INSERT ... ON CONFLICT DO UPDATE` con `source_mode = 'precalculated'` y `chunk_id` verificados en `knowledge_chunks`.
+
+**Nota de los *snapshots* (2026-12-13, 4 perfiles):** generados con el modelo local `qwen3.5-9b-coach` (Ollama, sin razonamiento, 120 s por llamada, ADR-005) desde el commit `91133d9` de `feat/demo-snapshots-four-profiles`, sobre *embeddings* reales. La estructura del plan de 4 semanas (semanas, tipo de semana, tipo de sesión de cada día y factor de volumen) sale del esqueleto determinista (`app/domain/plan_skeleton.py`: periodización de ADR-012 + patrón semanal de `cold_start_plan`); el modelo solo nombra el enfoque de las semanas de carga y cita la evidencia, y las reglas de espaciado, nivel y seguridad se siguen aplicando. Si la subida semanal supera el +10 %, el código baja el factor de esa semana. Los 4 planes fueron aceptados a la primera (sin *fallback*). Métrica de calidad del plan (`app/domain/plan_quality.py`):
+
+| Perfil | Min. de carrera por semana | Subida máx. | Descarga | Puesta a punto | Reglas |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `demo-optimo` | 160 / 175 / 190 / 145 | 9,4 % | sí | n/a | 25/26 |
+| `demo-fatiga` | 344 / 255 / 255 / 180 | 0 % | sí | n/a | 25/26 |
+| `demo-doble` | 217 / 165 / 165 / 165 | 0 % | **no** | n/a | 25/25 |
+| `demo-inicio` | 93 / 96 / 99 / 70 | 3,2 % | sí | n/a | 25/25 |
+
+Fallos explicados: en `demo-optimo` y `demo-fatiga` la tirada larga del domingo de la semana 1 no cabe (el historial obliga a un día de descanso o ya hubo tirada larga esa semana). `demo-doble` no tiene descarga en estas 4 semanas porque su primer bloque hasta Hyrox suma 6 semanas de carga planas (factor 1,0) antes de la primera descarga (ADR-012). Ninguna carrera cae dentro de las 4 semanas, así que no se exige puesta a punto. Ningún plan con nivel experimentado o intermedio recibe días de calidad en las semanas 2-4: el patrón con gimnasio pesado no deja hueco entre días duros.
 
 ### 6.1 Matriz de los 4 Usuarios Sembrados (`seed_base.sql`)
 

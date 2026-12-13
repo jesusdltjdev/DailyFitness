@@ -19,6 +19,8 @@ def naive_draft(user_prompt: str) -> dict[str, Any]:
     payload = json.loads(user_prompt.split("\n\n", 1)[0])
     if "plan_request" in payload:
         return naive_plan(payload)
+    if "loading_weeks" in payload.get("plan", {}):
+        return naive_focus(payload)
     planned = payload["planned_session"]
     session = planned["session"]
     empty = not (session["run_segments"] or session["strength_exercises"])
@@ -43,6 +45,14 @@ def naive_plan(payload: dict[str, Any]) -> dict[str, Any]:
         "week_focus": ["intervals"] * 3,
         "weeks": weeks_of(["quality_run"] * 28),
         "cited_chunk_ids": [e["chunk_id"] for e in payload["evidence"][:1]] + [INVENTED_CHUNK_ID],
+    }
+
+
+def naive_focus(payload: dict[str, Any]) -> dict[str, Any]:
+    """Focus of a skeleton plan that cites only an invented chunk: always rejected."""
+    return {
+        "week_focus": ["intervals"] * len(payload["plan"]["loading_weeks"]),
+        "cited_chunk_ids": [INVENTED_CHUNK_ID],
     }
 
 

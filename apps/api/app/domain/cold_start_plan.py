@@ -231,8 +231,20 @@ def _gym_target(focus: Focus, days: int) -> int:
     return min(GYM_DAYS, days // 2)
 
 
+def week_pattern(
+    answers: ColdStartAnswers, quality_days: int, soft_weekday: int | None = None
+) -> dict[int, DayKind]:
+    """Session kind by weekday index (absent = rest) of one week after the cold start: the
+    same arrangement with `quality_days` quality runs where they fit (never on
+    `soft_weekday`)."""
+    template, _ = _week_template(
+        answers, -1 if soft_weekday is None else soft_weekday, quality_days
+    )
+    return {day: kind for day, (kind, _) in template.items()}
+
+
 def _week_template(
-    answers: ColdStartAnswers, today: int
+    answers: ColdStartAnswers, today: int, quality_days: int | None = None
 ) -> tuple[Template, tuple[GymRoutine, ...]]:
     """Weekly pattern by weekday index: the arrangement with fewest hard days in a row."""
     runs, gym = _session_counts(answers)
@@ -250,7 +262,8 @@ def _week_template(
         for run_days in combinations([d for d in free if d not in gym_days], runs)
     )
     template = _drop_crowded_gym(min(candidates, key=_score))
-    _place_quality(template, _quality_days(answers), today)
+    quality = _quality_days(answers) if quality_days is None else quality_days
+    _place_quality(template, quality if answers.focus in RACE_FOCUSES else 0, today)
     return template, split if gym else ()
 
 

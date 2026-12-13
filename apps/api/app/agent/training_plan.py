@@ -22,6 +22,7 @@ from app.agent.contracts import (
     RetrievedChunk,
     SourceMode,
     TrainingPlan,
+    WeekFocus,
 )
 from app.agent.graph import NoEvidenceError, citation_of
 from app.agent.llm import LLMClient
@@ -433,10 +434,13 @@ def _history_day(day: date, fixed: HistoryDay) -> PlanDay:
     )
 
 
-def expand_plan(draft: PlanDraft, inputs: PlanInputs) -> list[PlanWeek]:
+def expand_plan(
+    day_kinds: list[PlannedSessionKind],
+    inputs: PlanInputs,
+    factors: tuple[float, ...],
+    focus: list[WeekFocus],
+) -> list[PlanWeek]:
     """Dates, progression, deload and fuel: all deterministic."""
-    factors = week_volume_factors(inputs.context.load.acwr_status, inputs.context.athlete.running)
-    focus = [*draft.week_focus, "deload"]
     planned: list[tuple[date, float]] = []
     weeks = []
     for week in range(len(factors)):
@@ -447,7 +451,7 @@ def expand_plan(draft: PlanDraft, inputs: PlanInputs) -> list[PlanWeek]:
             if day in inputs.fixed:
                 days.append(_history_day(day, inputs.fixed[day]))
             else:
-                kind = draft.day_kinds[index]
+                kind = day_kinds[index]
                 days.append(_planned_day(day, kind, factors[week], inputs, planned))
         weeks.append(
             PlanWeek(week_index=week + 1, focus=focus[week], volume_factor=factors[week], days=days)
@@ -504,7 +508,12 @@ def generate_training_plan(
         start_date=inputs.start_date,
         end_date=inputs.start_date + timedelta(days=PLAN_DAYS - 1),
         source_mode=source_mode,
-        weeks=expand_plan(draft, inputs),
+        weeks=expand_plan(
+            draft.day_kinds,
+            inputs,
+            week_volume_factors(inputs.context.load.acwr_status, inputs.context.athlete.running),
+            [*draft.week_focus, "deload"],
+        ),
         citations=[citation_of(by_id[cid]) for cid in draft.cited_chunk_ids],
         template_keys=template_keys,
         llm_provider=llm.provider,
