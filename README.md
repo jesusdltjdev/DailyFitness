@@ -450,7 +450,7 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 <summary><strong>Sin verificar</strong></summary>
 
 - La evaluación RAG con un modelo real solo se ha hecho con el modelo local; ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
-- No se ha medido la latencia del Modo Live. Con un proveedor en la nube, dos intentos de 25 s pueden superar con mucho el objetivo de 8 s.
+- Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
 
 </details>

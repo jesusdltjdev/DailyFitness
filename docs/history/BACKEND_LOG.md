@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Latencia del Modo Live medida con el modelo local (`qwen3.5-9b-coach`, 20 llamadas): frío 7,4 s; caliente p50 5,1 s, p95 11,1 s. Script solo de desarrollo `scripts/measure_live_latency.py` con su test unitario; README y doc 08 actualizados. Sin cambios de esquema ni de contrato
+
 ## [2026-12-13] — `eval-rag` con el modelo local real (`qwen3.5-9b-coach` por Ollama) y *embeddings* reales: 10/10 en seguridad, esquema, citas y *Hit Rate@5* (7 aceptados, 3 reparados, 0 *fallback*; mediana 4,3 s por prescripción). Resumen JSON opcional `EVAL_REPORT_PATH`; CI y umbrales sin cambios. Doc 08 §7.3 y README actualizados. Sin cambios de esquema
 
 ## [2026-12-13] — El plan de 4 semanas respeta la decisión de seguridad de hoy: regla `SAFETY_LIMIT` en `plan_rules` (`blocked_kinds_today`, `PlanLimits.today`), reparación a descanso o rodaje suave, `today_cannot_be` en el *prompt* del plan y `P0_FLAGS` movido al dominio. Sin cambios de esquema ni de contrato. Los planes Demo guardados no se regeneran.
