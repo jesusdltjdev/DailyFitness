@@ -1,12 +1,17 @@
 import type {
   DailyBriefingState,
   DayPlanItem,
+  DiscardedMissedSessionDetail,
+  MissedSessionOutcome,
   OnboardingPayload,
+  ReallocatedMissedSessionDetail,
   ScenarioId,
   ScenarioProfile,
   WeekdayKey,
   WeekOutline,
 } from "../types";
+
+export type { DiscardedMissedSessionDetail, MissedSessionOutcome, ReallocatedMissedSessionDetail };
 
 export interface PlanPreview {
   week1Days: DayPlanItem[];
@@ -24,6 +29,7 @@ export interface MissedSessionAdjustmentInput {
 export interface MissedSessionAdjustment {
   week1Days: DayPlanItem[];
   briefing: DailyBriefingState;
+  detail: MissedSessionOutcome;
 }
 
 /**

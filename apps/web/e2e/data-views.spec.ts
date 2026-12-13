@@ -21,7 +21,7 @@ test("core tabs render the canonical 4 Dec 2026 mock data", async ({ page }) => 
   await expect(phone.getByText("1,06 · Óptima")).toBeVisible();
 
   await selectTab(phone, "Entreno");
-  await expect(phone.getByText("Plan de 4 semanas · 10K")).toBeVisible();
+  await expect(phone.getByText("Bloque 2 de 4 · 10K")).toBeVisible();
   await expect(phone.getByText("Sesiones de hoy")).toBeVisible();
 
   await selectTab(phone, "Nutrición");
