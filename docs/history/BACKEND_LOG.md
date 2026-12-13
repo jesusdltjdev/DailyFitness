@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — `CU-10` (dominio): `app/domain/replacement.py` recoloca una carrera perdida al primer día libre posterior de la misma semana o la descarta (tope de volumen, duro tras duro, veto, sin hueco); sin amontonar, sin devolver volumen, gimnasio intacto. Solo dominio; sin API ni web. Refs #162.
+
 ## [2026-12-13] — `AGENTS.md` §1: modos de delegación documentados (chat hijo ramificado por defecto, trabajador Orca, subagente solo para investigación corta). Solo documentación; sin cambios de esquema ni de contrato.
 
 ## [2026-12-13] — `CU-06` a `CU-11` (maqueta móvil: onboarding, plan en frío, avance semanal, aceptar o rechazar con veto, sesión no realizada, configuración) escritos en el documento 02 §5 con las respuestas del propietario y los tableros Penpot verificados; issues bajo `v0.4.0`. Solo documentación; sin cambios de esquema ni de contrato.
