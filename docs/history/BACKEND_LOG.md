@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — `eval-rag` con el modelo local real (`qwen3.5-9b-coach` por Ollama) y *embeddings* reales: 10/10 en seguridad, esquema, citas y *Hit Rate@5* (7 aceptados, 3 reparados, 0 *fallback*; mediana 4,3 s por prescripción). Resumen JSON opcional `EVAL_REPORT_PATH`; CI y umbrales sin cambios. Doc 08 §7.3 y README actualizados. Sin cambios de esquema
+
 ## [2026-12-13] — El plan de 4 semanas respeta la decisión de seguridad de hoy: regla `SAFETY_LIMIT` en `plan_rules` (`blocked_kinds_today`, `PlanLimits.today`), reparación a descanso o rodaje suave, `today_cannot_be` en el *prompt* del plan y `P0_FLAGS` movido al dominio. Sin cambios de esquema ni de contrato. Los planes Demo guardados no se regeneran.
 
 ## [2026-12-08] — Constructor de rutinas de gimnasio (`RF-16`, `PC_09`): migración `015_gym_routines.sql` (aditiva), `.../routines` (CRUD, `start`), `routine-order`, `routine-suggestions`, `from_routine` / `against_advice` en las sesiones y 2 rutinas Demo sembradas. Neon necesita la migración y el *seed* antes de publicar (rama `jesusdltjdev/df-routines-api`).

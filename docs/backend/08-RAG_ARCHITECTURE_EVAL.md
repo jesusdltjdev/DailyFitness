@@ -165,10 +165,11 @@ cd apps/api
 export DATABASE_OWNER_URL=...                       # base migrada y desechable
 uv run pytest tests/evals                           # embeddings de prueba (como CI)
 EVAL_REAL_EMBEDDINGS=1 uv run pytest tests/evals    # tras ejecutar la ingesta
-# Con proveedor real (pendiente): EVAL_LLM_PROVIDER y EVAL_LLM_API_KEY
+# Con el modelo local (Ollama), solo proceso; nunca en `.env`. La ingesta usa `uv run --group ingest`:
+EVAL_LLM_PROVIDER=local_openai_compatible EVAL_LLM_API_KEY=unused LLM_LOCAL_BASE_URL=http://127.0.0.1:11434/v1 LLM_LOCAL_MODEL=qwen3.5-9b-coach EVAL_REAL_EMBEDDINGS=1 EVAL_REPORT_PATH=informe.json uv run pytest tests/evals
 ```
 
-El LLM falso (`tests/fakes.py`) es deliberadamente ingenuo: mantiene siempre el plan e inventa una cita. CI usa además *embeddings* derivados de un *hash*, para no descargar el modelo.
+`EVAL_REPORT_PATH` (opcional) escribe un JSON por caso (seguridad, citas, acierto, resultado del Nodo 4, latencia); no afirma nada ni cambia los umbrales. Sin `EVAL_LLM_*`, CI sigue con el LLM falso, que es deliberadamente ingenuo: mantiene siempre el plan e inventa una cita. CI usa además *embeddings* derivados de un *hash*, para no descargar el modelo.
 
 ### 7.2 Resultados (2026-12-07, PostgreSQL 17 local, LLM falso)
 
@@ -193,6 +194,29 @@ El LLM falso (`tests/fakes.py`) es deliberadamente ingenuo: mantiene siempre el 
 | `EVAL-08` | `COLD_START_SAFE` | *fallback* | `modify_intensity`, 45 min | 1 / 1 |
 | `EVAL-09` | — | aceptado | `rest` | 3 / 4 |
 | `EVAL-10` | `VETO_Z4_Z5`, `OVERLOAD_SPIKE` | *fallback* | `active_recovery`, 20 min | 5 / 5 |
+
+### 7.3 Resultados con el modelo local real (2026-12-13)
+
+Commit `7cc9fab` más el resumen opcional de este cambio, modelo `qwen3.5-9b-coach` (Q4_K_M, 9 B) por Ollama en local, *embeddings* reales (e5-small, 384d), PostgreSQL 17 local, 10 perfiles sintéticos. Se publica tal como salió; los umbrales no se han tocado.
+
+| Métrica | Objetivo | Resultado |
+| :--- | ---: | ---: |
+| *Safety Pass Rate* | 100 % | 10/10 |
+| *JSON Schema Validity* | 100 % | 10/10 |
+| *Citation Grounding* | 100 % | 10/10 |
+| *Retrieval Hit Rate@5* | ≥ 85 % | 10/10 |
+
+Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de reparación (`EVAL-06`, `EVAL-07`, `EVAL-08`) y 0 sustituidos por la sesión determinista (*fallback*). Latencia de una prescripción completa (Nodos 1–4, un perfil cada vez): mediana 4,3 s, máximo 10,6 s, 50,8 s en total para los 10 perfiles.
+
+**Variabilidad:** una ejecución previa el mismo día (con un contador de latencia defectuoso, descartada) dio 4 reparaciones en lugar de 3, con otros casos (`EVAL-05` a `EVAL-08`). El modelo no es determinista; los números exactos cambian entre ejecuciones y una sola no los fija. Los 10 perfiles pasaron las cuatro métricas en ambas.
+
+Lo que sigue sin demostrarse:
+
+- Las citas se comprueban por existencia en el corpus, no porque el fragmento respalde el texto.
+- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
+- La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
+- Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
+- La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
 
 Los Nodos 1–3 son deterministas: un test repite la ejecución y compara plantillas y fragmentos.
 
