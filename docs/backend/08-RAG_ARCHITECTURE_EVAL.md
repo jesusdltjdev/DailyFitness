@@ -28,12 +28,12 @@ El grafo está en `apps/api/app/agent/graph.py` y es lineal. En tiempo de petici
 
 ### 2.1 Contenido de `knowledge/`
 
-20 documentos en español, 47 fragmentos y 35 líneas de referencia (`PMID | cita | DOI`).
+24 documentos en español, 63 fragmentos y 53 líneas de referencia (`PMID | cita | DOI`).
 
 | Dominio | Documentos | | Nivel de evidencia | Documentos |
 | :--- | ---: | :--- | :--- | ---: |
-| `running` | 6 | | `meta_analysis` | 8 |
-| `hybrid` | 5 | | `guideline` | 5 |
+| `running` | 9 | | `meta_analysis` | 12 |
+| `hybrid` | 6 | | `guideline` | 5 |
 | `recovery_nutrition` | 5 | | `consensus` | 4 |
 | `strength` | 4 | | `rct` | 3 |
 
@@ -42,6 +42,7 @@ Criterios de curación (decididos al crear el corpus, ver `BACKEND_LOG.md`):
 * Las referencias se comprobaron en PubMed. Los resúmenes se basan en los *abstracts*, no en el texto completo.
 * Cada documento tiene una fuente principal de uno de los cuatro niveles admitidos; las revisiones narrativas y los estudios observacionales son referencias secundarias etiquetadas.
 * Las reglas propias de la aplicación se marcan como tales dentro del texto.
+* Los cuatro documentos `objetivo-*.md` (5K, media maratón, maratón y Hyrox, 2026-12-13) solo citan fuentes con PMID comprobado en PubMed; las cifras de ADR-012 sin fuente siguen marcadas como «Criterio DailyFitness».
 
 ### 2.2 Fragmentación y *embeddings*
 
@@ -73,7 +74,7 @@ El Nodo 1 llama a `app/domain/safety_guardrails.py` antes de construir ningún *
 
 Las condiciones de activación están en [`02-DOMAIN_MATH_ENGINE.md`](../core/02-DOMAIN_MATH_ENGINE.md).
 
-El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada, elimina duplicados y se queda con **dos** como máximo. Hay 12 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
+El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada y después la del objetivo de carrera (`5k`, `half`, `marathon` o `hyrox`, si `CoachContext.goal` lo trae), elimina duplicados y se queda con **dos** como máximo: un día con *flags* puede quedarse sin la plantilla del objetivo. `10k`, `hybrid` y `general_fitness` no añaden plantilla. Hay 16 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
 
 ## 4. Nodo 3: recuperación híbrida
 
@@ -158,7 +159,7 @@ Probado únicamente con transporte simulado (`tests/unit/test_observability.py`)
 
 ### 7.1 Cómo se ejecuta
 
-`apps/api/tests/evals/test_cu03_eval_rag.py` recorre el grafo completo con los 10 perfiles de [`02-REQUIREMENTS_AND_USE_CASES.md` §6](../core/02-REQUIREMENTS_AND_USE_CASES.md) sobre el esquema real.
+`apps/api/tests/evals/test_cu03_eval_rag.py` recorre el grafo completo con los 14 perfiles de [`02-REQUIREMENTS_AND_USE_CASES.md` §6](../core/02-REQUIREMENTS_AND_USE_CASES.md) sobre el esquema real.
 
 ```bash
 cd apps/api
@@ -230,6 +231,19 @@ El p95 supera el objetivo de 8 s (`RNF-02`). Límites: la llamada en frío no lo
 Los Nodos 1–3 son deterministas: un test repite la ejecución y compara plantillas y fragmentos.
 
 Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p50 ≈ 1,2 ms y p95 ≈ 1,3 ms. No incluye red hasta Neon ni LLM y no sirve para acreditar `RNF-02`.
+
+### 7.4 Objetivos de carrera (2026-12-13, commit `980bce4`)
+
+Cuatro perfiles sintéticos nuevos, uno por objetivo (`EVAL-11` 5K, `EVAL-12` media maratón, `EVAL-13` maratón, `EVAL-14` Hyrox), sin *flags* de seguridad. Cada uno cuenta como acierto solo si el top-5 trae su propio documento `objetivo-*.md`. LLM falso, PostgreSQL 17 local (base de *worker*), 14 perfiles en total; 49 tests superados con ambos tipos de *embeddings*. Se publica tal como salió; los umbrales no se han tocado.
+
+| Caso | Plantillas | Estado final | Disciplina | Relevantes en top-5 (reales / prueba) |
+| :--- | :--- | :--- | :--- | :---: |
+| `EVAL-11` | `optimal_quality_running`, `race_goal_5k` | `maintain_plan` | `running` | 3 / 3 |
+| `EVAL-12` | `optimal_quality_running`, `race_goal_half_marathon` | `maintain_plan` | `running` | 2 / **0** |
+| `EVAL-13` | `long_run_cho_protocol`, `race_goal_marathon` | `maintain_plan` | `running` | 2 / 1 |
+| `EVAL-14` | `double_session_fueling`, `race_goal_hyrox` | `maintain_plan` | `hybrid` | 2 / 2 |
+
+*Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación: llegará con la migración `016` de ADR-012.
 
 ### 7.3 Qué demuestran estas cifras y qué no
 
