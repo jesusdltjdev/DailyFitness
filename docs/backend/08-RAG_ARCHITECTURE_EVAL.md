@@ -86,7 +86,7 @@ El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos po
 
 Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings, elimina duplicados y corta en 8. Si una plantilla no devuelve nada, la API responde `503 KNOWLEDGE_BASE_EMPTY`.
 
-**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 47 filas, el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off` y `enable_sort = off`, la ordenación por distancia sí usa `idx_knowledge_chunks_embedding_hnsw`. El *recall* aproximado de HNSW no está medido.
+**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 47 filas, el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off`, la ordenación por distancia sí usa el índice. El *recall* y la latencia a escala están medidos con vectores sintéticos (§7.6); con el corpus real no.
 
 ## 5. Nodo 4: LLM y *guardrails* de salida
 
@@ -214,7 +214,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 Lo que sigue sin demostrarse:
 
 - Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
-- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
+- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
@@ -293,6 +293,30 @@ Qué no demuestra:
 * *Citation Grounding* comprueba que cada `chunk_id` citado existe. El respaldo del texto se mide aparte, de forma léxica y sin umbral (§7.5).
 * *Hit Rate@5* discrimina poco: con *embeddings* sin significado también da 10/10. El filtro por dominio, la rama léxica, un corpus pequeño y conjuntos de fuentes relevantes definidos por el propio proyecto lo facilitan. No acredita la calidad semántica del modelo de *embeddings*.
 * Los tests no comprueban varias expectativas de la matriz §6, como el aviso de sobrecarga (`EVAL-02`), la separación entre sesiones (`EVAL-05`), la alerta de combustible (`EVAL-07`) o declarar la falta de línea base (`EVAL-08`). Dependen del texto del LLM.
+
+### 7.6 HNSW a escala (vectores sintéticos)
+
+Medido el 2026-12-13 sobre `2153ede` con `apps/api/scripts/benchmark_hnsw.py`: base aislada de trabajador (Docker Desktop, 12 CPU y 15 GiB visibles, AMD Ryzen 5 9600X), PostgreSQL 17.12, `pgvector` 0.8.7. Tabla temporal con los mismos parámetros que el índice real (`m = 16`, `ef_construction = 128`, coseno), 100 consultas, vectores gaussianos normalizados de 384 dimensiones con semilla fija. El *recall@10* compara con la búsqueda exacta (recorrido secuencial); las latencias son de la consulta `ORDER BY embedding <=> $1 LIMIT 10` desde Python, en local.
+
+| N | Plan por defecto | Construcción | Exacta p50 / p95 | `ef_search` 40: recall@10, p50 / p95 | `ef_search` 100: recall@10, p50 / p95 |
+| ---: | :--- | ---: | :--- | :--- | :--- |
+| 47 | Seq Scan | 0,00 s | 0,58 / 0,79 ms | 1,000; 0,63 / 0,70 ms | 1,000; 0,63 / 0,71 ms |
+| 1 000 | Seq Scan | 0,17 s | 0,72 / 0,86 ms | 0,901; 0,74 / 0,84 ms | 0,998; 0,84 / 1,05 ms |
+| 10 000 | Index Scan | 1,34 s | 2,53 / 3,29 ms | 0,334; 0,92 / 1,12 ms | 0,589; 1,25 / 1,40 ms |
+| 50 000 | Index Scan | 35,85 s | 11,93 / 12,80 ms | 0,116; 1,28 / 1,55 ms | 0,237; 1,99 / 2,30 ms |
+
+Qué demuestra:
+
+- A 47 filas el planificador elige recorrido secuencial (el índice no se usa) y el resultado es exacto; también a 1 000. Entre 1 000 y 10 000 filas pasa a usar HNSW.
+- Cuando el índice se usa, la latencia crece poco (≈1-2 ms a 50 000 filas frente a ≈12 ms exacta), pero con vectores sin estructura el *recall* cae mucho: este es el peor caso conocido para HNSW (distancias casi iguales en 384 dimensiones).
+
+Qué no demuestra:
+
+- No usa el corpus real: los *embeddings* de texto tienen estructura (agrupaciones) y suelen dar un *recall* bastante mayor que el ruido gaussiano. Los números de 10 000 y 50 000 filas son una cota pesimista, no una predicción.
+- No es el hardware de Neon Free (CPU compartida y limitada, red entre la API y la base), así que las latencias absolutas no son transferibles; solo la forma de la curva.
+- Una sola ejecución, una sola semilla, sin intervalo de confianza. El corpus real (47 fragmentos, objetivo ≈ cientos) queda en la zona donde el planificador recorre la tabla y la búsqueda es exacta.
+
+Reproducir: `$env:DATABASE_OWNER_URL = "<URL de una base de trabajador>"; uv run python -m scripts.benchmark_hnsw` (nunca contra la base principal ni Neon). Prueba de humo opcional: `HNSW_BENCHMARK_DATABASE_URL` con `pytest -m benchmark`; sin la variable se omite, también en CI.
 
 ## 8. Limitaciones conocidas del código
 
