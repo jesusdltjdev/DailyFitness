@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type DailyDecision as ApiDailyDecision,
+  type DailyPrescription as ApiDailyPrescription,
   client,
   type DropReason,
   type ReplaceMissed,
@@ -11,6 +12,7 @@ import {
   DROP_REASON_COPY,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   mapApiReplaceMissedToAdjustment,
+  mockDataSource,
 } from "../data";
 import { MockStoreProvider } from "../MockStoreContext";
 import { ShowcaseShell } from "../ShowcaseShell";
@@ -81,6 +83,64 @@ const ACCEPT_DECISION_FIXTURE: ApiDailyDecision = {
   stored_plan_changed: false,
 };
 
+const DEMO_INICIO_PRESCRIPTION_FIXTURE: ApiDailyPrescription = {
+  prescription_date: "2026-12-05",
+  plan_variant: "planned_workout",
+  source_mode: "precalculated",
+  decision_status: "maintain_plan",
+  discipline: "running",
+  session_title: "Rodaje suave en Z2 para mantener la base",
+  duration_min: 30,
+  target_intensity: "Z2 suave",
+  max_allowed_zone: "Z2",
+  safety_flags: [],
+  workout_blocks: [],
+  training_session: {
+    run_segments: [],
+    strength_exercises: [],
+    mobility_min: 0,
+    session_date: "2026-12-05",
+    discipline: "running",
+    session_kind: "easy_run",
+    title: "Rodaje suave en Z2 para mantener la base",
+    decision_status: "maintain_plan",
+    safety_flags: [],
+    parts: ["running"],
+    duration_min: 30,
+  },
+  nutrition_snapshot: {
+    kcal_today: 2400,
+    protein_g: 145,
+    carbs_g: 300,
+    fat_g: 65,
+    pre_workout_cho_g_range: [0, 40],
+    planned_intra_cho_g_per_h_range: [0, 0],
+    post_workout_cho_g_range: [0, 30],
+    post_workout_pro_g: 25,
+    reds_floor_triggered: false,
+  },
+  physiology_snapshot: {
+    fitness_score: 80,
+    hrv_status: "optimal",
+    z_score_today: 0.1,
+    rhr_delta_bpm: 0,
+    sleep_hours_today: 7.4,
+    acwr: 1.02,
+    acwr_status: "optimal",
+    monotony_7d: 1.1,
+    last_session_rpe: 5,
+    post_session_rating: 4,
+    history_days: 14,
+  },
+  citations: [],
+  coach_rationale: "Mantén rodaje suave en Z2 sin compensar volumen atrasado.",
+  ai_disclaimer: "Generado por IA · Orientación deportiva, no consejo médico",
+  llm_provider: "local_openai_compatible",
+  llm_model: "fixture-coach",
+  template_keys: ["optimal_quality_running"],
+  from_fallback: false,
+};
+
 function goToSlide5(scope: HTMLElement) {
   const progress = within(scope).getByRole("progressbar");
   while (Number(progress.getAttribute("aria-valuenow")) < 5) {
@@ -92,6 +152,9 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
   it("maps demo-inicio (beginner 5K, no race date) and renders the moved variant from POST /api/v1/plans/replace-missed", async () => {
     const capturedRequests: ReplaceMissedRequest[] = [];
     vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.includes("/prescription")) {
+        return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
+      }
       if (request.url.endsWith("/api/v1/plans/replace-missed")) {
         capturedRequests.push((await request.json()) as ReplaceMissedRequest);
         return jsonResponse(200, MOVED_FIXTURE);
@@ -128,6 +191,9 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
     "renders the Descartada variant with distinct Spanish copy for reason=%s",
     async (reason) => {
       vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.url.includes("/prescription")) {
+          return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
+        }
         if (request.url.endsWith("/api/v1/plans/replace-missed")) {
           return jsonResponse(200, buildDroppedFixture(reason));
         }
@@ -161,6 +227,9 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
   it("shows an honest Spanish error with Reintentar when replaceMissedRun fails and never fabricates an adjustment", async () => {
     let attempts = 0;
     vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.url.includes("/prescription")) {
+        return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
+      }
       if (request.url.endsWith("/api/v1/plans/replace-missed")) {
         attempts += 1;
         if (attempts === 1) {
@@ -258,6 +327,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
           replaceMissedSession: async () => droppedAdjustment,
           decideDaily: vi.fn(),
           advanceWeeklyPlan: vi.fn(),
+          getPrescription: (input) => mockDataSource.getPrescription(input),
         }}
       >
         <BriefingFlow />

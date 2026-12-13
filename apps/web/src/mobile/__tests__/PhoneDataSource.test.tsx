@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type AdvanceReason,
   type DailyDecision as ApiDailyDecision,
+  type DailyPrescription as ApiDailyPrescription,
   type PlanAdvance as ApiPlanAdvance,
   type PlanPreview as ApiPlanPreview,
   client,
@@ -15,6 +16,8 @@ import {
 } from "../../api/client";
 import {
   ADVANCE_REASON_META,
+  buildReferenceLink,
+  collectUniqueReferences,
   createApiDataSource,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
   DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
@@ -25,6 +28,7 @@ import {
   type MissedSessionAdjustment,
   MissedSessionApiError,
   mapAdvanceReasonToChip,
+  mapApiPrescriptionToView,
   mockDataSource,
   type PhoneDataSource,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
@@ -34,6 +38,10 @@ import {
   PlanAdvanceApiError,
   type PlanPreview,
   PlanPreviewApiError,
+  PRESCRIPTION_NETWORK_ERROR_MESSAGE,
+  PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
+  PrescriptionApiError,
+  resolveDemoUserId,
   type WeeklyAdvanceResult,
 } from "../data";
 import {
@@ -855,6 +863,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       decideDaily,
       previewColdStartPlan,
       advanceWeeklyPlan,
+      getPrescription: (input) => mockDataSource.getPrescription(input),
     };
 
     render(
@@ -926,5 +935,206 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     expect(applied.profile.onboardingCompleted).toBe(true);
     expect(applied.onboardingStatus).toBe("idle");
     expect(applied.onboardingError).toBeNull();
+  });
+});
+
+const SAMPLE_API_PRESCRIPTION: ApiDailyPrescription = {
+  prescription_date: "2026-12-05",
+  plan_variant: "planned_workout",
+  source_mode: "precalculated",
+  decision_status: "rest",
+  discipline: "rest",
+  session_title: "Descanso obligatorio por veto de seguridad",
+  duration_min: 0,
+  target_intensity: "Sin entrenamiento",
+  max_allowed_zone: "Z2",
+  safety_flags: ["VETO_Z4_Z5", "MODULATE_TO_Z2"],
+  workout_blocks: [],
+  training_session: {
+    run_segments: [],
+    strength_exercises: [],
+    mobility_min: 0,
+    session_date: "2026-12-05",
+    discipline: "rest",
+    session_kind: "rest",
+    title: "Descanso obligatorio por veto de seguridad",
+    decision_status: "rest",
+    safety_flags: ["VETO_Z4_Z5"],
+    parts: [],
+    duration_min: 0,
+  },
+  nutrition_snapshot: {
+    kcal_today: 2060,
+    protein_g: 132,
+    carbs_g: 235,
+    fat_g: 64,
+    pre_workout_cho_g_range: [0, 0],
+    planned_intra_cho_g_per_h_range: [0, 0],
+    post_workout_cho_g_range: [0, 0],
+    post_workout_pro_g: 25,
+    reds_floor_triggered: false,
+  },
+  physiology_snapshot: {
+    fitness_score: 52,
+    hrv_status: "critical",
+    z_score_today: -2.1,
+    rhr_delta_bpm: 6,
+    sleep_hours_today: 4.75,
+    acwr: 1.42,
+    acwr_status: "caution",
+    monotony_7d: 1.6,
+    last_session_rpe: 8,
+    post_session_rating: 2,
+    history_days: 14,
+  },
+  citations: [
+    {
+      chunk_id: "vfc-metaanalisis-recuperacion/interpretar-tendencias",
+      source_title: "Variabilidad cardíaca para modular la carga",
+      section_title: "Interpretar tendencias",
+      excerpt: "Un descenso de la VHR bajo el margen (SWC) aconseja evitar Z4 y Z5.",
+      rrf_score: 0.032,
+      cosine_similarity: 0.89,
+      references: [
+        {
+          pmid: "26909534",
+          citation: "Vesterinen V et al. Med Sci Sports Exerc. 2016;48(7):1347-1354",
+          doi: "10.1249/MSS.0000000000000910",
+        },
+      ],
+    },
+    {
+      chunk_id: "gestion-carga-coi/evitar-picos",
+      source_title: "Gestión de la carga de entrenamiento y ACWR",
+      section_title: "Evitar picos bruscos",
+      excerpt: "Controlar el ACWR evita sobrecargas.",
+      rrf_score: 0.03,
+      cosine_similarity: 0.84,
+      references: [
+        {
+          pmid: "26909534",
+          citation: "Vesterinen V et al. Med Sci Sports Exerc. 2016;48(7):1347-1354",
+          doi: "10.1249/MSS.0000000000000910",
+        },
+        {
+          pmid: "24550842",
+          citation: "Stöggl T, Sperlich B. Front Physiol. 2014;5:33",
+          doi: null,
+        },
+      ],
+    },
+  ],
+  coach_rationale:
+    "VHR crítica y menos de 5 horas de sueño: se prioriza el descanso para proteger la recuperación.",
+  ai_disclaimer: "Generado por IA · Orientación deportiva, no consejo médico",
+  llm_provider: "local_openai_compatible",
+  llm_model: "qwen3.5-9b-coach",
+  template_keys: ["veto_critical_hrv_sleep"],
+  from_fallback: false,
+};
+
+describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", () => {
+  it("maps demo scenarios to backend demo user IDs and returns null for onboarding", () => {
+    expect(resolveDemoUserId("hybrid_optimal")).toBe("demo-optimo");
+    expect(resolveDemoUserId("fatigue_veto")).toBe("demo-fatiga");
+    expect(resolveDemoUserId("moderate_change")).toBe("demo-doble");
+    expect(resolveDemoUserId("missed_session")).toBe("demo-inicio");
+    expect(resolveDemoUserId("onboarding")).toBeNull();
+  });
+
+  it("maps a generated DailyPrescription fixture into CoachPrescription and deduplicates references", () => {
+    const mapped = mapApiPrescriptionToView(SAMPLE_API_PRESCRIPTION, "demo-fatiga");
+    expect(mapped.userId).toBe("demo-fatiga");
+    expect(mapped.sessionTitle).toBe("Descanso obligatorio por veto de seguridad");
+    expect(mapped.safetyFlags).toEqual(["VETO_Z4_Z5", "MODULATE_TO_Z2"]);
+    expect(mapped.citations).toHaveLength(2);
+    expect(mapped.aiDisclaimer).toBe("Generado por IA · Orientación deportiva, no consejo médico");
+
+    const uniqueRefs = collectUniqueReferences(mapped.citations);
+    expect(uniqueRefs).toHaveLength(2);
+    expect(uniqueRefs.map((ref) => ref.pmid)).toEqual(["26909534", "24550842"]);
+  });
+
+  it("builds safe HTTPS DOI and PubMed links and rejects unsafe URLs", () => {
+    expect(
+      buildReferenceLink({
+        pmid: "26909534",
+        citation: "Vesterinen V et al.",
+        doi: "10.1249/MSS.0000000000000910",
+      }),
+    ).toEqual({
+      href: "https://doi.org/10.1249/MSS.0000000000000910",
+      label: "DOI 10.1249/MSS.0000000000000910",
+      kind: "doi",
+    });
+
+    expect(
+      buildReferenceLink({
+        pmid: "24550842",
+        citation: "Stöggl T, Sperlich B.",
+        doi: null,
+      }),
+    ).toEqual({
+      href: "https://pubmed.ncbi.nlm.nih.gov/24550842/",
+      label: "PubMed 24550842",
+      kind: "pubmed",
+    });
+
+    expect(
+      buildReferenceLink({
+        pmid: "bad-id",
+        citation: "Unsafe",
+        doi: "javascript:alert(1)",
+      }),
+    ).toBeNull();
+  });
+
+  it("calls GET /api/v1/users/{user_id}/prescription via generated client and maps the response", async () => {
+    const requestedUrls: string[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      requestedUrls.push(request.url);
+      return jsonResponse(200, SAMPLE_API_PRESCRIPTION);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const result = await source.getPrescription({
+      userId: "demo-fatiga",
+      planVariant: "planned_workout",
+    });
+
+    expect(requestedUrls).toHaveLength(1);
+    expect(requestedUrls[0]).toContain("/api/v1/users/demo-fatiga/prescription");
+    expect(requestedUrls[0]).toContain("plan_variant=planned_workout");
+    expect(result.sessionTitle).toBe("Descanso obligatorio por veto de seguridad");
+    expect(result.citations).toHaveLength(2);
+  });
+
+  it("throws PrescriptionApiError with honest Spanish copy on network error, 503, and 404", async () => {
+    const source = createApiDataSource();
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getPrescription({ userId: "demo-optimo" })).rejects.toMatchObject({
+      name: "PrescriptionApiError",
+      message: PRESCRIPTION_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(503, { detail: "SERVICE_UNAVAILABLE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getPrescription({ userId: "demo-optimo" })).rejects.toBeInstanceOf(
+      PrescriptionApiError,
+    );
+
+    vi.stubGlobal("fetch", async () => jsonResponse(404, { detail: "PRESCRIPTION_NOT_FOUND" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.getPrescription({ userId: "demo-optimo" })).rejects.toMatchObject({
+      name: "PrescriptionApiError",
+      message: PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
+      status: 404,
+    });
   });
 });

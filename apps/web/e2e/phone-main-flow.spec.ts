@@ -340,8 +340,42 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     const errors = trackErrors(page);
     const phone = await openShowcase(page, /Sofía · Veto de seguridad/);
 
-    // --- Path A: Accept with safety veto ---
+    // --- Path A: Accept with safety veto + open Evidence Sheet (CU-04, RF-10) ---
+    const prescriptionPromise = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/v1/users/demo-fatiga/prescription") &&
+        response.request().method() === "GET",
+    );
     await advanceBriefingToDecisionSlide(phone, 6);
+    const prescriptionRes = await prescriptionPromise;
+    expect(prescriptionRes.status()).toBe(200);
+    const prescriptionBody = (await prescriptionRes.json()) as {
+      citations: Array<{ chunk_id: string; source_title: string }>;
+      coach_rationale: string;
+    };
+    expect(prescriptionBody.citations.length).toBeGreaterThan(0);
+
+    const coachCard = phone.getByTestId("coach-recommendation-card");
+    await expect(coachCard).toBeVisible();
+    await expect(coachCard.getByText(prescriptionBody.coach_rationale)).toBeVisible();
+    await coachCard.getByRole("button", { name: "Ver evidencia utilizada" }).click();
+
+    const evidenceSheet = phone.getByRole("dialog", { name: "Evidencia utilizada" });
+    await expect(evidenceSheet).toBeVisible();
+    await expect(evidenceSheet.getByTestId("evidence-citation-card")).toHaveCount(
+      prescriptionBody.citations.length,
+    );
+    const firstSourceLink = evidenceSheet.locator('a[href^="https://"]').first();
+    await expect(firstSourceLink).toBeVisible();
+    await expect(evidenceSheet.getByText(/Orientación deportiva, no consejo médico/)).toBeVisible();
+    const sheetText = (await evidenceSheet.textContent()) ?? "";
+    expect(sheetText).not.toContain("pgvector");
+    expect(sheetText).not.toContain("RRF");
+    await assertClosedInputsAndNoEmojis(page);
+
+    await evidenceSheet.getByRole("button", { name: "Cerrar" }).click();
+    await expect(evidenceSheet).toHaveCount(0);
+
     await expect(phone.getByText("Cambio propuesto · Seguridad")).toBeVisible();
     await expect(phone.getByRole("heading", { name: "Hoy, mejor suave" })).toBeVisible();
     await expect(phone.getByText("Plan guardado sin cambios: Series 5×800 m")).toBeVisible();

@@ -3,11 +3,16 @@ import type {
   AdvanceOutlineWeek,
   AdvanceReason,
   Alternative as ApiAlternative,
+  Citation as ApiCitation,
+  DecisionStatus as ApiDecisionStatus,
   DropReason as ApiDropReason,
   Effort as ApiEffort,
   PlannedSessionKind as ApiPlannedSessionKind,
+  PlanVariant as ApiPlanVariant,
+  PrescriptionDiscipline as ApiPrescriptionDiscipline,
   ReplaceMissedRequest as ApiReplaceMissedRequest,
   SafetyFlag as ApiSafetyFlag,
+  ZoneCeiling as ApiZoneCeiling,
   WeekKind,
 } from "../api/client";
 
@@ -179,6 +184,23 @@ export interface DailyDecisionOutcome {
   againstRecommendation: boolean;
   log: DailyDecisionAlternativeLog | null;
   storedPlanChanged: boolean;
+}
+
+export interface CoachPrescription {
+  userId: string;
+  prescriptionDate: string;
+  planVariant: ApiPlanVariant;
+  decisionStatus: ApiDecisionStatus;
+  discipline: ApiPrescriptionDiscipline;
+  sessionTitle: string;
+  durationMin: number;
+  targetIntensity: string;
+  maxAllowedZone: ApiZoneCeiling;
+  safetyFlags: ApiSafetyFlag[];
+  coachRationale: string;
+  aiDisclaimer: string;
+  citations: ApiCitation[];
+  fromFallback: boolean;
 }
 
 export type AccentTone = "running" | "hr" | "strength" | "nutrition";
@@ -519,6 +541,9 @@ export interface MockStoreState {
   missedSessionError: string | null;
   dailyDecisionStatus: "idle" | "submitting" | "error";
   dailyDecisionError: string | null;
+  prescription: CoachPrescription | null;
+  prescriptionStatus: "idle" | "loading" | "ready" | "error";
+  prescriptionError: string | null;
 }
 
 export type MockStoreAction =
@@ -547,6 +572,9 @@ export type MockStoreAction =
   | { type: "START_MISSED_SESSION_ADJUSTMENT" }
   | { type: "APPLY_MISSED_SESSION_ADJUSTMENT"; adjustment: MissedSessionAdjustment }
   | { type: "FAIL_MISSED_SESSION_ADJUSTMENT"; errorMessage: string }
+  | { type: "START_PRESCRIPTION_LOAD" }
+  | { type: "APPLY_PRESCRIPTION_LOAD"; prescription: CoachPrescription }
+  | { type: "FAIL_PRESCRIPTION_LOAD"; errorMessage: string }
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "CLONE_ROUTINE"; routine: GymRoutine }
   | {

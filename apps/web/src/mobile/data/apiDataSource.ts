@@ -1,11 +1,13 @@
 import {
   advancePlan,
   decideDaily as decideDailyApi,
+  getPrescription as getPrescriptionApi,
   previewPlan,
   replaceMissedRun,
 } from "../../api/client";
 import { formatLocalIsoDate } from "../onboarding/dateUtils";
 import type {
+  CoachPrescription,
   DailyDecisionOutcome,
   MissedSessionAdjustment,
   OnboardingPayload,
@@ -17,12 +19,14 @@ import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
 import { mockDataSource } from "./mockDataSource";
 import type {
   DecideDailyInput,
+  GetPrescriptionInput,
   PhoneDataSource,
   ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
 } from "./PhoneDataSource";
 import { buildPlanAdvanceRequest, mapApiPlanAdvanceToView } from "./planAdvanceMapper";
 import { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
+import { mapApiPrescriptionToView } from "./prescriptionMapper";
 
 export const PLAN_PREVIEW_NETWORK_ERROR_MESSAGE =
   "No pudimos conectar con el servicio de planes. Comprueba que la API esté disponible e inténtalo de nuevo.";
@@ -47,6 +51,12 @@ export const DAILY_DECISION_NETWORK_ERROR_MESSAGE =
 
 export const DAILY_DECISION_VALIDATION_ERROR_MESSAGE =
   "La opción elegida no es válida para el registro diario. Revisa tu selección e inténtalo de nuevo.";
+
+export const PRESCRIPTION_NETWORK_ERROR_MESSAGE =
+  "No pudimos cargar la recomendación ni la evidencia del Coach. Comprueba que la API esté disponible e inténtalo de nuevo.";
+
+export const PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE =
+  "No hay una recomendación guardada disponible para este perfil demo.";
 
 export class PlanPreviewApiError extends Error {
   readonly status: number | null;
@@ -84,6 +94,16 @@ export class DailyDecisionApiError extends Error {
   constructor(message: string, status: number | null = null) {
     super(message);
     this.name = "DailyDecisionApiError";
+    this.status = status;
+  }
+}
+
+export class PrescriptionApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.name = "PrescriptionApiError";
     this.status = status;
   }
 }
@@ -189,6 +209,41 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
       }
 
       return mapApiPlanAdvanceToView(result.data, input.profile, body);
+    },
+
+    async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
+      let result: Awaited<ReturnType<typeof getPrescriptionApi>>;
+      try {
+        result = await getPrescriptionApi({
+          path: { user_id: input.userId },
+          query: input.planVariant ? { plan_variant: input.planVariant } : undefined,
+        });
+      } catch {
+        throw new PrescriptionApiError(PRESCRIPTION_NETWORK_ERROR_MESSAGE, null);
+      }
+
+      if (
+        result.error ||
+        !result.data ||
+        typeof result.data.session_title !== "string" ||
+        !Array.isArray(result.data.citations)
+      ) {
+        const status = result.response?.status ?? null;
+        const message =
+          status === 404
+            ? PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE
+            : PRESCRIPTION_NETWORK_ERROR_MESSAGE;
+        throw new PrescriptionApiError(message, status);
+      }
+
+      try {
+        return mapApiPrescriptionToView(result.data, input.userId);
+      } catch {
+        throw new PrescriptionApiError(
+          PRESCRIPTION_NETWORK_ERROR_MESSAGE,
+          result.response?.status ?? null,
+        );
+      }
     },
   };
 }

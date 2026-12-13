@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type DailyDecision as ApiDailyDecision,
+  type DailyPrescription as ApiDailyPrescription,
   client,
   type DailyDecisionRequest,
   type ReplaceMissed,
@@ -42,11 +43,88 @@ const MOVED_MISSED_RESPONSE: ReplaceMissed = {
   ],
 };
 
+const SAMPLE_PRESCRIPTION_RESPONSE: ApiDailyPrescription = {
+  prescription_date: "2026-12-05",
+  plan_variant: "planned_workout",
+  source_mode: "precalculated",
+  decision_status: "maintain_plan",
+  discipline: "running",
+  session_title: "Rodaje suave en Z2",
+  duration_min: 30,
+  target_intensity: "Z2 aeróbica",
+  max_allowed_zone: "Z2",
+  safety_flags: [],
+  workout_blocks: [],
+  training_session: {
+    run_segments: [],
+    strength_exercises: [],
+    mobility_min: 0,
+    session_date: "2026-12-05",
+    discipline: "running",
+    session_kind: "easy_run",
+    title: "Rodaje suave en Z2",
+    decision_status: "maintain_plan",
+    safety_flags: [],
+    parts: ["running"],
+    duration_min: 30,
+  },
+  nutrition_snapshot: {
+    kcal_today: 2450,
+    protein_g: 150,
+    carbs_g: 310,
+    fat_g: 68,
+    pre_workout_cho_g_range: [20, 40],
+    planned_intra_cho_g_per_h_range: [0, 0],
+    post_workout_cho_g_range: [30, 50],
+    post_workout_pro_g: 30,
+    reds_floor_triggered: false,
+  },
+  physiology_snapshot: {
+    fitness_score: 86,
+    hrv_status: "optimal",
+    z_score_today: 0.2,
+    rhr_delta_bpm: 0,
+    sleep_hours_today: 7.6,
+    acwr: 1.05,
+    acwr_status: "optimal",
+    monotony_7d: 1.1,
+    last_session_rpe: 5,
+    post_session_rating: 4,
+    history_days: 14,
+  },
+  citations: [
+    {
+      chunk_id: "intensidad-polarizada-ensayo/la-base-suave",
+      source_title: "Distribución de intensidades en deportes de resistencia",
+      section_title: "La base suave",
+      excerpt: "Rodar en Z2 consolida la base aeróbica sin disparar el ACWR.",
+      rrf_score: 0.031,
+      cosine_similarity: 0.85,
+      references: [
+        {
+          pmid: "24550842",
+          citation: "Stöggl T, Sperlich B. Front Physiol. 2014;5:33",
+          doi: "10.3389/fphys.2014.00033",
+        },
+      ],
+    },
+  ],
+  coach_rationale: "La carga reciente y la recuperación respaldan mantener el rodaje aeróbico hoy.",
+  ai_disclaimer: "Generado por IA · Orientación deportiva, no consejo médico",
+  llm_provider: "local_openai_compatible",
+  llm_model: "fixture-coach",
+  template_keys: ["optimal_quality_running"],
+  from_fallback: false,
+};
+
 function stubBriefingApis(
   decisionHandler?: (body: DailyDecisionRequest) => Response | Promise<Response>,
 ) {
   const decisionRequests: DailyDecisionRequest[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
+    if (request.url.includes("/prescription")) {
+      return jsonResponse(200, SAMPLE_PRESCRIPTION_RESPONSE);
+    }
     if (request.url.endsWith("/api/v1/plans/replace-missed")) {
       return jsonResponse(200, MOVED_MISSED_RESPONSE);
     }
@@ -133,6 +211,9 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     missedSessionError: null,
     dailyDecisionStatus: "idle",
     dailyDecisionError: null,
+    prescription: null,
+    prescriptionStatus: "idle",
+    prescriptionError: null,
   };
 }
 

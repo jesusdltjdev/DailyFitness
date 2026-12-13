@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Citation } from "../../../api/client";
 import { EvidenceDrawer } from "../../../components/EvidenceDrawer";
-import { formatEvidenceExcerpt } from "../../../components/evidencePlainText";
+import { formatEvidenceExcerpt } from "../../../mobile/briefing/evidencePlainText";
 
 afterEach(cleanup);
 

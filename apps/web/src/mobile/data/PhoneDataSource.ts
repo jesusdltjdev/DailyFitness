@@ -1,12 +1,14 @@
 import type {
   Decision as ApiDecision,
   PlannedSessionKind as ApiPlannedSessionKind,
+  PlanVariant as ApiPlanVariant,
   ReplaceMissedRequest as ApiReplaceMissedRequest,
   SafetyFlag as ApiSafetyFlag,
   PlanAdvanceRequest,
 } from "../../api/client";
 import type {
   AlternativeActivitySubmission,
+  CoachPrescription,
   DailyBriefingState,
   DailyDecisionOutcome,
   DayPlanItem,
@@ -22,6 +24,7 @@ import type {
 } from "../types";
 
 export type {
+  CoachPrescription,
   DailyDecisionOutcome,
   DiscardedMissedSessionDetail,
   MissedSessionAdjustment,
@@ -49,6 +52,11 @@ export interface DecideDailyInput {
   alternative?: AlternativeActivitySubmission;
 }
 
+export interface GetPrescriptionInput {
+  userId: string;
+  planVariant?: ApiPlanVariant;
+}
+
 /**
  * Data-access seam consumed by MockStoreContext so screens stay decoupled
  * from whether data comes from the generated OpenAPI client or mock fixtures.
@@ -71,4 +79,7 @@ export interface PhoneDataSource {
 
   /** Advance the active 4-week plan by one week (CU-08, stateless). */
   advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult>;
+
+  /** Read today's coach prescription and RAG citations for a demo profile (CU-04, RF-10). */
+  getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription>;
 }

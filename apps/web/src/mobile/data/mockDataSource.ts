@@ -3,6 +3,7 @@ import type {
   AdvanceReason,
   Alternative as ApiAlternative,
   DailyDecision as ApiDailyDecision,
+  DailyPrescription as ApiDailyPrescription,
   GymRoutine as ApiGymRoutine,
   PlanAdvance as ApiPlanAdvance,
   PlanPreview as ApiPlanPreview,
@@ -19,6 +20,7 @@ import type {
 import { addDaysIso, CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { createScenarioProfile } from "../scenarios";
 import type {
+  CoachPrescription,
   DailyBriefingState,
   DailyDecisionOutcome,
   MissedSessionAdjustment,
@@ -32,6 +34,7 @@ import { mapApiDailyDecisionToOutcome, mapDecideDailyInputToRequest } from "./da
 import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
 import type {
   DecideDailyInput,
+  GetPrescriptionInput,
   PhoneDataSource,
   ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
@@ -42,6 +45,7 @@ import {
   mapApiPlanAdvanceToView,
 } from "./planAdvanceMapper";
 import { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
+import { mapApiPrescriptionToView } from "./prescriptionMapper";
 
 const WEEKDAYS_FROM_SUNDAY: readonly ApiWeekday[] = [
   "sunday",
@@ -425,6 +429,109 @@ function buildFixtureApiPlanAdvance(request: PlanAdvanceRequest): ApiPlanAdvance
   };
 }
 
+function buildFixtureApiPrescription(input: GetPrescriptionInput): ApiDailyPrescription {
+  const isFatigue = input.userId === "demo-fatiga";
+  const isDouble = input.userId === "demo-doble";
+  const isRest = input.planVariant === "total_rest" || isFatigue;
+
+  return {
+    prescription_date: CANONICAL_MOCK_DATE_ISO,
+    plan_variant: input.planVariant ?? "planned_workout",
+    source_mode: "precalculated",
+    decision_status: isRest ? "rest" : "maintain_plan",
+    discipline: isRest ? "rest" : isDouble ? "hybrid" : "running",
+    session_title: isFatigue
+      ? "Descanso o movilidad suave por veto de seguridad"
+      : isDouble
+        ? "Entrenamiento híbrido: fuerza superior y rodaje Z2"
+        : "Rodaje aeróbico Z2 estable",
+    duration_min: isRest ? 0 : 40,
+    target_intensity: isRest ? "Descanso / Z1" : "Z2 aeróbica",
+    max_allowed_zone: isFatigue ? "Z2" : "Z5",
+    safety_flags: isFatigue ? ["MODULATE_TO_Z2"] : [],
+    workout_blocks: [],
+    training_session: {
+      run_segments: [],
+      strength_exercises: [],
+      mobility_min: isRest ? 20 : 0,
+      session_date: CANONICAL_MOCK_DATE_ISO,
+      discipline: isRest ? "rest" : isDouble ? "hybrid" : "running",
+      session_kind: isRest ? "rest" : "easy_run",
+      title: isFatigue ? "Recuperación prioritaria" : "Rodaje aeróbico Z2 estable",
+      decision_status: isRest ? "rest" : "maintain_plan",
+      safety_flags: isFatigue ? ["MODULATE_TO_Z2"] : [],
+      parts: isRest ? ["mobility"] : ["running"],
+      duration_min: isRest ? 20 : 40,
+    },
+    nutrition_snapshot: {
+      kcal_today: 2450,
+      protein_g: 150,
+      carbs_g: 310,
+      fat_g: 68,
+      pre_workout_cho_g_range: [30, 50],
+      planned_intra_cho_g_per_h_range: [0, 0],
+      post_workout_cho_g_range: [40, 60],
+      post_workout_pro_g: 30,
+      reds_floor_triggered: false,
+    },
+    physiology_snapshot: {
+      fitness_score: isFatigue ? 52 : 86,
+      hrv_status: isFatigue ? "critical" : "optimal",
+      z_score_today: isFatigue ? -1.8 : 0.4,
+      rhr_delta_bpm: isFatigue ? 5 : 0,
+      sleep_hours_today: isFatigue ? 4.75 : 7.8,
+      acwr: isFatigue ? 1.38 : 1.06,
+      acwr_status: isFatigue ? "caution" : "optimal",
+      monotony_7d: 1.2,
+      last_session_rpe: 6,
+      post_session_rating: 4,
+      history_days: 14,
+    },
+    citations: [
+      {
+        chunk_id: "vfc-entrenamiento-guiado-ensayo/colocar-las-sesiones-de-calidad",
+        source_title: "Entrenamiento de resistencia guiado por la variabilidad cardíaca diaria",
+        section_title: "Colocar las sesiones de calidad cuando la VFC está en rango",
+        excerpt:
+          "Programar las sesiones intensas cuando la VFC se mantiene en rango (SWC) y rodar suave en Z2 cuando desciende mejora la adaptación y reduce la fatiga.",
+        rrf_score: 0.031,
+        cosine_similarity: 0.87,
+        references: [
+          {
+            pmid: "26909534",
+            citation: "Vesterinen V et al. Med Sci Sports Exerc. 2016;48(7):1347-1354",
+            doi: "10.1249/MSS.0000000000000910",
+          },
+        ],
+      },
+      {
+        chunk_id: "intensidad-polarizada-ensayo/la-base-suave",
+        source_title: "Distribución de intensidades en deportes de resistencia",
+        section_title: "La base suave",
+        excerpt:
+          "Mantener una proporción mayoritaria en Z2 y controlar el ACWR evita picos bruscos de fatiga y consolida la base aeróbica.",
+        rrf_score: 0.029,
+        cosine_similarity: 0.84,
+        references: [
+          {
+            pmid: "24550842",
+            citation: "Stöggl T, Sperlich B. Front Physiol. 2014;5:33",
+            doi: "10.3389/fphys.2014.00033",
+          },
+        ],
+      },
+    ],
+    coach_rationale: isFatigue
+      ? "Tus señales de recuperación (VHR y sueño) están por debajo del umbral de seguridad; priorizamos recuperación y evitamos intensidad Z4–Z5."
+      : "Tus indicadores de recuperación y carga semanal están equilibrados, por lo que conviene mantener la sesión prevista hoy.",
+    ai_disclaimer: "Generado por IA · Orientación deportiva, no consejo médico",
+    llm_provider: "local_openai_compatible",
+    llm_model: "fixture-coach",
+    template_keys: [isFatigue ? "veto_critical_hrv_sleep" : "optimal_quality_running"],
+    from_fallback: false,
+  };
+}
+
 export const mockDataSource: PhoneDataSource = {
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile {
     return createScenarioProfile(scenarioId);
@@ -449,5 +556,9 @@ export const mockDataSource: PhoneDataSource = {
   async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
     const request = buildPlanAdvanceRequest(input.profile, input.requestOverride);
     return mapApiPlanAdvanceToView(buildFixtureApiPlanAdvance(request), input.profile, request);
+  },
+
+  async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
+    return mapApiPrescriptionToView(buildFixtureApiPrescription(input), input.userId);
   },
 };
