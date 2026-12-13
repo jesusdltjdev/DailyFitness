@@ -83,7 +83,7 @@ export function getAuroraStyle(slideId: BriefingSlideId, profile: ScenarioProfil
           "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(195, 240, 211, 0.44), rgba(242, 242, 247, 0) 78%)",
       };
     case "db05":
-      if (today?.sessionType === "rest") {
+      if (today?.sessionType === "rest" && profile.briefing.kind !== "missed_session") {
         return {
           height: 270,
           background:
@@ -128,7 +128,7 @@ export function getNutritionSlideId(profile: ScenarioProfile): "db06a" | "db06b"
 export function getBriefingSlides(profile: ScenarioProfile): BriefingSlideId[] {
   const today = getTodayPlanItem(profile.week1Days);
   const base: BriefingSlideId[] = ["db01", "db02", "db03", "db04", "db05"];
-  if (today?.sessionType === "rest") {
+  if (today?.sessionType === "rest" && profile.briefing.kind !== "missed_session") {
     return base;
   }
   const hasGym = getDualGymRoutine(profile) !== null;
@@ -137,7 +137,11 @@ export function getBriefingSlides(profile: ScenarioProfile): BriefingSlideId[] {
 }
 
 export function getTodayPlanItem(days: DayPlanItem[]): DayPlanItem | null {
-  return days.find((day) => day.status === "today" || day.status === "reallocated") ?? null;
+  return (
+    days.find((day) => day.status === "today") ??
+    days.find((day) => day.status === "reallocated") ??
+    null
+  );
 }
 
 export function getDecisionStatusLabel(briefing: DailyBriefingState): string {
@@ -162,6 +166,12 @@ export function getConfirmationText(profile: ScenarioProfile): string {
       return `Alternativa registrada. El límite de seguridad de hoy sigue siendo ${briefing.proposedTitle}.`;
     case "accepted_change":
       if (briefing.kind === "missed_session") {
+        if (briefing.missedSessionAdjustment?.outcome === "discarded") {
+          return "Ajuste confirmado: sesión descartada sin acumular carga.";
+        }
+        if (briefing.missedSessionAdjustment?.outcome === "reallocated") {
+          return `Reajuste aceptado: ${briefing.missedSessionAdjustment.reallocatedSummary}.`;
+        }
         return `Reajuste aceptado: ${briefing.proposedTitle}.`;
       }
       if (briefing.kind === "optimal" || briefing.kind === "cold_start") {

@@ -2,6 +2,12 @@ export {
   type ApiDataSourceOptions,
   apiDataSource,
   createApiDataSource,
+  DAILY_DECISION_NETWORK_ERROR_MESSAGE,
+  DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
+  DailyDecisionApiError,
+  MISSED_SESSION_NETWORK_ERROR_MESSAGE,
+  MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
+  MissedSessionApiError,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
@@ -9,15 +15,32 @@ export {
   PlanAdvanceApiError,
   PlanPreviewApiError,
 } from "./apiDataSource";
+export {
+  ALTERNATIVE_LABELS,
+  ALTERNATIVE_TO_API,
+  EFFORT_LABELS,
+  EFFORT_TO_API,
+  formatAlternativeLogSummary,
+  mapApiDailyDecisionToOutcome,
+  mapDecideDailyInputToRequest,
+} from "./dailyDecisionMapper";
+export {
+  DROP_REASON_COPY,
+  formatReplacementSessionTitle,
+  mapApiReplaceMissedToAdjustment,
+  mapDropReasonToSpanish,
+} from "./missedSessionMapper";
 export { mockDataSource } from "./mockDataSource";
 export type {
+  DailyDecisionOutcome,
+  DecideDailyInput,
   DiscardedMissedSessionDetail,
   MissedSessionAdjustment,
-  MissedSessionAdjustmentInput,
   MissedSessionOutcome,
   PhoneDataSource,
   PlanPreview,
   ReallocatedMissedSessionDetail,
+  ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
   WeeklyAdvanceResult,
 } from "./PhoneDataSource";

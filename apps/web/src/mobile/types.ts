@@ -1,4 +1,15 @@
-import type { AcwrStatus, AdvanceOutlineWeek, AdvanceReason, WeekKind } from "../api/client";
+import type {
+  AcwrStatus,
+  AdvanceOutlineWeek,
+  AdvanceReason,
+  Alternative as ApiAlternative,
+  DropReason as ApiDropReason,
+  Effort as ApiEffort,
+  PlannedSessionKind as ApiPlannedSessionKind,
+  ReplaceMissedRequest as ApiReplaceMissedRequest,
+  SafetyFlag as ApiSafetyFlag,
+  WeekKind,
+} from "../api/client";
 
 export const CANONICAL_MOCK_DATE = "Viernes, 4 de diciembre de 2026";
 export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
@@ -140,6 +151,35 @@ export type AlternativeActivityId =
   | "easy_run_z2_30"
   | "gym_light_35"
   | "total_rest";
+
+export type AlternativeEffortLevel = "suave" | "medio" | "exigente" | "maximo";
+
+export interface AlternativeActivitySubmission {
+  activityId: AlternativeActivityId;
+  durationMin: number;
+  effort: AlternativeEffortLevel;
+}
+
+export interface DailyDecisionContext {
+  savedKind: ApiPlannedSessionKind;
+  safetyFlags: readonly ApiSafetyFlag[];
+}
+
+export interface DailyDecisionAlternativeLog {
+  alternative: ApiAlternative;
+  durationMin: number;
+  effort: ApiEffort;
+  againstRecommendation: boolean;
+}
+
+export interface DailyDecisionOutcome {
+  savedKind: ApiPlannedSessionKind;
+  proposedKind: ApiPlannedSessionKind;
+  adjustedBySafety: boolean;
+  againstRecommendation: boolean;
+  log: DailyDecisionAlternativeLog | null;
+  storedPlanChanged: boolean;
+}
 
 export type AccentTone = "running" | "hr" | "strength" | "nutrition";
 
@@ -297,10 +337,17 @@ export interface ReallocatedMissedSessionDetail extends MissedSessionAdjustmentB
 
 export interface DiscardedMissedSessionDetail extends MissedSessionAdjustmentBase {
   outcome: "discarded";
+  dropReason?: ApiDropReason;
   noCompensationReason: string;
 }
 
 export type MissedSessionOutcome = ReallocatedMissedSessionDetail | DiscardedMissedSessionDetail;
+
+export interface MissedSessionAdjustment {
+  week1Days: DayPlanItem[];
+  briefing: DailyBriefingState;
+  detail: MissedSessionOutcome;
+}
 
 export interface FitnessBreakdown {
   total: number;
@@ -343,10 +390,12 @@ export interface DailyBriefingState {
   storedPlanTitle: string;
   rationale: string;
   hasSafetyVeto: boolean;
+  adjustedBySafety?: boolean;
   decision: BriefingDecision;
   canKeepPlan: boolean;
   affectedDetail?: string;
   missedSessionAdjustment?: MissedSessionOutcome;
+  lastDecisionOutcome?: DailyDecisionOutcome;
 }
 
 export interface GymSessionLogPayload {
@@ -373,6 +422,7 @@ export interface SessionLogEntry {
     | "plan";
   summary: string;
   againstRecommendation?: boolean;
+  alternativeDetail?: DailyDecisionAlternativeLog;
 }
 
 export interface ChecklistItem {
@@ -431,6 +481,8 @@ export interface ScenarioProfile {
   health: HealthSnapshot;
   nutrition: NutritionSnapshot;
   briefing: DailyBriefingState;
+  dailyDecisionContext?: DailyDecisionContext;
+  missedSessionRequest?: ApiReplaceMissedRequest;
   week1Days: DayPlanItem[];
   fourWeekOutline: WeekOutline[];
   planBlocks: PlanBlockSummary;
@@ -463,6 +515,10 @@ export interface MockStoreState {
   onboardingError: string | null;
   weeklyAdvanceStatus?: "idle" | "submitting" | "error";
   weeklyAdvanceError?: string | null;
+  missedSessionStatus: "idle" | "loading" | "ready" | "error";
+  missedSessionError: string | null;
+  dailyDecisionStatus: "idle" | "submitting" | "error";
+  dailyDecisionError: string | null;
 }
 
 export type MockStoreAction =
@@ -479,6 +535,18 @@ export type MockStoreAction =
       runningPreviewId?: string | null;
     }
   | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
+  | { type: "START_DAILY_DECISION" }
+  | {
+      type: "APPLY_DAILY_DECISION";
+      decision: Exclude<BriefingDecision, "pending">;
+      outcome: DailyDecisionOutcome;
+      alternativeSubmission?: AlternativeActivitySubmission;
+    }
+  | { type: "FAIL_DAILY_DECISION"; errorMessage: string }
+  | { type: "CLEAR_DAILY_DECISION_ERROR" }
+  | { type: "START_MISSED_SESSION_ADJUSTMENT" }
+  | { type: "APPLY_MISSED_SESSION_ADJUSTMENT"; adjustment: MissedSessionAdjustment }
+  | { type: "FAIL_MISSED_SESSION_ADJUSTMENT"; errorMessage: string }
   | { type: "SELECT_ROUTINE"; routineId: string }
   | { type: "CLONE_ROUTINE"; routine: GymRoutine }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
@@ -491,7 +559,12 @@ export type MockStoreAction =
   | { type: "APPLY_WEEKLY_ADVANCE"; result: WeeklyAdvanceResult }
   | { type: "FAIL_WEEKLY_ADVANCE"; errorMessage: string }
   | { type: "CLEAR_WEEKLY_ADVANCE_ERROR" }
-  | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
+  | {
+      type: "LOG_ALTERNATIVE_ACTIVITY";
+      activityId: AlternativeActivityId;
+      durationMin?: number;
+      effort?: AlternativeEffortLevel;
+    }
   | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }
   | {
       type: "LOG_WEIGHT";
