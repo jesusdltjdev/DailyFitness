@@ -1,6 +1,6 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useMockStore } from "../MockStoreContext";
-import type { AlternativeActivityId } from "../types";
+import type { AlternativeActivitySubmission } from "../types";
 import { AlternativeActivityModal } from "./AlternativeActivityModal";
 import {
   DayOverviewSlide,
@@ -38,9 +38,23 @@ function getPrefersReducedMotion(): boolean {
 }
 
 export function BriefingFlow() {
-  const { state, setOverlay, setActiveTab, decideBriefing, logAlternativeActivity } =
-    useMockStore();
-  const { profile, sessionLogs } = state;
+  const {
+    state,
+    setOverlay,
+    setActiveTab,
+    loadMissedSessionAdjustment,
+    decideBriefing,
+    logAlternativeActivity,
+    clearDailyDecisionError,
+  } = useMockStore();
+  const {
+    profile,
+    sessionLogs,
+    missedSessionStatus,
+    missedSessionError,
+    dailyDecisionStatus,
+    dailyDecisionError,
+  } = state;
   const slides = getBriefingSlides(profile);
   const gymRoutine = getDualGymRoutine(profile);
   const today = getTodayPlanItem(profile.week1Days);
@@ -50,6 +64,9 @@ export function BriefingFlow() {
   const [isAlternativeOpen, setIsAlternativeOpen] = useState(false);
   const [isPointerHeld, setIsPointerHeld] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(getPrefersReducedMotion);
+  const [pendingRetryDecision, setPendingRetryDecision] = useState<
+    "accepted_change" | "kept_plan" | null
+  >(null);
 
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const remainingMsRef = useRef<number>(STORY_SLIDE_DURATION_MS);
@@ -59,7 +76,8 @@ export function BriefingFlow() {
   const currentIndex = Math.min(slideIndex, slides.length - 1);
   const currentSlide: BriefingSlideId = slides[currentIndex] ?? "db01";
   const aurora = getAuroraStyle(currentSlide, profile);
-  const isRestDay = today?.sessionType === "rest";
+  const isRestDay = today?.sessionType === "rest" && profile.briefing.kind !== "missed_session";
+  const isDecisionSubmitting = dailyDecisionStatus === "submitting";
   const isDataSlide =
     currentSlide === "db01" ||
     currentSlide === "db02" ||
@@ -80,9 +98,21 @@ export function BriefingFlow() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  useEffect(() => {
+    if (
+      currentSlide === "db05" &&
+      profile.briefing.kind === "missed_session" &&
+      missedSessionStatus === "idle"
+    ) {
+      void loadMissedSessionAdjustment();
+    }
+  }, [currentSlide, profile.briefing.kind, missedSessionStatus, loadMissedSessionAdjustment]);
+
   const goTo = useCallback(
     (nextRaw: number) => {
       const clamped = Math.max(0, Math.min(slides.length - 1, nextRaw));
+      clearDailyDecisionError();
+      setPendingRetryDecision(null);
       setSlideIndex((prev) => {
         if (clamped !== prev) {
           setDirection(clamped > prev ? "forward" : "backward");
@@ -90,7 +120,7 @@ export function BriefingFlow() {
         return clamped;
       });
     },
-    [slides.length],
+    [slides.length, clearDailyDecisionError],
   );
 
   // Stories-style timed auto-advance for data slides (DB_01 -> DB_04), paused on hold/modal/decision slides
@@ -160,20 +190,52 @@ export function BriefingFlow() {
     }
   };
 
-  const handleAccept = () => {
-    decideBriefing("accepted_change");
-    advanceToNextOrSummary();
+  const handleAccept = async () => {
+    if (isDecisionSubmitting) return;
+    setPendingRetryDecision("accepted_change");
+    const ok = await decideBriefing("accepted_change");
+    if (ok) {
+      setPendingRetryDecision(null);
+      advanceToNextOrSummary();
+    }
   };
 
-  const handleKeepPlan = () => {
-    decideBriefing("kept_plan");
-    advanceToNextOrSummary();
+  const handleKeepPlan = async () => {
+    if (isDecisionSubmitting) return;
+    setPendingRetryDecision("kept_plan");
+    const ok = await decideBriefing("kept_plan");
+    if (ok) {
+      setPendingRetryDecision(null);
+      advanceToNextOrSummary();
+    }
   };
 
-  const handleSaveAlternative = (activityId: AlternativeActivityId) => {
-    logAlternativeActivity(activityId);
+  const handleRetryDecision = async () => {
+    const decision = pendingRetryDecision ?? "accepted_change";
+    const ok = await decideBriefing(decision);
+    if (ok) {
+      setPendingRetryDecision(null);
+      advanceToNextOrSummary();
+    }
+  };
+
+  const handleOpenAlternative = () => {
+    clearDailyDecisionError();
+    setPendingRetryDecision(null);
+    setIsAlternativeOpen(true);
+  };
+
+  const handleCancelAlternative = () => {
+    clearDailyDecisionError();
     setIsAlternativeOpen(false);
-    advanceToNextOrSummary();
+  };
+
+  const handleSaveAlternative = async (submission: AlternativeActivitySubmission) => {
+    const ok = await logAlternativeActivity(submission);
+    if (ok) {
+      setIsAlternativeOpen(false);
+      advanceToNextOrSummary();
+    }
   };
 
   const renderSlideBody = () => {
@@ -187,7 +249,16 @@ export function BriefingFlow() {
       case "db04":
         return <GeneralStatusSlide profile={profile} />;
       case "db05":
-        return <DecisionSlide profile={profile} />;
+        return (
+          <DecisionSlide
+            profile={profile}
+            missedSessionStatus={missedSessionStatus}
+            missedSessionError={missedSessionError}
+            onRetryMissedSession={() => {
+              void loadMissedSessionAdjustment();
+            }}
+          />
+        );
       case "db05b":
         return gymRoutine ? <GymSessionSlide routine={gymRoutine} /> : null;
       case "db06a":
@@ -262,13 +333,22 @@ export function BriefingFlow() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setIsAlternativeOpen(true)}
-                className={SECONDARY_BTN}
+                disabled={isDecisionSubmitting}
+                onClick={handleOpenAlternative}
+                className={`${SECONDARY_BTN} disabled:opacity-50`}
               >
                 Hacer otra cosa
               </button>
-              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
-                Aceptar cambio
+              <button
+                type="button"
+                disabled={isDecisionSubmitting}
+                aria-busy={isDecisionSubmitting || undefined}
+                onClick={() => {
+                  void handleAccept();
+                }}
+                className={`${PRIMARY_BTN} disabled:opacity-50`}
+              >
+                {isDecisionSubmitting ? "Guardando…" : "Aceptar cambio"}
               </button>
             </div>
           );
@@ -276,16 +356,34 @@ export function BriefingFlow() {
         if (profile.briefing.kind === "moderate_change") {
           return (
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={handleKeepPlan} className={SECONDARY_BTN}>
+              <button
+                type="button"
+                disabled={isDecisionSubmitting}
+                aria-busy={isDecisionSubmitting || undefined}
+                onClick={() => {
+                  void handleKeepPlan();
+                }}
+                className={`${SECONDARY_BTN} disabled:opacity-50`}
+              >
                 Mantener plan
               </button>
-              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
-                Aceptar cambio
+              <button
+                type="button"
+                disabled={isDecisionSubmitting}
+                aria-busy={isDecisionSubmitting || undefined}
+                onClick={() => {
+                  void handleAccept();
+                }}
+                className={`${PRIMARY_BTN} disabled:opacity-50`}
+              >
+                {isDecisionSubmitting ? "Guardando…" : "Aceptar cambio"}
               </button>
             </div>
           );
         }
         if (profile.briefing.kind === "missed_session") {
+          const isMissedReady =
+            missedSessionStatus === "ready" && Boolean(profile.briefing.missedSessionAdjustment);
           return (
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -295,8 +393,16 @@ export function BriefingFlow() {
               >
                 Ver plan
               </button>
-              <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
-                Entendido
+              <button
+                type="button"
+                disabled={!isMissedReady || isDecisionSubmitting}
+                aria-busy={isDecisionSubmitting || undefined}
+                onClick={() => {
+                  void handleAccept();
+                }}
+                className={`${PRIMARY_BTN} disabled:cursor-not-allowed disabled:opacity-45`}
+              >
+                {isDecisionSubmitting ? "Guardando…" : "Entendido"}
               </button>
             </div>
           );
@@ -317,8 +423,16 @@ export function BriefingFlow() {
             <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
               Posponer
             </button>
-            <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
-              Aceptar sesión
+            <button
+              type="button"
+              disabled={isDecisionSubmitting}
+              aria-busy={isDecisionSubmitting || undefined}
+              onClick={() => {
+                void handleAccept();
+              }}
+              className={`${PRIMARY_BTN} disabled:opacity-50`}
+            >
+              {isDecisionSubmitting ? "Guardando…" : "Aceptar sesión"}
             </button>
           </div>
         );
@@ -329,8 +443,16 @@ export function BriefingFlow() {
             <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
               Posponer
             </button>
-            <button type="button" onClick={handleAccept} className={PRIMARY_BTN}>
-              Aceptar sesión
+            <button
+              type="button"
+              disabled={isDecisionSubmitting}
+              aria-busy={isDecisionSubmitting || undefined}
+              onClick={() => {
+                void handleAccept();
+              }}
+              className={`${PRIMARY_BTN} disabled:opacity-50`}
+            >
+              {isDecisionSubmitting ? "Guardando…" : "Aceptar sesión"}
             </button>
           </div>
         );
@@ -392,6 +514,30 @@ export function BriefingFlow() {
 
       {/* Pinned Bottom CTA + Art. 50 EU AI Act Notice + iOS Home Indicator */}
       <div className="relative z-10 shrink-0 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/96 to-transparent px-4 pt-2 pb-2.5">
+        {dailyDecisionError && !isAlternativeOpen && (
+          <div
+            role="alert"
+            data-testid="daily-decision-error"
+            className="mb-2.5 space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3 text-left"
+          >
+            <p className="text-[12.5px] font-bold text-[#C41E16]">No se pudo guardar tu decisión</p>
+            <p className="text-[12px] leading-snug text-[#1C1C1E]">{dailyDecisionError}</p>
+            <p className="text-[11px] leading-snug text-[#5A5A60]">
+              No se ha aplicado ningún cambio provisional sin respuesta del servidor.
+            </p>
+            <button
+              type="button"
+              disabled={isDecisionSubmitting}
+              aria-busy={isDecisionSubmitting || undefined}
+              onClick={() => {
+                void handleRetryDecision();
+              }}
+              className="w-full rounded-full bg-[#C41E16] py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {isDecisionSubmitting ? "Reintentando…" : "Reintentar"}
+            </button>
+          </div>
+        )}
         {isAiSlide && (
           <p className="mb-2.5 px-2 text-center text-[11px] leading-[1.35] text-[#6C6C72]">
             {BRIEFING_AI_NOTICE}
@@ -407,8 +553,12 @@ export function BriefingFlow() {
         <AlternativeActivityModal
           safetyCapTitle={profile.briefing.proposedTitle}
           hasSafetyVeto={profile.briefing.hasSafetyVeto}
-          onSave={handleSaveAlternative}
-          onCancel={() => setIsAlternativeOpen(false)}
+          isSubmitting={isDecisionSubmitting}
+          errorMessage={dailyDecisionError}
+          onSave={(submission) => {
+            void handleSaveAlternative(submission);
+          }}
+          onCancel={handleCancelAlternative}
         />
       )}
     </div>

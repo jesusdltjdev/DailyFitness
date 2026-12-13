@@ -7,18 +7,23 @@ import {
   useReducer,
   useRef,
 } from "react";
+import type { PlanAdvanceRequest } from "../api/client";
 import {
   buildPlanBlockSummary,
+  DAILY_DECISION_NETWORK_ERROR_MESSAGE,
   enrichFourWeekOutline,
+  formatAlternativeLogSummary,
+  MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
 } from "./data";
 import { formatShortRaceDate } from "./onboarding/dateUtils";
-import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
+import { DEFAULT_STARTER_ROUTINES, DEMO_INICIO_MISSED_SESSION_REQUEST } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
-  type AlternativeActivityId,
+  type AlternativeActivitySubmission,
   type BriefingDecision,
   CANONICAL_MOCK_DATE,
   DEFAULT_SETTINGS_PREFS,
@@ -135,25 +140,11 @@ export function createInitialMockState(
 ): MockStoreState {
   const baseProfile = dataSource.getScenarioProfile(scenarioId);
   const todayBriefing = dataSource.getTodayBriefing(scenarioId);
-  const missedAdjustment = dataSource.getMissedSessionAdjustment({
-    scenarioId,
-    week1Days: baseProfile.week1Days,
-    briefing: todayBriefing,
-    availableDays: baseProfile.availableDays,
-  });
-
-  const resolvedBriefing = missedAdjustment
-    ? {
-        ...missedAdjustment.briefing,
-        missedSessionAdjustment:
-          missedAdjustment.detail ?? missedAdjustment.briefing.missedSessionAdjustment,
-      }
-    : todayBriefing;
 
   const profile: ScenarioProfile = {
     ...baseProfile,
-    briefing: resolvedBriefing,
-    week1Days: missedAdjustment?.week1Days ?? baseProfile.week1Days,
+    briefing: todayBriefing,
+    week1Days: baseProfile.week1Days,
   };
 
   return {
@@ -173,6 +164,12 @@ export function createInitialMockState(
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
     onboardingStatus: "idle",
     onboardingError: null,
+    weeklyAdvanceStatus: "idle",
+    weeklyAdvanceError: null,
+    missedSessionStatus: todayBriefing.missedSessionAdjustment ? "ready" : "idle",
+    missedSessionError: null,
+    dailyDecisionStatus: "idle",
+    dailyDecisionError: null,
   };
 }
 
@@ -289,6 +286,151 @@ export function createMockStoreReducer(
           }),
         };
       }
+
+      case "START_DAILY_DECISION":
+        return {
+          ...state,
+          dailyDecisionStatus: "submitting",
+          dailyDecisionError: null,
+        };
+
+      case "CLEAR_DAILY_DECISION_ERROR":
+        return {
+          ...state,
+          dailyDecisionStatus:
+            state.dailyDecisionStatus === "error" ? "idle" : state.dailyDecisionStatus,
+          dailyDecisionError: null,
+        };
+
+      case "FAIL_DAILY_DECISION":
+        return {
+          ...state,
+          dailyDecisionStatus: "error",
+          dailyDecisionError: action.errorMessage,
+        };
+
+      case "APPLY_DAILY_DECISION": {
+        const { decision, outcome } = action;
+        const currentBriefing = state.profile.briefing;
+
+        // Guardrail: a safety veto never allows keeping the high-intensity plan as prescribed.
+        if (currentBriefing.hasSafetyVeto && decision === "kept_plan") {
+          return {
+            ...state,
+            dailyDecisionStatus: "idle",
+            dailyDecisionError: null,
+          };
+        }
+
+        if (decision === "logged_alternative") {
+          const logDetail = outcome.log ?? undefined;
+          const summary = logDetail
+            ? formatAlternativeLogSummary(logDetail)
+            : "Actividad alternativa registrada.";
+
+          return {
+            ...state,
+            dailyDecisionStatus: "idle",
+            dailyDecisionError: null,
+            profile: {
+              ...state.profile,
+              briefing: {
+                ...currentBriefing,
+                adjustedBySafety: outcome.adjustedBySafety,
+                decision: "logged_alternative",
+                lastDecisionOutcome: outcome,
+              },
+            },
+            sessionLogs: appendLog(state.sessionLogs, {
+              category: "alternative",
+              summary,
+              againstRecommendation: outcome.againstRecommendation,
+              alternativeDetail: logDetail,
+            }),
+          };
+        }
+
+        const nextTodayTitle =
+          decision === "kept_plan"
+            ? currentBriefing.storedPlanTitle
+            : currentBriefing.proposedTitle;
+        const adjustedBySafety = outcome.adjustedBySafety;
+
+        const updatedDays =
+          currentBriefing.kind === "missed_session"
+            ? state.profile.week1Days
+            : state.profile.week1Days.map((day) => {
+                if (day.status !== "today") {
+                  return day;
+                }
+                return {
+                  ...day,
+                  title: nextTodayTitle,
+                  storedPlanTitle: day.storedPlanTitle ?? currentBriefing.storedPlanTitle,
+                  adjustedBySafety: adjustedBySafety || day.adjustedBySafety,
+                  subtitle:
+                    decision === "kept_plan"
+                      ? "Plan original mantenido por elección del atleta"
+                      : adjustedBySafety
+                        ? "Ajustado por seguridad · Confirmado para hoy"
+                        : "Cambio diario aceptado para hoy",
+                };
+              });
+
+        const logSummary =
+          decision === "kept_plan"
+            ? `Briefing: plan guardado mantenido (${currentBriefing.storedPlanTitle}).`
+            : `Briefing: propuesta diaria aceptada (${currentBriefing.proposedTitle}).`;
+
+        return {
+          ...state,
+          dailyDecisionStatus: "idle",
+          dailyDecisionError: null,
+          profile: {
+            ...state.profile,
+            briefing: {
+              ...currentBriefing,
+              adjustedBySafety,
+              decision,
+              lastDecisionOutcome: outcome,
+            },
+            week1Days: updatedDays,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "briefing",
+            summary: logSummary,
+          }),
+        };
+      }
+
+      case "START_MISSED_SESSION_ADJUSTMENT":
+        return {
+          ...state,
+          missedSessionStatus: "loading",
+          missedSessionError: null,
+        };
+
+      case "APPLY_MISSED_SESSION_ADJUSTMENT":
+        return {
+          ...state,
+          missedSessionStatus: "ready",
+          missedSessionError: null,
+          profile: {
+            ...state.profile,
+            briefing: {
+              ...action.adjustment.briefing,
+              missedSessionAdjustment: action.adjustment.detail,
+            },
+            week1Days: action.adjustment.week1Days,
+          },
+        };
+
+      case "FAIL_MISSED_SESSION_ADJUSTMENT":
+        return {
+          ...state,
+          missedSessionStatus: "error",
+          missedSessionError: action.errorMessage,
+        };
 
       case "LOG_ALTERNATIVE_ACTIVITY": {
         const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === action.activityId);
@@ -481,6 +623,8 @@ export function createMockStoreReducer(
           activeOverlay: null,
           onboardingStatus: "idle",
           onboardingError: null,
+          weeklyAdvanceStatus: "idle",
+          weeklyAdvanceError: null,
           profile: {
             ...state.profile,
             focus: payload.focus,
@@ -499,6 +643,8 @@ export function createMockStoreReducer(
             fourWeekOutline: enrichFourWeekOutline(preview.fourWeekOutline),
             planBlocks: nextPlanBlocks,
             planFlags: preview.flags,
+            weeklyAdvanceContext: preview.weeklyAdvanceContext,
+            lastWeeklyAdvance: undefined,
             savedRoutines: starterRoutines,
             activeRoutineId: firstRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} ${daysUnit}/sem · ${gymText}`,
@@ -506,6 +652,50 @@ export function createMockStoreReducer(
           sessionLogs: appendLog(state.sessionLogs, {
             category: "onboarding",
             summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} ${daysUnit}/sem, calibración Día 1 activa.`,
+          }),
+        };
+      }
+
+      case "START_WEEKLY_ADVANCE":
+        return {
+          ...state,
+          weeklyAdvanceStatus: "submitting",
+          weeklyAdvanceError: null,
+        };
+
+      case "CLEAR_WEEKLY_ADVANCE_ERROR":
+        return {
+          ...state,
+          weeklyAdvanceStatus:
+            state.weeklyAdvanceStatus === "error" ? "idle" : state.weeklyAdvanceStatus,
+          weeklyAdvanceError: null,
+        };
+
+      case "FAIL_WEEKLY_ADVANCE":
+        return {
+          ...state,
+          weeklyAdvanceStatus: "error",
+          weeklyAdvanceError: action.errorMessage,
+        };
+
+      case "APPLY_WEEKLY_ADVANCE": {
+        const { result } = action;
+        const pct = Math.round(result.summary.volumeFactor * 100);
+        return {
+          ...state,
+          weeklyAdvanceStatus: "idle",
+          weeklyAdvanceError: null,
+          profile: {
+            ...state.profile,
+            week1Days: result.week1Days,
+            fourWeekOutline: enrichFourWeekOutline(result.fourWeekOutline),
+            planBlocks: result.planBlocks,
+            weeklyAdvanceContext: result.weeklyAdvanceContext,
+            lastWeeklyAdvance: result.summary,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "plan",
+            summary: `Plan avanzado a ${result.summary.dateRange} (volumen ${pct} %).`,
           }),
         };
       }
@@ -582,14 +772,20 @@ export interface MockStoreContextValue {
   setActiveTab: (tab: MobileTab) => void;
   setOverlay: (overlay: MobileOverlay) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
-  decideBriefing: (decision: Exclude<BriefingDecision, "pending">) => void;
-  logAlternativeActivity: (activityId: AlternativeActivityId) => void;
+  loadMissedSessionAdjustment: () => Promise<boolean>;
+  decideBriefing: (
+    decision: Exclude<BriefingDecision, "pending" | "logged_alternative">,
+  ) => Promise<boolean>;
+  logAlternativeActivity: (submission: AlternativeActivitySubmission) => Promise<boolean>;
+  clearDailyDecisionError: () => void;
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   cloneRoutine: (routine: GymRoutine) => void;
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
   completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
   clearOnboardingError: () => void;
+  advanceWeeklyPlan: (requestOverride?: Partial<PlanAdvanceRequest>) => Promise<void>;
+  clearWeeklyAdvanceError: () => void;
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
@@ -615,15 +811,28 @@ export function MockStoreProvider({
     { scenarioId: initialScenarioId, dataSource },
     ({ scenarioId, dataSource: source }) => createInitialMockState(scenarioId, source),
   );
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const onboardingRequestIdRef = useRef(0);
+  const weeklyAdvanceRequestIdRef = useRef(0);
+  const profileRef = useRef(state.profile);
+  profileRef.current = state.profile;
+  const missedRequestIdRef = useRef(0);
+  const dailyDecisionRequestIdRef = useRef(0);
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
     onboardingRequestIdRef.current += 1;
+    weeklyAdvanceRequestIdRef.current += 1;
+    missedRequestIdRef.current += 1;
+    dailyDecisionRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
   const resetScenario = useCallback(() => {
     onboardingRequestIdRef.current += 1;
+    weeklyAdvanceRequestIdRef.current += 1;
+    missedRequestIdRef.current += 1;
+    dailyDecisionRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
   }, []);
 
@@ -646,12 +855,113 @@ export function MockStoreProvider({
     });
   }, []);
 
-  const decideBriefing = useCallback((decision: Exclude<BriefingDecision, "pending">) => {
-    dispatch({ type: "DECIDE_BRIEFING", decision });
-  }, []);
+  const loadMissedSessionAdjustment = useCallback(async (): Promise<boolean> => {
+    missedRequestIdRef.current += 1;
+    const requestId = missedRequestIdRef.current;
+    const currentProfile = stateRef.current.profile;
+    const request = currentProfile.missedSessionRequest ?? DEMO_INICIO_MISSED_SESSION_REQUEST;
 
-  const logAlternativeActivity = useCallback((activityId: AlternativeActivityId) => {
-    dispatch({ type: "LOG_ALTERNATIVE_ACTIVITY", activityId });
+    dispatch({ type: "START_MISSED_SESSION_ADJUSTMENT" });
+    try {
+      const adjustment = await dataSource.replaceMissedSession({
+        request,
+        week1Days: currentProfile.week1Days,
+        briefing: currentProfile.briefing,
+      });
+      if (requestId !== missedRequestIdRef.current) return false;
+      dispatch({ type: "APPLY_MISSED_SESSION_ADJUSTMENT", adjustment });
+      return true;
+    } catch (error) {
+      if (requestId !== missedRequestIdRef.current) return false;
+      const errorMessage =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message
+          : MISSED_SESSION_NETWORK_ERROR_MESSAGE;
+      dispatch({ type: "FAIL_MISSED_SESSION_ADJUSTMENT", errorMessage });
+      return false;
+    }
+  }, [dataSource]);
+
+  const decideBriefing = useCallback(
+    async (
+      decision: Exclude<BriefingDecision, "pending" | "logged_alternative">,
+    ): Promise<boolean> => {
+      const currentProfile = stateRef.current.profile;
+      if (currentProfile.briefing.hasSafetyVeto && decision === "kept_plan") {
+        return false;
+      }
+
+      dailyDecisionRequestIdRef.current += 1;
+      const requestId = dailyDecisionRequestIdRef.current;
+      const decisionContext = currentProfile.dailyDecisionContext ?? {
+        savedKind: "easy_run" as const,
+        safetyFlags: [],
+      };
+
+      dispatch({ type: "START_DAILY_DECISION" });
+      try {
+        const outcome = await dataSource.decideDaily({
+          savedKind: decisionContext.savedKind,
+          safetyFlags: decisionContext.safetyFlags,
+          decision: decision === "kept_plan" ? "decline" : "accept",
+        });
+        if (requestId !== dailyDecisionRequestIdRef.current) return false;
+        dispatch({ type: "APPLY_DAILY_DECISION", decision, outcome });
+        return true;
+      } catch (error) {
+        if (requestId !== dailyDecisionRequestIdRef.current) return false;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : DAILY_DECISION_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_DAILY_DECISION", errorMessage });
+        return false;
+      }
+    },
+    [dataSource],
+  );
+
+  const logAlternativeActivity = useCallback(
+    async (submission: AlternativeActivitySubmission): Promise<boolean> => {
+      const currentProfile = stateRef.current.profile;
+      dailyDecisionRequestIdRef.current += 1;
+      const requestId = dailyDecisionRequestIdRef.current;
+      const decisionContext = currentProfile.dailyDecisionContext ?? {
+        savedKind: "easy_run" as const,
+        safetyFlags: [],
+      };
+
+      dispatch({ type: "START_DAILY_DECISION" });
+      try {
+        const outcome = await dataSource.decideDaily({
+          savedKind: decisionContext.savedKind,
+          safetyFlags: decisionContext.safetyFlags,
+          decision: "decline",
+          alternative: submission,
+        });
+        if (requestId !== dailyDecisionRequestIdRef.current) return false;
+        dispatch({
+          type: "APPLY_DAILY_DECISION",
+          decision: "logged_alternative",
+          outcome,
+          alternativeSubmission: submission,
+        });
+        return true;
+      } catch (error) {
+        if (requestId !== dailyDecisionRequestIdRef.current) return false;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : DAILY_DECISION_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_DAILY_DECISION", errorMessage });
+        return false;
+      }
+    },
+    [dataSource],
+  );
+
+  const clearDailyDecisionError = useCallback(() => {
+    dispatch({ type: "CLEAR_DAILY_DECISION_ERROR" });
   }, []);
 
   const logGymSession = useCallback((payload: GymSessionLogPayload) => {
@@ -695,6 +1005,34 @@ export function MockStoreProvider({
     dispatch({ type: "CLEAR_ONBOARDING_ERROR" });
   }, []);
 
+  const advanceWeeklyPlan = useCallback(
+    async (requestOverride?: Partial<PlanAdvanceRequest>): Promise<void> => {
+      weeklyAdvanceRequestIdRef.current += 1;
+      const requestId = weeklyAdvanceRequestIdRef.current;
+      dispatch({ type: "START_WEEKLY_ADVANCE" });
+      try {
+        const result = await dataSource.advanceWeeklyPlan({
+          profile: profileRef.current,
+          requestOverride,
+        });
+        if (requestId !== weeklyAdvanceRequestIdRef.current) return;
+        dispatch({ type: "APPLY_WEEKLY_ADVANCE", result });
+      } catch (error) {
+        if (requestId !== weeklyAdvanceRequestIdRef.current) return;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : PLAN_ADVANCE_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_WEEKLY_ADVANCE", errorMessage });
+      }
+    },
+    [dataSource],
+  );
+
+  const clearWeeklyAdvanceError = useCallback(() => {
+    dispatch({ type: "CLEAR_WEEKLY_ADVANCE_ERROR" });
+  }, []);
+
   const logWeight = useCallback(
     (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => {
       dispatch({ type: "LOG_WEIGHT", weightKg, bodyFatPct, syncAppleHealth });
@@ -722,14 +1060,18 @@ export function MockStoreProvider({
       setActiveTab,
       setOverlay,
       setDetail,
+      loadMissedSessionAdjustment,
       decideBriefing,
       logAlternativeActivity,
+      clearDailyDecisionError,
       logGymSession,
       selectRoutine,
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
       clearOnboardingError,
+      advanceWeeklyPlan,
+      clearWeeklyAdvanceError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
@@ -742,14 +1084,18 @@ export function MockStoreProvider({
       setActiveTab,
       setOverlay,
       setDetail,
+      loadMissedSessionAdjustment,
       decideBriefing,
       logAlternativeActivity,
+      clearDailyDecisionError,
       logGymSession,
       selectRoutine,
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
       clearOnboardingError,
+      advanceWeeklyPlan,
+      clearWeeklyAdvanceError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
