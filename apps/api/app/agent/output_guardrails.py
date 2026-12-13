@@ -199,6 +199,8 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
         violations.append(f"VOLUME: the whole session must last <= {limit / 60:.0f} min")
     if hybrid and leg_exercises(draft):
         violations.append("HYBRID_SPACING: no leg (pierna) exercises today")
+    elif plan.upper_body and leg_exercises(draft):
+        violations.append("LIGHT_GYM_DAY: no leg (pierna) exercises today")
     if not safety.allow_z4_z5 and any(
         e.target_rpe > MAX_STRENGTH_RPE_WITHOUT_Z4 for e in draft.strength_exercises
     ):

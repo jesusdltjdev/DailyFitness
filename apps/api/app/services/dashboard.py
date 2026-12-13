@@ -45,6 +45,7 @@ from app.domain.nutrition_engine import compute_dynamic_nutrition
 from app.domain.plan_rules import (
     HARD_KINDS,
     RUN_MIN,
+    light_gym_days,
     planned_run_minutes,
     recorded_day_is_hard,
 )
@@ -446,11 +447,17 @@ def _was_hard(workouts: list[WorkoutRow], day: date) -> bool:
 
 
 def _today_session(
-    day: _PlannedDay | None, athlete: AthleteProfile, as_of: date, *, after_hard_day: bool = False
+    day: _PlannedDay | None,
+    athlete: AthleteProfile,
+    as_of: date,
+    *,
+    after_hard_day: bool = False,
+    light_gym: bool = False,
 ) -> PlannedSession:
     """Today's planned session for the athlete's levels. A hard run day becomes an easy run
     after a recorded hard day, and a short one in return mode after a break
-    (docs/core/11-ATHLETE_LEVELS_RESEARCH.md)."""
+    (docs/core/11-ATHLETE_LEVELS_RESEARCH.md); `light_gym` serves a gym day as the light
+    upper-body session (ADR-012)."""
     profile = athlete.session(as_of, athlete.max_run_min(as_of))
     if day is None:
         return PlannedSession("rest", profile=profile)
@@ -460,7 +467,23 @@ def _today_session(
         easy = planned_run_minutes(RUN_MIN[athlete.running]["easy_run"], factor)
         minutes = min(day.run_minutes, easy) if day.run_minutes > 0 else easy
         return PlannedSession("easy_run", minutes, profile)
-    return PlannedSession(day.kind, day.run_minutes, profile)
+    upper_body = light_gym and day.kind == "strength"
+    return PlannedSession(day.kind, day.run_minutes, profile, upper_body=upper_body)
+
+
+def _light_gym_today(window: _Window, today_kind: str, *, after_hard_day: bool) -> bool:
+    """`light_gym_days` over the stored plan up to tomorrow, with today's kind and yesterday's
+    hardness, recorded or planned."""
+    planned = {d.plan_date: d.session_kind for d in window.history.plan_days}
+    first = min([*planned, window.today])
+    dates = [first + timedelta(days=i) for i in range((window.today - first).days + 2)]
+    kinds = [today_kind if d == window.today else planned.get(d, "rest") for d in dates]
+    yesterday = window.today - timedelta(days=1)
+    hard = [
+        kind in HARD_KINDS or (after_hard_day and d == yesterday)
+        for d, kind in zip(dates, kinds, strict=True)
+    ]
+    return len(dates) - 2 in light_gym_days(kinds, hard)
 
 
 def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> CoachContext:
@@ -470,14 +493,16 @@ def build_coach_context(history: AthleteHistory, plan_variant: PlanVariant) -> C
     log = window.nutrition(window.today)
     athlete = athlete_of(history, window.today)
     recent = _recent(history)
+    today = _planned_day(window)
+    after_hard_day = _was_hard(history.workouts, window.today - timedelta(days=1))
+    light_gym = today is not None and _light_gym_today(
+        window, today.kind, after_hard_day=after_hard_day
+    )
     return CoachContext(
         as_of=window.today,
         plan_variant=plan_variant,
         planned=_today_session(
-            _planned_day(window),
-            athlete,
-            window.today,
-            after_hard_day=_was_hard(history.workouts, window.today - timedelta(days=1)),
+            today, athlete, window.today, after_hard_day=after_hard_day, light_gym=light_gym
         ),
         weight_kg=history.user.weight_kg,
         history_days=len(history.biometrics),

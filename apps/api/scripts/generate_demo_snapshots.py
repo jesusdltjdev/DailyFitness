@@ -112,9 +112,10 @@ def generate(conn: psycopg.Connection, settings: Settings, provider: str, api_ke
 def quality_line(quality: PlanQuality) -> str:
     minutes = "/".join(f"{m:g}" for m in quality.weekly_run_minutes)
     quality_days = "/".join(str(count) for count in quality.weekly_quality_days)
+    gym_days = "/".join(str(count) for count in quality.weekly_gym_days)
     taper = ("yes" if quality.taper_present else "NO") if quality.taper_required else "n/a"
     return (
-        f"weekly run min {minutes}; quality days {quality_days}; "
+        f"weekly run min {minutes}; quality days {quality_days}; gym days {gym_days}; "
         f"max rise {quality.max_increase_pct:g} %; "
         f"deload {'yes' if quality.deload_present else 'NO'}; taper {taper}; "
         f"rules {quality.rules_passed}/{quality.rules_checked}"

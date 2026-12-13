@@ -7,6 +7,7 @@ intensity (knowledge/puesta-a-punto-tapering.md). The exact counts and percentag
 DailyFitness conventions, not literature figures.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -278,6 +279,27 @@ def _spacing_size(
     """How many free days break a rule: dropping one hard day of several shows as progress."""
     problems = _spacing_problems(kinds, fixed, hard_before_start=hard_before_start, limits=limits)
     return sum(size for _, size in problems)
+
+
+def light_gym_days(kinds: Sequence[str], hard: Sequence[bool] | None = None) -> frozenset[int]:
+    """Gym days next to a hard day, or right after a heavy gym day: the light upper-body
+    session (never legs, never a hard day), so the day before a quality or long run is never a
+    heavy leg day and two heavy gym days never follow each other (ADR-012). `hard` replaces
+    the kinds' own hardness, for recorded days."""
+    hard_days = [kind in HARD_KINDS for kind in kinds] if hard is None else list(hard)
+    if len(hard_days) != len(kinds):
+        raise ValueError("one hardness flag per day")
+    light: set[int] = set()
+    for day, kind in enumerate(kinds):
+        if kind != "strength":
+            continue
+        after_heavy = day > 0 and kinds[day - 1] == "strength" and day - 1 not in light
+        near_hard = (day > 0 and hard_days[day - 1]) or (
+            day + 1 < len(kinds) and hard_days[day + 1]
+        )
+        if after_heavy or near_hard:
+            light.add(day)
+    return frozenset(light)
 
 
 def keeps_logged_today(logged_kind: str, *, yesterday_hard: bool) -> bool:

@@ -7,6 +7,7 @@ import pytest
 
 from app.domain.cold_start_plan import (
     HEAVY_ROUTINES,
+    LIGHT_ROUTINE,
     ColdStartAnswers,
     ColdStartPlan,
     DayKind,
@@ -81,7 +82,9 @@ def test_intermediate_hybrid_takes_gym_from_one_block_without_hard_days_in_a_row
         gym = [day for day in plan.days if day.kind is DayKind.STRENGTH]
         assert gym
         assert {day.routine for day in gym} <= set(plan.gym_routines)
-        assert plan.gym_routines == (GymRoutine.FULL_BODY_A, GymRoutine.FULL_BODY_B)
+        # The quality run makes one heavy day the light upper-body session: 2 gym days kept.
+        assert plan.gym_routines == (GymRoutine.FULL_BODY_A, LIGHT_ROUTINE)
+        assert len(gym) == 2
         assert {day.weekday for day in _sessions(plan)} <= HYBRID.available_days
         hard = [_hard(day) for day in plan.days]
         assert not any(a and b for a, b in zip(hard, hard[1:], strict=False))
