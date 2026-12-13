@@ -15,6 +15,7 @@ import type {
   DiscardedMissedSessionDetail,
   MissedSessionAdjustment,
   MissedSessionOutcome,
+  NutritionSnapshot,
   OnboardingPayload,
   PlanPreview,
   ReallocatedMissedSessionDetail,
@@ -23,6 +24,7 @@ import type {
   WeeklyAdvanceResult,
 } from "../types";
 import type { DashboardViewModel, DemoScenarioId } from "./dashboardMapper";
+import type { RecalculatedNutritionResult } from "./nutritionRecalculationMapper";
 
 export type {
   CoachPrescription,
@@ -34,6 +36,7 @@ export type {
   MissedSessionOutcome,
   PlanPreview,
   ReallocatedMissedSessionDetail,
+  RecalculatedNutritionResult,
   WeeklyAdvanceResult,
 };
 
@@ -58,6 +61,12 @@ export interface DecideDailyInput {
 export interface GetPrescriptionInput {
   userId: string;
   planVariant?: ApiPlanVariant;
+}
+
+export interface RecalculateNutritionInput {
+  scenarioId: ScenarioId;
+  planVariant: ApiPlanVariant;
+  currentNutrition: NutritionSnapshot;
 }
 
 /**
@@ -88,4 +97,7 @@ export interface PhoneDataSource {
 
   /** Read the 14-day dashboard snapshot for a demo scenario (CU-01, RF-01, read-only). */
   getDashboard(scenarioId: DemoScenarioId): Promise<DashboardViewModel>;
+
+  /** Stateless nutrition recalculation for reactive rest / restore (CU-05 / RF-11). */
+  recalculateNutrition(input: RecalculateNutritionInput): Promise<RecalculatedNutritionResult>;
 }

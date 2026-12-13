@@ -6,6 +6,7 @@ import {
   type DashboardViewModel,
   formatSignedIntegerEs,
   type MetricTone,
+  REACTIVE_REST_TITLE,
 } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import { DayOneCalibrationCard } from "../onboarding/DayOneCalibrationCard";
@@ -356,22 +357,44 @@ function RecentActivityPill({ sessionLogs }: { sessionLogs: SessionLogEntry[] })
 }
 
 export function ResumenTab() {
-  const { state, setOverlay, setActiveTab, setDetail, resetScenario, reloadDashboard } =
-    useMockStore();
-  const { activeScenarioId, profile, sessionLogs, dashboard, dashboardStatus, dashboardError } =
-    state;
+  const {
+    state,
+    setOverlay,
+    setActiveTab,
+    setDetail,
+    resetScenario,
+    reloadDashboard,
+    recalculateDayNutrition,
+  } = useMockStore();
+  const {
+    activeScenarioId,
+    profile,
+    sessionLogs,
+    dashboard,
+    dashboardStatus,
+    dashboardError,
+    isRestMode,
+    nutritionRecalculateStatus,
+    nutritionRecalculateError,
+    nutritionRecalculateLastVariant,
+  } = state;
+  const isRecalculating = nutritionRecalculateStatus === "submitting";
   const activeRoutine = profile.savedRoutines.find((r) => r.id === profile.activeRoutineId);
   const todayItem =
     profile.week1Days.find((day) => day.status === "today" || day.status === "reallocated") ??
     profile.week1Days[4];
 
   const { briefing, nutrition } = profile;
-  const statusLabel = getDecisionStatusLabel(briefing);
+  const statusLabel = isRestMode ? REACTIVE_REST_TITLE : getDecisionStatusLabel(briefing);
   const againstRecommendation =
+    !isRestMode &&
     briefing.decision === "logged_alternative" &&
     Boolean(getLatestAlternativeLog(sessionLogs)?.againstRecommendation);
-  const activeTitle =
-    briefing.decision === "kept_plan" ? briefing.storedPlanTitle : briefing.proposedTitle;
+  const activeTitle = isRestMode
+    ? REACTIVE_REST_TITLE
+    : briefing.decision === "kept_plan"
+      ? briefing.storedPlanTitle
+      : briefing.proposedTitle;
 
   const isDayOneCalibration = activeScenarioId === "onboarding" && profile.onboardingCompleted;
   const isDemo = isDemoScenario(activeScenarioId);
@@ -471,73 +494,134 @@ export function ResumenTab() {
             </span>
           </div>
 
-          <p className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary">
+          <p
+            data-testid="resumen-today-title"
+            className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary"
+          >
             {activeTitle}
           </p>
           <p className="mt-0.5 text-[12px] text-[#5A5A60]">
-            {todayItem?.subtitle ?? briefing.rationale}
+            {isRestMode
+              ? "Descanso reactivo · Sin combustible de entreno"
+              : (todayItem?.subtitle ?? briefing.rationale)}
           </p>
 
-          {briefing.affectedDetail && (
+          {!isRestMode && briefing.affectedDetail && (
             <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
               {briefing.affectedDetail}
             </p>
           )}
 
-          {/* Structured interval intensity block bars */}
-          <div className="mt-3 flex h-[34px] items-end gap-1" aria-hidden="true">
-            <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
-            <div
-              className={`h-[32px] flex-1 rounded-[4px] ${
-                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-              }`}
-            />
-            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-            <div
-              className={`h-[32px] flex-1 rounded-[4px] ${
-                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-              }`}
-            />
-            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-            <div
-              className={`h-[32px] flex-1 rounded-[4px] ${
-                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-              }`}
-            />
-            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-            <div
-              className={`h-[32px] flex-1 rounded-[4px] ${
-                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-              }`}
-            />
-            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-            <div
-              className={`h-[32px] flex-1 rounded-[4px] ${
-                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-              }`}
-            />
-            <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
-          </div>
-
-          <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#1C1C1E]" />
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D1D1D6]" />
-          </div>
-
-          {activeRoutine && profile.hasGymAccess && (
-            <div className="mt-2.5 flex items-center justify-between border-t border-border-hairline pt-2">
-              <div className="flex items-center gap-1.5">
-                <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
-                <span className="text-[11.5px] font-semibold text-[#B54708]">
-                  Gimnasio · {activeRoutine.name}
-                </span>
+          {isRestMode ? (
+            <p className="mt-2.5 inline-block rounded-full bg-[#E9F8EE] px-2.5 py-1 text-[11px] font-semibold text-[#157A34]">
+              Sin sesiones hoy · Presupuesto recalculado
+            </p>
+          ) : (
+            <>
+              {/* Structured interval intensity block bars */}
+              <div className="mt-3 flex h-[34px] items-end gap-1" aria-hidden="true">
+                <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
+                <div
+                  className={`h-[32px] flex-1 rounded-[4px] ${
+                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                  }`}
+                />
+                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                <div
+                  className={`h-[32px] flex-1 rounded-[4px] ${
+                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                  }`}
+                />
+                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                <div
+                  className={`h-[32px] flex-1 rounded-[4px] ${
+                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                  }`}
+                />
+                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                <div
+                  className={`h-[32px] flex-1 rounded-[4px] ${
+                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                  }`}
+                />
+                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                <div
+                  className={`h-[32px] flex-1 rounded-[4px] ${
+                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                  }`}
+                />
+                <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
               </div>
-              <span className="tabular-nums text-[11px] font-medium text-[#6C6C72]">
-                {activeRoutine.durationMin} min
-              </span>
-            </div>
+
+              <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#1C1C1E]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D1D1D6]" />
+              </div>
+
+              {activeRoutine && profile.hasGymAccess && (
+                <div className="mt-2.5 flex items-center justify-between border-t border-border-hairline pt-2">
+                  <div className="flex items-center gap-1.5">
+                    <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
+                    <span className="text-[11.5px] font-semibold text-[#B54708]">
+                      Gimnasio · {activeRoutine.name}
+                    </span>
+                  </div>
+                  <span className="tabular-nums text-[11px] font-medium text-[#6C6C72]">
+                    {activeRoutine.durationMin} min
+                  </span>
+                </div>
+              )}
+            </>
           )}
         </button>
+
+        {isRestMode && (
+          <section
+            aria-label="Restaurar sesión pospuesta"
+            data-testid="resumen-rest-banner"
+            className="space-y-2 rounded-[18px] border border-[#BFE6CB] bg-[#E9F8EE] px-3.5 py-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11.5px] font-semibold text-[#157A34]">
+                Día de descanso total activo (solo en esta sesión).
+              </p>
+              <button
+                type="button"
+                disabled={isRecalculating}
+                aria-busy={isRecalculating || undefined}
+                onClick={() => {
+                  void recalculateDayNutrition("planned_workout");
+                }}
+                className="shrink-0 rounded-full bg-[#0066DB] px-3 py-1 text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isRecalculating ? "Restaurando…" : "Restaurar sesión"}
+              </button>
+            </div>
+            {nutritionRecalculateError && (
+              <div
+                role="alert"
+                data-testid="nutrition-recalculate-error"
+                className="space-y-1.5 rounded-[12px] border border-[#F3B6BE] bg-[#FDECEC] p-2 text-left"
+              >
+                <p className="text-[11px] font-semibold text-[#C41E16]">
+                  {nutritionRecalculateError}
+                </p>
+                <button
+                  type="button"
+                  disabled={isRecalculating}
+                  onClick={() => {
+                    void recalculateDayNutrition(
+                      nutritionRecalculateLastVariant ?? "planned_workout",
+                    );
+                  }}
+                  className="rounded-full bg-[#C41E16] px-2.5 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Última actividad card (API workouts.at(-1)) */}
         <button

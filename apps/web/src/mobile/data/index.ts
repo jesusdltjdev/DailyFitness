@@ -11,6 +11,9 @@ export {
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
   MissedSessionApiError,
+  NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
+  NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE,
+  NutritionRecalculateApiError,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
@@ -73,6 +76,13 @@ export {
   mapDropReasonToSpanish,
 } from "./missedSessionMapper";
 export { mockDataSource } from "./mockDataSource";
+export {
+  buildRecalculateNutritionRequest,
+  mapApiNutritionRecalculationToView,
+  REACTIVE_REST_TITLE,
+  type RecalculatedNutritionResult,
+  SCENARIO_DEMO_USER_ID,
+} from "./nutritionRecalculationMapper";
 export type {
   CoachPrescription,
   DailyDecisionOutcome,
@@ -84,6 +94,7 @@ export type {
   PhoneDataSource,
   PlanPreview,
   ReallocatedMissedSessionDetail,
+  RecalculateNutritionInput,
   ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
   WeeklyAdvanceResult,

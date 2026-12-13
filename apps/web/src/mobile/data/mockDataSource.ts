@@ -5,6 +5,7 @@ import type {
   DailyDecision as ApiDailyDecision,
   DailyPrescription as ApiDailyPrescription,
   GymRoutine as ApiGymRoutine,
+  NutritionRecalculation as ApiNutritionRecalculation,
   PlanAdvance as ApiPlanAdvance,
   PlanPreview as ApiPlanPreview,
   Weekday as ApiWeekday,
@@ -38,10 +39,15 @@ import {
   mapApiDashboardToView,
 } from "./dashboardMapper";
 import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
+import {
+  mapApiNutritionRecalculationToView,
+  type RecalculatedNutritionResult,
+} from "./nutritionRecalculationMapper";
 import type {
   DecideDailyInput,
   GetPrescriptionInput,
   PhoneDataSource,
+  RecalculateNutritionInput,
   ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
 } from "./PhoneDataSource";
@@ -538,6 +544,39 @@ function buildFixtureApiPrescription(input: GetPrescriptionInput): ApiDailyPresc
   };
 }
 
+function buildFixtureNutritionRecalculation(
+  input: RecalculateNutritionInput,
+): ApiNutritionRecalculation {
+  const baseProfile = createScenarioProfile(input.scenarioId);
+  const base = baseProfile.nutrition;
+  const isRest = input.planVariant === "total_rest";
+  const trainingExtra = Math.max(0, base.kcalTarget - base.kcalRest);
+  const restCarbs = Math.max(120, Math.round(base.carbsG - trainingExtra / 4));
+
+  return {
+    as_of: CANONICAL_MOCK_DATE_ISO,
+    plan_variant: input.planVariant,
+    nutrition: {
+      bmr_kcal: Math.round(base.kcalRest * 0.72),
+      kcal_base: base.kcalRest,
+      kcal_base_goal: base.kcalRest,
+      weekly_bank_adj_kcal: 0,
+      kcal_reds_floor: Math.round(base.kcalRest * 0.85),
+      kcal_today: isRest ? base.kcalRest : base.kcalTarget,
+      reds_floor_triggered: false,
+      protein_g: base.proteinG,
+      carbs_g: isRest ? restCarbs : base.carbsG,
+      fat_g: base.fatG,
+      pre_workout_cho_g_range: isRest ? [0, 0] : [35, 55],
+      planned_intra_cho_g_per_h_range: [0, 0],
+      requires_glucose_fructose_mix: false,
+      post_workout_cho_g_range: isRest ? [0, 0] : [40, 60],
+      post_workout_pro_g: isRest ? 0 : 30,
+      delivery_mode: "pre_session_plan_only",
+    },
+  };
+}
+
 export const mockDataSource: PhoneDataSource = {
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile {
     return createScenarioProfile(scenarioId);
@@ -570,5 +609,14 @@ export const mockDataSource: PhoneDataSource = {
 
   async getDashboard(scenarioId: DemoScenarioId): Promise<DashboardViewModel> {
     return mapApiDashboardToView(structuredClone(DEMO_DASHBOARD_FIXTURES[scenarioId]), scenarioId);
+  },
+
+  async recalculateNutrition(
+    input: RecalculateNutritionInput,
+  ): Promise<RecalculatedNutritionResult> {
+    return mapApiNutritionRecalculationToView(
+      buildFixtureNutritionRecalculation(input),
+      input.currentNutrition,
+    );
   },
 };

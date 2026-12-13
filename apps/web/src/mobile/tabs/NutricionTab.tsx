@@ -4,6 +4,7 @@ import {
   type DashboardWeekBalanceDay,
   formatChoRangeEs,
   formatSignedIntegerEs,
+  REACTIVE_REST_TITLE,
 } from "../data";
 import { NUTRITION_GOAL_CONFIG, useMockStore } from "../MockStoreContext";
 import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
@@ -39,7 +40,7 @@ const COLD_START_BANK_DAYS: readonly DashboardWeekBalanceDay[] = [
 ];
 
 export function NutricionTab() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, recalculateDayNutrition } = useMockStore();
   const {
     activeScenarioId,
     profile,
@@ -48,6 +49,10 @@ export function NutricionTab() {
     dashboard,
     dashboardStatus,
     dashboardError,
+    isRestMode,
+    nutritionRecalculateStatus,
+    nutritionRecalculateError,
+    nutritionRecalculateLastVariant,
   } = state;
   const { nutrition, briefing } = profile;
   const isDemo = isDemoScenario(activeScenarioId);
@@ -55,6 +60,7 @@ export function NutricionTab() {
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
 
+  const isRecalculating = nutritionRecalculateStatus === "submitting";
   const goalCfg = NUTRITION_GOAL_CONFIG[nutritionGoalMode];
 
   const latestWeight = weightEntries[0] ?? {
@@ -69,9 +75,10 @@ export function NutricionTab() {
     const intake = dashboard ? dashboard.nutrition.intake.value : null;
     const kcalTarget = nutrition.kcalTarget;
     const kcalRest = nutrition.kcalRest;
-    const extraTrainingKcal = dashboard
-      ? dashboard.nutrition.trainingKcal.value
-      : Math.max(0, kcalTarget - kcalRest);
+    const extraTrainingKcal = isRestMode
+      ? 0
+      : (nutrition.trainingExtraKcal ??
+        (dashboard ? dashboard.nutrition.trainingKcal.value : Math.max(0, kcalTarget - kcalRest)));
     const remainingKcal = intake ? kcalTarget - intake.kcal : null;
 
     const proteinPct = intake
@@ -90,22 +97,37 @@ export function NutricionTab() {
     const lowBand = Math.max(1200, kcalTarget - 150);
     const highBand = kcalTarget + 150;
 
-    const sessionTitle =
-      briefing.decision === "kept_plan" ? briefing.storedPlanTitle : briefing.proposedTitle;
-    const shortSession = sessionTitle.split("+")[0]?.trim() || "Sesión de hoy";
+    const sessionTitle = isRestMode
+      ? REACTIVE_REST_TITLE
+      : briefing.decision === "kept_plan"
+        ? briefing.storedPlanTitle
+        : briefing.proposedTitle;
+    const shortSession = isRestMode
+      ? REACTIVE_REST_TITLE
+      : sessionTitle.split("+")[0]?.trim() || "Sesión de hoy";
 
     const fueling = dashboard?.nutrition.fueling;
-    const preRange = fueling?.preChoRangeG.value ?? [45, 45];
-    const postPro = fueling?.postProG.value ?? 30;
-    const postChoRange = fueling?.postChoRangeG.value ?? [40, 40];
+    const hasRecalcFueling = nutrition.preWorkoutChoRangeG !== undefined;
+    const preRange = hasRecalcFueling
+      ? (nutrition.preWorkoutChoRangeG ?? [0, 0])
+      : (fueling?.preChoRangeG.value ?? [45, 45]);
+    const postPro = hasRecalcFueling
+      ? (nutrition.postWorkoutProG ?? 0)
+      : (fueling?.postProG.value ?? 30);
+    const postChoRange = hasRecalcFueling
+      ? (nutrition.postWorkoutChoRangeG ?? [0, 0])
+      : (fueling?.postChoRangeG.value ?? [40, 40]);
     const hasPre = preRange[1] > 0;
     const hasPost = postPro > 0 || postChoRange[1] > 0;
+    const showNoFueling = isRestMode || (hasRecalcFueling && !hasPre && !hasPost);
     const preLabel = hasPre ? `${formatChoRangeEs(preRange)} g CH` : "Sin toma previa";
     const postLabel = hasPost
       ? postChoRange[1] > 0
         ? `${postPro} g P + ${formatChoRangeEs(postChoRange)} g CH`
         : `${postPro} g P`
       : "Sin pauta post";
+    const showRedsFloor =
+      nutrition.redsFloorTriggered ?? Boolean(dashboard?.nutrition.redsFloorTriggered.value);
 
     const weekBalanceDays = dashboard
       ? dashboard.nutrition.weekBalanceDays.value
@@ -166,8 +188,63 @@ export function NutricionTab() {
 
     return (
       <>
+        {isRestMode && (
+          <section
+            aria-label="Modo descanso activo"
+            data-testid="nutrition-rest-banner"
+            className="space-y-2 rounded-[20px] border border-[#BFE6CB] bg-[#E9F8EE] p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[12.5px] font-bold text-[#157A34]">{REACTIVE_REST_TITLE}</p>
+                <p className="text-[11px] font-medium text-[#1C1C1E]">
+                  Presupuesto recalculado sin combustible de entreno (solo en esta sesión).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isRecalculating}
+                aria-busy={isRecalculating || undefined}
+                onClick={() => {
+                  void recalculateDayNutrition("planned_workout");
+                }}
+                className="shrink-0 rounded-full bg-[#0066DB] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isRecalculating ? "Restaurando…" : "Restaurar sesión"}
+              </button>
+            </div>
+            {nutritionRecalculateError && (
+              <div
+                role="alert"
+                data-testid="nutrition-recalculate-error"
+                className="space-y-1.5 rounded-[14px] border border-[#F3B6BE] bg-[#FDECEC] p-2.5 text-left"
+              >
+                <p className="text-[11.5px] font-semibold text-[#C41E16]">
+                  {nutritionRecalculateError}
+                </p>
+                <button
+                  type="button"
+                  disabled={isRecalculating}
+                  onClick={() => {
+                    void recalculateDayNutrition(
+                      nutritionRecalculateLastVariant ?? "planned_workout",
+                    );
+                  }}
+                  className="rounded-full bg-[#C41E16] px-3 py-1 text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Card 1: Presupuesto de hoy (API budget + today intake) */}
-        <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+        <section
+          aria-label="Presupuesto de hoy"
+          data-testid="nutrition-budget-card"
+          className="rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[#157A34]">
               <AppleIcon className="h-4 w-4" />
@@ -178,7 +255,7 @@ export function NutricionTab() {
               onClick={() => setShowGoalModal(true)}
               className="rounded-full bg-[#E9F8EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#157A34] transition-opacity hover:opacity-80"
             >
-              {goalCfg.label} · {goalCfg.shortDelta}
+              {isRestMode ? REACTIVE_REST_TITLE : `${goalCfg.label} · ${goalCfg.shortDelta}`}
             </button>
           </div>
 
@@ -222,7 +299,7 @@ export function NutricionTab() {
             Hidratación {hydrationLabel}
           </p>
 
-          {dashboard?.nutrition.redsFloorTriggered.value && (
+          {showRedsFloor && (
             <p className="mt-1 text-[11px] font-medium text-[#B54708]">
               Meta elevada al mínimo de energía disponible.
             </p>
@@ -273,6 +350,7 @@ export function NutricionTab() {
         {/* Card 2: Combustible de entreno (API pre/post ranges) -> pushes FuelingDetailView */}
         <button
           type="button"
+          data-testid="nutrition-fueling-card"
           onClick={() => setDetail("fueling_detail")}
           className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
         >
@@ -281,33 +359,39 @@ export function NutricionTab() {
               <BoltIcon className="h-4 w-4 shrink-0" />
               <h2 className="whitespace-nowrap text-[13.5px] font-bold">Combustible de entreno</h2>
             </div>
-            <span className="inline-flex min-w-0 max-w-[116px] items-center gap-0.5 text-[11.5px] font-medium text-[#5A5A60]">
+            <span className="inline-flex min-w-0 max-w-[136px] items-center gap-0.5 text-[11.5px] font-medium text-[#5A5A60]">
               <span className="truncate">{shortSession}</span>
               <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-[#8E8E93]" />
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <div className="rounded-[16px] bg-[#F5F5F9] p-3">
-              <p className="text-[11px] font-medium text-[#6C6C72]">Pre · 60 min antes</p>
-              <p className="tabular-nums mt-1 text-[16px] font-extrabold leading-tight text-[#157A34]">
-                {preLabel}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#5A5A60]">
-                {hasPre ? "Energía para la sesión" : "Día sin carga previa"}
-              </p>
-            </div>
+          {showNoFueling ? (
+            <p className="mt-3 rounded-[16px] bg-[#F5F5F9] px-3 py-2.5 text-[12px] font-medium text-[#5A5A60]">
+              Día de descanso: sin combustible de entreno.
+            </p>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-[16px] bg-[#F5F5F9] p-3">
+                <p className="text-[11px] font-medium text-[#6C6C72]">Pre · 60 min antes</p>
+                <p className="tabular-nums mt-1 text-[16px] font-extrabold leading-tight text-[#157A34]">
+                  {preLabel}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#5A5A60]">
+                  {hasPre ? "Energía para la sesión" : "Día sin carga previa"}
+                </p>
+              </div>
 
-            <div className="rounded-[16px] bg-[#F5F5F9] p-3">
-              <p className="text-[11px] font-medium text-[#6C6C72]">Post · &lt; 45 min</p>
-              <p className="tabular-nums mt-1 text-[14.5px] font-extrabold leading-tight text-text-primary">
-                {postLabel}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#5A5A60]">
-                {hasPost ? "Recuperación muscular" : "Solo nutrición diaria"}
-              </p>
+              <div className="rounded-[16px] bg-[#F5F5F9] p-3">
+                <p className="text-[11px] font-medium text-[#6C6C72]">Post · &lt; 45 min</p>
+                <p className="tabular-nums mt-1 text-[14.5px] font-extrabold leading-tight text-text-primary">
+                  {postLabel}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#5A5A60]">
+                  {hasPost ? "Recuperación muscular" : "Solo nutrición diaria"}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </button>
 
         {/* Card 3: Balance calórico · 7 días (API week_balance + weekly_bank_net_kcal) */}

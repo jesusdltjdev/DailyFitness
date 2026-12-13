@@ -4,6 +4,7 @@ import {
   type AdvanceReason,
   type DailyDecision as ApiDailyDecision,
   type DailyPrescription as ApiDailyPrescription,
+  type NutritionRecalculation as ApiNutritionRecalculation,
   type PlanAdvance as ApiPlanAdvance,
   type PlanPreview as ApiPlanPreview,
   client,
@@ -11,6 +12,7 @@ import {
   type DropReason,
   type PlanAdvanceRequest,
   type PlanPreviewRequest,
+  type RecalculateRequest,
   type ReplaceMissed,
   type ReplaceMissedRequest,
 } from "../../api/client";
@@ -34,6 +36,9 @@ import {
   mapAdvanceReasonToChip,
   mapApiPrescriptionToView,
   mockDataSource,
+  NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
+  NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE,
+  NutritionRecalculateApiError,
   type PhoneDataSource,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE,
@@ -45,7 +50,9 @@ import {
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
   PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
   PrescriptionApiError,
+  type RecalculatedNutritionResult,
   resolveDemoUserId,
+  SCENARIO_DEMO_USER_ID,
   type WeeklyAdvanceResult,
 } from "../data";
 import {
@@ -928,6 +935,13 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     const getDashboard = vi.fn((scenarioId: Parameters<PhoneDataSource["getDashboard"]>[0]) =>
       mockDataSource.getDashboard(scenarioId),
     );
+    const recalculateNutrition = vi.fn(
+      async (input: {
+        scenarioId: ScenarioId;
+        planVariant: "planned_workout" | "total_rest";
+        currentNutrition: ReturnType<typeof createScenarioProfile>["nutrition"];
+      }): Promise<RecalculatedNutritionResult> => mockDataSource.recalculateNutrition(input),
+    );
 
     const fakeSource: PhoneDataSource = {
       getScenarioProfile,
@@ -938,6 +952,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       advanceWeeklyPlan,
       getPrescription: (input) => mockDataSource.getPrescription(input),
       getDashboard,
+      recalculateNutrition,
     };
 
     render(
@@ -1009,6 +1024,174 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     expect(applied.profile.onboardingCompleted).toBe(true);
     expect(applied.onboardingStatus).toBe("idle");
     expect(applied.onboardingError).toBeNull();
+  });
+
+  it("apiDataSource.recalculateNutrition posts to /api/v1/nutrition/recalculate and maps rest & planned responses", async () => {
+    const requests: RecalculateRequest[] = [];
+    const restApiResponse: ApiNutritionRecalculation = {
+      as_of: "2026-12-05",
+      plan_variant: "total_rest",
+      nutrition: {
+        bmr_kcal: 1320,
+        kcal_base: 1782,
+        kcal_base_goal: 1782,
+        weekly_bank_adj_kcal: 0,
+        kcal_reds_floor: 1550,
+        kcal_today: 1782,
+        reds_floor_triggered: false,
+        protein_g: 115,
+        carbs_g: 210,
+        fat_g: 54,
+        pre_workout_cho_g_range: [0, 0],
+        planned_intra_cho_g_per_h_range: [0, 0],
+        requires_glucose_fructose_mix: false,
+        post_workout_cho_g_range: [0, 0],
+        post_workout_pro_g: 0,
+        delivery_mode: "pre_session_plan_only",
+      },
+    };
+    const plannedApiResponse: ApiNutritionRecalculation = {
+      as_of: "2026-12-05",
+      plan_variant: "planned_workout",
+      nutrition: {
+        bmr_kcal: 1480,
+        kcal_base: 2146,
+        kcal_base_goal: 2146,
+        weekly_bank_adj_kcal: 0,
+        kcal_reds_floor: 1850,
+        kcal_today: 2680,
+        reds_floor_triggered: false,
+        protein_g: 136,
+        carbs_g: 372,
+        fat_g: 71,
+        pre_workout_cho_g_range: [68, 102],
+        planned_intra_cho_g_per_h_range: [30, 60],
+        requires_glucose_fructose_mix: false,
+        post_workout_cho_g_range: [68, 82],
+        post_workout_pro_g: 27,
+        delivery_mode: "pre_session_plan_only",
+      },
+    };
+
+    vi.stubGlobal("fetch", async (request: Request) => {
+      expect(request.url.endsWith("/api/v1/nutrition/recalculate")).toBe(true);
+      expect(request.method).toBe("POST");
+      const body = (await request.json()) as RecalculateRequest;
+      requests.push(body);
+      return new Response(
+        JSON.stringify(body.plan_variant === "total_rest" ? restApiResponse : plannedApiResponse),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const baseOptimo = createScenarioProfile("hybrid_optimal").nutrition;
+    const restResult = await source.recalculateNutrition({
+      scenarioId: "hybrid_optimal",
+      planVariant: "total_rest",
+      currentNutrition: baseOptimo,
+    });
+    expect(requests[0]).toEqual({
+      user_id: SCENARIO_DEMO_USER_ID.hybrid_optimal,
+      plan_variant: "total_rest",
+    });
+    expect(restResult.isRestMode).toBe(true);
+    expect(restResult.nutrition.kcalTarget).toBe(1782);
+    expect(restResult.nutrition.carbsG).toBe(210);
+    expect(restResult.nutrition.trainingExtraKcal).toBe(0);
+    expect(restResult.nutrition.preWorkoutChoRangeG).toEqual([0, 0]);
+    expect(restResult.nutrition.postWorkoutProG).toBe(0);
+
+    const baseDoble = createScenarioProfile("moderate_change").nutrition;
+    const plannedResult = await source.recalculateNutrition({
+      scenarioId: "moderate_change",
+      planVariant: "planned_workout",
+      currentNutrition: baseDoble,
+    });
+    expect(requests[1]).toEqual({
+      user_id: SCENARIO_DEMO_USER_ID.moderate_change,
+      plan_variant: "planned_workout",
+    });
+    expect(plannedResult.isRestMode).toBe(false);
+    expect(plannedResult.nutrition.kcalTarget).toBe(2680);
+    expect(plannedResult.nutrition.carbsG).toBe(372);
+    expect(plannedResult.nutrition.trainingExtraKcal).toBe(534);
+    expect(plannedResult.nutrition.preWorkoutChoRangeG).toEqual([68, 102]);
+    expect(plannedResult.nutrition.postWorkoutProG).toBe(27);
+  });
+
+  it("apiDataSource.recalculateNutrition throws honest Spanish NutritionRecalculateApiError on 503 and 404", async () => {
+    const base = createScenarioProfile("hybrid_optimal").nutrition;
+    const source = createApiDataSource();
+
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ detail: "SERVICE_UNAVAILABLE" }), {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    client.setConfig({ fetch: globalThis.fetch });
+
+    await expect(
+      source.recalculateNutrition({
+        scenarioId: "hybrid_optimal",
+        planVariant: "total_rest",
+        currentNutrition: base,
+      }),
+    ).rejects.toMatchObject({
+      name: NutritionRecalculateApiError.name,
+      status: 503,
+      message: NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ detail: "PROFILE_NOT_FOUND" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    client.setConfig({ fetch: globalThis.fetch });
+
+    await expect(
+      source.recalculateNutrition({
+        scenarioId: "moderate_change",
+        planVariant: "planned_workout",
+        currentNutrition: base,
+      }),
+    ).rejects.toMatchObject({
+      name: NutritionRecalculateApiError.name,
+      status: 404,
+      message: NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE,
+    });
+  });
+
+  it("mockDataSource.recalculateNutrition drops workout extra on total_rest and restores on planned_workout", async () => {
+    const base = createScenarioProfile("hybrid_optimal").nutrition;
+    const rest = await mockDataSource.recalculateNutrition({
+      scenarioId: "hybrid_optimal",
+      planVariant: "total_rest",
+      currentNutrition: base,
+    });
+    expect(rest.isRestMode).toBe(true);
+    expect(rest.nutrition.kcalTarget).toBe(base.kcalRest);
+    expect(rest.nutrition.kcalTarget).toBeLessThan(base.kcalTarget);
+    expect(rest.nutrition.carbsG).toBeLessThan(base.carbsG);
+    expect(rest.nutrition.trainingExtraKcal).toBe(0);
+
+    const restored = await mockDataSource.recalculateNutrition({
+      scenarioId: "hybrid_optimal",
+      planVariant: "planned_workout",
+      currentNutrition: rest.nutrition,
+    });
+    expect(restored.isRestMode).toBe(false);
+    expect(restored.nutrition.kcalTarget).toBe(base.kcalTarget);
+    expect(restored.nutrition.carbsG).toBe(base.carbsG);
+    expect(restored.nutrition.trainingExtraKcal).toBeGreaterThan(0);
   });
 });
 
