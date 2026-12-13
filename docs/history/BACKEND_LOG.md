@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Plan inicial en frío (`CU-07`) en `app/domain/cold_start_plan.py`: respuestas cerradas de `CU-06` → esquema de 4 semanas (enfoque por semana desde la periodización: calibración, carga, descarga o puesta a punto) y 7 días detallados desde hoy. Día 1 siempre suave; principiante solo Z2 la primera semana; gimnasio de un único reparto por bloque (cuerpo completo 2-3 días, torso/pierna desde 4); nunca dos días duros seguidos; aviso «pocos días» con menos de 3 días; el veto de hoy se respeta con `blocked_kinds_today`. Recuentos y umbrales son convención [P]. Dominio puro; sin cambios de esquema ni de contrato (issue #159).
+
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
 
 ## [2026-12-13] — `CU-09` (dominio): `app/domain/daily_decision.py` resuelve aceptar o rechazar la sugerencia diaria con veto: el día propuesto nunca supera el límite de seguridad, etiqueta «Ajustado por seguridad», marca «contra la recomendación» si lo registrado excede el límite, plan guardado intacto y errores tipados (`422` en la API) para decisión, duración (0-120 de 5 en 5) y alternativa. Sin endpoint, esquema ni contrato (refs #161).
