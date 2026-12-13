@@ -223,6 +223,11 @@ export type DayEntry = {
     nutrition: NutritionIntake | null;
 };
 
+/**
+ * DayKind
+ */
+export type DayKind = 'rest' | 'easy_run' | 'quality_run' | 'long_run' | 'strength';
+
 export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
 
 /**
@@ -378,6 +383,11 @@ export type FitnessScoreResult = {
     status: 'complete' | 'partial_renormalized' | 'insufficient_data';
 };
 
+/**
+ * Focus
+ */
+export type Focus = 'health' | 'muscle' | 'run' | 'hybrid';
+
 export type FuelingProfile = 'rest' | 'strength_or_easy_run' | 'moderate_endurance' | 'high_intensity_or_double' | 'long_run_over_150m';
 
 /**
@@ -457,6 +467,11 @@ export type GroupStrengthProgression = {
      */
     compared_exercises: number;
 };
+
+/**
+ * GymRoutine
+ */
+export type GymRoutine = 'full_body_a' | 'full_body_b' | 'upper' | 'lower';
 
 /**
  * HRVMetricType
@@ -1268,6 +1283,97 @@ export type PlanDay = {
     from_history: boolean;
 };
 
+/**
+ * PlanPreview
+ */
+export type PlanPreview = {
+    /**
+     * Start
+     */
+    start: string;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date: string | null;
+    /**
+     * Block Count
+     */
+    block_count: number;
+    /**
+     * Weeks
+     */
+    weeks: Array<PreviewWeek>;
+    /**
+     * Days
+     */
+    days: [
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay
+    ];
+    /**
+     * Gym Routines
+     */
+    gym_routines: Array<GymRoutine>;
+    flags: PlanPreviewFlags;
+};
+
+/**
+ * PlanPreviewFlags
+ */
+export type PlanPreviewFlags = {
+    /**
+     * Short Notice
+     */
+    short_notice: boolean;
+    /**
+     * Few Days
+     */
+    few_days: boolean;
+    /**
+     * Safety Adjusted Today
+     */
+    safety_adjusted_today: boolean;
+};
+
+/**
+ * PlanPreviewRequest
+ *
+ * CU-06 answers, all closed choices or dates (RF-05).
+ */
+export type PlanPreviewRequest = {
+    /**
+     * Today
+     */
+    today: string;
+    focus: Focus;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Available Days
+     */
+    available_days: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+    runner_level: AthleteLevel;
+    weekly_volume: WeeklyVolume;
+    /**
+     * Safety Flags
+     */
+    safety_flags?: Array<SafetyFlag>;
+};
+
 export type PlanVariant = 'planned_workout' | 'total_rest';
 
 /**
@@ -1297,6 +1403,8 @@ export type PlanWeek = {
     ];
 };
 
+export type PlanWeekFocus = 'calibration' | 'build' | 'deload' | 'taper';
+
 export type PlannedSessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength';
 
 /**
@@ -1313,6 +1421,51 @@ export type PrescribeRequest = {
 };
 
 export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
+
+/**
+ * PreviewDay
+ */
+export type PreviewDay = {
+    /**
+     * Day
+     */
+    day: string;
+    weekday: Weekday;
+    kind: DayKind;
+    zone: Zone | null;
+    /**
+     * Run Minutes
+     */
+    run_minutes: number;
+    routine: GymRoutine | null;
+    /**
+     * Safety Adjusted
+     */
+    safety_adjusted: boolean;
+};
+
+/**
+ * PreviewWeek
+ */
+export type PreviewWeek = {
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Start
+     */
+    start: string;
+    focus: PlanWeekFocus;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Block
+     */
+    block: number;
+};
 
 /**
  * ProfileDetail
@@ -2545,6 +2698,11 @@ export type WeekVolume = {
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 /**
+ * WeeklyVolume
+ */
+export type WeeklyVolume = '0_10' | '10_25' | '25_40' | '40_plus';
+
+/**
  * WeightEntry
  */
 export type WeightEntry = {
@@ -2682,6 +2840,8 @@ export type WorkoutEntry = {
      */
     source_device: string;
 };
+
+export type Zone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
 export type ZoneCeiling = 'REST' | 'Z1' | 'Z2' | 'Z3' | 'Z5';
 
@@ -3261,6 +3421,29 @@ export type RecalculateNutritionResponses = {
 };
 
 export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
+
+export type PreviewPlanData = {
+    body: PlanPreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/preview';
+};
+
+export type PreviewPlanErrors = {
+    /**
+     * Unknown field, closed choice out of range or invalid combo
+     */
+    422: unknown;
+};
+
+export type PreviewPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanPreview;
+};
+
+export type PreviewPlanResponse = PreviewPlanResponses[keyof PreviewPlanResponses];
 
 export type ListExercisesData = {
     body?: never;

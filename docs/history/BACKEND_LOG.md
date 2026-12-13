@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — `POST /api/v1/plans/preview` (`previewPlan`, `CU-07`): vista previa *stateless* del plan inicial en frío. Entrada: respuestas cerradas de `CU-06` más el «hoy» del navegador (±1 día) y *flags* de seguridad opcionales (un P0 deja hoy en descanso); `extra="forbid"`. `422` con día de tirada fuera de los días, fecha pasada o a más de 2 años [P], objetivo de carrera con enfoque Salud o Músculo, o tirada ausente en Carrera e Híbrido. Respuesta en códigos (el texto en español vive en la web): 4 semanas, 7 días y *flags* `short_notice`, `few_days` y `safety_adjusted_today`. Sin base de datos ni LLM; `no-store` y bajo la regla de 120 peticiones/min de `ADR-006`. `decision_for_flags` extraída en `safety_guardrails.py`; contrato y cliente web regenerados (refs #159).
+
 ## [2026-12-13] — `CU-10` (dominio): `app/domain/replacement.py` recoloca una carrera perdida al primer día libre posterior de la misma semana o la descarta (tope de volumen, duro tras duro, veto, sin hueco); sin amontonar, sin devolver volumen, gimnasio intacto. Solo dominio; sin API ni web. Refs #162.
 
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
