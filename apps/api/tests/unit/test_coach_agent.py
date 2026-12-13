@@ -128,7 +128,7 @@ def test_race_goal_follows_the_session_and_never_displaces_safety() -> None:
     ]
     flagged = synthesize_queries(marathon, safety(SafetyFlag.VETO_Z4_Z5))
     assert flagged == ["veto_critical_hrv_sleep", "optimal_quality_running"]
-    for goal in ("10k", "hybrid", "general_fitness"):
+    for goal in ("10k", "general_fitness"):
         assert synthesize_queries(replace(marathon, goal=goal), safety()) == [
             "optimal_quality_running"
         ]

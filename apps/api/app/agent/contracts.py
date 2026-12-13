@@ -18,6 +18,7 @@ from app.domain.models import (
     RunningEfficiencyResult,
     SafetyFlag,
 )
+from app.domain.periodization import Goal
 from app.domain.plan_rules import FuelingProfile
 from app.schemas.base import StrictModel
 from app.schemas.strength import ExerciseId
@@ -51,8 +52,6 @@ type SessionKind = Literal[
 ]
 type RunStepType = Literal["warmup", "work", "recovery", "steady", "cooldown"]
 type SessionPart = Literal["strength", "running", "mobility"]
-# Closed training goal (ADR-012). Salud and Músculo map to "general_fitness".
-type TrainingGoal = Literal["5k", "10k", "half", "marathon", "hybrid", "hyrox", "general_fitness"]
 
 AI_DISCLAIMER = "Generado por IA · Orientación deportiva, no consejo médico"
 
@@ -101,7 +100,7 @@ class CoachContext:
     # Levels per discipline, return mode and recent runs (app/domain/athlete_level.py).
     athlete: AthleteProfile = AthleteProfile()
     # The athlete's closed goal (ADR-012); None until the plan stores one.
-    goal: TrainingGoal | None = None
+    goal: Goal | None = None
 
     @property
     def runner_level(self) -> AthleteLevel:

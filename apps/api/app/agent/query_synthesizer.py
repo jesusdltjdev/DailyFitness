@@ -1,8 +1,9 @@
 """Node 2: picks query templates from the safety flags, the computed metrics and the planned
 session. No LLM and no runtime embedding: every key maps to a precomputed template vector."""
 
-from app.agent.contracts import CoachContext, PlannedSessionKind, TrainingGoal
+from app.agent.contracts import CoachContext, PlannedSessionKind
 from app.domain.models import SafetyDecision, SafetyFlag
+from app.domain.periodization import Goal
 
 MAX_TEMPLATES = 2
 
@@ -29,7 +30,7 @@ SESSION_TEMPLATES: dict[PlannedSessionKind, str] = {
 
 
 # Race goals with their own corpus (knowledge/objetivo-*.md). The other goals add nothing.
-GOAL_TEMPLATES: dict[TrainingGoal, str] = {
+GOAL_TEMPLATES: dict[Goal, str] = {
     "5k": "race_goal_5k",
     "half": "race_goal_half_marathon",
     "marathon": "race_goal_marathon",

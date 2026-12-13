@@ -16,7 +16,6 @@ from app.agent.contracts import (
     PlannedSession,
     PlannedSessionKind,
     PrescriptionDiscipline,
-    TrainingGoal,
 )
 from app.domain.hr_zones import compute_hr_zones
 from app.domain.models import (
@@ -27,6 +26,7 @@ from app.domain.models import (
     Sex,
 )
 from app.domain.nutrition_engine import compute_dynamic_nutrition
+from app.domain.periodization import Goal
 
 AS_OF = date(2026, 12, 5)
 WEIGHT_KG = 72.0
@@ -101,7 +101,7 @@ def _context(
     rating: int | None = 4,
     history_days: int = 14,
     carbs_g_per_kg: float | None = None,
-    goal: TrainingGoal | None = None,
+    goal: Goal | None = None,
 ) -> CoachContext:
     fueling, kcal = FUELING[kind]
 
