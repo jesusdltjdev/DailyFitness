@@ -8,6 +8,7 @@ from psycopg import OperationalError
 
 from app.api import (
     coach,
+    daily,
     garmin,
     history,
     nutrition,
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(coach.router)
     app.include_router(nutrition.router)
     app.include_router(plans.router)
+    app.include_router(daily.router)
     app.include_router(strength.router)
     app.include_router(routines.router)
     app.include_router(runs.router)
