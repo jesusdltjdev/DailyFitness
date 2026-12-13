@@ -1,8 +1,9 @@
-import { previewPlan } from "../../api/client";
+import { advancePlan, previewPlan } from "../../api/client";
 import { formatLocalIsoDate } from "../onboarding/dateUtils";
-import type { OnboardingPayload, PlanPreview } from "../types";
+import type { OnboardingPayload, PlanPreview, WeeklyAdvanceResult } from "../types";
 import { mockDataSource } from "./mockDataSource";
-import type { PhoneDataSource } from "./PhoneDataSource";
+import type { PhoneDataSource, WeeklyAdvanceInput } from "./PhoneDataSource";
+import { buildPlanAdvanceRequest, mapApiPlanAdvanceToView } from "./planAdvanceMapper";
 import { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
 
 export const PLAN_PREVIEW_NETWORK_ERROR_MESSAGE =
@@ -11,12 +12,28 @@ export const PLAN_PREVIEW_NETWORK_ERROR_MESSAGE =
 export const PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE =
   "Algunas respuestas no son válidas para calcular el plan inicial. Revisa tus opciones e inténtalo de nuevo.";
 
+export const PLAN_ADVANCE_NETWORK_ERROR_MESSAGE =
+  "No pudimos conectar con el servicio de planes para avanzar la semana. Comprueba que la API esté disponible e inténtalo de nuevo.";
+
+export const PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE =
+  "Los datos del plan actual no son válidos para avanzar la semana. Revisa la configuración e inténtalo de nuevo.";
+
 export class PlanPreviewApiError extends Error {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
     super(message);
     this.name = "PlanPreviewApiError";
+    this.status = status;
+  }
+}
+
+export class PlanAdvanceApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.name = "PlanAdvanceApiError";
     this.status = status;
   }
 }
@@ -62,6 +79,28 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
 
     getMissedSessionAdjustment(input) {
       return mockDataSource.getMissedSessionAdjustment(input);
+    },
+
+    async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
+      const body = buildPlanAdvanceRequest(input.profile, input.requestOverride);
+
+      let result: Awaited<ReturnType<typeof advancePlan>>;
+      try {
+        result = await advancePlan({ body });
+      } catch {
+        throw new PlanAdvanceApiError(PLAN_ADVANCE_NETWORK_ERROR_MESSAGE, null);
+      }
+
+      if (result.error || !result.data) {
+        const status = result.response?.status ?? null;
+        const message =
+          status === 422
+            ? PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE
+            : PLAN_ADVANCE_NETWORK_ERROR_MESSAGE;
+        throw new PlanAdvanceApiError(message, status);
+      }
+
+      return mapApiPlanAdvanceToView(result.data, input.profile, body);
     },
   };
 }

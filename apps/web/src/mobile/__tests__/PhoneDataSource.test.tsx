@@ -1,19 +1,28 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  type AdvanceReason,
+  type PlanAdvance as ApiPlanAdvance,
   type PlanPreview as ApiPlanPreview,
   client,
+  type PlanAdvanceRequest,
   type PlanPreviewRequest,
 } from "../../api/client";
 import {
+  ADVANCE_REASON_META,
   createApiDataSource,
   type MissedSessionAdjustment,
+  mapAdvanceReasonToChip,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
+  PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
   PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE,
+  PlanAdvanceApiError,
   type PlanPreview,
   PlanPreviewApiError,
+  type WeeklyAdvanceResult,
 } from "../data";
 import {
   createInitialMockState,
@@ -122,6 +131,23 @@ const SAMPLE_API_PREVIEW: ApiPlanPreview = {
     few_days: false,
     safety_adjusted_today: false,
   },
+};
+
+const SAMPLE_API_ADVANCE: ApiPlanAdvance = {
+  next_week: {
+    start: "2026-12-07",
+    kind: "build",
+    volume_factor: 1.05,
+    keep_intensity: false,
+    reasons: [],
+  },
+  outline: [
+    { start: "2026-12-14", kind: "build", volume_factor: 1.1 },
+    { start: "2026-12-21", kind: "deload", volume_factor: 0.7 },
+    { start: "2026-12-28", kind: "build", volume_factor: 1.0 },
+    { start: "2027-01-04", kind: "build", volume_factor: 1.05 },
+  ],
+  history_weeks_used: 8,
 };
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -350,6 +376,123 @@ describe("apiDataSource (POST /api/v1/plans/preview)", () => {
   });
 });
 
+describe("apiDataSource (POST /api/v1/plans/advance)", () => {
+  it("posts closed weekly advance payload and maps detailed next week and slid outline", async () => {
+    let capturedUrl = "";
+    let capturedBody: PlanAdvanceRequest | null = null;
+
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedUrl = request.url;
+      capturedBody = (await request.json()) as PlanAdvanceRequest;
+      return jsonResponse(200, SAMPLE_API_ADVANCE);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource();
+    const profile = createScenarioProfile("hybrid_optimal");
+    const result = await source.advanceWeeklyPlan({ profile });
+
+    expect(capturedUrl).toMatch(/\/api\/v1\/plans\/advance$/);
+    expect(capturedBody).toEqual({
+      goal: "10k",
+      race_date: "2027-04-18",
+      runner_level: "experienced",
+      acwr_status: "optimal",
+      finished: {
+        kind: "build",
+        volume_factor: 1.0,
+        sessions_planned: 5,
+        sessions_done: 3,
+        consecutive_build_weeks: 1,
+      },
+      outline: [
+        { start: "2026-12-07", kind: "build", volume_factor: 1.05 },
+        { start: "2026-12-14", kind: "build", volume_factor: 1.1 },
+        { start: "2026-12-21", kind: "deload", volume_factor: 0.7 },
+        { start: "2026-12-28", kind: "build", volume_factor: 1.0 },
+      ],
+      weekly_load_au: [285, 300, 315, 225, 310, 325, 340, 355],
+    });
+
+    expect(result.week1Days).toHaveLength(7);
+    expect(result.week1Days[0]).toMatchObject({
+      dayKey: "L",
+      dayNumber: 7,
+      dateLabel: "Lun 7 dic",
+      status: "today",
+    });
+    expect(result.fourWeekOutline).toHaveLength(4);
+    expect(result.fourWeekOutline[0]).toMatchObject({
+      weekNumber: 1,
+      dateRange: "7 – 13 dic",
+      isDetailed: true,
+    });
+    expect(result.fourWeekOutline[1]).toMatchObject({
+      weekNumber: 2,
+      dateRange: "14 – 20 dic",
+      isDetailed: false,
+    });
+    expect(result.weeklyAdvanceContext.currentWeekStartIso).toBe("2026-12-07");
+    expect(result.weeklyAdvanceContext.consecutiveBuildWeeks).toBe(2);
+    expect(result.weeklyAdvanceContext.upcomingOutline).toEqual(SAMPLE_API_ADVANCE.outline);
+    expect(result.summary).toMatchObject({
+      volumeFactor: 1.05,
+      keepIntensity: false,
+      historyWeeksUsed: 8,
+      finishedSessionsDone: 3,
+      finishedSessionsPlanned: 5,
+      canAdvanceAgain: true,
+    });
+  });
+
+  it("maps every AdvanceReason code to neutral Spanish copy without mesociclo or emojis", () => {
+    const allReasons: AdvanceReason[] = [
+      "deload_after_load_weeks",
+      "taper_keeps_intensity",
+      "acwr_caution",
+      "acwr_spike",
+      "level_cap",
+      "growth_cap",
+      "unfulfilled_week",
+      "short_history",
+    ];
+    expect(Object.keys(ADVANCE_REASON_META).sort()).toEqual([...allReasons].sort());
+    for (const reason of allReasons) {
+      const chip = mapAdvanceReasonToChip(reason);
+      expect(chip.code).toBe(reason);
+      expect(chip.label.trim().length).toBeGreaterThan(5);
+      expect(chip.label.toLowerCase()).not.toContain("mesociclo");
+      expect(/\p{Extended_Pictographic}/u.test(chip.label)).toBe(false);
+    }
+  });
+
+  it("throws an honest Spanish PlanAdvanceApiError on network failure, 503, and 422", async () => {
+    const source = createApiDataSource();
+    const profile = createScenarioProfile("hybrid_optimal");
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.advanceWeeklyPlan({ profile })).rejects.toMatchObject({
+      name: "PlanAdvanceApiError",
+      message: PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(503, { detail: "UNAVAILABLE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.advanceWeeklyPlan({ profile })).rejects.toBeInstanceOf(PlanAdvanceApiError);
+
+    vi.stubGlobal("fetch", async () => jsonResponse(422, { detail: "INVALID_PLAN_ADVANCE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.advanceWeeklyPlan({ profile })).rejects.toMatchObject({
+      message: PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE,
+      status: 422,
+    });
+  });
+});
+
 function SeamProbe() {
   const { state, switchScenario, resetScenario, completeOnboarding } = useMockStore();
   return (
@@ -442,12 +585,20 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       scenarioId === "missed_session" ? fakeMissedAdjustment : null,
     );
     const previewColdStartPlan = vi.fn(async (_payload: OnboardingPayload) => fakeColdStartPreview);
+    const advanceWeeklyPlan = vi.fn(
+      async ({
+        profile,
+      }: {
+        profile: ReturnType<typeof createScenarioProfile>;
+      }): Promise<WeeklyAdvanceResult> => mockDataSource.advanceWeeklyPlan({ profile }),
+    );
 
     const fakeSource: PhoneDataSource = {
       getScenarioProfile,
       getTodayBriefing,
       getMissedSessionAdjustment,
       previewColdStartPlan,
+      advanceWeeklyPlan,
     };
 
     render(

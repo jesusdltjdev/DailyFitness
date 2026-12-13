@@ -7,11 +7,13 @@ import {
   useReducer,
   useRef,
 } from "react";
+import type { PlanAdvanceRequest } from "../api/client";
 import {
   buildPlanBlockSummary,
   enrichFourWeekOutline,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
 } from "./data";
 import { formatShortRaceDate } from "./onboarding/dateUtils";
@@ -173,6 +175,8 @@ export function createInitialMockState(
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
     onboardingStatus: "idle",
     onboardingError: null,
+    weeklyAdvanceStatus: "idle",
+    weeklyAdvanceError: null,
   };
 }
 
@@ -481,6 +485,8 @@ export function createMockStoreReducer(
           activeOverlay: null,
           onboardingStatus: "idle",
           onboardingError: null,
+          weeklyAdvanceStatus: "idle",
+          weeklyAdvanceError: null,
           profile: {
             ...state.profile,
             focus: payload.focus,
@@ -499,6 +505,8 @@ export function createMockStoreReducer(
             fourWeekOutline: enrichFourWeekOutline(preview.fourWeekOutline),
             planBlocks: nextPlanBlocks,
             planFlags: preview.flags,
+            weeklyAdvanceContext: preview.weeklyAdvanceContext,
+            lastWeeklyAdvance: undefined,
             savedRoutines: starterRoutines,
             activeRoutineId: firstRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} ${daysUnit}/sem · ${gymText}`,
@@ -506,6 +514,50 @@ export function createMockStoreReducer(
           sessionLogs: appendLog(state.sessionLogs, {
             category: "onboarding",
             summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} ${daysUnit}/sem, calibración Día 1 activa.`,
+          }),
+        };
+      }
+
+      case "START_WEEKLY_ADVANCE":
+        return {
+          ...state,
+          weeklyAdvanceStatus: "submitting",
+          weeklyAdvanceError: null,
+        };
+
+      case "CLEAR_WEEKLY_ADVANCE_ERROR":
+        return {
+          ...state,
+          weeklyAdvanceStatus:
+            state.weeklyAdvanceStatus === "error" ? "idle" : state.weeklyAdvanceStatus,
+          weeklyAdvanceError: null,
+        };
+
+      case "FAIL_WEEKLY_ADVANCE":
+        return {
+          ...state,
+          weeklyAdvanceStatus: "error",
+          weeklyAdvanceError: action.errorMessage,
+        };
+
+      case "APPLY_WEEKLY_ADVANCE": {
+        const { result } = action;
+        const pct = Math.round(result.summary.volumeFactor * 100);
+        return {
+          ...state,
+          weeklyAdvanceStatus: "idle",
+          weeklyAdvanceError: null,
+          profile: {
+            ...state.profile,
+            week1Days: result.week1Days,
+            fourWeekOutline: enrichFourWeekOutline(result.fourWeekOutline),
+            planBlocks: result.planBlocks,
+            weeklyAdvanceContext: result.weeklyAdvanceContext,
+            lastWeeklyAdvance: result.summary,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "plan",
+            summary: `Plan avanzado a ${result.summary.dateRange} (volumen ${pct} %).`,
           }),
         };
       }
@@ -590,6 +642,8 @@ export interface MockStoreContextValue {
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
   completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
   clearOnboardingError: () => void;
+  advanceWeeklyPlan: (requestOverride?: Partial<PlanAdvanceRequest>) => Promise<void>;
+  clearWeeklyAdvanceError: () => void;
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
@@ -616,14 +670,19 @@ export function MockStoreProvider({
     ({ scenarioId, dataSource: source }) => createInitialMockState(scenarioId, source),
   );
   const onboardingRequestIdRef = useRef(0);
+  const weeklyAdvanceRequestIdRef = useRef(0);
+  const profileRef = useRef(state.profile);
+  profileRef.current = state.profile;
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
     onboardingRequestIdRef.current += 1;
+    weeklyAdvanceRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
   const resetScenario = useCallback(() => {
     onboardingRequestIdRef.current += 1;
+    weeklyAdvanceRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
   }, []);
 
@@ -695,6 +754,34 @@ export function MockStoreProvider({
     dispatch({ type: "CLEAR_ONBOARDING_ERROR" });
   }, []);
 
+  const advanceWeeklyPlan = useCallback(
+    async (requestOverride?: Partial<PlanAdvanceRequest>): Promise<void> => {
+      weeklyAdvanceRequestIdRef.current += 1;
+      const requestId = weeklyAdvanceRequestIdRef.current;
+      dispatch({ type: "START_WEEKLY_ADVANCE" });
+      try {
+        const result = await dataSource.advanceWeeklyPlan({
+          profile: profileRef.current,
+          requestOverride,
+        });
+        if (requestId !== weeklyAdvanceRequestIdRef.current) return;
+        dispatch({ type: "APPLY_WEEKLY_ADVANCE", result });
+      } catch (error) {
+        if (requestId !== weeklyAdvanceRequestIdRef.current) return;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : PLAN_ADVANCE_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_WEEKLY_ADVANCE", errorMessage });
+      }
+    },
+    [dataSource],
+  );
+
+  const clearWeeklyAdvanceError = useCallback(() => {
+    dispatch({ type: "CLEAR_WEEKLY_ADVANCE_ERROR" });
+  }, []);
+
   const logWeight = useCallback(
     (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => {
       dispatch({ type: "LOG_WEIGHT", weightKg, bodyFatPct, syncAppleHealth });
@@ -730,6 +817,8 @@ export function MockStoreProvider({
       updateTrainingConfig,
       completeOnboarding,
       clearOnboardingError,
+      advanceWeeklyPlan,
+      clearWeeklyAdvanceError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
@@ -750,6 +839,8 @@ export function MockStoreProvider({
       updateTrainingConfig,
       completeOnboarding,
       clearOnboardingError,
+      advanceWeeklyPlan,
+      clearWeeklyAdvanceError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,

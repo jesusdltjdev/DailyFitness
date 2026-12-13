@@ -1,3 +1,5 @@
+import type { AcwrStatus, AdvanceOutlineWeek, AdvanceReason, WeekKind } from "../api/client";
+
 export const CANONICAL_MOCK_DATE = "Viernes, 4 de diciembre de 2026";
 export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
 export const CANONICAL_RACE_DATE_ISO = "2027-04-18";
@@ -223,6 +225,46 @@ export interface PlanPreviewFlagsSummary {
   safetyAdjustedToday: boolean;
 }
 
+export type WeeklyAdvanceReasonTone = "neutral" | "info" | "caution" | "taper";
+
+export interface WeeklyAdvanceReasonChip {
+  code: AdvanceReason;
+  label: string;
+  tone: WeeklyAdvanceReasonTone;
+}
+
+export interface WeeklyAdvanceContext {
+  acwrStatus: AcwrStatus;
+  currentWeekStartIso: string;
+  currentWeekKind: WeekKind;
+  currentWeekVolumeFactor: number;
+  consecutiveBuildWeeks: number;
+  upcomingOutline: AdvanceOutlineWeek[];
+  /** Up to 12 weeks of systemic load (AU), oldest first; 0 means no data for that week. */
+  weeklyLoadAu: number[];
+}
+
+export interface WeeklyAdvanceSummary {
+  weekStartIso: string;
+  dateRange: string;
+  kind: WeekKind;
+  volumeFactor: number;
+  keepIntensity: boolean;
+  reasons: WeeklyAdvanceReasonChip[];
+  historyWeeksUsed: number;
+  finishedSessionsDone: number;
+  finishedSessionsPlanned: number;
+  canAdvanceAgain: boolean;
+}
+
+export interface WeeklyAdvanceResult {
+  week1Days: DayPlanItem[];
+  fourWeekOutline: WeekOutline[];
+  planBlocks: PlanBlockSummary;
+  weeklyAdvanceContext: WeeklyAdvanceContext;
+  summary: WeeklyAdvanceSummary;
+}
+
 export interface PlanPreview {
   week1Days: DayPlanItem[];
   fourWeekOutline: WeekOutline[];
@@ -230,6 +272,7 @@ export interface PlanPreview {
   planBlocks?: PlanBlockSummary;
   savedRoutines?: GymRoutine[];
   flags?: PlanPreviewFlagsSummary;
+  weeklyAdvanceContext?: WeeklyAdvanceContext;
 }
 
 export interface MissedSessionAdjustmentBase {
@@ -319,7 +362,15 @@ export interface GymSessionLogPayload {
 export interface SessionLogEntry {
   id: string;
   dateLabel: string;
-  category: "briefing" | "gym" | "config" | "onboarding" | "alternative" | "weight" | "nutrition";
+  category:
+    | "briefing"
+    | "gym"
+    | "config"
+    | "onboarding"
+    | "alternative"
+    | "weight"
+    | "nutrition"
+    | "plan";
   summary: string;
   againstRecommendation?: boolean;
 }
@@ -384,6 +435,8 @@ export interface ScenarioProfile {
   fourWeekOutline: WeekOutline[];
   planBlocks: PlanBlockSummary;
   planFlags?: PlanPreviewFlagsSummary;
+  weeklyAdvanceContext?: WeeklyAdvanceContext;
+  lastWeeklyAdvance?: WeeklyAdvanceSummary;
   savedRoutines: GymRoutine[];
   activeRoutineId: string | null;
   lastActivityLabel: string;
@@ -408,6 +461,8 @@ export interface MockStoreState {
   settingsPrefs: SettingsPrefs;
   onboardingStatus: "idle" | "submitting" | "error";
   onboardingError: string | null;
+  weeklyAdvanceStatus?: "idle" | "submitting" | "error";
+  weeklyAdvanceError?: string | null;
 }
 
 export type MockStoreAction =
@@ -432,6 +487,10 @@ export type MockStoreAction =
   | { type: "APPLY_ONBOARDING_PREVIEW"; payload: OnboardingPayload; preview: PlanPreview }
   | { type: "FAIL_ONBOARDING_PREVIEW"; errorMessage: string }
   | { type: "CLEAR_ONBOARDING_ERROR" }
+  | { type: "START_WEEKLY_ADVANCE" }
+  | { type: "APPLY_WEEKLY_ADVANCE"; result: WeeklyAdvanceResult }
+  | { type: "FAIL_WEEKLY_ADVANCE"; errorMessage: string }
+  | { type: "CLEAR_WEEKLY_ADVANCE_ERROR" }
   | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
   | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }
   | {

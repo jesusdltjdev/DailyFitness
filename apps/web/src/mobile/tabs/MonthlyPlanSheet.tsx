@@ -4,6 +4,7 @@ import type {
   DayPlanItem,
   GymRoutine,
   ScenarioProfile,
+  WeeklyAdvanceReasonTone,
   WeekPhase,
 } from "../types";
 import { ChevronRightIcon, DumbbellIcon, RunnerIcon, WarningCircleIcon } from "./tabShared";
@@ -14,6 +15,9 @@ interface MonthlyPlanSheetProps {
   onClose: () => void;
   onOpenRunningPreview?: () => void;
   onOpenLiveGym?: () => void;
+  onAdvanceWeek?: () => void | Promise<void>;
+  advanceStatus?: "idle" | "submitting" | "error";
+  advanceError?: string | null;
 }
 
 function getDayDots(day: DayPlanItem): { run: boolean; strength: boolean; alert: boolean } {
@@ -80,14 +84,30 @@ function getWeekPhasePillClass(phase: WeekPhase): string {
   }
 }
 
+function getReasonChipClass(tone: WeeklyAdvanceReasonTone): string {
+  switch (tone) {
+    case "taper":
+      return "border border-[#24A148]/45 bg-[#E9F8EE] text-[#157A34]";
+    case "caution":
+      return "border border-domain-strength/40 bg-[#FFF8EB] text-domain-strength-ink";
+    case "info":
+      return "border border-domain-running-ink/25 bg-[#EAF3FF] text-domain-running-ink";
+    case "neutral":
+      return "border border-border-hairline bg-surface-subtle text-text-secondary";
+  }
+}
+
 export function MonthlyPlanSheet({
   profile,
   activeRoutine,
   onClose,
   onOpenRunningPreview,
   onOpenLiveGym,
+  onAdvanceWeek,
+  advanceStatus = "idle",
+  advanceError = null,
 }: MonthlyPlanSheetProps) {
-  const { planBlocks } = profile;
+  const { planBlocks, lastWeeklyAdvance } = profile;
   const week1 = profile.fourWeekOutline[0];
   const outlineWeeks = profile.fourWeekOutline.slice(1);
   const todayItem =
@@ -98,12 +118,18 @@ export function MonthlyPlanSheet({
   const storedPlanTitle = todayItem?.storedPlanTitle ?? profile.briefing.storedPlanTitle;
   const showGymToday = Boolean(profile.hasGymAccess && activeRoutine);
   const todayHeadingPrefix =
-    profile.isColdStart && todayItem ? todayItem.dateLabel : "Viernes, 4 de diciembre";
+    (profile.isColdStart || lastWeeklyAdvance) && todayItem
+      ? todayItem.dateLabel
+      : "Viernes, 4 de diciembre";
   const outlineHeading =
     outlineWeeks.length === 1
       ? "Siguiente semana · Solo esquema"
       : `Siguientes ${outlineWeeks.length} semanas · Solo esquema`;
   const isFourBlockStrip = planBlocks.blocks.length === 4;
+  const canAdvance =
+    (profile.weeklyAdvanceContext?.upcomingOutline.length ?? 1) > 0 &&
+    (lastWeeklyAdvance?.canAdvanceAgain ?? true);
+  const isAdvancing = advanceStatus === "submitting";
 
   return (
     <div
@@ -232,6 +258,64 @@ export function MonthlyPlanSheet({
           </div>
         )}
 
+        {/* Weekly advance result summary + reason chips (CU-08) */}
+        {lastWeeklyAdvance && (
+          <div
+            data-testid="weekly-advance-summary"
+            className="rounded-[16px] border border-border-hairline bg-surface-subtle/60 p-3 space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-[11px] font-bold text-text-primary">
+                Avance aplicado · {lastWeeklyAdvance.dateRange}
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="tabular-nums rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[10px] font-bold text-[#005EC4]">
+                  Volumen {Math.round(lastWeeklyAdvance.volumeFactor * 100)} %
+                </span>
+                {lastWeeklyAdvance.keepIntensity && (
+                  <span className="rounded-full border border-[#24A148]/45 bg-[#E9F8EE] px-2 py-0.5 text-[10px] font-semibold text-[#157A34]">
+                    Intensidad mantenida
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div data-testid="weekly-advance-reasons" className="flex flex-wrap gap-1.5">
+              {lastWeeklyAdvance.reasons.length > 0 ? (
+                lastWeeklyAdvance.reasons.map((chip) => (
+                  <span
+                    key={chip.code}
+                    data-testid="weekly-advance-reason-chip"
+                    data-reason-code={chip.code}
+                    className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${getReasonChipClass(
+                      chip.tone,
+                    )}`}
+                  >
+                    {chip.label}
+                  </span>
+                ))
+              ) : (
+                <span
+                  data-testid="weekly-advance-normal-chip"
+                  className="rounded-full border border-border-hairline bg-surface-card px-2.5 py-0.5 text-[10.5px] font-semibold text-text-secondary"
+                >
+                  Progresión normal sin restricciones
+                </span>
+              )}
+            </div>
+
+            <p className="tabular-nums text-[10.5px] text-text-muted">
+              {lastWeeklyAdvance.historyWeeksUsed === 0
+                ? "Sin historial previo"
+                : `Historial usado: ${lastWeeklyAdvance.historyWeeksUsed} ${
+                    lastWeeklyAdvance.historyWeeksUsed === 1 ? "semana" : "semanas"
+                  }`}{" "}
+              · Semana cerrada: {lastWeeklyAdvance.finishedSessionsDone}/
+              {lastWeeklyAdvance.finishedSessionsPlanned} sesiones · Sin guardar en base de datos
+            </p>
+          </div>
+        )}
+
         {/* Weeks 2-4 outline-only */}
         {outlineWeeks.length > 0 && (
           <div className="space-y-2">
@@ -303,6 +387,46 @@ export function MonthlyPlanSheet({
             <span>Sin fecha de carrera</span>
           </div>
         )}
+
+        {/* Honest API error state with retry (CU-08 / ADR-011) */}
+        {advanceStatus === "error" && advanceError && (
+          <div
+            role="alert"
+            data-testid="weekly-advance-error"
+            className="rounded-[16px] border border-[#F3B6BE] bg-[#FDECEC] p-3 space-y-2"
+          >
+            <p className="text-[12px] font-bold text-[#9E1B16]">No se pudo avanzar la semana</p>
+            <p className="text-[11px] leading-snug text-[#7D1814]">{advanceError}</p>
+            {onAdvanceWeek && (
+              <button
+                type="button"
+                onClick={() => void onAdvanceWeek()}
+                disabled={isAdvancing}
+                className="rounded-full bg-[#C41E16] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Weekly advance CTA (CU-08 stateless) */}
+        {onAdvanceWeek &&
+          (canAdvance ? (
+            <button
+              type="button"
+              onClick={() => void onAdvanceWeek()}
+              disabled={isAdvancing}
+              aria-busy={isAdvancing}
+              className="w-full rounded-[16px] bg-[#0066DB] py-2.5 text-[13.5px] font-bold text-white shadow-[0_2px_8px_rgba(0,102,219,0.2)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            >
+              {isAdvancing ? "Avanzando semana…" : "Avanzar semana"}
+            </button>
+          ) : (
+            <div className="rounded-[14px] bg-[#F2F2F7] px-3.5 py-2 text-center text-[11px] font-semibold text-[#5A5A60]">
+              Semana de carrera alcanzada · No quedan semanas por avanzar
+            </div>
+          ))}
 
         <p className="text-[10.5px] text-text-muted">
           Plan generado con IA · Orientación deportiva, no consejo médico.

@@ -1,3 +1,4 @@
+import type { PlanAdvanceRequest } from "../../api/client";
 import type {
   DailyBriefingState,
   DayPlanItem,
@@ -9,6 +10,7 @@ import type {
   ScenarioId,
   ScenarioProfile,
   WeekdayKey,
+  WeeklyAdvanceResult,
 } from "../types";
 
 export type {
@@ -16,7 +18,13 @@ export type {
   MissedSessionOutcome,
   PlanPreview,
   ReallocatedMissedSessionDetail,
+  WeeklyAdvanceResult,
 };
+
+export interface WeeklyAdvanceInput {
+  profile: ScenarioProfile;
+  requestOverride?: Partial<PlanAdvanceRequest>;
+}
 
 export interface MissedSessionAdjustmentInput {
   scenarioId: ScenarioId;
@@ -47,4 +55,7 @@ export interface PhoneDataSource {
 
   /** Compute the missed-session week adjustment when applicable, or null if none applies. */
   getMissedSessionAdjustment(input: MissedSessionAdjustmentInput): MissedSessionAdjustment | null;
+
+  /** Advance the active 4-week plan by one week (CU-08, stateless). */
+  advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult>;
 }
