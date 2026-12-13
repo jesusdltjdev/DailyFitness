@@ -10,6 +10,7 @@
 | race after the plan | race 2 months later | taper not required |
 | hard days | two planned hard days in a row; history pairs | failure; history not counted |
 | long run day | Sunday chosen, one Sunday easy | one failure |
+| quality days | quality and interval runs in weeks 2-3 | 0/1/2/0 per week |
 """
 
 from dataclasses import replace
@@ -22,6 +23,7 @@ from app.domain.plan_quality import (
     QualityDay,
     assess_plan,
     first_steep_week,
+    weekly_quality_days,
     weekly_rises,
     weekly_run_minutes,
 )
@@ -153,3 +155,16 @@ def test_a_month_of_history_only_checks_nothing() -> None:
     quality = assess(days)
 
     assert quality.rules_checked == 0 and quality.rules_pass_rate == 1.0
+
+
+def test_quality_days_are_counted_per_week() -> None:
+    days = month([100.0, 105.0, 110.0, 70.0])
+    days[8] = QualityDay("quality_run", True, 40.0, False)
+    days[15] = QualityDay("interval_run", True, 40.0, True)
+    days[17] = QualityDay("quality_run", True, 40.0, False)
+
+    assert weekly_quality_days(days) == (0, 1, 2, 0)
+    quality = assess_plan(
+        days, start=MONDAY, recovery_weeks=LOADING, race_date=None, long_run_weekday=None
+    )
+    assert quality.weekly_quality_days == (0, 1, 2, 0)

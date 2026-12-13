@@ -7,6 +7,7 @@
 | model tries to plan days | extra `weeks` field | schema rejection, same day kinds |
 | low recorded week 1 | 40 min of history | week 2 lowered to stay within +10 % |
 | volume input | running workouts of 4 weeks | km per week and its band |
+| lowered loading weeks | factors 1.0/0.8/0.8/0.7 | deload 0.56 (0.7 of week 3) |
 """
 
 import json
@@ -15,6 +16,7 @@ from datetime import timedelta
 from typing import Any
 
 from app.agent.skeleton_plan import (
+    _keep_deload_cut,
     assess_training_plan,
     generate_skeleton_plan,
     locked_kinds,
@@ -124,6 +126,8 @@ def test_a_low_recorded_week_lowers_the_next_week_to_the_ramp() -> None:
     assert quality.volume_ok and quality.max_increase_pct <= 10.0
     assert result.run.plan.weeks[1].volume_factor < result.skeleton.weeks[1].volume_factor
     assert quality.deload_present and not quality.taper_required
+    plan_weeks = result.run.plan.weeks
+    assert plan_weeks[3].volume_factor <= round(0.7 * plan_weeks[2].volume_factor, 2)
 
 
 def test_recent_running_sets_the_volume_band() -> None:
@@ -136,3 +140,12 @@ def test_recent_running_sets_the_volume_band() -> None:
     answers = skeleton_answers(GOAL, INPUTS, 5.0)
     assert answers.weekly_volume is WeeklyVolume.UP_TO_10
     assert (answers.focus, answers.long_run_day) == (Focus.RUN, W.SUNDAY)
+
+
+def test_a_lowered_loading_week_lowers_the_deload_after_it() -> None:
+    skeleton = plan_skeleton(skeleton_answers(GOAL, INPUTS, 20.0), INPUTS)
+    lowered = [1.0, 0.8, 0.8, 0.7]
+
+    assert [w.kind for w in skeleton.weeks] == ["build", "build", "build", "deload"]
+    assert _keep_deload_cut(lowered, skeleton) == [1.0, 0.8, 0.8, 0.56]
+    assert _keep_deload_cut([1.0, 1.05, 1.1, 0.7], skeleton) == [1.0, 1.05, 1.1, 0.7]

@@ -6,11 +6,16 @@ The first day is always a soft session and today's safety decision still rules o
 blocks (`blocked_kinds_today`). Gym routines come from one split that stays the same for the
 whole block (Daily-bus research on gym programming): full body for 2-3 gym days, upper/lower
 from 4. Heavy gym days (full body, lower) count as hard days next to long and quality runs, so
-no two hard days follow each other. Session counts, the run-day caps per weekly volume band,
+no two hard days follow each other. The weekly pattern places its quality runs together with the
+other sessions: gym days move to make room, and when a week cannot hold the first quality run
+and every heavy gym day (a week of 7 days holds at most 3 hard days apart), that quality run
+outranks one heavy gym day, which becomes rest; further quality runs never cost a gym day.
+Session counts, the run-day caps per weekly volume band,
 the single quality day of a cold start and the «pocos días» threshold are DailyFitness
 conventions [P], not literature figures. Pure and deterministic.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
@@ -231,6 +236,11 @@ def _gym_target(focus: Focus, days: int) -> int:
     return min(GYM_DAYS, days // 2)
 
 
+def run_days_per_week(answers: ColdStartAnswers) -> int:
+    """Days with running in one week of the pattern (the long run included)."""
+    return _session_counts(answers)[0]
+
+
 def week_pattern(
     answers: ColdStartAnswers, quality_days: int, soft_weekday: int | None = None
 ) -> dict[int, DayKind]:
@@ -246,7 +256,8 @@ def week_pattern(
 def _week_template(
     answers: ColdStartAnswers, today: int, quality_days: int | None = None
 ) -> tuple[Template, tuple[GymRoutine, ...]]:
-    """Weekly pattern by weekday index: the arrangement with fewest hard days in a row."""
+    """Weekly pattern by weekday index: the arrangement with fewest hard days in a row, then
+    the most quality runs and heavy gym days kept (`_score`)."""
     runs, gym = _session_counts(answers)
     split = UPPER_LOWER_SPLIT if gym >= UPPER_LOWER_FROM else FULL_BODY_SPLIT
     fixed: Template = {}
@@ -256,15 +267,25 @@ def _week_template(
     free = sorted(
         WEEKDAYS.index(day) for day in answers.available_days if WEEKDAYS.index(day) not in fixed
     )
+    wanted = _quality_days(answers) if quality_days is None else quality_days
+    quality = wanted if answers.focus in RACE_FOCUSES else 0
     candidates = (
-        _arrange(fixed, run_days, gym_days, split)
+        _drop_crowded_gym(_arrange(fixed, run_days, gym_days, split, quality_days_))
         for gym_days in combinations(free, gym)
         for run_days in combinations([d for d in free if d not in gym_days], runs)
+        for quality_days_ in _quality_choices(run_days, quality, today)
     )
-    template = _drop_crowded_gym(min(candidates, key=_score))
-    quality = _quality_days(answers) if quality_days is None else quality_days
-    _place_quality(template, quality if answers.focus in RACE_FOCUSES else 0, today)
+    template = min(candidates, key=lambda candidate: _score(candidate, gym, quality))
     return template, split if gym else ()
+
+
+def _quality_choices(
+    run_days: tuple[int, ...], quality: int, today: int
+) -> Iterator[tuple[int, ...]]:
+    """Easy-run days that may become quality runs (never today), most first."""
+    allowed = [day for day in run_days if day != today]
+    for count in range(min(quality, len(allowed)), -1, -1):
+        yield from combinations(allowed, count)
 
 
 def _arrange(
@@ -272,9 +293,15 @@ def _arrange(
     run_days: tuple[int, ...],
     gym_days: tuple[int, ...],
     split: tuple[GymRoutine, GymRoutine],
+    quality_days: tuple[int, ...],
 ) -> Template:
     template = dict(fixed)
-    template.update({day: (DayKind.EASY_RUN, None) for day in run_days})
+    template.update(
+        {
+            day: (DayKind.QUALITY_RUN if day in quality_days else DayKind.EASY_RUN, None)
+            for day in run_days
+        }
+    )
     template.update(
         {day: (DayKind.STRENGTH, split[order % 2]) for order, day in enumerate(gym_days)}
     )
@@ -292,14 +319,19 @@ def _neighbours(day: int) -> tuple[int, int]:
     return (day - 1) % WEEK_DAYS, (day + 1) % WEEK_DAYS
 
 
-def _score(template: Template) -> tuple[int, int]:
-    """Hard days in a row first, then sessions in a row (the week wraps: Sunday-Monday)."""
+def _score(template: Template, gym: int, quality: int) -> tuple[int, int, int, int, int]:
+    """Lower is better, in order: hard days in a row (the week wraps: Sunday-Monday), the
+    first quality run missing, gym days dropped, further quality runs missing, sessions in a
+    row."""
     hard = sum(
         _is_hard(template.get(day)) and _is_hard(template.get((day + 1) % WEEK_DAYS))
         for day in range(WEEK_DAYS)
     )
+    placed = sum(kind is DayKind.QUALITY_RUN for kind, _ in template.values())
+    dropped = gym - sum(kind is DayKind.STRENGTH for kind, _ in template.values())
+    first_missing = int(quality > 0 and placed == 0)
     crowded = sum(day in template and (day + 1) % WEEK_DAYS in template for day in range(WEEK_DAYS))
-    return hard, crowded
+    return hard, first_missing, dropped, quality - placed - first_missing, crowded
 
 
 def _drop_crowded_gym(template: Template) -> Template:
@@ -318,18 +350,6 @@ def _quality_days(answers: ColdStartAnswers) -> int:
     rules = LEVEL_RULES[answers.level]
     wanted = COLD_START_MAX_QUALITY if rules.quality_days is None else rules.quality_days[0]
     return min(wanted, COLD_START_MAX_QUALITY, rules.max_intensity_days[0])
-
-
-def _place_quality(template: Template, count: int, today: int) -> None:
-    """Easy runs become quality runs where no neighbour is hard (never on day one)."""
-    for day in sorted(template):
-        if count == 0:
-            return
-        if day == today or template[day][0] is not DayKind.EASY_RUN:
-            continue
-        if not any(_is_hard(template.get(near)) for near in _neighbours(day)):
-            template[day] = (DayKind.QUALITY_RUN, None)
-            count -= 1
 
 
 def _detail_day(
