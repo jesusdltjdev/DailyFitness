@@ -7,6 +7,7 @@
 
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
 
+## [2026-12-13] — `CU-09` (dominio): `app/domain/daily_decision.py` resuelve aceptar o rechazar la sugerencia diaria con veto: el día propuesto nunca supera el límite de seguridad, etiqueta «Ajustado por seguridad», marca «contra la recomendación» si lo registrado excede el límite, plan guardado intacto y errores tipados (`422` en la API) para decisión, duración (0-120 de 5 en 5) y alternativa. Sin endpoint, esquema ni contrato (refs #161).
 
 ## [2026-12-13] — `AGENTS.md` §1: modos de delegación documentados (chat hijo ramificado por defecto, trabajador Orca, subagente solo para investigación corta). Solo documentación; sin cambios de esquema ni de contrato.
 
