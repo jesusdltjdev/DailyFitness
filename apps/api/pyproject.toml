@@ -28,6 +28,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "TID"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--strict-markers"
+markers = ["benchmark: dev-only HNSW benchmark; needs HNSW_BENCHMARK_DATABASE_URL"]
 
 [dependency-groups]
 dev = [
