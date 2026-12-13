@@ -90,7 +90,7 @@ def test_race_before_start_is_rejected() -> None:
         periodize("10k", START, date(2026, 12, 13))
 
 
-@pytest.mark.parametrize("goal", ["general_fitness", "hybrid"])
+@pytest.mark.parametrize("goal", ["general_fitness"])
 def test_non_race_goal_rejects_a_date(goal: Goal) -> None:
     with pytest.raises(ValueError, match="race date"):
         periodize(goal, START, date(2027, 4, 18))

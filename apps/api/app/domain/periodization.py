@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
-type Goal = Literal["5k", "10k", "half", "marathon", "hybrid", "hyrox", "general_fitness"]
+type Goal = Literal["5k", "10k", "half", "marathon", "hyrox", "general_fitness"]
 type WeekKind = Literal["build", "deload", "taper"]
 
 WEEK_DAYS = 7
