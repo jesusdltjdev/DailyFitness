@@ -27,7 +27,7 @@
    * Imposibilidad física de mezclar series `rmssd` y `sdnn` para un mismo usuario mediante clave foránea compuesta `(user_id, hrv_metric_type) -> users(user_id, preferred_hrv_metric)`.
    * Preservación obligatoria de `source_device` para atribución de `Garmin Personal API`.
    * Separación de carriles cardio (`zone_minutes` Z1–Z5 para `Edwards TRIMP`, `half_splits` y `speed_cv` para `EF`/`Pa:Hr`) y sistémico (`srpe`, `strength_sets` sobre los 4 grupos musculares cerrados).
-5. **Inmutabilidad física Demo + Efimeridad de *Live (BYOK)* y `CU-05`:** Las filas de `demo-optimo`, `demo-fatiga` y `demo-doble` son estrictamente de solo lectura para el rol de runtime (`dailyfitness_app`) mediante políticas RLS *transaction-scoped* y trigger bloqueante. `CU-05` corre en modo *stateless* y las ejecuciones *Live (BYOK)* sobre perfiles Demo son efímeras (0 escrituras en Neon para evitar colisiones entre evaluadores); únicamente `personal-garmin` en `APP_ENV=local` persiste lecturas Garmin y ejecuciones `live_byok`.
+5. **Inmutabilidad física Demo + Efimeridad de *Live (BYOK)* y `CU-05`:** Las filas de `demo-optimo`, `demo-fatiga`, `demo-doble` y `demo-inicio` son estrictamente de solo lectura para el rol de runtime (`dailyfitness_app`) mediante políticas RLS *transaction-scoped* y trigger bloqueante. `CU-05` corre en modo *stateless* y las ejecuciones *Live (BYOK)* sobre perfiles Demo son efímeras (0 escrituras en Neon para evitar colisiones entre evaluadores); únicamente `personal-garmin` en `APP_ENV=local` persiste lecturas Garmin y ejecuciones `live_byok`.
 
 ---
 
@@ -865,7 +865,7 @@ ALTER TABLE daily_prescriptions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE daily_prescriptions  FORCE  ROW LEVEL SECURITY;
 
 -- 1) Políticas sobre users:
---    SELECT permite listar siempre los 3 perfiles Demo públicos y oculta personal-garmin
+--    SELECT permite listar siempre los 4 perfiles Demo públicos y oculta personal-garmin
 --    salvo cuando app.allow_personal_profile = 'true' (solo APP_ENV=local).
 CREATE POLICY pol_users_select ON users
     FOR SELECT TO dailyfitness_app
@@ -1015,7 +1015,7 @@ Se usa Psycopg síncrono (FastAPI ejecuta estas rutas en su *threadpool*), con `
 
 Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `LangGraph`** con citas reales en `pgvector`, nunca redactadas a mano) y mantener el repositorio auditable, la siembra se divide en dos artefactos idempotentes ejecutados bajo `dailyfitness_owner`:
 
-1. **`apps/api/db/seed_base.sql`:** Inserta/actualiza los 4 perfiles en `users` y el historial biométrico, de sesiones (`workouts` + `strength_sets`) y nutricional numérico (`daily_nutrition_logs`) de **14 días coherentes** para `demo-optimo`, `demo-fatiga` y `demo-doble` (días `D-13` a `D0`).
+1. **`apps/api/db/seed_base.sql`:** Inserta/actualiza los 4 perfiles en `users` y el historial biométrico, de sesiones (`workouts` + `strength_sets`) y nutricional numérico (`daily_nutrition_logs`) de **14 días coherentes** para `demo-optimo`, `demo-fatiga`, `demo-doble` y `demo-inicio` (días `D-13` a `D0`). Cada perfil Demo lleva además su objetivo (migración `016`): `demo-optimo` 10K el 2027-04-18, `demo-fatiga` media maratón el 2027-03-21, `demo-doble` Hyrox el 2027-05-09 y `demo-inicio` 5K de principiante sin fecha; `demo-inicio` no tiene plan ni prescripciones guardados (el escenario `missed_session` se calcula en la petición, ADR-011).
 2. **`apps/api/db/seed_demo_prescriptions.sql`:** Generado automáticamente por `scripts/generate_demo_snapshots.py` tras ejecutar `scripts/ingest_knowledge.py`. Invoca el grafo `LangGraph` real sobre el Día 14 de cada perfil Demo en sus **dos variantes** (`planned_workout` y `total_rest`) y exporta los `INSERT ... ON CONFLICT DO UPDATE` con `source_mode = 'precalculated'` y `chunk_id` verificados en `knowledge_chunks`.
 
 ### 6.1 Matriz de los 4 Usuarios Sembrados (`seed_base.sql`)
@@ -1066,7 +1066,7 @@ Pruebas obligatorias de integración en `apps/api/tests/integration/test_db_sche
 | ID Test | Objetivo de Verificación | Aserción Esperada |
 | :--- | :--- | :--- |
 | **DB-01** | Inmutabilidad física de perfiles Demo (`RF-02`) | Como `dailyfitness_app` con `app.current_user_id='demo-optimo'`, un `INSERT` en las tablas de datos falla con `InsufficientPrivilege` (`SQLSTATE 42501`, `DEMO_IMMUTABLE`); `UPDATE` y `DELETE` sobre filas Demo afectan a `0` filas porque RLS las filtra antes de que actúe el trigger. |
-| **DB-02** | Ocultación de `personal-garmin` en producción (`RF-03`) | Con `app.allow_personal_profile='false'`, `SELECT * FROM users` devuelve exactamente 3 filas (`demo-optimo`, `demo-fatiga`, `demo-doble`) y cualquier consulta sobre `personal-garmin` devuelve `0` filas. |
+| **DB-02** | Ocultación de `personal-garmin` en producción (`RF-03`) | Con `app.allow_personal_profile='false'`, `SELECT * FROM users` devuelve exactamente 4 filas (`demo-optimo`, `demo-fatiga`, `demo-doble`, `demo-inicio`) y cualquier consulta sobre `personal-garmin` devuelve `0` filas. |
 | **DB-03** | Aislamiento entre transacciones (Neon PgBouncer) | Tras `COMMIT` de una transacción con `app.current_user_id='personal-garmin'` y `allow_personal_profile='true'`, una nueva transacción en la misma conexión sin `set_config` devuelve `0` filas en tablas de datos (*fail-closed*). |
 | **DB-04** | Bloqueo de mezcla `RMSSD` vs. `SDNN` (`02-DOMAIN_MATH_ENGINE.md`) | Insertar una fila con `hrv_metric_type='sdnn'` para un usuario con `preferred_hrv_metric='rmssd'` falla con `ForeignKeyViolation` (`fk_biometrics_homogeneous_hrv`). |
 | **DB-05** | Rechazo de texto libre en nutrición (`RF-05`) | Insertar `micronutrients='{"food_name": "avena"}'` o `{"iron_mg": "alto"}` falla con `CheckViolation` (`is_numeric_jsonb_object`). |
