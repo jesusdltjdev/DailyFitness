@@ -1,4 +1,4 @@
-import type { Citation } from "../api/client";
+import type { Citation } from "../../api/client";
 
 export interface GlossaryEntry {
   key: string;

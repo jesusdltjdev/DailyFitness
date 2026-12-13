@@ -7,7 +7,7 @@ import {
   useReducer,
   useRef,
 } from "react";
-import type { PlanAdvanceRequest } from "../api/client";
+import type { PlanVariant as ApiPlanVariant, PlanAdvanceRequest } from "../api/client";
 import {
   buildPlanBlockSummary,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
@@ -18,6 +18,8 @@ import {
   type PhoneDataSource,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
+  PRESCRIPTION_NETWORK_ERROR_MESSAGE,
+  resolveDemoUserId,
 } from "./data";
 import { formatShortRaceDate } from "./onboarding/dateUtils";
 import { DEFAULT_STARTER_ROUTINES, DEMO_INICIO_MISSED_SESSION_REQUEST } from "./scenarios";
@@ -171,6 +173,9 @@ export function createInitialMockState(
     missedSessionError: null,
     dailyDecisionStatus: "idle",
     dailyDecisionError: null,
+    prescription: null,
+    prescriptionStatus: "idle",
+    prescriptionError: null,
   };
 }
 
@@ -464,6 +469,29 @@ export function createMockStoreReducer(
           ...state,
           missedSessionStatus: "error",
           missedSessionError: action.errorMessage,
+        };
+
+      case "START_PRESCRIPTION_LOAD":
+        return {
+          ...state,
+          prescriptionStatus: "loading",
+          prescriptionError: null,
+        };
+
+      case "APPLY_PRESCRIPTION_LOAD":
+        return {
+          ...state,
+          prescription: action.prescription,
+          prescriptionStatus: "ready",
+          prescriptionError: null,
+        };
+
+      case "FAIL_PRESCRIPTION_LOAD":
+        return {
+          ...state,
+          prescription: null,
+          prescriptionStatus: "error",
+          prescriptionError: action.errorMessage,
         };
 
       case "LOG_ALTERNATIVE_ACTIVITY": {
@@ -831,6 +859,7 @@ export interface MockStoreContextValue {
   setOverlay: (overlay: MobileOverlay) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
   loadMissedSessionAdjustment: () => Promise<boolean>;
+  loadPrescription: (planVariant?: ApiPlanVariant) => Promise<boolean>;
   decideBriefing: (
     decision: Exclude<BriefingDecision, "pending" | "logged_alternative">,
   ) => Promise<boolean>;
@@ -877,12 +906,14 @@ export function MockStoreProvider({
   profileRef.current = state.profile;
   const missedRequestIdRef = useRef(0);
   const dailyDecisionRequestIdRef = useRef(0);
+  const prescriptionRequestIdRef = useRef(0);
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
     onboardingRequestIdRef.current += 1;
     weeklyAdvanceRequestIdRef.current += 1;
     missedRequestIdRef.current += 1;
     dailyDecisionRequestIdRef.current += 1;
+    prescriptionRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
@@ -891,6 +922,7 @@ export function MockStoreProvider({
     weeklyAdvanceRequestIdRef.current += 1;
     missedRequestIdRef.current += 1;
     dailyDecisionRequestIdRef.current += 1;
+    prescriptionRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
   }, []);
 
@@ -939,6 +971,38 @@ export function MockStoreProvider({
       return false;
     }
   }, [dataSource]);
+
+  const loadPrescription = useCallback(
+    async (planVariant?: ApiPlanVariant): Promise<boolean> => {
+      const userId = resolveDemoUserId(stateRef.current.activeScenarioId);
+      if (!userId) {
+        return false;
+      }
+
+      prescriptionRequestIdRef.current += 1;
+      const requestId = prescriptionRequestIdRef.current;
+
+      dispatch({ type: "START_PRESCRIPTION_LOAD" });
+      try {
+        const prescription = await dataSource.getPrescription({
+          userId,
+          planVariant,
+        });
+        if (requestId !== prescriptionRequestIdRef.current) return false;
+        dispatch({ type: "APPLY_PRESCRIPTION_LOAD", prescription });
+        return true;
+      } catch (error) {
+        if (requestId !== prescriptionRequestIdRef.current) return false;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : PRESCRIPTION_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_PRESCRIPTION_LOAD", errorMessage });
+        return false;
+      }
+    },
+    [dataSource],
+  );
 
   const decideBriefing = useCallback(
     async (
@@ -1131,6 +1195,7 @@ export function MockStoreProvider({
       setOverlay,
       setDetail,
       loadMissedSessionAdjustment,
+      loadPrescription,
       decideBriefing,
       logAlternativeActivity,
       clearDailyDecisionError,
@@ -1155,6 +1220,7 @@ export function MockStoreProvider({
       setOverlay,
       setDetail,
       loadMissedSessionAdjustment,
+      loadPrescription,
       decideBriefing,
       logAlternativeActivity,
       clearDailyDecisionError,

@@ -1,6 +1,6 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useMockStore } from "../MockStoreContext";
-import type { AlternativeActivitySubmission } from "../types";
+import { type AlternativeActivitySubmission, isDemoScenario } from "../types";
 import { AlternativeActivityModal } from "./AlternativeActivityModal";
 import {
   DayOverviewSlide,
@@ -21,6 +21,8 @@ import {
   getTodayPlanItem,
   SLIDE_TITLES,
 } from "./briefingModel";
+import { CoachRecommendationCard } from "./CoachRecommendationCard";
+import { EvidenceSheet } from "./EvidenceSheet";
 
 export const STORY_SLIDE_DURATION_MS = 6000;
 const SWIPE_THRESHOLD_PX = 45;
@@ -43,17 +45,22 @@ export function BriefingFlow() {
     setOverlay,
     setActiveTab,
     loadMissedSessionAdjustment,
+    loadPrescription,
     decideBriefing,
     logAlternativeActivity,
     clearDailyDecisionError,
   } = useMockStore();
   const {
+    activeScenarioId,
     profile,
     sessionLogs,
     missedSessionStatus,
     missedSessionError,
     dailyDecisionStatus,
     dailyDecisionError,
+    prescription,
+    prescriptionStatus,
+    prescriptionError,
   } = state;
   const slides = getBriefingSlides(profile);
   const gymRoutine = getDualGymRoutine(profile);
@@ -62,6 +69,7 @@ export function BriefingFlow() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isAlternativeOpen, setIsAlternativeOpen] = useState(false);
+  const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);
   const [isPointerHeld, setIsPointerHeld] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(getPrefersReducedMotion);
   const [pendingRetryDecision, setPendingRetryDecision] = useState<
@@ -88,7 +96,9 @@ export function BriefingFlow() {
     currentSlide === "db05b" ||
     currentSlide === "db06a" ||
     currentSlide === "db06b";
-  const isAutoAdvancing = isDataSlide && !isAlternativeOpen && !prefersReducedMotion;
+  const isDemoProfile = isDemoScenario(activeScenarioId);
+  const isModalOpen = isAlternativeOpen || isEvidenceOpen;
+  const isAutoAdvancing = isDataSlide && !isModalOpen && !prefersReducedMotion;
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -107,6 +117,12 @@ export function BriefingFlow() {
       void loadMissedSessionAdjustment();
     }
   }, [currentSlide, profile.briefing.kind, missedSessionStatus, loadMissedSessionAdjustment]);
+
+  useEffect(() => {
+    if (currentSlide === "db05" && isDemoProfile && prescriptionStatus === "idle") {
+      void loadPrescription();
+    }
+  }, [currentSlide, isDemoProfile, prescriptionStatus, loadPrescription]);
 
   const goTo = useCallback(
     (nextRaw: number) => {
@@ -152,7 +168,7 @@ export function BriefingFlow() {
   }, [currentIndex, goTo, isAutoAdvancing, isPointerHeld]);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (isAlternativeOpen) return;
+    if (isModalOpen) return;
     pointerStartRef.current = { x: event.clientX, y: event.clientY };
     const target = event.target as HTMLElement | null;
     if (!target?.closest("button")) {
@@ -164,7 +180,7 @@ export function BriefingFlow() {
     setIsPointerHeld(false);
     const start = pointerStartRef.current;
     pointerStartRef.current = null;
-    if (!start || isAlternativeOpen) return;
+    if (!start || isModalOpen) return;
 
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
@@ -250,14 +266,32 @@ export function BriefingFlow() {
         return <GeneralStatusSlide profile={profile} />;
       case "db05":
         return (
-          <DecisionSlide
-            profile={profile}
-            missedSessionStatus={missedSessionStatus}
-            missedSessionError={missedSessionError}
-            onRetryMissedSession={() => {
-              void loadMissedSessionAdjustment();
-            }}
-          />
+          <div className="space-y-3">
+            <DecisionSlide
+              profile={profile}
+              missedSessionStatus={missedSessionStatus}
+              missedSessionError={missedSessionError}
+              onRetryMissedSession={() => {
+                void loadMissedSessionAdjustment();
+              }}
+            />
+            {isDemoProfile && (
+              <CoachRecommendationCard
+                prescription={prescription}
+                status={prescriptionStatus}
+                errorMessage={prescriptionError}
+                onOpenEvidence={() => {
+                  setIsEvidenceOpen(true);
+                  if (prescriptionStatus === "idle") {
+                    void loadPrescription();
+                  }
+                }}
+                onRetry={() => {
+                  void loadPrescription();
+                }}
+              />
+            )}
+          </div>
         );
       case "db05b":
         return gymRoutine ? <GymSessionSlide routine={gymRoutine} /> : null;
@@ -561,6 +595,17 @@ export function BriefingFlow() {
           onCancel={handleCancelAlternative}
         />
       )}
+
+      <EvidenceSheet
+        isOpen={isEvidenceOpen}
+        status={prescriptionStatus}
+        prescription={prescription}
+        errorMessage={prescriptionError}
+        onClose={() => setIsEvidenceOpen(false)}
+        onRetry={() => {
+          void loadPrescription();
+        }}
+      />
     </div>
   );
 }

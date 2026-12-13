@@ -1,6 +1,9 @@
 import type { Citation } from "../api/client";
 import { useModalDialog } from "../hooks/useModalDialog";
-import { collectEvidenceGlossary, formatEvidenceExcerpt } from "./evidencePlainText";
+import {
+  collectEvidenceGlossary,
+  formatEvidenceExcerpt,
+} from "../mobile/briefing/evidencePlainText";
 
 interface EvidenceDrawerProps {
   isOpen: boolean;

@@ -14,6 +14,9 @@ export {
   PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE,
   PlanAdvanceApiError,
   PlanPreviewApiError,
+  PRESCRIPTION_NETWORK_ERROR_MESSAGE,
+  PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
+  PrescriptionApiError,
 } from "./apiDataSource";
 export {
   ALTERNATIVE_LABELS,
@@ -32,9 +35,11 @@ export {
 } from "./missedSessionMapper";
 export { mockDataSource } from "./mockDataSource";
 export type {
+  CoachPrescription,
   DailyDecisionOutcome,
   DecideDailyInput,
   DiscardedMissedSessionDetail,
+  GetPrescriptionInput,
   MissedSessionAdjustment,
   MissedSessionOutcome,
   PhoneDataSource,
@@ -65,3 +70,11 @@ export {
   resolveWeekChipData,
 } from "./planBlocks";
 export { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
+export {
+  buildReferenceLink,
+  collectUniqueReferences,
+  DEMO_SCENARIO_USER_IDS,
+  mapApiPrescriptionToView,
+  type ReferenceLink,
+  resolveDemoUserId,
+} from "./prescriptionMapper";
