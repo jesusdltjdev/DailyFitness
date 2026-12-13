@@ -8,7 +8,7 @@ route is swept automatically; one that needs a sample the sweep does not have fa
 
 import os
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -58,6 +58,13 @@ BODIES: dict[str, dict[str, Any]] = {
     "RunIntervalRequest": {"is_interval": True},
     "GoalRequest": {"goal_delta_kcal": -300},
     "WeightEntryRequest": {"measured_on": date.today().isoformat(), "weight_kg": 61.0},
+    "TrainingGoalRequest": {
+        "goal": "10k",
+        "race_date": (date.today() + timedelta(days=90)).isoformat(),
+        "weekdays": ["tuesday", "sunday"],
+        "long_run_day": "sunday",
+        "gym": True,
+    },
     "ProfileUpdate": {
         "age_years": 40,
         "sex": "female",

@@ -223,6 +223,11 @@ export type DayEntry = {
     nutrition: NutritionIntake | null;
 };
 
+/**
+ * DayKind
+ */
+export type DayKind = 'rest' | 'easy_run' | 'quality_run' | 'long_run' | 'strength';
+
 export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
 
 /**
@@ -378,6 +383,11 @@ export type FitnessScoreResult = {
     status: 'complete' | 'partial_renormalized' | 'insufficient_data';
 };
 
+/**
+ * Focus
+ */
+export type Focus = 'health' | 'muscle' | 'run' | 'hybrid';
+
 export type FuelingProfile = 'rest' | 'strength_or_easy_run' | 'moderate_endurance' | 'high_intensity_or_double' | 'long_run_over_150m';
 
 /**
@@ -421,6 +431,8 @@ export type GarminSyncResult = {
     hr_max_updated: boolean;
 };
 
+export type Goal = '5k' | '10k' | 'half' | 'marathon' | 'hyrox' | 'general_fitness';
+
 /**
  * GoalRequest
  *
@@ -455,6 +467,11 @@ export type GroupStrengthProgression = {
      */
     compared_exercises: number;
 };
+
+/**
+ * GymRoutine
+ */
+export type GymRoutine = 'full_body_a' | 'full_body_b' | 'upper' | 'lower';
 
 /**
  * HRVMetricType
@@ -1266,6 +1283,97 @@ export type PlanDay = {
     from_history: boolean;
 };
 
+/**
+ * PlanPreview
+ */
+export type PlanPreview = {
+    /**
+     * Start
+     */
+    start: string;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date: string | null;
+    /**
+     * Block Count
+     */
+    block_count: number;
+    /**
+     * Weeks
+     */
+    weeks: Array<PreviewWeek>;
+    /**
+     * Days
+     */
+    days: [
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay
+    ];
+    /**
+     * Gym Routines
+     */
+    gym_routines: Array<GymRoutine>;
+    flags: PlanPreviewFlags;
+};
+
+/**
+ * PlanPreviewFlags
+ */
+export type PlanPreviewFlags = {
+    /**
+     * Short Notice
+     */
+    short_notice: boolean;
+    /**
+     * Few Days
+     */
+    few_days: boolean;
+    /**
+     * Safety Adjusted Today
+     */
+    safety_adjusted_today: boolean;
+};
+
+/**
+ * PlanPreviewRequest
+ *
+ * CU-06 answers, all closed choices or dates (RF-05).
+ */
+export type PlanPreviewRequest = {
+    /**
+     * Today
+     */
+    today: string;
+    focus: Focus;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Available Days
+     */
+    available_days: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+    runner_level: AthleteLevel;
+    weekly_volume: WeeklyVolume;
+    /**
+     * Safety Flags
+     */
+    safety_flags?: Array<SafetyFlag>;
+};
+
 export type PlanVariant = 'planned_workout' | 'total_rest';
 
 /**
@@ -1295,6 +1403,8 @@ export type PlanWeek = {
     ];
 };
 
+export type PlanWeekFocus = 'calibration' | 'build' | 'deload' | 'taper';
+
 export type PlannedSessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength';
 
 /**
@@ -1311,6 +1421,51 @@ export type PrescribeRequest = {
 };
 
 export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
+
+/**
+ * PreviewDay
+ */
+export type PreviewDay = {
+    /**
+     * Day
+     */
+    day: string;
+    weekday: Weekday;
+    kind: DayKind;
+    zone: Zone | null;
+    /**
+     * Run Minutes
+     */
+    run_minutes: number;
+    routine: GymRoutine | null;
+    /**
+     * Safety Adjusted
+     */
+    safety_adjusted: boolean;
+};
+
+/**
+ * PreviewWeek
+ */
+export type PreviewWeek = {
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Start
+     */
+    start: string;
+    focus: PlanWeekFocus;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Block
+     */
+    block: number;
+};
 
 /**
  * ProfileDetail
@@ -2278,6 +2433,67 @@ export type StrengthSessionRequest = {
 };
 
 /**
+ * TrainingGoal
+ *
+ * What the athlete trains for and when. The same rules as the database checks.
+ */
+export type TrainingGoal = {
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Weekdays
+     */
+    weekdays: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+};
+
+/**
+ * TrainingGoalRequest
+ *
+ * A goal being set: a stored race date may later pass, a new one may not be in the past.
+ */
+export type TrainingGoalRequest = {
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Weekdays
+     */
+    weekdays: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+};
+
+/**
+ * TrainingGoalSettings
+ *
+ * The stored goal; None until the athlete sets one (profiles that predate it).
+ */
+export type TrainingGoalSettings = {
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Is Demo
+     */
+    is_demo: boolean;
+    training_goal: TrainingGoal | null;
+};
+
+/**
  * TrainingPlan
  *
  * Four weeks from the Monday of the current week. The source of each planned session.
@@ -2479,6 +2695,13 @@ export type WeekVolume = {
     runs: number;
 };
 
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+/**
+ * WeeklyVolume
+ */
+export type WeeklyVolume = '0_10' | '10_25' | '25_40' | '40_plus';
+
 /**
  * WeightEntry
  */
@@ -2617,6 +2840,8 @@ export type WorkoutEntry = {
      */
     source_device: string;
 };
+
+export type Zone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
 export type ZoneCeiling = 'REST' | 'Z1' | 'Z2' | 'Z3' | 'Z5';
 
@@ -3008,6 +3233,78 @@ export type LogWeightResponses = {
 
 export type LogWeightResponse = LogWeightResponses[keyof LogWeightResponses];
 
+export type GetTrainingGoalData = {
+    body?: never;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/training-goal';
+};
+
+export type GetTrainingGoalErrors = {
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTrainingGoalError = GetTrainingGoalErrors[keyof GetTrainingGoalErrors];
+
+export type GetTrainingGoalResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingGoalSettings;
+};
+
+export type GetTrainingGoalResponse = GetTrainingGoalResponses[keyof GetTrainingGoalResponses];
+
+export type SetTrainingGoalData = {
+    body: TrainingGoalRequest;
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{user_id}/training-goal';
+};
+
+export type SetTrainingGoalErrors = {
+    /**
+     * Demo profiles are read-only
+     */
+    403: unknown;
+    /**
+     * Unknown or hidden profile
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetTrainingGoalError = SetTrainingGoalErrors[keyof SetTrainingGoalErrors];
+
+export type SetTrainingGoalResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrainingGoalSettings;
+};
+
+export type SetTrainingGoalResponse = SetTrainingGoalResponses[keyof SetTrainingGoalResponses];
+
 export type PrescribeLiveData = {
     body: PrescribeRequest;
     headers: {
@@ -3124,6 +3421,29 @@ export type RecalculateNutritionResponses = {
 };
 
 export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
+
+export type PreviewPlanData = {
+    body: PlanPreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/preview';
+};
+
+export type PreviewPlanErrors = {
+    /**
+     * Unknown field, closed choice out of range or invalid combo
+     */
+    422: unknown;
+};
+
+export type PreviewPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanPreview;
+};
+
+export type PreviewPlanResponse = PreviewPlanResponses[keyof PreviewPlanResponses];
 
 export type ListExercisesData = {
     body?: never;
