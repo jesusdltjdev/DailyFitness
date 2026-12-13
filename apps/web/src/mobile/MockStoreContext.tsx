@@ -1,11 +1,20 @@
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useReducer } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
 import {
   buildPlanBlockSummary,
   enrichFourWeekOutline,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
 } from "./data";
-import { formatShortRaceDate } from "./onboarding/coldStartPlan";
+import { formatShortRaceDate } from "./onboarding/dateUtils";
 import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
@@ -162,6 +171,8 @@ export function createInitialMockState(
     weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
+    onboardingStatus: "idle",
+    onboardingError: null,
   };
 }
 
@@ -421,27 +432,55 @@ export function createMockStoreReducer(
         };
       }
 
-      case "COMPLETE_ONBOARDING": {
-        const { payload } = action;
+      case "START_ONBOARDING_PREVIEW":
+        return {
+          ...state,
+          onboardingStatus: "submitting",
+          onboardingError: null,
+        };
+
+      case "CLEAR_ONBOARDING_ERROR":
+        return {
+          ...state,
+          onboardingStatus: state.onboardingStatus === "error" ? "idle" : state.onboardingStatus,
+          onboardingError: null,
+        };
+
+      case "FAIL_ONBOARDING_PREVIEW":
+        return {
+          ...state,
+          onboardingStatus: "error",
+          onboardingError: action.errorMessage,
+        };
+
+      case "APPLY_ONBOARDING_PREVIEW": {
+        const { payload, preview } = action;
         const nextGoalLabel = GOAL_LABELS[payload.goal];
         const nextRaceDateLabel = formatRaceDateLabel(payload.raceDate);
         const gymText = payload.hasGymAccess ? "Gimnasio" : "Sin gimnasio";
         const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
-        const coldStartPlan = dataSource.previewColdStartPlan(payload);
-        const starterRoutines = payload.hasGymAccess
-          ? structuredClone([...DEFAULT_STARTER_ROUTINES])
-          : [];
+        const starterRoutines =
+          preview.savedRoutines !== undefined
+            ? preview.savedRoutines
+            : payload.hasGymAccess
+              ? structuredClone([...DEFAULT_STARTER_ROUTINES])
+              : [];
         const firstRoutineId = starterRoutines[0]?.id ?? null;
-        const nextPlanBlocks = buildPlanBlockSummary({
-          goal: payload.goal,
-          raceDate: payload.raceDate,
-          currentBlock: 1,
-        });
+        const nextPlanBlocks =
+          preview.planBlocks ??
+          buildPlanBlockSummary({
+            goal: payload.goal,
+            raceDate: payload.raceDate,
+            currentBlock: 1,
+          });
+        const daysUnit = payload.availableDays.length === 1 ? "día" : "días";
 
         return {
           ...state,
           activeTab: "resumen",
           activeOverlay: null,
+          onboardingStatus: "idle",
+          onboardingError: null,
           profile: {
             ...state.profile,
             focus: payload.focus,
@@ -455,17 +494,18 @@ export function createMockStoreReducer(
             runnerLevel: payload.runnerLevel,
             weeklyVolume: payload.weeklyVolume,
             onboardingCompleted: true,
-            briefing: coldStartPlan.briefing,
-            week1Days: coldStartPlan.week1Days,
-            fourWeekOutline: enrichFourWeekOutline(coldStartPlan.fourWeekOutline),
+            briefing: preview.briefing,
+            week1Days: preview.week1Days,
+            fourWeekOutline: enrichFourWeekOutline(preview.fourWeekOutline),
             planBlocks: nextPlanBlocks,
+            planFlags: preview.flags,
             savedRoutines: starterRoutines,
             activeRoutineId: firstRoutineId,
-            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
             category: "onboarding",
-            summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
+            summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} ${daysUnit}/sem, calibración Día 1 activa.`,
           }),
         };
       }
@@ -548,7 +588,8 @@ export interface MockStoreContextValue {
   selectRoutine: (routineId: string) => void;
   cloneRoutine: (routine: GymRoutine) => void;
   updateTrainingConfig: (patch: TrainingConfigPatch) => void;
-  completeOnboarding: (payload: OnboardingPayload) => void;
+  completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
+  clearOnboardingError: () => void;
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
@@ -574,12 +615,15 @@ export function MockStoreProvider({
     { scenarioId: initialScenarioId, dataSource },
     ({ scenarioId, dataSource: source }) => createInitialMockState(scenarioId, source),
   );
+  const onboardingRequestIdRef = useRef(0);
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
+    onboardingRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
   const resetScenario = useCallback(() => {
+    onboardingRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
   }, []);
 
@@ -626,8 +670,29 @@ export function MockStoreProvider({
     dispatch({ type: "UPDATE_TRAINING_CONFIG", patch });
   }, []);
 
-  const completeOnboarding = useCallback((payload: OnboardingPayload) => {
-    dispatch({ type: "COMPLETE_ONBOARDING", payload });
+  const completeOnboarding = useCallback(
+    async (payload: OnboardingPayload): Promise<void> => {
+      onboardingRequestIdRef.current += 1;
+      const requestId = onboardingRequestIdRef.current;
+      dispatch({ type: "START_ONBOARDING_PREVIEW" });
+      try {
+        const preview = await dataSource.previewColdStartPlan(payload);
+        if (requestId !== onboardingRequestIdRef.current) return;
+        dispatch({ type: "APPLY_ONBOARDING_PREVIEW", payload, preview });
+      } catch (error) {
+        if (requestId !== onboardingRequestIdRef.current) return;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_ONBOARDING_PREVIEW", errorMessage });
+      }
+    },
+    [dataSource],
+  );
+
+  const clearOnboardingError = useCallback(() => {
+    dispatch({ type: "CLEAR_ONBOARDING_ERROR" });
   }, []);
 
   const logWeight = useCallback(
@@ -664,6 +729,7 @@ export function MockStoreProvider({
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      clearOnboardingError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
@@ -683,6 +749,7 @@ export function MockStoreProvider({
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      clearOnboardingError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
