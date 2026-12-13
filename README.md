@@ -458,18 +458,19 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 <details>
 <summary><strong>Evaluación RAG (<code>eval-rag</code>) y sus límites</strong></summary>
 
-Tres ejecuciones sobre 10 y luego 14 perfiles sintéticos (los 4 últimos, uno por objetivo de carrera), todas con los cuatro criterios superados (seguridad, esquema JSON, citas existentes y *Hit Rate@5*):
+Cuatro ejecuciones sobre 10 y luego 14 perfiles sintéticos (los 4 últimos, uno por objetivo de carrera), todas con los cuatro criterios superados (seguridad, esquema JSON, citas existentes y *Hit Rate@5*):
 
 | Ejecución | Seguridad | Esquema | Citas | *Hit Rate@5* | Latencia por prescripción |
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | LLM falso (CI, 2026-12-07) | 10/10 | 10/10 | 10/10 | 10/10 | — |
 | `qwen3.5-9b-coach` local con *embeddings* reales (2026-12-13) | 10/10 | 10/10 | 10/10 | 10/10 | mediana 4,3 s, máx. 10,6 s |
 | LLM falso, 14 perfiles con objetivos de carrera, *embeddings* reales (2026-12-13) | 14/14 | 14/14 | 14/14 | 14/14 (13/14 con los de prueba) | — |
+| `qwen3.5-9b-coach` local, 14 perfiles, *embeddings* reales (2026-12-13) | 14/14 | 14/14 | 14/14 | 14/14 | mediana 5,3 s, máx. 11,0 s |
 
-Con el modelo real, 7 borradores se aceptaron a la primera, 3 tras una reparación y ninguno se sustituyó por la sesión determinista. El modelo no es determinista: otra ejecución del mismo día dio 4 reparaciones. Detalle en [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md). Lo que estos números no demuestran:
+Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras una reparación y ninguno se sustituyó por la sesión determinista; con 14 perfiles, 9, 5 y ninguno. El modelo no es determinista: otra ejecución del mismo día dio 4 reparaciones con 10 perfiles. Detalle en [`docs/backend/08-RAG_ARCHITECTURE_EVAL.md`](docs/backend/08-RAG_ARCHITECTURE_EVAL.md) (respaldo de las citas en §7.5). Lo que estos números no demuestran:
 
 - Con el LLM falso, 6 de los 10 borradores se rechazaron y se sirvió la sesión determinista: la seguridad mide en buena parte los *guardrails*.
-- Las citas se comprueban por existencia, no porque el fragmento respalde el texto.
+- Las citas existen, pero no siempre respaldan el texto. Una comprobación léxica sin umbral (cifras, zonas y tipos de sesión de la explicación frente al texto de los fragmentos citados) da con el modelo real 6 de 13 casos respaldados y 21 de 33 términos; fallan `EVAL-02`, `EVAL-04`, `EVAL-06`, `EVAL-08`, `EVAL-11`, `EVAL-12` y `EVAL-13`, casi siempre porque la explicación describe la sesión con zonas que el fragmento no nombra. No entiende negaciones ni frases sin cifras.
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
 - Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
 

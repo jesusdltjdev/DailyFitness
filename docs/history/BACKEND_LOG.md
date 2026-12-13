@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Métrica *Citation support* en `eval-rag` (`tests/evals/citation_support.py`): comprobación léxica y determinista de que cifras, RPE, zonas y tipos de sesión de `coach_rationale` aparecen en los fragmentos citados; cifras propias del atleta aparte. Se informa sin umbral. LLM falso: 0/4 con *embeddings* de prueba, 4/4 con reales; `qwen3.5-9b-coach` local, 14 perfiles: 6/13 casos y 21/33 términos (fallan `EVAL-02`, `04`, `06`, `08`, `11`, `12`, `13`). Doc 08 §7.5 y README actualizados. Sin cambios de esquema ni de contrato
+
 ## [2026-12-13] — `POST /api/v1/plans/preview` (`previewPlan`, `CU-07`): vista previa *stateless* del plan inicial en frío. Entrada: respuestas cerradas de `CU-06` más el «hoy» del navegador (±1 día) y *flags* de seguridad opcionales (un P0 deja hoy en descanso); `extra="forbid"`. `422` con día de tirada fuera de los días, fecha pasada o a más de 2 años [P], objetivo de carrera con enfoque Salud o Músculo, o tirada ausente en Carrera e Híbrido. Respuesta en códigos (el texto en español vive en la web): 4 semanas, 7 días y *flags* `short_notice`, `few_days` y `safety_adjusted_today`. Sin base de datos ni LLM; `no-store` y bajo la regla de 120 peticiones/min de `ADR-006`. `decision_for_flags` extraída en `safety_guardrails.py`; contrato y cliente web regenerados (refs #159).
 
 ## [2026-12-13] — `CU-10` (dominio): `app/domain/replacement.py` recoloca una carrera perdida al primer día libre posterior de la misma semana o la descarta (tope de volumen, duro tras duro, veto, sin hueco); sin amontonar, sin devolver volumen, gimnasio intacto. Solo dominio; sin API ni web. Refs #162.
