@@ -201,8 +201,8 @@ export function DayOneCalibrationCard({
             onClick={onViewPlan}
             aria-label={
               planFlags?.safetyAdjustedToday
-                ? "Ajustado por seguridad · Ver plan"
-                : "Plan inicial · Ver plan"
+                ? "Detalle del ajuste por seguridad"
+                : "Detalle del plan inicial"
             }
             className="flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
