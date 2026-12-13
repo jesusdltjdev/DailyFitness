@@ -79,7 +79,7 @@ export function EntrenoTab() {
   const { profile } = state;
 
   const [segment, setSegment] = useState<EntrenoSegment>("plan");
-  const [selectedDayKey, setSelectedDayKey] = useState<WeekdayKey>("V");
+  const [selectedDayKey, setSelectedDayKey] = useState<WeekdayKey | null>(null);
   const [monthlyPlanOpen, setMonthlyPlanOpen] = useState(false);
   const [routinePickerOpen, setRoutinePickerOpen] = useState(false);
 
@@ -112,9 +112,27 @@ export function EntrenoTab() {
     profile.savedRoutines[0] ??
     null;
 
+  const todayDay =
+    profile.week1Days.find((day) => day.status === "today" || day.status === "reallocated") ??
+    profile.week1Days[4] ??
+    profile.week1Days[0];
+  const todayDayKey: WeekdayKey = todayDay?.dayKey ?? "V";
+  const resolvedSelectedDayKey = selectedDayKey ?? todayDayKey;
   const selectedDay =
-    profile.week1Days.find((day) => day.dayKey === selectedDayKey) ?? profile.week1Days[4];
-  const isViewingToday = selectedDay?.dayKey === "V";
+    profile.week1Days.find((day) => day.dayKey === resolvedSelectedDayKey) ?? todayDay;
+  const isViewingToday = selectedDay?.dayKey === todayDayKey;
+  const weekRangeLabel =
+    profile.isColdStart && profile.fourWeekOutline[0]?.dateRange
+      ? profile.fourWeekOutline[0].dateRange
+      : CANONICAL_WEEK_RANGE;
+  const outlineGridClass =
+    profile.fourWeekOutline.length === 4
+      ? "grid-cols-4"
+      : profile.fourWeekOutline.length === 3
+        ? "grid-cols-3"
+        : profile.fourWeekOutline.length === 2
+          ? "grid-cols-2"
+          : "grid-cols-1";
   const hasSafetyVeto = Boolean(
     selectedDay?.adjustedBySafety || (isViewingToday && profile.briefing.hasSafetyVeto),
   );
@@ -156,7 +174,7 @@ export function EntrenoTab() {
           </h1>
           <p className="truncate text-[11px] font-medium text-[#6C6C72]">
             Objetivo {profile.goalLabel}
-            {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""} · {CANONICAL_WEEK_RANGE}
+            {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""} · {weekRangeLabel}
           </p>
         </div>
 
@@ -225,13 +243,13 @@ export function EntrenoTab() {
         <>
           {/* 7-day interactive week strip */}
           <section
-            aria-label="Semana actual 30 nov – 6 dic"
+            aria-label={`Semana actual ${weekRangeLabel}`}
             className="rounded-[24px] bg-white px-2.5 py-3 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
           >
             <div className="grid grid-cols-7 gap-1">
               {profile.week1Days.map((day) => {
-                const isSelected = day.dayKey === selectedDayKey;
-                const isCanonicalToday = day.dayKey === "V";
+                const isSelected = day.dayKey === selectedDay?.dayKey;
+                const isCanonicalToday = day.dayKey === todayDayKey;
                 const dots = getDayDots(day);
                 return (
                   <button
@@ -304,7 +322,7 @@ export function EntrenoTab() {
               </button>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+            <div className={`mt-2.5 grid gap-1.5 ${outlineGridClass}`}>
               {profile.fourWeekOutline.map((week) => {
                 const chip = resolveWeekChipData(week);
                 const chipToneClass = week.isDetailed
@@ -338,6 +356,21 @@ export function EntrenoTab() {
             <p className="mt-2 text-[10.5px] font-medium text-[#6C6C72]">
               {formatBlockCadenceLine(profile.planBlocks)}
             </p>
+
+            {(profile.planFlags?.shortNotice || profile.planFlags?.fewDays) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {profile.planFlags.shortNotice && (
+                  <span className="rounded-full border border-domain-strength/40 bg-[#FFF8EB] px-2.5 py-0.5 text-[10px] font-semibold text-domain-strength-ink">
+                    Plazo corto · Tope +10 % semanal
+                  </span>
+                )}
+                {profile.planFlags.fewDays && (
+                  <span className="rounded-full border border-domain-running-ink/25 bg-[#EAF3FF] px-2.5 py-0.5 text-[10px] font-semibold text-domain-running-ink">
+                    Pocos días · Prioridad a constancia
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Sesiones de hoy / selected day preview */}
@@ -349,7 +382,7 @@ export function EntrenoTab() {
               {!isViewingToday && (
                 <button
                   type="button"
-                  onClick={() => setSelectedDayKey("V")}
+                  onClick={() => setSelectedDayKey(null)}
                   className="text-[11.5px] font-semibold text-[#005EC4] hover:underline"
                 >
                   Volver a hoy

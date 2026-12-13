@@ -839,6 +839,142 @@
         }
       }
     },
+    "/api/v1/plans/preview": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Preview Plan",
+        "operationId": "previewPlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown field, closed choice out of range or invalid combo"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/advance": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Advance",
+        "operationId": "advancePlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAdvanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAdvance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown field, value out of range or past race"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/replace-missed": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Replace Missed Run",
+        "operationId": "replaceMissedRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceMissedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplaceMissed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown field, repeated day or the missed day is no run"
+          }
+        }
+      }
+    },
+    "/api/v1/daily/decision": {
+      "post": {
+        "tags": [
+          "daily"
+        ],
+        "summary": "Decide",
+        "operationId": "decideDaily",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyDecision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown field, closed choice out of range or invalid combo"
+          }
+        }
+      }
+    },
     "/api/v1/exercises": {
       "get": {
         "tags": [
@@ -2016,6 +2152,173 @@
   },
   "components": {
     "schemas": {
+      "AcwrStatus": {
+        "type": "string",
+        "enum": [
+          "underloaded",
+          "optimal",
+          "caution",
+          "spike",
+          "cold_start"
+        ]
+      },
+      "AdvanceFinishedWeek": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/WeekKind"
+          },
+          "volume_factor": {
+            "type": "number",
+            "maximum": 2.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Volume Factor"
+          },
+          "sessions_planned": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": 0.0,
+            "title": "Sessions Planned"
+          },
+          "sessions_done": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": 0.0,
+            "title": "Sessions Done"
+          },
+          "consecutive_build_weeks": {
+            "type": "integer",
+            "maximum": 52.0,
+            "minimum": 0.0,
+            "title": "Consecutive Build Weeks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "volume_factor",
+          "sessions_planned",
+          "sessions_done",
+          "consecutive_build_weeks"
+        ],
+        "title": "AdvanceFinishedWeek"
+      },
+      "AdvanceNextWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WeekKind"
+          },
+          "volume_factor": {
+            "type": "number",
+            "title": "Volume Factor"
+          },
+          "keep_intensity": {
+            "type": "boolean",
+            "title": "Keep Intensity"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/AdvanceReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "kind",
+          "volume_factor",
+          "keep_intensity",
+          "reasons"
+        ],
+        "title": "AdvanceNextWeek"
+      },
+      "AdvanceOutlineWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WeekKind"
+          },
+          "volume_factor": {
+            "type": "number",
+            "maximum": 2.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Volume Factor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "kind",
+          "volume_factor"
+        ],
+        "title": "AdvanceOutlineWeek"
+      },
+      "AdvanceReason": {
+        "type": "string",
+        "enum": [
+          "deload_after_load_weeks",
+          "taper_keeps_intensity",
+          "acwr_caution",
+          "acwr_spike",
+          "level_cap",
+          "growth_cap",
+          "unfulfilled_week",
+          "short_history"
+        ]
+      },
+      "Alternative": {
+        "type": "string",
+        "enum": [
+          "rest",
+          "mobility",
+          "walk",
+          "easy_run_z2",
+          "full_gym"
+        ],
+        "title": "Alternative"
+      },
+      "AlternativeLogEntry": {
+        "properties": {
+          "alternative": {
+            "$ref": "#/components/schemas/Alternative"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Duration Min"
+          },
+          "effort": {
+            "$ref": "#/components/schemas/Effort"
+          },
+          "against_recommendation": {
+            "type": "boolean",
+            "title": "Against Recommendation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alternative",
+          "duration_min",
+          "effort",
+          "against_recommendation"
+        ],
+        "title": "AlternativeLogEntry"
+      },
       "AthleteLevel": {
         "type": "string",
         "enum": [
@@ -2142,6 +2445,109 @@
           "references"
         ],
         "title": "Citation"
+      },
+      "DailyDecision": {
+        "properties": {
+          "saved_kind": {
+            "$ref": "#/components/schemas/PlannedSessionKind"
+          },
+          "proposed_kind": {
+            "$ref": "#/components/schemas/PlannedSessionKind"
+          },
+          "adjusted_by_safety": {
+            "type": "boolean",
+            "title": "Adjusted By Safety"
+          },
+          "against_recommendation": {
+            "type": "boolean",
+            "title": "Against Recommendation"
+          },
+          "log": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlternativeLogEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stored_plan_changed": {
+            "type": "boolean",
+            "title": "Stored Plan Changed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "saved_kind",
+          "proposed_kind",
+          "adjusted_by_safety",
+          "against_recommendation",
+          "log",
+          "stored_plan_changed"
+        ],
+        "title": "DailyDecision"
+      },
+      "DailyDecisionRequest": {
+        "properties": {
+          "saved_kind": {
+            "$ref": "#/components/schemas/PlannedSessionKind"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Safety Flags"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Alternative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "multipleOf": 5.0,
+                "maximum": 120.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Min"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Effort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "saved_kind",
+          "decision"
+        ],
+        "title": "DailyDecisionRequest",
+        "description": "CU-09 inputs: closed options only (RF-05); there is no keep_plan."
       },
       "DailyPrescription": {
         "properties": {
@@ -2469,6 +2875,25 @@
         ],
         "title": "DayEntry"
       },
+      "DayKind": {
+        "type": "string",
+        "enum": [
+          "rest",
+          "easy_run",
+          "quality_run",
+          "long_run",
+          "strength"
+        ],
+        "title": "DayKind"
+      },
+      "Decision": {
+        "type": "string",
+        "enum": [
+          "accept",
+          "decline"
+        ],
+        "title": "Decision"
+      },
       "DecisionStatus": {
         "type": "string",
         "enum": [
@@ -2531,6 +2956,25 @@
         ],
         "title": "DisciplineLevel",
         "description": "The level of one discipline and its last change."
+      },
+      "DropReason": {
+        "type": "string",
+        "enum": [
+          "volume_cap",
+          "hard_spacing",
+          "safety_veto",
+          "no_free_slot"
+        ]
+      },
+      "Effort": {
+        "type": "string",
+        "enum": [
+          "light",
+          "moderate",
+          "demanding",
+          "maximal"
+        ],
+        "title": "Effort"
       },
       "ExerciseCatalog": {
         "properties": {
@@ -2810,6 +3254,16 @@
         ],
         "title": "FitnessScoreResult"
       },
+      "Focus": {
+        "type": "string",
+        "enum": [
+          "health",
+          "muscle",
+          "run",
+          "hybrid"
+        ],
+        "title": "Focus"
+      },
       "FuelingProfile": {
         "type": "string",
         "enum": [
@@ -2949,6 +3403,16 @@
           "compared_exercises"
         ],
         "title": "GroupStrengthProgression"
+      },
+      "GymRoutine": {
+        "type": "string",
+        "enum": [
+          "full_body_a",
+          "full_body_b",
+          "upper",
+          "lower"
+        ],
+        "title": "GymRoutine"
       },
       "HRVMetricType": {
         "type": "string",
@@ -4608,6 +5072,92 @@
         ],
         "title": "PhysiologySnapshot"
       },
+      "PlanAdvance": {
+        "properties": {
+          "next_week": {
+            "$ref": "#/components/schemas/AdvanceNextWeek"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/AdvanceOutlineWeek"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Outline"
+          },
+          "history_weeks_used": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "History Weeks Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "next_week",
+          "outline",
+          "history_weeks_used"
+        ],
+        "title": "PlanAdvance"
+      },
+      "PlanAdvanceRequest": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "runner_level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          },
+          "acwr_status": {
+            "$ref": "#/components/schemas/AcwrStatus"
+          },
+          "finished": {
+            "$ref": "#/components/schemas/AdvanceFinishedWeek"
+          },
+          "outline": {
+            "items": {
+              "$ref": "#/components/schemas/AdvanceOutlineWeek"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Outline"
+          },
+          "weekly_load_au": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Weekly Load Au"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "goal",
+          "runner_level",
+          "acwr_status",
+          "finished",
+          "outline",
+          "weekly_load_au"
+        ],
+        "title": "PlanAdvanceRequest",
+        "description": "CU-08 inputs: numbers and closed enums only (RF-05)."
+      },
       "PlanDay": {
         "properties": {
           "plan_date": {
@@ -4659,6 +5209,177 @@
         ],
         "title": "PlanDay"
       },
+      "PlanPreview": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "block_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Block Count"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewWeek"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Weeks"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewDay"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Days"
+          },
+          "gym_routines": {
+            "items": {
+              "$ref": "#/components/schemas/GymRoutine"
+            },
+            "type": "array",
+            "title": "Gym Routines"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/PlanPreviewFlags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "goal",
+          "race_date",
+          "block_count",
+          "weeks",
+          "days",
+          "gym_routines",
+          "flags"
+        ],
+        "title": "PlanPreview"
+      },
+      "PlanPreviewFlags": {
+        "properties": {
+          "short_notice": {
+            "type": "boolean",
+            "title": "Short Notice"
+          },
+          "few_days": {
+            "type": "boolean",
+            "title": "Few Days"
+          },
+          "safety_adjusted_today": {
+            "type": "boolean",
+            "title": "Safety Adjusted Today"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "short_notice",
+          "few_days",
+          "safety_adjusted_today"
+        ],
+        "title": "PlanPreviewFlags"
+      },
+      "PlanPreviewRequest": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "available_days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Available Days"
+          },
+          "long_run_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gym": {
+            "type": "boolean",
+            "title": "Gym"
+          },
+          "runner_level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          },
+          "weekly_volume": {
+            "$ref": "#/components/schemas/WeeklyVolume"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Safety Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "today",
+          "focus",
+          "goal",
+          "available_days",
+          "gym",
+          "runner_level",
+          "weekly_volume"
+        ],
+        "title": "PlanPreviewRequest",
+        "description": "CU-06 answers, all closed choices or dates (RF-05)."
+      },
       "PlanVariant": {
         "type": "string",
         "enum": [
@@ -4703,6 +5424,15 @@
         ],
         "title": "PlanWeek"
       },
+      "PlanWeekFocus": {
+        "type": "string",
+        "enum": [
+          "calibration",
+          "build",
+          "deload",
+          "taper"
+        ]
+      },
       "PlannedSessionKind": {
         "type": "string",
         "enum": [
@@ -4743,6 +5473,99 @@
           "hybrid",
           "rest"
         ]
+      },
+      "PreviewDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Zone"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_minutes": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Run Minutes"
+          },
+          "routine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GymRoutine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "safety_adjusted": {
+            "type": "boolean",
+            "title": "Safety Adjusted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "weekday",
+          "kind",
+          "zone",
+          "run_minutes",
+          "routine",
+          "safety_adjusted"
+        ],
+        "title": "PreviewDay"
+      },
+      "PreviewWeek": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/PlanWeekFocus"
+          },
+          "volume_factor": {
+            "type": "number",
+            "title": "Volume Factor"
+          },
+          "block": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "start",
+          "focus",
+          "volume_factor",
+          "block"
+        ],
+        "title": "PreviewWeek"
       },
       "ProfileDetail": {
         "properties": {
@@ -5144,6 +5967,130 @@
           "doi"
         ],
         "title": "Reference"
+      },
+      "ReplaceMissed": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "moved",
+              "dropped"
+            ],
+            "title": "Action"
+          },
+          "missed": {
+            "$ref": "#/components/schemas/ReplacementSession"
+          },
+          "new_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DropReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ReplacementSession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "missed",
+          "new_day",
+          "reason",
+          "sessions"
+        ],
+        "title": "ReplaceMissed"
+      },
+      "ReplaceMissedRequest": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/ReplacementSession"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Sessions"
+          },
+          "missed_day": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "available_days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Available Days"
+          },
+          "vetoed_days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Vetoed Days"
+          },
+          "volume_cap_minutes": {
+            "type": "number",
+            "maximum": 2520.0,
+            "minimum": 0.0,
+            "title": "Volume Cap Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sessions",
+          "missed_day",
+          "available_days",
+          "volume_cap_minutes"
+        ],
+        "title": "ReplaceMissedRequest",
+        "description": "CU-10 inputs: weekdays, closed session kinds and minutes only (RF-05)."
+      },
+      "ReplacementSession": {
+        "properties": {
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlannedSessionKind"
+          },
+          "minutes": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Minutes",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weekday",
+          "kind"
+        ],
+        "title": "ReplacementSession"
       },
       "Routine": {
         "properties": {
@@ -6999,6 +7946,14 @@
           "deload"
         ]
       },
+      "WeekKind": {
+        "type": "string",
+        "enum": [
+          "build",
+          "deload",
+          "taper"
+        ]
+      },
       "WeekSummary": {
         "properties": {
           "start": {
@@ -7126,6 +8081,16 @@
           "saturday",
           "sunday"
         ]
+      },
+      "WeeklyVolume": {
+        "type": "string",
+        "enum": [
+          "0_10",
+          "10_25",
+          "25_40",
+          "40_plus"
+        ],
+        "title": "WeeklyVolume"
       },
       "WeightEntry": {
         "properties": {
@@ -7427,6 +8392,16 @@
           "source_device"
         ],
         "title": "WorkoutEntry"
+      },
+      "Zone": {
+        "type": "string",
+        "enum": [
+          "Z1",
+          "Z2",
+          "Z3",
+          "Z4",
+          "Z5"
+        ]
       },
       "ZoneCeiling": {
         "type": "string",

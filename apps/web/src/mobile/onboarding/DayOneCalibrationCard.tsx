@@ -40,6 +40,8 @@ export function DayOneCalibrationCard({
   ];
   const sleepValue = profile.health.sleepScore > 0 ? profile.health.sleepDurationLabel : "—";
   const hrvValue = profile.health.hrvMs > 0 ? `${profile.health.hrvMs} ms` : "—";
+  const daysUnit = profile.availableDays.length === 1 ? "día" : "días";
+  const planFlags = profile.planFlags;
 
   return (
     <div className="space-y-3" data-testid="state-01-calibration">
@@ -89,10 +91,37 @@ export function DayOneCalibrationCard({
         <p className="mt-2 text-[11px] font-semibold text-domain-running-ink">
           Bloque {profile.planBlocks.currentBlock} de {profile.planBlocks.totalBlocks} ·{" "}
           {profile.goalLabel}
-          {raceLabel} · {profile.availableDays.length} días/sem · Tirada larga{" "}
+          {raceLabel} · {profile.availableDays.length} {daysUnit}/sem · Tirada larga{" "}
           {WEEKDAY_NAMES[profile.longRunDay]} · {gymLabel}
         </p>
       </section>
+
+      {planFlags?.shortNotice && (
+        <section
+          role="status"
+          className="space-y-1 rounded-[18px] border border-domain-strength bg-[#FFF8EB] px-3.5 py-2.5"
+        >
+          <p className="text-[12.5px] font-bold text-domain-strength-ink">
+            Plazo corto hasta la carrera
+          </p>
+          <p className="text-[11.5px] leading-snug text-text-secondary">
+            Plan adaptado al tiempo disponible. Ninguna semana supera el +10 % de volumen.
+          </p>
+        </section>
+      )}
+
+      {planFlags?.fewDays && (
+        <section
+          role="status"
+          className="space-y-1 rounded-[18px] border border-domain-running-ink/25 bg-[#EAF3FF] px-3.5 py-2.5"
+        >
+          <p className="text-[12.5px] font-bold text-domain-running-ink">Pocos días disponibles</p>
+          <p className="text-[11.5px] leading-snug text-text-secondary">
+            Con menos de 3 días por semana priorizamos constancia y sesiones clave sin sobrecargar
+            la semana.
+          </p>
+        </section>
+      )}
 
       {/* Cold-start Fitness Score card matching State_01_Calibracion_Dia1.png */}
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4">
@@ -170,11 +199,21 @@ export function DayOneCalibrationCard({
           <button
             type="button"
             onClick={onViewPlan}
-            aria-label="Plan inicial · Ver plan"
+            aria-label={
+              planFlags?.safetyAdjustedToday
+                ? "Ajustado por seguridad · Ver plan"
+                : "Plan inicial · Ver plan"
+            }
             className="flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
-            <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
-              Plan inicial
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
+                planFlags?.safetyAdjustedToday
+                  ? "bg-[#FDECEC] text-[#C41E16]"
+                  : "bg-[#EAF3FF] text-domain-running-ink"
+              }`}
+            >
+              {planFlags?.safetyAdjustedToday ? "Ajustado por seguridad" : "Plan inicial"}
             </span>
             <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
           </button>

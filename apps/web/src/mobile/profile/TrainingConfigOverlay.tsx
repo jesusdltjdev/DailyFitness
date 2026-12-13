@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { formatShortRaceDate } from "../onboarding/coldStartPlan";
+import { formatShortRaceDate } from "../onboarding/dateUtils";
 import { RaceDateModal } from "../onboarding/RaceDateModal";
 import { ChevronRightIcon } from "../tabs/tabShared";
 import {
@@ -116,6 +117,8 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
   const [keepScreenOn, setKeepScreenOn] = useState(true);
   const [autoScroll, setAutoScroll] = useState(true);
   const [zonesRecalculated, setZonesRecalculated] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraftFocus(profile.focus);
@@ -165,17 +168,29 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
     setDraftLongRunDay(longRunDay);
   };
 
-  const handleConfirm = () => {
-    if (isReadOnly) return;
-    updateTrainingConfig({
-      focus: draftFocus,
-      goal: draftGoal,
-      raceDate: isGeneralFocus || draftGoal === "fitness" ? null : draftRaceDate,
-      availableDays: draftAvailableDays,
-      longRunDay: draftLongRunDay,
-      hasGymAccess: draftHasGymAccess,
-    });
-    setOverlay("perfil");
+  const handleConfirm = async () => {
+    if (isReadOnly || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      await updateTrainingConfig({
+        focus: draftFocus,
+        goal: draftGoal,
+        raceDate: isGeneralFocus || draftGoal === "fitness" ? null : draftRaceDate,
+        availableDays: draftAvailableDays,
+        longRunDay: draftLongRunDay,
+        hasGymAccess: draftHasGymAccess,
+      });
+      setOverlay("perfil");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message
+          : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+      setSubmitError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -192,14 +207,26 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
         rightAction={
           <button
             type="button"
-            disabled={isReadOnly}
-            onClick={handleConfirm}
+            disabled={isReadOnly || isSubmitting}
+            onClick={() => {
+              void handleConfirm();
+            }}
             className="text-[16px] font-semibold text-[#0066DB] hover:opacity-80 disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
           >
-            Guardar
+            {isSubmitting ? "Guardando..." : "Guardar"}
           </button>
         }
       />
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-[18px] border border-[#F5C2C0] bg-[#FCECEB] px-3.5 py-2.5"
+        >
+          <p className="text-[12.5px] font-bold text-[#C41C16]">No se pudo actualizar el plan</p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5A60]">{submitError}</p>
+        </div>
+      )}
 
       {isReadOnly && (
         <div

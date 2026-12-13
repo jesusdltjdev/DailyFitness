@@ -4,6 +4,92 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AcwrStatus = 'underloaded' | 'optimal' | 'caution' | 'spike' | 'cold_start';
+
+/**
+ * AdvanceFinishedWeek
+ */
+export type AdvanceFinishedWeek = {
+    kind: WeekKind;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Sessions Planned
+     */
+    sessions_planned: number;
+    /**
+     * Sessions Done
+     */
+    sessions_done: number;
+    /**
+     * Consecutive Build Weeks
+     */
+    consecutive_build_weeks: number;
+};
+
+/**
+ * AdvanceNextWeek
+ */
+export type AdvanceNextWeek = {
+    /**
+     * Start
+     */
+    start: string;
+    kind: WeekKind;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Keep Intensity
+     */
+    keep_intensity: boolean;
+    /**
+     * Reasons
+     */
+    reasons: Array<AdvanceReason>;
+};
+
+/**
+ * AdvanceOutlineWeek
+ */
+export type AdvanceOutlineWeek = {
+    /**
+     * Start
+     */
+    start: string;
+    kind: WeekKind;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+};
+
+export type AdvanceReason = 'deload_after_load_weeks' | 'taper_keeps_intensity' | 'acwr_caution' | 'acwr_spike' | 'level_cap' | 'growth_cap' | 'unfulfilled_week' | 'short_history';
+
+/**
+ * Alternative
+ */
+export type Alternative = 'rest' | 'mobility' | 'walk' | 'easy_run_z2' | 'full_gym';
+
+/**
+ * AlternativeLogEntry
+ */
+export type AlternativeLogEntry = {
+    alternative: Alternative;
+    /**
+     * Duration Min
+     */
+    duration_min: number;
+    effort: Effort;
+    /**
+     * Against Recommendation
+     */
+    against_recommendation: boolean;
+};
+
 export type AthleteLevel = 'beginner' | 'intermediate' | 'experienced';
 
 /**
@@ -73,6 +159,47 @@ export type Citation = {
      * References
      */
     references: Array<Reference>;
+};
+
+/**
+ * DailyDecision
+ */
+export type DailyDecision = {
+    saved_kind: PlannedSessionKind;
+    proposed_kind: PlannedSessionKind;
+    /**
+     * Adjusted By Safety
+     */
+    adjusted_by_safety: boolean;
+    /**
+     * Against Recommendation
+     */
+    against_recommendation: boolean;
+    log: AlternativeLogEntry | null;
+    /**
+     * Stored Plan Changed
+     */
+    stored_plan_changed: boolean;
+};
+
+/**
+ * DailyDecisionRequest
+ *
+ * CU-09 inputs: closed options only (RF-05); there is no keep_plan.
+ */
+export type DailyDecisionRequest = {
+    saved_kind: PlannedSessionKind;
+    /**
+     * Safety Flags
+     */
+    safety_flags?: Array<SafetyFlag>;
+    decision: Decision;
+    alternative?: Alternative | null;
+    /**
+     * Duration Min
+     */
+    duration_min?: number | null;
+    effort?: Effort | null;
 };
 
 /**
@@ -223,6 +350,16 @@ export type DayEntry = {
     nutrition: NutritionIntake | null;
 };
 
+/**
+ * DayKind
+ */
+export type DayKind = 'rest' | 'easy_run' | 'quality_run' | 'long_run' | 'strength';
+
+/**
+ * Decision
+ */
+export type Decision = 'accept' | 'decline';
+
 export type DecisionStatus = 'maintain_plan' | 'modify_intensity' | 'active_recovery' | 'rest';
 
 /**
@@ -243,6 +380,13 @@ export type DisciplineLevel = {
      */
     can_undo: boolean;
 };
+
+export type DropReason = 'volume_cap' | 'hard_spacing' | 'safety_veto' | 'no_free_slot';
+
+/**
+ * Effort
+ */
+export type Effort = 'light' | 'moderate' | 'demanding' | 'maximal';
 
 /**
  * ExerciseCatalog
@@ -378,6 +522,11 @@ export type FitnessScoreResult = {
     status: 'complete' | 'partial_renormalized' | 'insufficient_data';
 };
 
+/**
+ * Focus
+ */
+export type Focus = 'health' | 'muscle' | 'run' | 'hybrid';
+
 export type FuelingProfile = 'rest' | 'strength_or_easy_run' | 'moderate_endurance' | 'high_intensity_or_double' | 'long_run_over_150m';
 
 /**
@@ -457,6 +606,11 @@ export type GroupStrengthProgression = {
      */
     compared_exercises: number;
 };
+
+/**
+ * GymRoutine
+ */
+export type GymRoutine = 'full_body_a' | 'full_body_b' | 'upper' | 'lower';
 
 /**
  * HRVMetricType
@@ -1240,6 +1394,45 @@ export type PhysiologySnapshot = {
 };
 
 /**
+ * PlanAdvance
+ */
+export type PlanAdvance = {
+    next_week: AdvanceNextWeek;
+    /**
+     * Outline
+     */
+    outline: Array<AdvanceOutlineWeek>;
+    /**
+     * History Weeks Used
+     */
+    history_weeks_used: number;
+};
+
+/**
+ * PlanAdvanceRequest
+ *
+ * CU-08 inputs: numbers and closed enums only (RF-05).
+ */
+export type PlanAdvanceRequest = {
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    runner_level: AthleteLevel;
+    acwr_status: AcwrStatus;
+    finished: AdvanceFinishedWeek;
+    /**
+     * Outline
+     */
+    outline: Array<AdvanceOutlineWeek>;
+    /**
+     * Weekly Load Au
+     */
+    weekly_load_au: Array<number>;
+};
+
+/**
  * PlanDay
  */
 export type PlanDay = {
@@ -1266,6 +1459,97 @@ export type PlanDay = {
      * From History
      */
     from_history: boolean;
+};
+
+/**
+ * PlanPreview
+ */
+export type PlanPreview = {
+    /**
+     * Start
+     */
+    start: string;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date: string | null;
+    /**
+     * Block Count
+     */
+    block_count: number;
+    /**
+     * Weeks
+     */
+    weeks: Array<PreviewWeek>;
+    /**
+     * Days
+     */
+    days: [
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay,
+        PreviewDay
+    ];
+    /**
+     * Gym Routines
+     */
+    gym_routines: Array<GymRoutine>;
+    flags: PlanPreviewFlags;
+};
+
+/**
+ * PlanPreviewFlags
+ */
+export type PlanPreviewFlags = {
+    /**
+     * Short Notice
+     */
+    short_notice: boolean;
+    /**
+     * Few Days
+     */
+    few_days: boolean;
+    /**
+     * Safety Adjusted Today
+     */
+    safety_adjusted_today: boolean;
+};
+
+/**
+ * PlanPreviewRequest
+ *
+ * CU-06 answers, all closed choices or dates (RF-05).
+ */
+export type PlanPreviewRequest = {
+    /**
+     * Today
+     */
+    today: string;
+    focus: Focus;
+    goal: Goal;
+    /**
+     * Race Date
+     */
+    race_date?: string | null;
+    /**
+     * Available Days
+     */
+    available_days: Array<Weekday>;
+    long_run_day?: Weekday | null;
+    /**
+     * Gym
+     */
+    gym: boolean;
+    runner_level: AthleteLevel;
+    weekly_volume: WeeklyVolume;
+    /**
+     * Safety Flags
+     */
+    safety_flags?: Array<SafetyFlag>;
 };
 
 export type PlanVariant = 'planned_workout' | 'total_rest';
@@ -1297,6 +1581,8 @@ export type PlanWeek = {
     ];
 };
 
+export type PlanWeekFocus = 'calibration' | 'build' | 'deload' | 'taper';
+
 export type PlannedSessionKind = 'rest' | 'easy_run' | 'quality_run' | 'interval_run' | 'long_run' | 'strength' | 'double_run_strength';
 
 /**
@@ -1313,6 +1599,51 @@ export type PrescribeRequest = {
 };
 
 export type PrescriptionDiscipline = 'running' | 'strength' | 'hybrid' | 'rest';
+
+/**
+ * PreviewDay
+ */
+export type PreviewDay = {
+    /**
+     * Day
+     */
+    day: string;
+    weekday: Weekday;
+    kind: DayKind;
+    zone: Zone | null;
+    /**
+     * Run Minutes
+     */
+    run_minutes: number;
+    routine: GymRoutine | null;
+    /**
+     * Safety Adjusted
+     */
+    safety_adjusted: boolean;
+};
+
+/**
+ * PreviewWeek
+ */
+export type PreviewWeek = {
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Start
+     */
+    start: string;
+    focus: PlanWeekFocus;
+    /**
+     * Volume Factor
+     */
+    volume_factor: number;
+    /**
+     * Block
+     */
+    block: number;
+};
 
 /**
  * ProfileDetail
@@ -1530,6 +1861,60 @@ export type Reference = {
      * Doi
      */
     doi: string | null;
+};
+
+/**
+ * ReplaceMissed
+ */
+export type ReplaceMissed = {
+    /**
+     * Action
+     */
+    action: 'moved' | 'dropped';
+    missed: ReplacementSession;
+    new_day: Weekday | null;
+    reason: DropReason | null;
+    /**
+     * Sessions
+     */
+    sessions: Array<ReplacementSession>;
+};
+
+/**
+ * ReplaceMissedRequest
+ *
+ * CU-10 inputs: weekdays, closed session kinds and minutes only (RF-05).
+ */
+export type ReplaceMissedRequest = {
+    /**
+     * Sessions
+     */
+    sessions: Array<ReplacementSession>;
+    missed_day: Weekday;
+    /**
+     * Available Days
+     */
+    available_days: Array<Weekday>;
+    /**
+     * Vetoed Days
+     */
+    vetoed_days?: Array<Weekday>;
+    /**
+     * Volume Cap Minutes
+     */
+    volume_cap_minutes: number;
+};
+
+/**
+ * ReplacementSession
+ */
+export type ReplacementSession = {
+    weekday: Weekday;
+    kind: PlannedSessionKind;
+    /**
+     * Minutes
+     */
+    minutes?: number;
 };
 
 /**
@@ -2474,6 +2859,8 @@ export type WeekBest = {
 
 export type WeekFocus = 'aerobic_base' | 'threshold' | 'intervals' | 'strength' | 'mixed' | 'deload';
 
+export type WeekKind = 'build' | 'deload' | 'taper';
+
 /**
  * WeekSummary
  */
@@ -2543,6 +2930,11 @@ export type WeekVolume = {
 };
 
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+/**
+ * WeeklyVolume
+ */
+export type WeeklyVolume = '0_10' | '10_25' | '25_40' | '40_plus';
 
 /**
  * WeightEntry
@@ -2682,6 +3074,8 @@ export type WorkoutEntry = {
      */
     source_device: string;
 };
+
+export type Zone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 
 export type ZoneCeiling = 'REST' | 'Z1' | 'Z2' | 'Z3' | 'Z5';
 
@@ -3261,6 +3655,98 @@ export type RecalculateNutritionResponses = {
 };
 
 export type RecalculateNutritionResponse = RecalculateNutritionResponses[keyof RecalculateNutritionResponses];
+
+export type PreviewPlanData = {
+    body: PlanPreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/preview';
+};
+
+export type PreviewPlanErrors = {
+    /**
+     * Unknown field, closed choice out of range or invalid combo
+     */
+    422: unknown;
+};
+
+export type PreviewPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanPreview;
+};
+
+export type PreviewPlanResponse = PreviewPlanResponses[keyof PreviewPlanResponses];
+
+export type AdvancePlanData = {
+    body: PlanAdvanceRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/advance';
+};
+
+export type AdvancePlanErrors = {
+    /**
+     * Unknown field, value out of range or past race
+     */
+    422: unknown;
+};
+
+export type AdvancePlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlanAdvance;
+};
+
+export type AdvancePlanResponse = AdvancePlanResponses[keyof AdvancePlanResponses];
+
+export type ReplaceMissedRunData = {
+    body: ReplaceMissedRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plans/replace-missed';
+};
+
+export type ReplaceMissedRunErrors = {
+    /**
+     * Unknown field, repeated day or the missed day is no run
+     */
+    422: unknown;
+};
+
+export type ReplaceMissedRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReplaceMissed;
+};
+
+export type ReplaceMissedRunResponse = ReplaceMissedRunResponses[keyof ReplaceMissedRunResponses];
+
+export type DecideDailyData = {
+    body: DailyDecisionRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/daily/decision';
+};
+
+export type DecideDailyErrors = {
+    /**
+     * Unknown field, closed choice out of range or invalid combo
+     */
+    422: unknown;
+};
+
+export type DecideDailyResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyDecision;
+};
+
+export type DecideDailyResponse = DecideDailyResponses[keyof DecideDailyResponses];
 
 export type ListExercisesData = {
     body?: never;

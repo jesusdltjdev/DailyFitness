@@ -92,10 +92,18 @@ export function MonthlyPlanSheet({
   const outlineWeeks = profile.fourWeekOutline.slice(1);
   const todayItem =
     profile.week1Days.find((day) => day.status === "today" || day.status === "reallocated") ??
-    profile.week1Days[4];
+    profile.week1Days[4] ??
+    profile.week1Days[0];
   const hasSafetyVeto = Boolean(todayItem?.adjustedBySafety || profile.briefing.hasSafetyVeto);
   const storedPlanTitle = todayItem?.storedPlanTitle ?? profile.briefing.storedPlanTitle;
   const showGymToday = Boolean(profile.hasGymAccess && activeRoutine);
+  const todayHeadingPrefix =
+    profile.isColdStart && todayItem ? todayItem.dateLabel : "Viernes, 4 de diciembre";
+  const outlineHeading =
+    outlineWeeks.length === 1
+      ? "Siguiente semana · Solo esquema"
+      : `Siguientes ${outlineWeeks.length} semanas · Solo esquema`;
+  const isFourBlockStrip = planBlocks.blocks.length === 4;
 
   return (
     <div
@@ -128,10 +136,10 @@ export function MonthlyPlanSheet({
           </span>
         </div>
 
-        {/* Block strip B1 Base .. B4 Taper */}
+        {/* Block strip B1 Base .. BN Taper */}
         <ul
           aria-label="Bloques del plan"
-          className="grid grid-cols-4 gap-1.5"
+          className={isFourBlockStrip ? "grid grid-cols-4 gap-1.5" : "flex flex-wrap gap-1.5"}
           data-testid="monthly-plan-block-strip"
         >
           {planBlocks.blocks.map((block) => (
@@ -139,7 +147,7 @@ export function MonthlyPlanSheet({
               key={block.code}
               aria-current={block.blockNumber === planBlocks.currentBlock ? "step" : undefined}
               data-block-status={block.status}
-              className={`rounded-full px-1.5 py-1 text-center text-[10.5px] leading-tight ${getBlockPillClass(
+              className={`${isFourBlockStrip ? "" : "min-w-[68px] flex-1"} rounded-full px-1.5 py-1 text-center text-[10.5px] leading-tight ${getBlockPillClass(
                 block.status,
               )}`}
             >
@@ -147,6 +155,21 @@ export function MonthlyPlanSheet({
             </li>
           ))}
         </ul>
+
+        {(profile.planFlags?.shortNotice || profile.planFlags?.fewDays) && (
+          <div className="flex flex-wrap gap-1.5">
+            {profile.planFlags.shortNotice && (
+              <span className="rounded-full border border-domain-strength/40 bg-[#FFF8EB] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-strength-ink">
+                Plazo corto · Tope +10 % semanal
+              </span>
+            )}
+            {profile.planFlags.fewDays && (
+              <span className="rounded-full border border-domain-running-ink/25 bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+                Pocos días · Prioridad a constancia
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Highlighted Week 1 detailed box */}
         {week1 && (
@@ -162,7 +185,7 @@ export function MonthlyPlanSheet({
 
             <div className="mt-2.5 grid grid-cols-7 gap-1 text-center">
               {profile.week1Days.map((day) => {
-                const isToday = day.dayKey === "V";
+                const isToday = day.dayKey === todayItem?.dayKey;
                 const dots = getDayDots(day);
                 return (
                   <div key={day.dayKey} className="flex flex-col items-center gap-1">
@@ -210,50 +233,52 @@ export function MonthlyPlanSheet({
         )}
 
         {/* Weeks 2-4 outline-only */}
-        <div className="space-y-2">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
-            Siguientes 3 semanas · Solo esquema
-          </p>
+        {outlineWeeks.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
+              {outlineHeading}
+            </p>
 
-          {outlineWeeks.map((week) => {
-            const chip = resolveWeekChipData(week);
-            const weekSubtitle =
-              week.weekNumber === 4 &&
-              !chip.isTaperWeek &&
-              !week.focusLabel.toLowerCase().includes("revisión del bloque")
-                ? `${week.focusLabel} · Revisión del bloque`
-                : week.focusLabel;
+            {outlineWeeks.map((week) => {
+              const chip = resolveWeekChipData(week);
+              const weekSubtitle =
+                week.weekNumber === 4 &&
+                !chip.isTaperWeek &&
+                !week.focusLabel.toLowerCase().includes("revisión del bloque")
+                  ? `${week.focusLabel} · Revisión del bloque`
+                  : week.focusLabel;
 
-            return (
-              <div
-                key={week.weekNumber}
-                data-week-phase={chip.phase}
-                className={`rounded-[16px] px-3.5 py-2.5 ${
-                  chip.isTaperWeek
-                    ? "border border-[#24A148]/45 bg-[#E9F8EE]/60"
-                    : "bg-surface-subtle"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tabular-nums text-[13px] font-bold text-text-primary">
-                    Semana {week.weekNumber} · {week.dateRange}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${getWeekPhasePillClass(
-                      chip.phase,
-                    )}`}
-                  >
-                    {chip.phaseLabel}
-                  </span>
+              return (
+                <div
+                  key={week.weekNumber}
+                  data-week-phase={chip.phase}
+                  className={`rounded-[16px] px-3.5 py-2.5 ${
+                    chip.isTaperWeek
+                      ? "border border-[#24A148]/45 bg-[#E9F8EE]/60"
+                      : "bg-surface-subtle"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tabular-nums text-[13px] font-bold text-text-primary">
+                      Semana {week.weekNumber} · {week.dateRange}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${getWeekPhasePillClass(
+                        chip.phase,
+                      )}`}
+                    >
+                      {chip.phaseLabel}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] font-medium text-text-secondary">
+                    {weekSubtitle}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] text-text-muted">{week.summary}</p>
                 </div>
-                <p className="mt-0.5 text-[11.5px] font-medium text-text-secondary">
-                  {weekSubtitle}
-                </p>
-                <p className="mt-0.5 text-[10.5px] text-text-muted">{week.summary}</p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Marked Taper banner matching Tab_03d_Plan_Mensual */}
         {planBlocks.taper ? (
@@ -287,7 +312,7 @@ export function MonthlyPlanSheet({
       {/* Today's detailed highlight matching Tab_03d */}
       <div className="mt-4 space-y-2.5">
         <h3 className="px-1 text-[13px] font-bold text-text-primary">
-          Viernes, 4 de diciembre · Hoy ({showGymToday ? "2 sesiones" : "1 sesión"})
+          {todayHeadingPrefix} · Hoy ({showGymToday ? "2 sesiones" : "1 sesión"})
         </h3>
 
         {todayItem && (

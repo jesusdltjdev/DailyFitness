@@ -12,7 +12,9 @@ async function expectStep(phone: Locator, step: number) {
   await expect(phone.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(step));
 }
 
-test("8-step onboarding ends in Day-1 calibration", async ({ page }) => {
+test("8-step onboarding calls POST /api/v1/plans/preview and ends in Day-1 calibration", async ({
+  page,
+}) => {
   const errors = trackErrors(page);
   const phone = await openShowcase(page, /Onboarding \(8 pasos\)/);
   const next = phone.getByRole("button", { name: "Continuar" });
@@ -49,14 +51,63 @@ test("8-step onboarding ends in Day-1 calibration", async ({ page }) => {
   await next.click();
   await expectStep(phone, 8);
   await assertClosedInputsAndNoEmojis(page);
+
+  const previewResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/plans/preview") && response.request().method() === "POST",
+  );
   await phone.getByRole("button", { name: "Crear plan inicial" }).click();
+  const previewResponse = await previewResponsePromise;
+  expect(previewResponse.status()).toBe(200);
 
   await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
   await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
   await expect(
     testGuide(page).getByText(/Objetivo 10K \(18 abr 2027\) · 5 días\/sem/),
   ).toBeVisible();
+
+  await phone.getByRole("button", { name: "Ver plan" }).click();
+  await expect(phone.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
+  await phone.getByRole("button", { name: /Ver 4 sem/ }).click();
+  const plan = phone.getByRole("dialog", { name: "Plan de 4 semanas" });
+  await expect(plan.getByText("Semana 1 · Próximos 7 días")).toBeVisible();
+  await expect(plan.getByText("Siguientes 3 semanas · Solo esquema")).toBeVisible();
   errors.assertNoErrors();
+});
+
+test("onboarding shows honest Spanish error state with retry when plans preview API fails", async ({
+  page,
+}) => {
+  const phone = await openShowcase(page, /Onboarding \(8 pasos\)/);
+  const next = phone.getByRole("button", { name: "Continuar" });
+
+  await phone.getByRole("button", { name: "Empezar configuración" }).click();
+  for (let step = 2; step <= 7; step += 1) {
+    await next.click();
+  }
+
+  let failOnce = true;
+  await page.route("**/api/v1/plans/preview", async (route) => {
+    if (failOnce) {
+      failOnce = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "SERVICE_UNAVAILABLE" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await phone.getByRole("button", { name: "Crear plan inicial" }).click();
+  const alert = phone.getByRole("alert");
+  await expect(alert.getByText("No se pudo crear tu plan inicial")).toBeVisible();
+  await expect(phone.getByText("Plan inicial · Calibrando")).toHaveCount(0);
+
+  await alert.getByRole("button", { name: "Reintentar" }).click();
+  await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
+  await assertClosedInputsAndNoEmojis(page);
 });
 
 test("safety veto never offers Mantener plan and logs an alternative against the veto", async ({

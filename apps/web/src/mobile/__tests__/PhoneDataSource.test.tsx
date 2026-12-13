@@ -1,10 +1,19 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  type PlanPreview as ApiPlanPreview,
+  client,
+  type PlanPreviewRequest,
+} from "../../api/client";
+import {
+  createApiDataSource,
   type MissedSessionAdjustment,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
+  PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE,
   type PlanPreview,
+  PlanPreviewApiError,
 } from "../data";
 import {
   createInitialMockState,
@@ -12,12 +21,12 @@ import {
   MockStoreProvider,
   useMockStore,
 } from "../MockStoreContext";
-import { buildColdStartPlan } from "../onboarding/coldStartPlan";
 import { createScenarioProfile, DEMO_SCENARIO_IDS } from "../scenarios";
 import type { OnboardingPayload, ScenarioId } from "../types";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 const SAMPLE_ONBOARDING_PAYLOAD: OnboardingPayload = {
@@ -30,6 +39,97 @@ const SAMPLE_ONBOARDING_PAYLOAD: OnboardingPayload = {
   runnerLevel: "intermediate",
   weeklyVolume: "10_25",
 };
+
+const SAMPLE_API_PREVIEW: ApiPlanPreview = {
+  start: "2026-12-13",
+  goal: "10k",
+  race_date: "2027-04-18",
+  block_count: 5,
+  weeks: [
+    { index: 0, start: "2026-12-13", focus: "calibration", volume_factor: 0.85, block: 1 },
+    { index: 1, start: "2026-12-20", focus: "build", volume_factor: 1.0, block: 1 },
+    { index: 2, start: "2026-12-27", focus: "build", volume_factor: 1.08, block: 1 },
+    { index: 3, start: "2027-01-03", focus: "deload", volume_factor: 0.7, block: 1 },
+  ],
+  days: [
+    {
+      day: "2026-12-13",
+      weekday: "sunday",
+      kind: "easy_run",
+      zone: "Z2",
+      run_minutes: 30,
+      routine: null,
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-14",
+      weekday: "monday",
+      kind: "strength",
+      zone: null,
+      run_minutes: 0,
+      routine: "full_body_a",
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-15",
+      weekday: "tuesday",
+      kind: "rest",
+      zone: null,
+      run_minutes: 0,
+      routine: null,
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-16",
+      weekday: "wednesday",
+      kind: "quality_run",
+      zone: "Z4",
+      run_minutes: 35,
+      routine: null,
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-17",
+      weekday: "thursday",
+      kind: "rest",
+      zone: null,
+      run_minutes: 0,
+      routine: null,
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-18",
+      weekday: "friday",
+      kind: "strength",
+      zone: null,
+      run_minutes: 0,
+      routine: "full_body_b",
+      safety_adjusted: false,
+    },
+    {
+      day: "2026-12-19",
+      weekday: "saturday",
+      kind: "long_run",
+      zone: "Z2",
+      run_minutes: 50,
+      routine: null,
+      safety_adjusted: false,
+    },
+  ],
+  gym_routines: ["full_body_a", "full_body_b"],
+  flags: {
+    short_notice: false,
+    few_days: false,
+    safety_adjusted_today: false,
+  },
+};
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
 
 describe("mockDataSource parity", () => {
   it.each(DEMO_SCENARIO_IDS)(
@@ -63,34 +163,13 @@ describe("mockDataSource parity", () => {
     expect(secondDay.title).not.toBe("Modificado");
   });
 
-  it("wraps buildColdStartPlan identically for onboarding payloads", () => {
-    const payloads: OnboardingPayload[] = [
-      SAMPLE_ONBOARDING_PAYLOAD,
-      {
-        focus: "health",
-        goal: "fitness",
-        raceDate: null,
-        availableDays: ["L", "X", "V"],
-        longRunDay: "V",
-        hasGymAccess: false,
-        runnerLevel: "beginner",
-        weeklyVolume: "0_10",
-      },
-      {
-        focus: "muscle",
-        goal: "fitness",
-        raceDate: null,
-        availableDays: ["L", "M", "J", "S"],
-        longRunDay: "S",
-        hasGymAccess: true,
-        runnerLevel: "experienced",
-        weeklyVolume: "25_40",
-      },
-    ];
-
-    for (const payload of payloads) {
-      expect(mockDataSource.previewColdStartPlan(payload)).toEqual(buildColdStartPlan(payload));
-    }
+  it("produces a valid 7-day and 4-week preview asynchronously for Storybook/test payloads", async () => {
+    const preview = await mockDataSource.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD);
+    expect(preview.week1Days).toHaveLength(7);
+    expect(preview.week1Days[0]?.status).toBe("today");
+    expect(preview.fourWeekOutline).toHaveLength(4);
+    expect(preview.fourWeekOutline[0]?.isDetailed).toBe(true);
+    expect(preview.fourWeekOutline.slice(1).every((w) => !w.isDetailed)).toBe(true);
   });
 
   it("returns missed-session adjustment only for missed_session and null for other scenarios", () => {
@@ -109,7 +188,6 @@ describe("mockDataSource parity", () => {
     expect(adjustment?.week1Days.find((day) => day.dayKey === "J")?.status).toBe("missed");
     expect(adjustment?.week1Days.find((day) => day.dayKey === "V")?.reallocatedFrom).toBe("J");
 
-    // When no day is reallocated and no preset outcome is forced, mockDataSource returns "discarded"
     const discardedAdjustment = mockDataSource.getMissedSessionAdjustment({
       scenarioId: "missed_session",
       week1Days: missedProfile.week1Days.map((day) =>
@@ -141,6 +219,137 @@ describe("mockDataSource parity", () => {
   });
 });
 
+describe("apiDataSource (POST /api/v1/plans/preview)", () => {
+  it("posts closed onboarding answers with browser today and maps response codes to Spanish view types", async () => {
+    let capturedUrl = "";
+    let capturedBody: PlanPreviewRequest | null = null;
+
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedUrl = request.url;
+      capturedBody = (await request.json()) as PlanPreviewRequest;
+      return jsonResponse(200, SAMPLE_API_PREVIEW);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource({ getTodayIso: () => "2026-12-13" });
+    const preview = await source.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD);
+
+    expect(capturedUrl).toMatch(/\/api\/v1\/plans\/preview$/);
+    expect(capturedBody).toEqual({
+      today: "2026-12-13",
+      focus: "hybrid",
+      goal: "10k",
+      race_date: "2027-04-18",
+      available_days: ["monday", "wednesday", "friday", "saturday"],
+      long_run_day: "saturday",
+      gym: true,
+      runner_level: "intermediate",
+      weekly_volume: "10_25",
+      safety_flags: [],
+    });
+
+    expect(preview.week1Days).toHaveLength(7);
+    expect(preview.week1Days[0]).toMatchObject({
+      dayKey: "D",
+      dayNumber: 13,
+      status: "today",
+      title: "Rodaje suave Z2 · 30 min",
+    });
+    expect(preview.week1Days[1]).toMatchObject({
+      dayKey: "L",
+      sessionType: "strength",
+      title: "Cuerpo completo A · 45 min",
+    });
+    expect(preview.week1Days[6]).toMatchObject({
+      dayKey: "S",
+      sessionType: "run",
+      title: "Tirada larga Z2 · 50 min",
+    });
+
+    expect(preview.fourWeekOutline).toHaveLength(4);
+    expect(preview.fourWeekOutline[0]?.isDetailed).toBe(true);
+    expect(preview.fourWeekOutline[1]?.isDetailed).toBe(false);
+    expect(preview.fourWeekOutline[2]?.phase).toBe("load_plus");
+    expect(preview.fourWeekOutline[3]?.phase).toBe("deload");
+    expect(preview.planBlocks?.currentBlock).toBe(1);
+    expect(preview.planBlocks?.totalBlocks).toBe(5);
+    expect(preview.savedRoutines?.map((r) => r.name)).toEqual([
+      "Cuerpo completo A",
+      "Cuerpo completo B",
+    ]);
+  });
+
+  it("maps health focus to general_fitness with null race_date and null long_run_day", async () => {
+    let capturedBody: PlanPreviewRequest | null = null;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedBody = (await request.json()) as PlanPreviewRequest;
+      return jsonResponse(200, {
+        ...SAMPLE_API_PREVIEW,
+        goal: "general_fitness",
+        race_date: null,
+        block_count: 1,
+        gym_routines: [],
+      } satisfies ApiPlanPreview);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const source = createApiDataSource({ getTodayIso: () => "2026-12-13" });
+    const preview = await source.previewColdStartPlan({
+      focus: "health",
+      goal: "fitness",
+      raceDate: "2027-04-18",
+      availableDays: ["L", "X", "V"],
+      longRunDay: "V",
+      hasGymAccess: false,
+      runnerLevel: "beginner",
+      weeklyVolume: "0_10",
+    });
+
+    expect(capturedBody).toEqual({
+      today: "2026-12-13",
+      focus: "health",
+      goal: "general_fitness",
+      race_date: null,
+      available_days: ["monday", "wednesday", "friday"],
+      long_run_day: null,
+      gym: false,
+      runner_level: "beginner",
+      weekly_volume: "0_10",
+      safety_flags: [],
+    });
+    expect(preview.savedRoutines).toEqual([]);
+    expect(preview.planBlocks?.totalBlocks).toBe(1);
+    expect(preview.planBlocks?.taper).toBeNull();
+  });
+
+  it("throws an honest Spanish PlanPreviewApiError on network failure, 503, and 422", async () => {
+    const source = createApiDataSource({ getTodayIso: () => "2026-12-13" });
+
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD)).rejects.toMatchObject({
+      name: "PlanPreviewApiError",
+      message: PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
+      status: null,
+    });
+
+    vi.stubGlobal("fetch", async () => jsonResponse(503, { detail: "UNAVAILABLE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD)).rejects.toBeInstanceOf(
+      PlanPreviewApiError,
+    );
+
+    vi.stubGlobal("fetch", async () => jsonResponse(422, { detail: "RACE_DATE_NOT_FUTURE" }));
+    client.setConfig({ fetch: globalThis.fetch });
+    await expect(source.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD)).rejects.toMatchObject({
+      message: PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE,
+      status: 422,
+    });
+  });
+});
+
 function SeamProbe() {
   const { state, switchScenario, resetScenario, completeOnboarding } = useMockStore();
   return (
@@ -151,13 +360,19 @@ function SeamProbe() {
         {state.profile.week1Days.find((d) => d.status === "today" || d.status === "reallocated")
           ?.title ?? ""}
       </p>
+      <p data-testid="probe-onboarding-error">{state.onboardingError ?? ""}</p>
       <button type="button" onClick={() => switchScenario("missed_session")}>
         Cambiar a perdida
       </button>
       <button type="button" onClick={() => resetScenario()}>
         Reiniciar
       </button>
-      <button type="button" onClick={() => completeOnboarding(SAMPLE_ONBOARDING_PAYLOAD)}>
+      <button
+        type="button"
+        onClick={() => {
+          void completeOnboarding(SAMPLE_ONBOARDING_PAYLOAD);
+        }}
+      >
         Completar alta
       </button>
     </div>
@@ -165,7 +380,7 @@ function SeamProbe() {
 }
 
 describe("MockStoreProvider with injected fake PhoneDataSource", () => {
-  it("reads initial briefing, missed-session adjustment, switch/reset, and onboarding preview from the injected source", () => {
+  it("reads initial briefing, missed-session adjustment, switch/reset, and async onboarding preview from the injected source", async () => {
     const baseProfile = createScenarioProfile("hybrid_optimal");
     const fakeBriefing = {
       ...baseProfile.briefing,
@@ -226,7 +441,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     const getMissedSessionAdjustment = vi.fn(({ scenarioId }: { scenarioId: ScenarioId }) =>
       scenarioId === "missed_session" ? fakeMissedAdjustment : null,
     );
-    const previewColdStartPlan = vi.fn((_payload: OnboardingPayload) => fakeColdStartPreview);
+    const previewColdStartPlan = vi.fn(async (_payload: OnboardingPayload) => fakeColdStartPreview);
 
     const fakeSource: PhoneDataSource = {
       getScenarioProfile,
@@ -261,9 +476,11 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Completar alta" }));
     expect(previewColdStartPlan).toHaveBeenCalledWith(SAMPLE_ONBOARDING_PAYLOAD);
-    expect(screen.getByTestId("probe-headline").textContent).toBe(
-      "Plan inicial desde fuente falsa",
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("probe-headline").textContent).toBe(
+        "Plan inicial desde fuente falsa",
+      );
+    });
     expect(screen.getByTestId("probe-week1-focus").textContent).toBe("Bloque preview inyectado");
     expect(screen.getByTestId("probe-today-title").textContent).toBe(
       "Sesión Día 1 desde preview falso",
@@ -277,22 +494,26 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     );
   });
 
-  it("wires createMockStoreReducer to the injected dataSource", () => {
-    const previewSpy = vi.fn((payload: OnboardingPayload) => buildColdStartPlan(payload));
-    const fakeSource: PhoneDataSource = {
-      ...mockDataSource,
-      previewColdStartPlan: previewSpy,
-    };
+  it("applies preview cleanly in createMockStoreReducer without mutating state on error", async () => {
+    const preview = await mockDataSource.previewColdStartPlan(SAMPLE_ONBOARDING_PAYLOAD);
+    const reducer = createMockStoreReducer(mockDataSource);
+    const state = createInitialMockState("onboarding", mockDataSource);
 
-    const reducer = createMockStoreReducer(fakeSource);
-    const state = createInitialMockState("onboarding", fakeSource);
-    const next = reducer(state, {
-      type: "COMPLETE_ONBOARDING",
-      payload: SAMPLE_ONBOARDING_PAYLOAD,
+    const failed = reducer(state, {
+      type: "FAIL_ONBOARDING_PREVIEW",
+      errorMessage: "Servicio no disponible",
     });
+    expect(failed.profile.onboardingCompleted).toBe(false);
+    expect(failed.onboardingStatus).toBe("error");
+    expect(failed.onboardingError).toBe("Servicio no disponible");
 
-    expect(previewSpy).toHaveBeenCalledOnce();
-    expect(previewSpy).toHaveBeenCalledWith(SAMPLE_ONBOARDING_PAYLOAD);
-    expect(next.profile.onboardingCompleted).toBe(true);
+    const applied = reducer(failed, {
+      type: "APPLY_ONBOARDING_PREVIEW",
+      payload: SAMPLE_ONBOARDING_PAYLOAD,
+      preview,
+    });
+    expect(applied.profile.onboardingCompleted).toBe(true);
+    expect(applied.onboardingStatus).toBe("idle");
+    expect(applied.onboardingError).toBeNull();
   });
 });

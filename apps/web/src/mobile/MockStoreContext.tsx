@@ -1,11 +1,20 @@
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useReducer } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useReducer,
+  useRef,
+} from "react";
 import {
   buildPlanBlockSummary,
   enrichFourWeekOutline,
   mockDataSource,
   type PhoneDataSource,
+  PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
 } from "./data";
-import { formatShortRaceDate } from "./onboarding/coldStartPlan";
+import { formatShortRaceDate } from "./onboarding/dateUtils";
 import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
@@ -169,6 +178,8 @@ export function createInitialMockState(
     weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
+    onboardingStatus: "idle",
+    onboardingError: null,
   };
 }
 
@@ -188,6 +199,39 @@ function appendLog(
 
 function formatRaceDateLabel(isoDate: string | null): string | null {
   return formatShortRaceDate(isoDate);
+}
+
+function normalizeTrainingConfigPayload(
+  profile: ScenarioProfile,
+  patch: TrainingConfigPatch,
+): OnboardingPayload {
+  const nextFocus = patch.focus ?? profile.focus;
+  const isGeneralFocus = nextFocus === "health" || nextFocus === "muscle";
+  const rawGoal = patch.goal ?? profile.goal;
+  const nextGoal = isGeneralFocus ? "fitness" : rawGoal === "fitness" ? "10k" : rawGoal;
+  const rawRaceDate = patch.raceDate !== undefined ? patch.raceDate : profile.raceDate;
+  const nextRaceDate = isGeneralFocus || nextGoal === "fitness" ? null : rawRaceDate;
+  const nextAvailableDays =
+    patch.availableDays && patch.availableDays.length > 0
+      ? patch.availableDays
+      : profile.availableDays;
+  const candidateLongRun = patch.longRunDay ?? profile.longRunDay;
+  const nextLongRunDay = nextAvailableDays.includes(candidateLongRun)
+    ? candidateLongRun
+    : (nextAvailableDays[nextAvailableDays.length - 1] ?? profile.longRunDay);
+  const nextHasGymAccess =
+    patch.hasGymAccess !== undefined ? patch.hasGymAccess : profile.hasGymAccess;
+
+  return {
+    focus: nextFocus,
+    goal: nextGoal,
+    raceDate: nextRaceDate,
+    availableDays: nextAvailableDays,
+    longRunDay: nextLongRunDay,
+    hasGymAccess: nextHasGymAccess,
+    runnerLevel: profile.runnerLevel,
+    weeklyVolume: profile.weeklyVolume,
+  };
 }
 
 export function createMockStoreReducer(
@@ -387,53 +431,38 @@ export function createMockStoreReducer(
           return state;
         }
 
-        const nextFocus = action.patch.focus ?? state.profile.focus;
-        const isGeneralFocus = nextFocus === "health" || nextFocus === "muscle";
-        const rawGoal = action.patch.goal ?? state.profile.goal;
-        const nextGoal = isGeneralFocus ? "fitness" : rawGoal === "fitness" ? "10k" : rawGoal;
-        const rawRaceDate =
-          action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
-        const nextRaceDate = isGeneralFocus || nextGoal === "fitness" ? null : rawRaceDate;
-        const nextAvailableDays =
-          action.patch.availableDays && action.patch.availableDays.length > 0
-            ? action.patch.availableDays
-            : state.profile.availableDays;
-        const candidateLongRun = action.patch.longRunDay ?? state.profile.longRunDay;
-        const nextLongRunDay = nextAvailableDays.includes(candidateLongRun)
-          ? candidateLongRun
-          : (nextAvailableDays[nextAvailableDays.length - 1] ?? state.profile.longRunDay);
-        const nextHasGymAccess =
-          action.patch.hasGymAccess !== undefined
-            ? action.patch.hasGymAccess
-            : state.profile.hasGymAccess;
-
-        const previewPayload: OnboardingPayload = {
+        const normalized = normalizeTrainingConfigPayload(state.profile, action.patch);
+        const {
           focus: nextFocus,
           goal: nextGoal,
           raceDate: nextRaceDate,
           availableDays: nextAvailableDays,
           longRunDay: nextLongRunDay,
           hasGymAccess: nextHasGymAccess,
-          runnerLevel: state.profile.runnerLevel,
-          weeklyVolume: state.profile.weeklyVolume,
-        };
-        const refreshedPlan = dataSource.previewColdStartPlan(previewPayload);
+        } = normalized;
+        const refreshedPlan = action.preview;
 
         const nextGoalLabel = GOAL_LABELS[nextGoal];
         const nextRaceDateLabel = formatRaceDateLabel(nextRaceDate);
         const gymText = nextHasGymAccess ? "Gimnasio" : "Sin gimnasio";
         const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
+        const daysUnit = nextAvailableDays.length === 1 ? "día" : "días";
 
-        const nextPlanBlocks = buildPlanBlockSummary({
-          goal: nextGoal,
-          raceDate: nextRaceDate,
-          currentBlock: state.profile.planBlocks.currentBlock,
-        });
-        const nextRoutines = nextHasGymAccess
-          ? state.profile.savedRoutines.length > 0
-            ? state.profile.savedRoutines
-            : structuredClone([...DEFAULT_STARTER_ROUTINES])
-          : [];
+        const nextPlanBlocks =
+          refreshedPlan?.planBlocks ??
+          buildPlanBlockSummary({
+            goal: nextGoal,
+            raceDate: nextRaceDate,
+            currentBlock: state.profile.planBlocks.currentBlock,
+          });
+        const nextRoutines =
+          refreshedPlan?.savedRoutines !== undefined
+            ? refreshedPlan.savedRoutines
+            : nextHasGymAccess
+              ? state.profile.savedRoutines.length > 0
+                ? state.profile.savedRoutines
+                : structuredClone([...DEFAULT_STARTER_ROUTINES])
+              : [];
         const nextActiveRoutineId = nextHasGymAccess
           ? (state.profile.activeRoutineId ?? nextRoutines[0]?.id ?? null)
           : null;
@@ -450,17 +479,20 @@ export function createMockStoreReducer(
             availableDays: nextAvailableDays,
             longRunDay: nextLongRunDay,
             hasGymAccess: nextHasGymAccess,
-            briefing: refreshedPlan.briefing,
-            week1Days: refreshedPlan.week1Days,
-            fourWeekOutline: enrichFourWeekOutline(refreshedPlan.fourWeekOutline),
+            briefing: refreshedPlan?.briefing ?? state.profile.briefing,
+            week1Days: refreshedPlan?.week1Days ?? state.profile.week1Days,
+            fourWeekOutline: refreshedPlan
+              ? enrichFourWeekOutline(refreshedPlan.fourWeekOutline)
+              : state.profile.fourWeekOutline,
             planBlocks: nextPlanBlocks,
+            planFlags: refreshedPlan?.flags ?? state.profile.planFlags,
             savedRoutines: nextRoutines,
             activeRoutineId: nextActiveRoutineId,
-            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
             category: "config",
-            summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} días/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
+            summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} ${daysUnit}/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
           }),
         };
       }
@@ -491,27 +523,55 @@ export function createMockStoreReducer(
         };
       }
 
-      case "COMPLETE_ONBOARDING": {
-        const { payload } = action;
+      case "START_ONBOARDING_PREVIEW":
+        return {
+          ...state,
+          onboardingStatus: "submitting",
+          onboardingError: null,
+        };
+
+      case "CLEAR_ONBOARDING_ERROR":
+        return {
+          ...state,
+          onboardingStatus: state.onboardingStatus === "error" ? "idle" : state.onboardingStatus,
+          onboardingError: null,
+        };
+
+      case "FAIL_ONBOARDING_PREVIEW":
+        return {
+          ...state,
+          onboardingStatus: "error",
+          onboardingError: action.errorMessage,
+        };
+
+      case "APPLY_ONBOARDING_PREVIEW": {
+        const { payload, preview } = action;
         const nextGoalLabel = GOAL_LABELS[payload.goal];
         const nextRaceDateLabel = formatRaceDateLabel(payload.raceDate);
         const gymText = payload.hasGymAccess ? "Gimnasio" : "Sin gimnasio";
         const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
-        const coldStartPlan = dataSource.previewColdStartPlan(payload);
-        const starterRoutines = payload.hasGymAccess
-          ? structuredClone([...DEFAULT_STARTER_ROUTINES])
-          : [];
+        const starterRoutines =
+          preview.savedRoutines !== undefined
+            ? preview.savedRoutines
+            : payload.hasGymAccess
+              ? structuredClone([...DEFAULT_STARTER_ROUTINES])
+              : [];
         const firstRoutineId = starterRoutines[0]?.id ?? null;
-        const nextPlanBlocks = buildPlanBlockSummary({
-          goal: payload.goal,
-          raceDate: payload.raceDate,
-          currentBlock: 1,
-        });
+        const nextPlanBlocks =
+          preview.planBlocks ??
+          buildPlanBlockSummary({
+            goal: payload.goal,
+            raceDate: payload.raceDate,
+            currentBlock: 1,
+          });
+        const daysUnit = payload.availableDays.length === 1 ? "día" : "días";
 
         return {
           ...state,
           activeTab: "resumen",
           activeOverlay: null,
+          onboardingStatus: "idle",
+          onboardingError: null,
           profile: {
             ...state.profile,
             focus: payload.focus,
@@ -525,17 +585,18 @@ export function createMockStoreReducer(
             runnerLevel: payload.runnerLevel,
             weeklyVolume: payload.weeklyVolume,
             onboardingCompleted: true,
-            briefing: coldStartPlan.briefing,
-            week1Days: coldStartPlan.week1Days,
-            fourWeekOutline: enrichFourWeekOutline(coldStartPlan.fourWeekOutline),
+            briefing: preview.briefing,
+            week1Days: preview.week1Days,
+            fourWeekOutline: enrichFourWeekOutline(preview.fourWeekOutline),
             planBlocks: nextPlanBlocks,
+            planFlags: preview.flags,
             savedRoutines: starterRoutines,
             activeRoutineId: firstRoutineId,
-            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
             category: "onboarding",
-            summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
+            summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} ${daysUnit}/sem, calibración Día 1 activa.`,
           }),
         };
       }
@@ -617,8 +678,9 @@ export interface MockStoreContextValue {
   logGymSession: (payload: GymSessionLogPayload) => void;
   selectRoutine: (routineId: string) => void;
   cloneRoutine: (routine: GymRoutine) => void;
-  updateTrainingConfig: (patch: TrainingConfigPatch) => void;
-  completeOnboarding: (payload: OnboardingPayload) => void;
+  updateTrainingConfig: (patch: TrainingConfigPatch) => Promise<void>;
+  completeOnboarding: (payload: OnboardingPayload) => Promise<void>;
+  clearOnboardingError: () => void;
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
@@ -644,12 +706,17 @@ export function MockStoreProvider({
     { scenarioId: initialScenarioId, dataSource },
     ({ scenarioId, dataSource: source }) => createInitialMockState(scenarioId, source),
   );
+  const onboardingRequestIdRef = useRef(0);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
+    onboardingRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
   const resetScenario = useCallback(() => {
+    onboardingRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
   }, []);
 
@@ -705,12 +772,45 @@ export function MockStoreProvider({
     dispatch({ type: "CLONE_ROUTINE", routine });
   }, []);
 
-  const updateTrainingConfig = useCallback((patch: TrainingConfigPatch) => {
-    dispatch({ type: "UPDATE_TRAINING_CONFIG", patch });
-  }, []);
+  const updateTrainingConfig = useCallback(
+    async (patch: TrainingConfigPatch): Promise<void> => {
+      const current = stateRef.current;
+      if (isDemoScenario(current.activeScenarioId)) {
+        return;
+      }
+      onboardingRequestIdRef.current += 1;
+      const requestId = onboardingRequestIdRef.current;
+      const previewPayload = normalizeTrainingConfigPayload(current.profile, patch);
+      const preview = await dataSource.previewColdStartPlan(previewPayload);
+      if (requestId !== onboardingRequestIdRef.current) return;
+      dispatch({ type: "UPDATE_TRAINING_CONFIG", patch, preview });
+    },
+    [dataSource],
+  );
 
-  const completeOnboarding = useCallback((payload: OnboardingPayload) => {
-    dispatch({ type: "COMPLETE_ONBOARDING", payload });
+  const completeOnboarding = useCallback(
+    async (payload: OnboardingPayload): Promise<void> => {
+      onboardingRequestIdRef.current += 1;
+      const requestId = onboardingRequestIdRef.current;
+      dispatch({ type: "START_ONBOARDING_PREVIEW" });
+      try {
+        const preview = await dataSource.previewColdStartPlan(payload);
+        if (requestId !== onboardingRequestIdRef.current) return;
+        dispatch({ type: "APPLY_ONBOARDING_PREVIEW", payload, preview });
+      } catch (error) {
+        if (requestId !== onboardingRequestIdRef.current) return;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_ONBOARDING_PREVIEW", errorMessage });
+      }
+    },
+    [dataSource],
+  );
+
+  const clearOnboardingError = useCallback(() => {
+    dispatch({ type: "CLEAR_ONBOARDING_ERROR" });
   }, []);
 
   const logWeight = useCallback(
@@ -747,6 +847,7 @@ export function MockStoreProvider({
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      clearOnboardingError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
@@ -766,6 +867,7 @@ export function MockStoreProvider({
       cloneRoutine,
       updateTrainingConfig,
       completeOnboarding,
+      clearOnboardingError,
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,

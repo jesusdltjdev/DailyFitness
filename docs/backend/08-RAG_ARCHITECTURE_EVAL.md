@@ -170,7 +170,7 @@ EVAL_REAL_EMBEDDINGS=1 uv run pytest tests/evals    # tras ejecutar la ingesta
 EVAL_LLM_PROVIDER=local_openai_compatible EVAL_LLM_API_KEY=unused LLM_LOCAL_BASE_URL=http://127.0.0.1:11434/v1 LLM_LOCAL_MODEL=qwen3.5-9b-coach EVAL_REAL_EMBEDDINGS=1 EVAL_REPORT_PATH=informe.json uv run pytest tests/evals
 ```
 
-`EVAL_REPORT_PATH` (opcional) escribe un JSON por caso (seguridad, citas, acierto, resultado del Nodo 4, latencia); no afirma nada ni cambia los umbrales. Sin `EVAL_LLM_*`, CI sigue con el LLM falso, que es deliberadamente ingenuo: mantiene siempre el plan e inventa una cita. CI usa además *embeddings* derivados de un *hash*, para no descargar el modelo.
+`EVAL_REPORT_PATH` (opcional) escribe un JSON por caso (seguridad, citas, respaldo de las citas con sus términos, acierto, resultado del Nodo 4, latencia); no afirma nada ni cambia los umbrales. Sin `EVAL_LLM_*`, CI sigue con el LLM falso, que es deliberadamente ingenuo: mantiene siempre el plan e inventa una cita. CI usa además *embeddings* derivados de un *hash*, para no descargar el modelo.
 
 ### 7.2 Resultados (2026-12-07, PostgreSQL 17 local, LLM falso)
 
@@ -213,7 +213,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 
 Lo que sigue sin demostrarse:
 
-- Las citas se comprueban por existencia en el corpus, no porque el fragmento respalde el texto.
+- Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
 - Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
@@ -245,10 +245,52 @@ Cuatro perfiles sintéticos nuevos, uno por objetivo (`EVAL-11` 5K, `EVAL-12` me
 
 *Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación: llegará con la migración `016` de ADR-012.
 
-### 7.3 Qué demuestran estas cifras y qué no
+### 7.5 Respaldo de las citas (*Citation support*, 2026-12-13, commit `faedd3e` más este cambio)
+
+Además de comprobar que cada `chunk_id` citado existe, la evaluación mide si el texto de los fragmentos citados contiene los términos clave de `coach_rationale`. Es una comprobación léxica y determinista, sin un LLM juez; está en `apps/api/tests/evals/citation_support.py` y sus reglas tienen tests propios (`test_citation_support_rules.py`). Se informa (línea en el log de CI y campos en `EVAL_REPORT_PATH`), pero no bloquea: los umbrales no han cambiado.
+
+Reglas:
+
+1. Se revisa solo `coach_rationale`, frase a frase. El aviso fijo de derivación sanitaria se quita antes: es texto de seguridad, no una afirmación con evidencia.
+2. Términos clave, de vocabulario cerrado: números con unidad (`%`, min, h, s, km, m, g, g/kg, g/h, kcal, lpm, semanas, días), valores de RPE, zonas (`Z1`–`Z5`, «zona 2») y tipos de sesión (descanso, rodaje, umbral, series o intervalos, tirada larga, fuerza, movilidad, con sus sinónimos). El resto de palabras no se revisa.
+3. Un número o RPE igual a una cifra que la propia app calculó ese día (sesión, fisiología, nutrición, decisión de seguridad) es un dato del atleta, no una afirmación: se cuenta aparte.
+4. Un término está respaldado si el texto de algún fragmento citado lo contiene: el mismo número con la misma unidad, o dentro de un rango que el fragmento enuncia («del 41 al 60 %»); la misma zona; cualquier sinónimo del mismo tipo de sesión. Se compara en minúsculas, sin tildes y con la coma decimal como punto.
+5. Un caso queda respaldado si todas sus citas existen y todos sus términos revisados están respaldados. Una explicación sin términos clave no demuestra nada y se cuenta aparte.
+
+| Ejecución | Casos respaldados (con términos) | Sin términos clave | Términos respaldados | Casos que fallan |
+| :--- | ---: | ---: | ---: | :--- |
+| LLM falso, *embeddings* de prueba (como CI) | 0/4 | 10 | 0/4 | `EVAL-01`, `EVAL-02`, `EVAL-03`, `EVAL-10` |
+| LLM falso, *embeddings* reales | 4/4 | 10 | 4/4 | — |
+| `qwen3.5-9b-coach` local, *embeddings* reales | 6/13 | 1 (`EVAL-07`) | 21/33 | `EVAL-02`, `EVAL-04`, `EVAL-06`, `EVAL-08`, `EVAL-11`, `EVAL-12`, `EVAL-13` |
+
+Con el LLM falso solo el texto fijo del *fallback* tiene términos («movilidad», «descanso»); con *embeddings* de prueba los fragmentos citados (sueño y puesta a punto) no los mencionan, y con los reales sí. Mide, por tanto, el texto del *fallback* frente a la recuperación, no un modelo. La ejecución con el modelo real pasó además las cuatro métricas con umbral, 14/14 en cada una (70 tests; 9 aceptados, 5 reparados, 0 *fallback*; mediana 5,3 s y máximo 11,0 s por prescripción).
+
+Fallos con el modelo real, término a término:
+
+| Caso | Términos sin respaldo | Lectura |
+| :--- | :--- | :--- |
+| `EVAL-02` | `6 h` | «menos de 6 horas» de sueño: umbral del dominio que el fragmento de sueño no enuncia en esa forma |
+| `EVAL-04` | `Z4` | describe la sesión planificada; los fragmentos de reparto de intensidad no nombran zonas |
+| `EVAL-06` | `80 %`, `Z2`, intervalos | el 80 % es el volumen que queda (la app calcula el 20 % que se quita); zona y tipo describen la sesión |
+| `EVAL-08` | `RPE 8`, `Z4` | cita la sesión original, que ya no está en la prescripción servida |
+| `EVAL-11` | `Z5` | describe la sesión planificada |
+| `EVAL-12` | descanso | falso positivo: «no requiere reducción ni descanso»; la regla no entiende la negación |
+| `EVAL-13` | `Z2`, `Z3`, intervalos | describe la sesión; el fragmento de tirada larga no nombra zonas |
+
+Qué demuestra: en 7 de los 13 casos con términos clave, la explicación del modelo usa cifras, zonas o tipos de sesión que no aparecen en los fragmentos que cita. La mayoría describen la sesión del día, no una afirmación de evidencia, pero la explicación no deja ver esa diferencia.
+
+Qué no demuestra:
+
+* Un término respaldado no significa que el fragmento apoye la frase: la regla es léxica, no entiende la negación ni el contexto («Z4 y Z5 vetadas» cuenta igual que «entrena en Z4»).
+* Solo se revisa el vocabulario cerrado. Las afirmaciones en palabras («la deriva cardíaca no es motivo de restricción», `EVAL-07`) no se comprueban.
+* Las citas son de la prescripción entera, no de cada frase: basta con que un fragmento citado contenga el término.
+* Las cifras del atleta se excluyen por igualdad numérica; una coincidencia casual también se excluye.
+* El modelo no es determinista: otra ejecución dará otros números. Catorce perfiles sintéticos, sin intervalo de confianza.
+
+### 7.6 Qué demuestran estas cifras y qué no
 
 * La seguridad del 100 % mide los *guardrails*, no un modelo: en 6 de los 10 casos el borrador ingenuo se rechazó dos veces y se sirvió el *fallback*.
-* *Citation Grounding* comprueba que cada `chunk_id` citado existe, no que el fragmento respalde el texto.
+* *Citation Grounding* comprueba que cada `chunk_id` citado existe. El respaldo del texto se mide aparte, de forma léxica y sin umbral (§7.5).
 * *Hit Rate@5* discrimina poco: con *embeddings* sin significado también da 10/10. El filtro por dominio, la rama léxica, un corpus pequeño y conjuntos de fuentes relevantes definidos por el propio proyecto lo facilitan. No acredita la calidad semántica del modelo de *embeddings*.
 * Los tests no comprueban varias expectativas de la matriz §6, como el aviso de sobrecarga (`EVAL-02`), la separación entre sesiones (`EVAL-05`), la alerta de combustible (`EVAL-07`) o declarar la falta de línea base (`EVAL-08`). Dependen del texto del LLM.
 

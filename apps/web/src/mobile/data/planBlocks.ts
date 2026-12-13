@@ -88,42 +88,53 @@ export function getTaperWeeksForGoal(goal: TrainingGoal): 1 | 2 | null {
   }
 }
 
+function getBaseBlockLabel(blockNumber: number, totalBlocks: number, hasTaper: boolean): string {
+  if (blockNumber === totalBlocks) {
+    return hasTaper ? "Taper" : totalBlocks === 1 ? "Actual" : "Descarga";
+  }
+  if (blockNumber === 1) {
+    return "Base";
+  }
+  if (totalBlocks >= 4 && blockNumber === totalBlocks - 1) {
+    return "Específ.";
+  }
+  return "Carga";
+}
+
 export function buildPlanBlockSummary(options: {
   goal: TrainingGoal;
   raceDate: string | null;
-  currentBlock?: 1 | 2 | 3 | 4;
+  currentBlock?: number;
+  totalBlocks?: number;
 }): PlanBlockSummary {
-  const currentBlock = options.currentBlock ?? 2;
+  const totalBlocks = Math.max(1, options.totalBlocks ?? 4);
+  const currentBlock = Math.min(totalBlocks, Math.max(1, options.currentBlock ?? 2));
   const taperWeeks = options.raceDate ? getTaperWeeksForGoal(options.goal) : null;
 
   const taper: PlanTaperMarker | null =
     options.raceDate && taperWeeks !== null
       ? {
-          blockNumber: 4,
+          blockNumber: totalBlocks,
           dateRangeLabel: formatTaperRange(options.raceDate, taperWeeks),
           weeksCount: taperWeeks,
           goalShortLabel: GOAL_SHORT_LABELS[options.goal],
         }
       : null;
 
-  const baseLabels: Record<1 | 2 | 3 | 4, string> = {
-    1: "Base",
-    2: "Carga",
-    3: "Específ.",
-    4: taper ? "Taper" : "Descarga",
-  };
+  const blocks: PlanBlockStep[] = Array.from({ length: totalBlocks }, (_, idx) => {
+    const blockNumber = idx + 1;
+    const code = `B${blockNumber}`;
+    const isFinalTaper = blockNumber === totalBlocks && taper !== null;
 
-  const blocks: PlanBlockStep[] = ([1, 2, 3, 4] as const).map((blockNumber) => {
-    const code = `B${blockNumber}` as const;
     if (blockNumber === currentBlock) {
       return {
         blockNumber,
         code,
-        label: blockNumber === 4 && taper ? "Taper" : "Actual",
-        status: blockNumber === 4 && taper ? "taper" : "current",
+        label: isFinalTaper ? "Taper" : "Actual",
+        status: isFinalTaper ? "taper" : "current",
       };
     }
-    if (blockNumber === 4 && taper) {
+    if (isFinalTaper) {
       return {
         blockNumber,
         code,
@@ -134,14 +145,14 @@ export function buildPlanBlockSummary(options: {
     return {
       blockNumber,
       code,
-      label: baseLabels[blockNumber],
+      label: getBaseBlockLabel(blockNumber, totalBlocks, taper !== null),
       status: blockNumber < currentBlock ? "completed" : "upcoming",
     };
   });
 
   return {
     currentBlock,
-    totalBlocks: 4,
+    totalBlocks,
     cadenceLabel: "3 carga + 1 descarga",
     blocks,
     taper,

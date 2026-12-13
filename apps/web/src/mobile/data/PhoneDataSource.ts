@@ -4,20 +4,19 @@ import type {
   DiscardedMissedSessionDetail,
   MissedSessionOutcome,
   OnboardingPayload,
+  PlanPreview,
   ReallocatedMissedSessionDetail,
   ScenarioId,
   ScenarioProfile,
   WeekdayKey,
-  WeekOutline,
 } from "../types";
 
-export type { DiscardedMissedSessionDetail, MissedSessionOutcome, ReallocatedMissedSessionDetail };
-
-export interface PlanPreview {
-  week1Days: DayPlanItem[];
-  fourWeekOutline: WeekOutline[];
-  briefing: DailyBriefingState;
-}
+export type {
+  DiscardedMissedSessionDetail,
+  MissedSessionOutcome,
+  PlanPreview,
+  ReallocatedMissedSessionDetail,
+};
 
 export interface MissedSessionAdjustmentInput {
   scenarioId: ScenarioId;
@@ -33,15 +32,15 @@ export interface MissedSessionAdjustment {
 }
 
 /**
- * Data-access seam consumed by MockStoreContext so later steps can swap
- * in-memory mock data for the generated OpenAPI client without touching screens.
+ * Data-access seam consumed by MockStoreContext so screens stay decoupled
+ * from whether data comes from the generated OpenAPI client or mock fixtures.
  */
 export interface PhoneDataSource {
   /** Load the scenario profile and its current 4-week plan snapshot. */
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile;
 
   /** Build the cold-start 4-week plan preview and Day-1 briefing from onboarding answers. */
-  previewColdStartPlan(payload: OnboardingPayload): PlanPreview;
+  previewColdStartPlan(payload: OnboardingPayload): Promise<PlanPreview>;
 
   /** Read today's daily briefing for the active scenario. */
   getTodayBriefing(scenarioId: ScenarioId): DailyBriefingState;

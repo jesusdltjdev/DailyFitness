@@ -77,10 +77,19 @@ def test_the_personal_profile_stores_the_goal_and_reads_it_back_equal(
 
 def test_a_profile_without_a_goal_reads_none(client: TestClient) -> None:  # noqa: F811
     assert client.get(url()).json()["training_goal"] is None
+
+
+def test_a_demo_profile_reads_the_goal_of_its_seed(client: TestClient) -> None:  # noqa: F811
     assert client.get(url(DEMO)).json() == {
         "user_id": DEMO,
         "is_demo": True,
-        "training_goal": None,
+        "training_goal": {
+            "goal": "hyrox",
+            "race_date": "2027-05-09",
+            "weekdays": ["monday", "tuesday", "thursday", "friday", "saturday", "sunday"],
+            "long_run_day": "saturday",
+            "gym": True,
+        },
     }
 
 

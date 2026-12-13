@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockDataSource } from "../data";
 import { DayOneCalibrationCard } from "../onboarding/DayOneCalibrationCard";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { createScenarioProfile } from "../scenarios";
@@ -95,8 +96,10 @@ describe("State_01 (State_01_Calibracion_Dia1 · CU-07)", () => {
     assertGuardrails(container);
   });
 
-  it("shows Día 1 header pill and routes Conectar Salud to Detail_Conexiones_Salud in ShowcaseShell", () => {
-    const { container } = render(<ShowcaseShell initialScenarioId="onboarding" />);
+  it("shows Día 1 header pill and routes Conectar Salud to Detail_Conexiones_Salud in ShowcaseShell", async () => {
+    const { container } = render(
+      <ShowcaseShell initialScenarioId="onboarding" dataSource={mockDataSource} />,
+    );
     const phone = screen.getByTestId("phone-frame");
 
     // Walk onboarding quickly to land on State_01
@@ -106,7 +109,9 @@ describe("State_01 (State_01_Calibracion_Dia1 · CU-07)", () => {
     }
     fireEvent.click(within(phone).getByRole("button", { name: "Crear plan inicial" }));
 
-    expect(within(phone).getByTestId("state-01-calibration")).toBeDefined();
+    await waitFor(() => {
+      expect(within(phone).getByTestId("state-01-calibration")).toBeDefined();
+    });
     expect(within(phone).getByRole("heading", { name: "Resumen" })).toBeDefined();
     expect(within(phone).getByRole("button", { name: "Día 1 · Briefing de hoy" })).toBeDefined();
     assertGuardrails(container);

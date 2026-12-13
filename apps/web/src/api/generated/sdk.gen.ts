@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ClearRunIntervalData, ClearRunIntervalErrors, ClearRunIntervalResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetAthleteLevelsData, GetAthleteLevelsErrors, GetAthleteLevelsResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingGoalData, GetTrainingGoalErrors, GetTrainingGoalResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, GetWeightLogData, GetWeightLogErrors, GetWeightLogResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRoutinesData, ListRoutinesErrors, ListRoutinesResponses, ListRoutineSuggestionsData, ListRoutineSuggestionsErrors, ListRoutineSuggestionsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, LogWeightData, LogWeightErrors, LogWeightResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, ReorderRoutinesData, ReorderRoutinesErrors, ReorderRoutinesResponses, SetAthleteLevelData, SetAthleteLevelErrors, SetAthleteLevelResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetRunIntervalData, SetRunIntervalErrors, SetRunIntervalResponses, SetTrainingGoalData, SetTrainingGoalErrors, SetTrainingGoalResponses, StartRoutineData, StartRoutineErrors, StartRoutineResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses, UndoLevelChangeData, UndoLevelChangeErrors, UndoLevelChangeResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
+import type { AdvancePlanData, AdvancePlanErrors, AdvancePlanResponses, ClearRunIntervalData, ClearRunIntervalErrors, ClearRunIntervalResponses, CreateRoutineData, CreateRoutineErrors, CreateRoutineResponses, DecideDailyData, DecideDailyErrors, DecideDailyResponses, DeleteRoutineData, DeleteRoutineErrors, DeleteRoutineResponses, GenerateTrainingPlanData, GenerateTrainingPlanErrors, GenerateTrainingPlanResponses, GetAthleteLevelsData, GetAthleteLevelsErrors, GetAthleteLevelsResponses, GetBiometricsData, GetBiometricsErrors, GetBiometricsResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetHealthData, GetHealthResponses, GetHistoryData, GetHistoryErrors, GetHistoryResponses, GetPrescriptionData, GetPrescriptionErrors, GetPrescriptionResponses, GetProfileData, GetProfileErrors, GetProfileResponses, GetProgressionData, GetProgressionErrors, GetProgressionResponses, GetRunData, GetRunErrors, GetRunResponses, GetTrainingGoalData, GetTrainingGoalErrors, GetTrainingGoalResponses, GetTrainingPlanData, GetTrainingPlanErrors, GetTrainingPlanResponses, GetWeightLogData, GetWeightLogErrors, GetWeightLogResponses, ListExerciseHistoryData, ListExerciseHistoryErrors, ListExerciseHistoryResponses, ListExercisesData, ListExercisesResponses, ListProfilesData, ListProfilesResponses, ListRoutinesData, ListRoutinesErrors, ListRoutinesResponses, ListRoutineSuggestionsData, ListRoutineSuggestionsErrors, ListRoutineSuggestionsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListStrengthSessionsData, ListStrengthSessionsErrors, ListStrengthSessionsResponses, LogStrengthSessionData, LogStrengthSessionErrors, LogStrengthSessionResponses, LogWeightData, LogWeightErrors, LogWeightResponses, PrescribeLiveData, PrescribeLiveErrors, PrescribeLiveResponses, PreviewPlanData, PreviewPlanErrors, PreviewPlanResponses, RateStrengthSessionData, RateStrengthSessionErrors, RateStrengthSessionResponses, RecalculateNutritionData, RecalculateNutritionErrors, RecalculateNutritionResponses, ReorderRoutinesData, ReorderRoutinesErrors, ReorderRoutinesResponses, ReplaceMissedRunData, ReplaceMissedRunErrors, ReplaceMissedRunResponses, SetAthleteLevelData, SetAthleteLevelErrors, SetAthleteLevelResponses, SetGoalData, SetGoalErrors, SetGoalResponses, SetRunIntervalData, SetRunIntervalErrors, SetRunIntervalResponses, SetTrainingGoalData, SetTrainingGoalErrors, SetTrainingGoalResponses, StartRoutineData, StartRoutineErrors, StartRoutineResponses, SummarizeStrengthSessionData, SummarizeStrengthSessionErrors, SummarizeStrengthSessionResponses, SyncGarminData, SyncGarminErrors, SyncGarminResponses, UndoLevelChangeData, UndoLevelChangeErrors, UndoLevelChangeResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UpdateRoutineData, UpdateRoutineErrors, UpdateRoutineResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -144,6 +144,54 @@ export const getPrescription = <ThrowOnError extends boolean = false>(options: O
  */
 export const recalculateNutrition = <ThrowOnError extends boolean = false>(options: Options<RecalculateNutritionData, ThrowOnError>): RequestResult<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError> => (options.client ?? client).post<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError>({
     url: '/api/v1/nutrition/recalculate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Preview Plan
+ */
+export const previewPlan = <ThrowOnError extends boolean = false>(options: Options<PreviewPlanData, ThrowOnError>): RequestResult<PreviewPlanResponses, PreviewPlanErrors, ThrowOnError> => (options.client ?? client).post<PreviewPlanResponses, PreviewPlanErrors, ThrowOnError>({
+    url: '/api/v1/plans/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Advance
+ */
+export const advancePlan = <ThrowOnError extends boolean = false>(options: Options<AdvancePlanData, ThrowOnError>): RequestResult<AdvancePlanResponses, AdvancePlanErrors, ThrowOnError> => (options.client ?? client).post<AdvancePlanResponses, AdvancePlanErrors, ThrowOnError>({
+    url: '/api/v1/plans/advance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Replace Missed Run
+ */
+export const replaceMissedRun = <ThrowOnError extends boolean = false>(options: Options<ReplaceMissedRunData, ThrowOnError>): RequestResult<ReplaceMissedRunResponses, ReplaceMissedRunErrors, ThrowOnError> => (options.client ?? client).post<ReplaceMissedRunResponses, ReplaceMissedRunErrors, ThrowOnError>({
+    url: '/api/v1/plans/replace-missed',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Decide
+ */
+export const decideDaily = <ThrowOnError extends boolean = false>(options: Options<DecideDailyData, ThrowOnError>): RequestResult<DecideDailyResponses, DecideDailyErrors, ThrowOnError> => (options.client ?? client).post<DecideDailyResponses, DecideDailyErrors, ThrowOnError>({
+    url: '/api/v1/daily/decision',
     ...options,
     headers: {
         'Content-Type': 'application/json',

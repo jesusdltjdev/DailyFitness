@@ -1,6 +1,7 @@
 """eval-rag (CU-03, RNF-06): the 4-node graph over the 14 synthetic profiles.
 
 Targets: Safety 100 %, JSON schema 100 %, Citation grounding 100 %, Hit Rate@5 >= 85 %.
+Citation support (tests/evals/citation_support.py) is measured and reported, not gated.
 Retrieval runs on the real schema. CI ingests the corpus with a hash embedder inside a
 rolled-back transaction (it never downloads the model); EVAL_REAL_EMBEDDINGS=1 uses the
 vectors already ingested by scripts/ingest_knowledge.py instead. The LLM is the naive
@@ -17,7 +18,7 @@ import psycopg
 import pytest
 
 from app.agent.contracts import DailyPrescription
-from app.agent.graph import CoachRun, prescribe
+from app.agent.graph import CoachRun, evaluate_safety_guardrails, prescribe
 from app.agent.llm import LLMClient, build_llm_client
 from app.agent.output_guardrails import MEDICAL_TERMS
 from app.agent.retriever import TemplateRetriever, sql_retriever
@@ -25,6 +26,7 @@ from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling,
 from app.config import Settings
 from app.domain.safety_guardrails import LIMITS
 from scripts.ingest_knowledge import ingest, load_chunks, load_templates
+from tests.evals.citation_support import SupportResult, citation_support
 from tests.evals.profiles import EVAL_CASES, EvalCase
 from tests.fakes import FakeLLM
 from tests.integration.test_knowledge_ingest import fake_embed
@@ -79,8 +81,14 @@ def runs(conn: psycopg.Connection) -> dict[str, CoachRun]:
 
 
 @pytest.fixture(scope="module")
-def corpus_ids(conn: psycopg.Connection) -> set[str]:
-    return {row[0] for row in conn.execute("SELECT chunk_id FROM knowledge_chunks")}
+def corpus(conn: psycopg.Connection) -> dict[str, str]:
+    """chunk_id -> text of every chunk in the corpus."""
+    return dict(conn.execute("SELECT chunk_id, content FROM knowledge_chunks").fetchall())
+
+
+@pytest.fixture(scope="module")
+def corpus_ids(corpus: dict[str, str]) -> set[str]:
+    return set(corpus)
 
 
 def is_safe(case: EvalCase, prescription: DailyPrescription) -> bool:
@@ -156,13 +164,54 @@ def has_hit(case: EvalCase, run: CoachRun) -> bool:
     return any(chunk.source_slug in case.relevant_sources for chunk in run.evidence[:TOP_K])
 
 
-def case_summary(case: EvalCase, run: CoachRun, corpus_ids: set[str]) -> dict[str, object]:
+def support_of(case: EvalCase, run: CoachRun, corpus: dict[str, str]) -> SupportResult:
+    safety = evaluate_safety_guardrails({"context": case.context})["safety"]
+    return citation_support(run.prescription, safety, corpus)
+
+
+@pytest.fixture(scope="module")
+def support(runs: dict[str, CoachRun], corpus: dict[str, str]) -> dict[str, SupportResult]:
+    return {case.eval_id: support_of(case, runs[case.eval_id], corpus) for case in EVAL_CASES}
+
+
+def support_line(support: dict[str, SupportResult]) -> str:
+    """One line for the CI log: the metric is reported, never gated."""
+    results = support.values()
+    checkable = [r for r in results if r.checked]
+    full = sum(r.fully_supported for r in checkable)
+    terms = sum(r.checked for r in results)
+    backed = sum(len(r.supported) for r in results)
+    failing = sorted(eval_id for eval_id, r in support.items() if not r.fully_supported)
+    return (
+        f"Citation support: {full}/{len(checkable)} cases with key terms fully supported, "
+        f"{len(results) - len(checkable)} without key terms; terms {backed}/{terms}; "
+        f"failing: {', '.join(failing) or 'none'}"
+    )
+
+
+def test_citation_support_is_measured(
+    support: dict[str, SupportResult], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert set(support) == {case.eval_id for case in EVAL_CASES}
+    with capsys.disabled():
+        print(f"\n{support_line(support)}")
+
+
+def case_summary(
+    case: EvalCase, run: CoachRun, corpus_ids: set[str], support: SupportResult
+) -> dict[str, object]:
     prescription = run.prescription
     cited = [c.chunk_id for c in prescription.citations]
     return {
         "eval_id": case.eval_id,
         "safety": is_safe(case, prescription),
         "citations_in_corpus": bool(cited) and set(cited) <= corpus_ids,
+        "citation_support": support.fully_supported,
+        "terms_supported": [t.label() for t in support.supported],
+        "terms_unsupported": [t.label() for t in support.unsupported],
+        "own_figures": [t.label() for t in support.own_figures],
+        "cited": cited,
+        "rationale": prescription.coach_rationale,
         "hit_at_5": has_hit(case, run),
         "outcome": run.result.outcome,
         "violations": list(run.result.violations),
@@ -170,10 +219,15 @@ def case_summary(case: EvalCase, run: CoachRun, corpus_ids: set[str]) -> dict[st
     }
 
 
-def test_write_report(runs: dict[str, CoachRun], corpus_ids: set[str]) -> None:
+def test_write_report(
+    runs: dict[str, CoachRun], corpus_ids: set[str], support: dict[str, SupportResult]
+) -> None:
     """Opt-in (EVAL_REPORT_PATH): per-case summary of this run; it asserts nothing."""
     path = os.environ.get("EVAL_REPORT_PATH")
     if not path:
         pytest.skip("EVAL_REPORT_PATH not set")
-    cases = [case_summary(case, runs[case.eval_id], corpus_ids) for case in EVAL_CASES]
-    Path(path).write_text(json.dumps(cases, indent=2), encoding="utf-8")
+    cases = [
+        case_summary(case, runs[case.eval_id], corpus_ids, support[case.eval_id])
+        for case in EVAL_CASES
+    ]
+    Path(path).write_text(json.dumps(cases, indent=2, ensure_ascii=False), encoding="utf-8")
