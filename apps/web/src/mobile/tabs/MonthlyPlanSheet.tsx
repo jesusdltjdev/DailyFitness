@@ -1,4 +1,11 @@
-import type { DayPlanItem, GymRoutine, ScenarioProfile } from "../types";
+import { resolveWeekChipData } from "../data";
+import type {
+  BlockStripStatus,
+  DayPlanItem,
+  GymRoutine,
+  ScenarioProfile,
+  WeekPhase,
+} from "../types";
 import { ChevronRightIcon, DumbbellIcon, RunnerIcon, WarningCircleIcon } from "./tabShared";
 
 interface MonthlyPlanSheetProps {
@@ -47,6 +54,32 @@ function getDayStatusBadge(day: DayPlanItem): { label: string; className: string
   return { label: "Programada", className: "bg-surface-subtle text-text-secondary" };
 }
 
+function getBlockPillClass(status: BlockStripStatus): string {
+  switch (status) {
+    case "current":
+      return "border-[1.5px] border-[#0066DB] bg-[#EAF3FF] font-bold text-[#005EC4]";
+    case "taper":
+      return "border border-[#24A148] bg-[#E9F8EE] font-semibold text-[#157A34]";
+    case "completed":
+    case "upcoming":
+      return "bg-[#F2F2F7] font-medium text-[#5A5A60]";
+  }
+}
+
+function getWeekPhasePillClass(phase: WeekPhase): string {
+  switch (phase) {
+    case "taper":
+      return "border border-[#24A148]/45 bg-[#E9F8EE] text-[#157A34]";
+    case "deload":
+      return "bg-[#EAF3FF] text-[#005EC4]";
+    case "detailed":
+      return "bg-[#EAF3FF] text-[#005EC4]";
+    case "load":
+    case "load_plus":
+      return "bg-[#E5E5EA] text-[#5A5A60]";
+  }
+}
+
 export function MonthlyPlanSheet({
   profile,
   activeRoutine,
@@ -54,6 +87,7 @@ export function MonthlyPlanSheet({
   onOpenRunningPreview,
   onOpenLiveGym,
 }: MonthlyPlanSheetProps) {
+  const { planBlocks } = profile;
   const week1 = profile.fourWeekOutline[0];
   const outlineWeeks = profile.fourWeekOutline.slice(1);
   const todayItem =
@@ -79,18 +113,40 @@ export function MonthlyPlanSheet({
         >
           ‹ Volver
         </button>
-        <span className="rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-bold text-domain-running-ink">
-          {profile.goalLabel}
-          {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""}
-        </span>
+        <span className="text-[11.5px] font-semibold text-text-muted">Plan de 4 semanas</span>
       </div>
 
-      {/* Main 4-week rolling outline container */}
+      {/* Main 4-week block container matching Tab_03d_Plan_Mensual */}
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[16px] font-bold text-text-primary">Plan de 4 semanas</h2>
-          <span className="text-[11px] font-medium text-text-muted">Plan móvil</span>
+          <h2 className="text-[16px] font-bold text-text-primary">
+            Bloque {planBlocks.currentBlock} de {planBlocks.totalBlocks} · {profile.goalLabel}
+          </h2>
+          <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#005EC4]">
+            {profile.goalLabel}
+            {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""}
+          </span>
         </div>
+
+        {/* Block strip B1 Base .. B4 Taper */}
+        <ul
+          aria-label="Bloques del plan"
+          className="grid grid-cols-4 gap-1.5"
+          data-testid="monthly-plan-block-strip"
+        >
+          {planBlocks.blocks.map((block) => (
+            <li
+              key={block.code}
+              aria-current={block.blockNumber === planBlocks.currentBlock ? "step" : undefined}
+              data-block-status={block.status}
+              className={`rounded-full px-1.5 py-1 text-center text-[10.5px] leading-tight ${getBlockPillClass(
+                block.status,
+              )}`}
+            >
+              {block.code} {block.label}
+            </li>
+          ))}
+        </ul>
 
         {/* Highlighted Week 1 detailed box */}
         {week1 && (
@@ -160,20 +216,34 @@ export function MonthlyPlanSheet({
           </p>
 
           {outlineWeeks.map((week) => {
+            const chip = resolveWeekChipData(week);
             const weekSubtitle =
               week.weekNumber === 4 &&
+              !chip.isTaperWeek &&
               !week.focusLabel.toLowerCase().includes("revisión del bloque")
                 ? `${week.focusLabel} · Revisión del bloque`
                 : week.focusLabel;
 
             return (
-              <div key={week.weekNumber} className="rounded-[16px] bg-surface-subtle px-3.5 py-2.5">
+              <div
+                key={week.weekNumber}
+                data-week-phase={chip.phase}
+                className={`rounded-[16px] px-3.5 py-2.5 ${
+                  chip.isTaperWeek
+                    ? "border border-[#24A148]/45 bg-[#E9F8EE]/60"
+                    : "bg-surface-subtle"
+                }`}
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="tabular-nums text-[13px] font-bold text-text-primary">
                     Semana {week.weekNumber} · {week.dateRange}
                   </span>
-                  <span className="rounded-full bg-[#E5E5EA] px-2.5 py-0.5 text-[10px] font-semibold text-text-secondary">
-                    Esquema
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${getWeekPhasePillClass(
+                      chip.phase,
+                    )}`}
+                  >
+                    {chip.phaseLabel}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11.5px] font-medium text-text-secondary">
@@ -184,6 +254,30 @@ export function MonthlyPlanSheet({
             );
           })}
         </div>
+
+        {/* Marked Taper banner matching Tab_03d_Plan_Mensual */}
+        {planBlocks.taper ? (
+          <div
+            data-testid="monthly-plan-taper-banner"
+            className="flex items-center justify-between gap-2 rounded-[14px] border border-[#24A148] bg-[#E9F8EE] px-3.5 py-2.5 text-[11.5px]"
+          >
+            <span className="font-bold text-[#157A34]">
+              Taper marcado · {planBlocks.taper.dateRangeLabel} (Bloque{" "}
+              {planBlocks.taper.blockNumber})
+            </span>
+            <span className="tabular-nums shrink-0 font-semibold text-[#157A34]">
+              {planBlocks.taper.weeksCount} sem · {planBlocks.taper.goalShortLabel}
+            </span>
+          </div>
+        ) : (
+          <div
+            data-testid="monthly-plan-rolling-banner"
+            className="flex items-center justify-between gap-2 rounded-[14px] bg-[#F2F2F7] px-3.5 py-2.5 text-[11px] font-medium text-[#5A5A60]"
+          >
+            <span>Ciclos rodantes 3+1</span>
+            <span>Sin fecha de carrera</span>
+          </div>
+        )}
 
         <p className="text-[10.5px] text-text-muted">
           Plan generado con IA · Orientación deportiva, no consejo médico.

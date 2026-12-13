@@ -1,5 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useReducer } from "react";
-import { mockDataSource, type PhoneDataSource } from "./data";
+import {
+  buildPlanBlockSummary,
+  enrichFourWeekOutline,
+  mockDataSource,
+  type PhoneDataSource,
+} from "./data";
 import { formatShortRaceDate } from "./onboarding/coldStartPlan";
 import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
@@ -128,9 +133,17 @@ export function createInitialMockState(
     availableDays: baseProfile.availableDays,
   });
 
+  const resolvedBriefing = missedAdjustment
+    ? {
+        ...missedAdjustment.briefing,
+        missedSessionAdjustment:
+          missedAdjustment.detail ?? missedAdjustment.briefing.missedSessionAdjustment,
+      }
+    : todayBriefing;
+
   const profile: ScenarioProfile = {
     ...baseProfile,
-    briefing: missedAdjustment?.briefing ?? todayBriefing,
+    briefing: resolvedBriefing,
     week1Days: missedAdjustment?.week1Days ?? baseProfile.week1Days,
   };
 
@@ -354,6 +367,12 @@ export function createMockStoreReducer(
         const gymText = nextHasGymAccess ? "Gimnasio" : "Sin gimnasio";
         const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
 
+        const nextPlanBlocks = buildPlanBlockSummary({
+          goal: nextGoal,
+          raceDate: nextRaceDate,
+          currentBlock: state.profile.planBlocks.currentBlock,
+        });
+
         return {
           ...state,
           profile: {
@@ -366,6 +385,7 @@ export function createMockStoreReducer(
             availableDays: nextAvailableDays,
             longRunDay: nextLongRunDay,
             hasGymAccess: nextHasGymAccess,
+            planBlocks: nextPlanBlocks,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
           },
           sessionLogs: appendLog(state.sessionLogs, {
@@ -412,6 +432,11 @@ export function createMockStoreReducer(
           ? structuredClone([...DEFAULT_STARTER_ROUTINES])
           : [];
         const firstRoutineId = starterRoutines[0]?.id ?? null;
+        const nextPlanBlocks = buildPlanBlockSummary({
+          goal: payload.goal,
+          raceDate: payload.raceDate,
+          currentBlock: 1,
+        });
 
         return {
           ...state,
@@ -432,7 +457,8 @@ export function createMockStoreReducer(
             onboardingCompleted: true,
             briefing: coldStartPlan.briefing,
             week1Days: coldStartPlan.week1Days,
-            fourWeekOutline: coldStartPlan.fourWeekOutline,
+            fourWeekOutline: enrichFourWeekOutline(coldStartPlan.fourWeekOutline),
+            planBlocks: nextPlanBlocks,
             savedRoutines: starterRoutines,
             activeRoutineId: firstRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,

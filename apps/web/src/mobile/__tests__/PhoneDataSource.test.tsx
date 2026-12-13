@@ -105,8 +105,22 @@ describe("mockDataSource parity", () => {
     expect(adjustment).not.toBeNull();
     expect(adjustment?.week1Days).toEqual(missedProfile.week1Days);
     expect(adjustment?.briefing).toEqual(missedProfile.briefing);
+    expect(adjustment?.detail.outcome).toBe("reallocated");
     expect(adjustment?.week1Days.find((day) => day.dayKey === "J")?.status).toBe("missed");
     expect(adjustment?.week1Days.find((day) => day.dayKey === "V")?.reallocatedFrom).toBe("J");
+
+    // When no day is reallocated and no preset outcome is forced, mockDataSource returns "discarded"
+    const discardedAdjustment = mockDataSource.getMissedSessionAdjustment({
+      scenarioId: "missed_session",
+      week1Days: missedProfile.week1Days.map((day) =>
+        day.status === "reallocated"
+          ? { ...day, status: "today", reallocatedFrom: undefined }
+          : day,
+      ),
+      briefing: { ...missedProfile.briefing, missedSessionAdjustment: undefined },
+      availableDays: missedProfile.availableDays,
+    });
+    expect(discardedAdjustment?.detail.outcome).toBe("discarded");
 
     for (const scenarioId of [
       "hybrid_optimal",
@@ -158,6 +172,20 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       headline: "Briefing servido desde fuente inyectada",
     };
 
+    const fakeMissedDetail: MissedSessionAdjustment["detail"] = {
+      outcome: "reallocated",
+      missedDayKey: "J",
+      missedDayLabel: "Jueves",
+      missedSessionTitle: "Reajuste desde API falsa · 32 min",
+      targetDayKey: "V",
+      targetDayLabel: "Viernes",
+      reallocatedTitle: "Reajuste desde API falsa · 32 min",
+      reallocatedSummary: "Reajuste desde API falsa · 32 min pasa a hoy",
+      gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
+      manualMoveLaterNote:
+        "El reajuste ya está aplicado en tu semana. Más adelante podrás mover sesiones a mano en Plan sin avisos.",
+    };
+
     const fakeMissedAdjustment: MissedSessionAdjustment = {
       week1Days: createScenarioProfile("missed_session").week1Days.map((day) =>
         day.status === "reallocated" ? { ...day, title: "Reajuste desde API falsa · 32 min" } : day,
@@ -165,7 +193,9 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
       briefing: {
         ...createScenarioProfile("missed_session").briefing,
         headline: "Reajuste semanal desde fuente falsa",
+        missedSessionAdjustment: fakeMissedDetail,
       },
+      detail: fakeMissedDetail,
     };
 
     const fakeColdStartPreview: PlanPreview = {

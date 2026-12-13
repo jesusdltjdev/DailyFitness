@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MuscleMapSvg } from "../briefing/briefingIcons";
+import { formatBlockCadenceLine, resolveWeekChipData } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import {
   CANONICAL_WEEK_RANGE,
@@ -21,13 +22,6 @@ import {
 } from "./tabShared";
 
 type EntrenoSegment = "plan" | "progresion";
-
-const FOUR_WEEK_CHIP_LABELS: ReadonlyArray<{ title: string; subtitle: string }> = [
-  { title: "S1 · 7 d", subtitle: "Detallada" },
-  { title: "Sem 2", subtitle: "Carga" },
-  { title: "Sem 3", subtitle: "Umbral" },
-  { title: "Sem 4", subtitle: "Descarga" },
-];
 
 function getDayDots(day: DayPlanItem): { run: boolean; strength: boolean; alert: boolean } {
   if (day.status === "missed") {
@@ -293,11 +287,12 @@ export function EntrenoTab() {
             <div className="mx-auto mt-1.5 h-1 w-8 rounded-full bg-[#D1D1D6]" aria-hidden="true" />
           </section>
 
-          {/* 4-week rolling outline card */}
+          {/* 4-week block outline card matching Tab_03_Entrenamiento_Plan */}
           <section className="rounded-[24px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[14px] font-bold text-text-primary">
-                Plan de 4 semanas · {profile.goalLabel}
+                Bloque {profile.planBlocks.currentBlock} de {profile.planBlocks.totalBlocks} ·{" "}
+                {profile.goalLabel}
               </h2>
               <button
                 type="button"
@@ -310,26 +305,30 @@ export function EntrenoTab() {
             </div>
 
             <div className="mt-2.5 grid grid-cols-4 gap-1.5">
-              {FOUR_WEEK_CHIP_LABELS.map((chip, index) => {
-                const isWeekOne = index === 0;
+              {profile.fourWeekOutline.map((week) => {
+                const chip = resolveWeekChipData(week);
+                const chipToneClass = week.isDetailed
+                  ? "border-[1.5px] border-[#0066DB] bg-[#EAF3FF] text-[#005EC4]"
+                  : chip.isTaperWeek
+                    ? "border-[1.2px] border-[#24A148] bg-[#E9F8EE] text-[#157A34]"
+                    : "bg-[#F2F2F7] text-text-primary hover:bg-[#E5E5EA]";
+                const subtitleToneClass = week.isDetailed
+                  ? "text-[#005EC4]"
+                  : chip.isTaperWeek
+                    ? "text-[#157A34]"
+                    : "text-[#6C6C72]";
+
                 return (
                   <button
-                    key={chip.title}
+                    key={week.weekNumber}
                     type="button"
+                    data-week-phase={chip.phase}
                     onClick={() => setMonthlyPlanOpen(true)}
-                    className={`rounded-[14px] px-1.5 py-2 text-center transition-colors ${
-                      isWeekOne
-                        ? "border-[1.5px] border-[#0066DB] bg-[#EAF3FF] text-[#005EC4]"
-                        : "bg-[#F2F2F7] text-text-primary hover:bg-[#E5E5EA]"
-                    }`}
+                    className={`rounded-[14px] px-1.5 py-2 text-center transition-colors ${chipToneClass}`}
                   >
-                    <p className="text-[11px] font-bold leading-tight">{chip.title}</p>
-                    <p
-                      className={`mt-0.5 text-[10px] font-medium ${
-                        isWeekOne ? "text-[#005EC4]" : "text-[#6C6C72]"
-                      }`}
-                    >
-                      {chip.subtitle}
+                    <p className="text-[11px] font-bold leading-tight">{chip.chipTitle}</p>
+                    <p className={`mt-0.5 text-[10px] font-medium ${subtitleToneClass}`}>
+                      {chip.phaseLabel}
                     </p>
                   </button>
                 );
@@ -337,7 +336,7 @@ export function EntrenoTab() {
             </div>
 
             <p className="mt-2 text-[10.5px] font-medium text-[#6C6C72]">
-              Solo los próximos 7 días detallados · Se recalcula cada semana
+              {formatBlockCadenceLine(profile.planBlocks)}
             </p>
           </section>
 
