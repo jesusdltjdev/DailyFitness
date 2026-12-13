@@ -38,7 +38,7 @@ function DecisionConfirmationStrip({
           data-testid="confirmed-alternative-summary"
           className="mt-0.5 text-[11.5px] font-semibold text-[#1C1C1E]"
         >
-          {alternativeLog.alternativeRecord?.summaryLine ?? alternativeLog.summary}
+          {alternativeLog.summary}
         </p>
       )}
       {isAgainst && (

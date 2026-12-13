@@ -3,8 +3,12 @@
 Every block is 3 build weeks plus 1 deload week (volume factors 1.0 / 1.05 / 1.1 / 0.7, as in
 plan_rules). The taper (1 week for 5K and 10K, 2 for the other race goals) closes the plan and
 replaces the deload of the last block; it cuts volume and keeps intensity and frequency
-(knowledge/puesta-a-punto-tapering.md). The taper length of 5K/10K, the minimum lead times and
-the +10 % volume ceiling are DailyFitness conventions, not literature figures (ADR-012 §2.1).
+(knowledge/puesta-a-punto-tapering.md). The leading partial block runs into the first full block:
+a run of 5 or 6 build weeks gets its own deload in the middle (3+2 or 2+2 build weeks, the first
+part climbing from the base), so after the first (calibration) week no run of build weeks passes
+3 and no week rises more than +10 % over the last loading week. The taper length of 5K/10K,
+the minimum lead times and the +10 % volume ceiling are DailyFitness conventions, not literature
+figures (ADR-012 §2.1).
 Pure and deterministic: the same input always gives the same skeleton.
 """
 
@@ -18,6 +22,8 @@ type WeekKind = Literal["build", "deload", "taper"]
 WEEK_DAYS = 7
 BLOCK_WEEKS = 4
 BUILD_WEEKS_PER_BLOCK = BLOCK_WEEKS - 1
+# A leading run of this many build weeks gets its own deload (calibration week + 4 builds).
+SPLIT_LEADING_RUN_FROM = BLOCK_WEEKS + 1
 
 BUILD_FACTORS = (1.0, 1.05, 1.1)
 DELOAD_FACTOR = 0.7
@@ -57,8 +63,8 @@ def periodize(goal: Goal, start: date, race_date: date | None = None) -> Periodi
         raise ValueError("race date is before the plan start")
     total = (race_date - start).days // WEEK_DAYS + 1
     short = total < MIN_LEAD_WEEKS[goal]
-    kinds = _kinds_counted_back(total, min(TAPER_WEEKS[goal], total))
-    return Periodization(goal, start, race_date, short, _weeks(start, kinds, short))
+    kinds, climbing = _split_leading_run(_kinds_counted_back(total, min(TAPER_WEEKS[goal], total)))
+    return Periodization(goal, start, race_date, short, _weeks(start, kinds, short, climbing))
 
 
 def _rolling_block(start: date) -> tuple[PeriodizedWeek, ...]:
@@ -84,8 +90,21 @@ def _kinds_counted_back(total: int, taper: int) -> list[WeekKind]:
     return kinds[::-1]
 
 
-def _weeks(start: date, kinds: list[WeekKind], short_lead: bool) -> tuple[PeriodizedWeek, ...]:
-    """Build the weeks; a build week's factor depends on how many build weeks follow it."""
+def _split_leading_run(kinds: list[WeekKind]) -> tuple[list[WeekKind], int]:
+    """A leading run of 5-6 build weeks gets a deload in its middle. Returns the kinds and the
+    number of leading build weeks that climb from the base (0 when nothing was split)."""
+    run = next((i for i, kind in enumerate(kinds) if kind != "build"), len(kinds))
+    if run < SPLIT_LEADING_RUN_FROM:
+        return kinds, 0
+    middle = run // 2
+    return [*kinds[:middle], "deload", *kinds[middle + 1 :]], middle
+
+
+def _weeks(
+    start: date, kinds: list[WeekKind], short_lead: bool, climbing: int = 0
+) -> tuple[PeriodizedWeek, ...]:
+    """Build the weeks; a build week's factor depends on how many build weeks follow it, except
+    the first `climbing` weeks, which climb from the base (1.0, 1.05, 1.1)."""
     total = len(kinds)
     factors = [0.0] * total
     builds_ahead = 0
@@ -93,6 +112,9 @@ def _weeks(start: date, kinds: list[WeekKind], short_lead: bool) -> tuple[Period
         kind = kinds[index]
         builds_ahead = builds_ahead + 1 if kind == "build" else 0
         factors[index] = _factor(kind, builds_ahead, total - 1 - index, short_lead)
+    for index in range(climbing):
+        builds_ahead = BUILD_WEEKS_PER_BLOCK - index
+        factors[index] = _factor("build", builds_ahead, total - 1 - index, short_lead)
     return tuple(
         PeriodizedWeek(index, start + timedelta(weeks=index), kind, factors[index])
         for index, kind in enumerate(kinds)

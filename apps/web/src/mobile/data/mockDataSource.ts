@@ -1,25 +1,46 @@
 import type {
+  AdvanceOutlineWeek,
+  AdvanceReason,
+  Alternative as ApiAlternative,
+  DailyDecision as ApiDailyDecision,
   GymRoutine as ApiGymRoutine,
+  PlanAdvance as ApiPlanAdvance,
   PlanPreview as ApiPlanPreview,
   Weekday as ApiWeekday,
+  DropReason,
+  PlanAdvanceRequest,
+  PlannedSessionKind,
   PreviewDay,
+  ReplaceMissed,
+  ReplacementSession,
+  SafetyFlag,
+  WeekKind,
 } from "../../api/client";
 import { addDaysIso, CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
-import { createScenarioProfile, DISCARDED_MISSED_SESSION_DETAIL } from "../scenarios";
-import {
-  type DailyBriefingState,
-  type MissedSessionOutcome,
-  type OnboardingPayload,
-  type PlanPreview,
-  type ScenarioId,
-  type ScenarioProfile,
-  WEEKDAY_NAMES,
-} from "../types";
+import { createScenarioProfile } from "../scenarios";
 import type {
+  DailyBriefingState,
+  DailyDecisionOutcome,
   MissedSessionAdjustment,
-  MissedSessionAdjustmentInput,
+  OnboardingPayload,
+  PlanPreview,
+  ScenarioId,
+  ScenarioProfile,
+  WeeklyAdvanceResult,
+} from "../types";
+import { mapApiDailyDecisionToOutcome, mapDecideDailyInputToRequest } from "./dailyDecisionMapper";
+import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
+import type {
+  DecideDailyInput,
   PhoneDataSource,
+  ReplaceMissedSessionInput,
+  WeeklyAdvanceInput,
 } from "./PhoneDataSource";
+import {
+  buildPlanAdvanceRequest,
+  buildRollingLookaheadWeek,
+  mapApiPlanAdvanceToView,
+} from "./planAdvanceMapper";
 import { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
 
 const WEEKDAYS_FROM_SUNDAY: readonly ApiWeekday[] = [
@@ -31,6 +52,61 @@ const WEEKDAYS_FROM_SUNDAY: readonly ApiWeekday[] = [
   "friday",
   "saturday",
 ];
+
+const WEEKDAYS_FROM_MONDAY: readonly ApiWeekday[] = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+];
+
+const RUN_DAY_KINDS = new Set<PlannedSessionKind>([
+  "easy_run",
+  "quality_run",
+  "interval_run",
+  "long_run",
+  "double_run_strength",
+]);
+
+const HARD_KINDS = new Set<PlannedSessionKind>(["quality_run", "interval_run", "long_run"]);
+
+const INTENSITY_KINDS = new Set<PlannedSessionKind>(["quality_run", "interval_run"]);
+
+const P0_SAFETY_FLAGS = new Set<SafetyFlag>([
+  "SEVERE_BIOMETRIC_ANOMALY",
+  "VETO_Z4_Z5",
+  "OVERLOAD_SPIKE",
+]);
+
+const ZONE_RANK = {
+  REST: 0,
+  Z1: 1,
+  Z2: 2,
+  Z3: 3,
+  Z4: 4,
+  Z5: 5,
+} as const;
+
+type ZoneKey = keyof typeof ZONE_RANK;
+
+const FLAG_ZONE_LIMIT: Partial<Record<SafetyFlag, ZoneKey>> = {
+  SEVERE_BIOMETRIC_ANOMALY: "REST",
+  VETO_Z4_Z5: "Z1",
+  OVERLOAD_SPIKE: "Z2",
+  MODULATE_TO_Z2: "Z2",
+  COLD_START_SAFE: "Z3",
+};
+
+const ALTERNATIVE_ZONE: Record<ApiAlternative, ZoneKey> = {
+  rest: "REST",
+  mobility: "Z1",
+  walk: "Z1",
+  easy_run_z2: "Z2",
+  full_gym: "Z5",
+};
 
 function weekdayOfIso(isoDate: string): ApiWeekday {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -170,50 +246,183 @@ function buildFixtureApiPlanPreview(payload: OnboardingPayload): ApiPlanPreview 
   };
 }
 
-function inferMissedSessionDetail(input: MissedSessionAdjustmentInput): MissedSessionOutcome {
-  if (input.briefing.missedSessionAdjustment) {
-    return structuredClone(input.briefing.missedSessionAdjustment);
-  }
+function buildFixtureReplaceMissed(input: ReplaceMissedSessionInput): ReplaceMissed {
+  const { request } = input;
+  const missed =
+    request.sessions.find((s) => s.weekday === request.missed_day) ??
+    ({ weekday: request.missed_day, kind: "easy_run", minutes: 30 } satisfies ReplacementSession);
+  const others = request.sessions.filter((s) => s.weekday !== request.missed_day);
+  const occupied = new Map<number, ReplacementSession>(
+    others.map((s) => [WEEKDAYS_FROM_MONDAY.indexOf(s.weekday), s]),
+  );
+  const availableSet = new Set(request.available_days.map((d) => WEEKDAYS_FROM_MONDAY.indexOf(d)));
+  const vetoedSet = new Set(
+    (request.vetoed_days ?? []).map((d) => WEEKDAYS_FROM_MONDAY.indexOf(d)),
+  );
+  const missedIndex = WEEKDAYS_FROM_MONDAY.indexOf(request.missed_day);
+  const otherRunMinutes = others
+    .filter((s) => RUN_DAY_KINDS.has(s.kind))
+    .reduce((acc, s) => acc + (s.minutes ?? 0), 0);
 
-  const reallocatedDay = input.week1Days.find((day) => day.status === "reallocated");
-  const missedDay = input.week1Days.find((day) => day.status === "missed");
-
-  if (reallocatedDay) {
-    const missedKey = reallocatedDay.reallocatedFrom ?? missedDay?.dayKey ?? "J";
-    const missedDayLabel = WEEKDAY_NAMES[missedKey];
-    const targetDayLabel = WEEKDAY_NAMES[reallocatedDay.dayKey];
+  if (otherRunMinutes + (missed.minutes ?? 0) > request.volume_cap_minutes) {
     return {
-      outcome: "reallocated",
-      missedDayKey: missedKey,
-      missedDayLabel,
-      missedSessionTitle: reallocatedDay.title,
-      targetDayKey: reallocatedDay.dayKey,
-      targetDayLabel,
-      reallocatedTitle: reallocatedDay.title,
-      reallocatedSummary: `${reallocatedDay.title} pasa a hoy`,
-      discardedMinorSession: {
-        title: "Rodaje corto 20 min",
-        reason: "Rodaje corto 20 min eliminado por margen de descanso",
-      },
-      gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
-      manualMoveLaterNote:
-        "El reajuste ya está aplicado en tu semana. Más adelante podrás mover sesiones a mano en Plan sin avisos.",
+      action: "dropped",
+      missed,
+      new_day: null,
+      reason: "volume_cap",
+      sessions: others,
     };
   }
 
-  if (missedDay) {
+  const rejections: DropReason[] = [];
+  for (let day = missedIndex + 1; day < 7; day += 1) {
+    if (!availableSet.has(day)) continue;
+    if (occupied.has(day)) {
+      rejections.push("no_free_slot");
+      continue;
+    }
+    if (vetoedSet.has(day)) {
+      rejections.push("safety_veto");
+      continue;
+    }
+    const prevHard = HARD_KINDS.has(occupied.get(day - 1)?.kind ?? "rest");
+    const nextHard = HARD_KINDS.has(occupied.get(day + 1)?.kind ?? "rest");
+    if (HARD_KINDS.has(missed.kind) && (prevHard || nextHard)) {
+      rejections.push("hard_spacing");
+      continue;
+    }
+
+    const newDay = WEEKDAYS_FROM_MONDAY[day] ?? "sunday";
+    const moved: ReplacementSession = {
+      weekday: newDay,
+      kind: missed.kind,
+      minutes: missed.minutes ?? 0,
+    };
+    const nextSessions = [...others, moved].sort(
+      (a, b) => WEEKDAYS_FROM_MONDAY.indexOf(a.weekday) - WEEKDAYS_FROM_MONDAY.indexOf(b.weekday),
+    );
     return {
-      ...structuredClone(DISCARDED_MISSED_SESSION_DETAIL),
-      missedDayKey: missedDay.dayKey,
-      missedDayLabel: WEEKDAY_NAMES[missedDay.dayKey],
-      missedSessionTitle:
-        missedDay.title !== "Sesión no realizada"
-          ? missedDay.title
-          : DISCARDED_MISSED_SESSION_DETAIL.missedSessionTitle,
+      action: "moved",
+      missed,
+      new_day: newDay,
+      reason: null,
+      sessions: nextSessions,
     };
   }
 
-  return structuredClone(DISCARDED_MISSED_SESSION_DETAIL);
+  let reason: DropReason = "no_free_slot";
+  if (rejections.includes("hard_spacing")) {
+    reason = "hard_spacing";
+  } else if (rejections.includes("safety_veto")) {
+    reason = "safety_veto";
+  }
+
+  return {
+    action: "dropped",
+    missed,
+    new_day: null,
+    reason,
+    sessions: others,
+  };
+}
+
+function buildFixtureDailyDecision(input: DecideDailyInput): ApiDailyDecision {
+  const req = mapDecideDailyInputToRequest(input);
+  const flags = req.safety_flags ?? [];
+  const hasP0 = flags.some((flag) => P0_SAFETY_FLAGS.has(flag));
+  const maxZone = flags.reduce<ZoneKey>((lowest, flag) => {
+    const limit = FLAG_ZONE_LIMIT[flag];
+    if (!limit) return lowest;
+    return ZONE_RANK[limit] < ZONE_RANK[lowest] ? limit : lowest;
+  }, "Z5");
+
+  let proposedKind: PlannedSessionKind = req.saved_kind;
+  if (hasP0 && req.saved_kind !== "rest") {
+    proposedKind = "rest";
+  } else if (maxZone !== "Z5" && INTENSITY_KINDS.has(req.saved_kind)) {
+    proposedKind = "easy_run";
+  }
+
+  const log =
+    req.alternative && req.duration_min !== undefined && req.duration_min !== null && req.effort
+      ? {
+          alternative: req.alternative,
+          duration_min: req.duration_min,
+          effort: req.effort,
+          against_recommendation: ZONE_RANK[ALTERNATIVE_ZONE[req.alternative]] > ZONE_RANK[maxZone],
+        }
+      : null;
+
+  return {
+    saved_kind: req.saved_kind,
+    proposed_kind: proposedKind,
+    adjusted_by_safety: proposedKind !== req.saved_kind,
+    against_recommendation: Boolean(log?.against_recommendation),
+    log,
+    stored_plan_changed: false,
+  };
+}
+
+function buildFixtureApiPlanAdvance(request: PlanAdvanceRequest): ApiPlanAdvance {
+  const head = request.outline[0] ?? {
+    start: addDaysIso(CANONICAL_MOCK_DATE_ISO, 7),
+    kind: "build" as const,
+    volume_factor: 1.0,
+  };
+  const rest = request.outline.slice(1);
+  const historyWeeks = request.weekly_load_au.filter((load) => load > 0).length;
+  const reasons: AdvanceReason[] = [];
+
+  let kind: WeekKind = head.kind;
+  if (kind === "build" && request.finished.consecutive_build_weeks >= 3) {
+    kind = "deload";
+    reasons.push("deload_after_load_weeks");
+  }
+
+  let factor = head.volume_factor;
+  if (kind === "deload") {
+    factor = 0.7;
+  } else if (kind === "taper") {
+    reasons.push("taper_keeps_intensity");
+  } else {
+    if (request.acwr_status === "spike") {
+      factor = Math.min(factor, 0.8);
+      reasons.push("acwr_spike");
+    } else if (request.acwr_status === "caution") {
+      factor = Math.min(factor, 0.95);
+      reasons.push("acwr_caution");
+    }
+    if (historyWeeks < 4 && factor > 1.0) {
+      factor = 1.0;
+      reasons.push("short_history");
+    }
+  }
+
+  const unfulfilled =
+    request.finished.sessions_planned > 0 &&
+    request.finished.sessions_done / request.finished.sessions_planned < 0.5;
+  if (kind !== "deload" && factor > request.finished.volume_factor && unfulfilled) {
+    factor = request.finished.volume_factor;
+    reasons.push("unfulfilled_week");
+  }
+
+  const nextOutline: AdvanceOutlineWeek[] = [...rest];
+  const appended = buildRollingLookaheadWeek([head, ...rest], request.race_date ?? null);
+  if (appended) {
+    nextOutline.push(appended);
+  }
+
+  return {
+    next_week: {
+      start: head.start,
+      kind,
+      volume_factor: Math.round(factor * 100) / 100,
+      keep_intensity: kind !== "build",
+      reasons,
+    },
+    outline: nextOutline,
+    history_weeks_used: historyWeeks,
+  };
 }
 
 export const mockDataSource: PhoneDataSource = {
@@ -229,21 +438,16 @@ export const mockDataSource: PhoneDataSource = {
     return createScenarioProfile(scenarioId).briefing;
   },
 
-  getMissedSessionAdjustment(input: MissedSessionAdjustmentInput): MissedSessionAdjustment | null {
-    if (input.scenarioId !== "missed_session") {
-      return null;
-    }
+  async replaceMissedSession(input: ReplaceMissedSessionInput): Promise<MissedSessionAdjustment> {
+    return mapApiReplaceMissedToAdjustment(buildFixtureReplaceMissed(input), input);
+  },
 
-    const detail = inferMissedSessionDetail(input);
-    const nextBriefing: DailyBriefingState = {
-      ...structuredClone(input.briefing),
-      missedSessionAdjustment: detail,
-    };
+  async decideDaily(input: DecideDailyInput): Promise<DailyDecisionOutcome> {
+    return mapApiDailyDecisionToOutcome(buildFixtureDailyDecision(input));
+  },
 
-    return {
-      week1Days: structuredClone([...input.week1Days]),
-      briefing: nextBriefing,
-      detail,
-    };
+  async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
+    const request = buildPlanAdvanceRequest(input.profile, input.requestOverride);
+    return mapApiPlanAdvanceToView(buildFixtureApiPlanAdvance(request), input.profile, request);
   },
 };

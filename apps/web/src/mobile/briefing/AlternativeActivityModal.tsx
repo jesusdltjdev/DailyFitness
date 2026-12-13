@@ -1,21 +1,9 @@
 import { useState } from "react";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
-  ALTERNATIVE_DISTANCE_MAX,
-  ALTERNATIVE_DISTANCE_MIN,
-  ALTERNATIVE_DISTANCE_STEP,
-  ALTERNATIVE_DURATION_MAX,
-  ALTERNATIVE_DURATION_MIN,
-  ALTERNATIVE_DURATION_STEP,
-  ALTERNATIVE_EFFORT_OPTIONS,
   type AlternativeActivityId,
-  type AlternativeActivityLogPayload,
+  type AlternativeActivitySubmission,
   type AlternativeEffortLevel,
-  clampAlternativeDistance,
-  clampAlternativeDuration,
-  formatAlternativeDistanceKm,
-  formatAlternativeSummary,
-  isAlternativeAgainstRecommendation,
   MOBILE_AI_NOTICE,
 } from "../types";
 import { AGAINST_RECOMMENDATION_LABEL } from "./briefingModel";
@@ -23,58 +11,122 @@ import { AGAINST_RECOMMENDATION_LABEL } from "./briefingModel";
 interface AlternativeActivityModalProps {
   safetyCapTitle: string;
   hasSafetyVeto: boolean;
-  onSave: (payload: AlternativeActivityLogPayload) => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onSave: (submission: AlternativeActivitySubmission) => void;
   onCancel: () => void;
+}
+
+const EFFORT_LEVELS: ReadonlyArray<{
+  id: AlternativeEffortLevel;
+  label: string;
+  highEffort: boolean;
+}> = [
+  { id: "suave", label: "Suave", highEffort: false },
+  { id: "medio", label: "Medio", highEffort: false },
+  { id: "exigente", label: "Exigente", highEffort: true },
+  { id: "maximo", label: "Máximo", highEffort: true },
+];
+
+const DEFAULT_DURATION_BY_ACTIVITY: Record<AlternativeActivityId, number> = {
+  total_rest: 0,
+  mobility_20: 20,
+  easy_walk_20: 25,
+  easy_run_z2_30: 30,
+  gym_light_35: 35,
+};
+
+const SUMMARY_ACTIVITY_LABEL: Record<AlternativeActivityId, string> = {
+  total_rest: "Descanso",
+  mobility_20: "Movilidad",
+  easy_walk_20: "Caminata",
+  easy_run_z2_30: "Carrera",
+  gym_light_35: "Gimnasio",
+};
+
+const EFFORT_LABELS: Record<AlternativeEffortLevel, string> = {
+  suave: "Suave",
+  medio: "Medio",
+  exigente: "Exigente",
+  maximo: "Máximo",
+};
+
+const MIN_DISTANCE_KM = 0;
+const MAX_DISTANCE_KM = 50;
+const DISTANCE_STEP_KM = 0.5;
+const DEFAULT_RUN_DISTANCE_KM = 5.5;
+
+function clampDistanceKm(value: number): number {
+  const clamped = Math.max(MIN_DISTANCE_KM, Math.min(MAX_DISTANCE_KM, value));
+  return Math.round(clamped / DISTANCE_STEP_KM) * DISTANCE_STEP_KM;
+}
+
+function formatDistanceKm(km: number): string {
+  return `${new Intl.NumberFormat("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(km)} km`;
+}
+
+function formatConfirmationSummary(
+  activityId: AlternativeActivityId,
+  durationMin: number,
+  distanceKm: number | null,
+  effort: AlternativeEffortLevel,
+): string {
+  const parts = [SUMMARY_ACTIVITY_LABEL[activityId], `${durationMin} min`];
+  if (activityId === "easy_run_z2_30" && distanceKm !== null && distanceKm > 0) {
+    parts.push(formatDistanceKm(distanceKm));
+  }
+  parts.push(`Esfuerzo ${EFFORT_LABELS[effort]}`);
+  return parts.join(" · ");
 }
 
 export function AlternativeActivityModal({
   safetyCapTitle,
   hasSafetyVeto,
+  isSubmitting = false,
+  errorMessage = null,
   onSave,
   onCancel,
 }: AlternativeActivityModalProps) {
   const [selectedId, setSelectedId] = useState<AlternativeActivityId | null>(null);
   const [durationMin, setDurationMin] = useState<number>(30);
-  const [distanceKm, setDistanceKm] = useState<number>(5.5);
+  const [distanceKm, setDistanceKm] = useState<number>(DEFAULT_RUN_DISTANCE_KM);
   const [effort, setEffort] = useState<AlternativeEffortLevel>("suave");
 
   const selectedOption = ALTERNATIVE_ACTIVITY_OPTIONS.find((option) => option.id === selectedId);
-  const showDistance = Boolean(selectedOption?.supportsDistance);
-
-  const currentPayload: AlternativeActivityLogPayload | null = selectedId
-    ? {
-        activityId: selectedId,
-        durationMin,
-        distanceKm: showDistance ? distanceKm : null,
-        effort,
-      }
+  const showDistance = selectedId === "easy_run_z2_30";
+  const selectedIsAgainst = Boolean(hasSafetyVeto && selectedOption?.againstVeto);
+  const summaryLine = selectedId
+    ? formatConfirmationSummary(selectedId, durationMin, showDistance ? distanceKm : null, effort)
     : null;
 
-  const selectedIsAgainst = currentPayload
-    ? isAlternativeAgainstRecommendation(hasSafetyVeto, currentPayload)
-    : false;
-  const summaryLine = currentPayload ? formatAlternativeSummary(currentPayload) : null;
-
   const handleSelectOption = (id: AlternativeActivityId) => {
-    const opt = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === id);
-    if (!opt) return;
-
     setSelectedId(id);
-    setDurationMin(opt.defaultDurationMin);
-    if (opt.supportsDistance && opt.defaultDistanceKm != null) {
-      setDistanceKm(opt.defaultDistanceKm);
+    setDurationMin(DEFAULT_DURATION_BY_ACTIVITY[id]);
+    if (id === "easy_run_z2_30") {
+      setDistanceKm(DEFAULT_RUN_DISTANCE_KM);
     }
-    if (opt.againstVeto) {
+    const opt = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === id);
+    if (opt?.againstVeto) {
       setEffort("exigente");
     } else if (id === "total_rest") {
+      setEffort("suave");
+    } else if (id === "easy_run_z2_30") {
+      setEffort("medio");
+    } else {
       setEffort("suave");
     }
   };
 
   const handleSave = () => {
-    if (currentPayload) {
-      onSave(currentPayload);
-    }
+    if (!selectedId || isSubmitting) return;
+    onSave({
+      activityId: selectedId,
+      durationMin,
+      effort,
+    });
   };
 
   return (
@@ -105,10 +157,11 @@ export function AlternativeActivityModal({
             <button
               type="button"
               onClick={handleSave}
-              disabled={!selectedId}
+              disabled={!selectedId || isSubmitting}
+              aria-busy={isSubmitting || undefined}
               className="text-[14.5px] font-semibold text-[#0066DB] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Guardar
+              {isSubmitting ? "Guardando…" : "Guardar"}
             </button>
           </div>
         </div>
@@ -168,7 +221,7 @@ export function AlternativeActivityModal({
             </div>
           </fieldset>
 
-          {/* Closed Duration / Distance Steppers & Perceived Effort Chips matching Penpot */}
+          {/* Closed Duration Stepper & Perceived Effort Chips matching Penpot */}
           <section className="space-y-2.5 rounded-[20px] border border-[#3C3C43]/[0.08] bg-white p-3 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-medium text-[#1C1C1E]">Duración</span>
@@ -176,31 +229,23 @@ export function AlternativeActivityModal({
                 <button
                   type="button"
                   aria-label="Restar 5 minutos"
-                  disabled={durationMin <= ALTERNATIVE_DURATION_MIN}
-                  onClick={() =>
-                    setDurationMin((prev) =>
-                      clampAlternativeDuration(prev - ALTERNATIVE_DURATION_STEP),
-                    )
-                  }
+                  disabled={durationMin <= 0 || isSubmitting}
+                  onClick={() => setDurationMin((prev) => Math.max(0, prev - 5))}
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   −
                 </button>
                 <span
                   data-testid="alternative-duration-value"
-                  className="w-[56px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]"
+                  className="w-[52px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]"
                 >
                   {durationMin} min
                 </span>
                 <button
                   type="button"
                   aria-label="Sumar 5 minutos"
-                  disabled={durationMin >= ALTERNATIVE_DURATION_MAX}
-                  onClick={() =>
-                    setDurationMin((prev) =>
-                      clampAlternativeDuration(prev + ALTERNATIVE_DURATION_STEP),
-                    )
-                  }
+                  disabled={durationMin >= 120 || isSubmitting}
+                  onClick={() => setDurationMin((prev) => Math.min(120, prev + 5))}
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   +
@@ -217,11 +262,9 @@ export function AlternativeActivityModal({
                     <button
                       type="button"
                       aria-label="Restar 0,5 km"
-                      disabled={distanceKm <= ALTERNATIVE_DISTANCE_MIN}
+                      disabled={distanceKm <= MIN_DISTANCE_KM || isSubmitting}
                       onClick={() =>
-                        setDistanceKm((prev) =>
-                          clampAlternativeDistance(prev - ALTERNATIVE_DISTANCE_STEP),
-                        )
+                        setDistanceKm((prev) => clampDistanceKm(prev - DISTANCE_STEP_KM))
                       }
                       className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -231,16 +274,14 @@ export function AlternativeActivityModal({
                       data-testid="alternative-distance-value"
                       className="w-[56px] text-center text-[13.5px] font-bold tabular-nums text-[#0066DB]"
                     >
-                      {formatAlternativeDistanceKm(distanceKm)}
+                      {formatDistanceKm(distanceKm)}
                     </span>
                     <button
                       type="button"
                       aria-label="Sumar 0,5 km"
-                      disabled={distanceKm >= ALTERNATIVE_DISTANCE_MAX}
+                      disabled={distanceKm >= MAX_DISTANCE_KM || isSubmitting}
                       onClick={() =>
-                        setDistanceKm((prev) =>
-                          clampAlternativeDistance(prev + ALTERNATIVE_DISTANCE_STEP),
-                        )
+                        setDistanceKm((prev) => clampDistanceKm(prev + DISTANCE_STEP_KM))
                       }
                       className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -253,12 +294,10 @@ export function AlternativeActivityModal({
 
             <div className="h-px bg-[#E5E5EA]" />
 
-            <fieldset className="space-y-1.5 border-0 p-0">
-              <legend className="text-[12px] font-semibold text-[#5A5A60]">
-                Esfuerzo percibido
-              </legend>
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-semibold text-[#5A5A60]">Esfuerzo percibido</p>
               <div className="grid grid-cols-4 gap-1.5">
-                {ALTERNATIVE_EFFORT_OPTIONS.map((lvl) => {
+                {EFFORT_LEVELS.map((lvl) => {
                   const isActive = effort === lvl.id;
                   const activeClass = lvl.highEffort
                     ? "border-[#E06500] bg-[#FFF7ED] text-[#B54708] font-bold"
@@ -280,13 +319,13 @@ export function AlternativeActivityModal({
                   );
                 })}
               </div>
-            </fieldset>
+            </div>
           </section>
 
           {/* Honest Blue Feedback Banner matching Modal_Registrar_Alternativa.png */}
           {selectedOption && summaryLine && (
             <div className="space-y-1 rounded-[16px] bg-[#EAF3FF] px-3.5 py-2.5">
-              <p className="text-[12px] font-bold text-[#0066DB]">
+              <p className="text-[11.5px] font-bold text-[#0066DB]">
                 {selectedIsAgainst
                   ? `Se marcará como «${AGAINST_RECOMMENDATION_LABEL}».`
                   : "Dentro del límite de seguridad de hoy."}
@@ -302,18 +341,45 @@ export function AlternativeActivityModal({
               </p>
             </div>
           )}
+
+          {/* Honest Spanish API error card with retry — never fabricates a saved log */}
+          {errorMessage && (
+            <div
+              role="alert"
+              data-testid="daily-decision-modal-error"
+              className="space-y-2 rounded-[16px] border border-[#F3B6BE] bg-[#FDECEC] px-3.5 py-2.5 text-left"
+            >
+              <p className="text-[12px] font-bold text-[#C41E16]">No se pudo guardar el registro</p>
+              <p className="text-[11.5px] leading-snug text-[#1C1C1E]">{errorMessage}</p>
+              <p className="text-[10.5px] leading-snug text-[#5A5A60]">
+                No se ha guardado ningún registro provisional sin respuesta del servidor.
+              </p>
+              <button
+                type="button"
+                disabled={!selectedId || isSubmitting}
+                aria-busy={isSubmitting || undefined}
+                onClick={handleSave}
+                className="w-full rounded-full bg-[#C41E16] py-2 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isSubmitting ? "Reintentando…" : "Reintentar"}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="shrink-0 space-y-2 border-t border-[#E5E5EA]/70 bg-[#F2F2F7] px-4 pt-2 pb-4">
           <p className="text-center text-[10.5px] text-[#6C6C72]">{MOBILE_AI_NOTICE}</p>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!selectedId}
-            className="h-[48px] w-full rounded-full bg-[#0066DB] text-[15.5px] font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            Guardar registro
-          </button>
+          {!errorMessage && (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!selectedId || isSubmitting}
+              aria-busy={isSubmitting || undefined}
+              className="h-[48px] w-full rounded-full bg-[#0066DB] text-[15.5px] font-semibold text-white transition-opacity hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {isSubmitting ? "Guardando…" : "Guardar registro"}
+            </button>
+          )}
         </div>
       </div>
     </div>

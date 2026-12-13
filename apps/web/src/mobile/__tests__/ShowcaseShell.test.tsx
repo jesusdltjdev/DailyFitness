@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { mockDataSource } from "../data";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { CANONICAL_MOCK_DATE, MOBILE_AI_NOTICE, SESSION_ONLY_NOTICE } from "../types";
 
@@ -53,13 +54,12 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
       within(phoneFrame).getAllByText("Rodaje aeróbico Z2–Z3 · 35 min").length,
     ).toBeGreaterThan(0);
 
-    // Elena · Sesión no realizada
+    // Elena · Sesión no realizada (demo-inicio: principiante 5K sin fecha)
     fireEvent.click(within(selector).getByRole("button", { name: /Elena · Sesión no realizada/i }));
     expect(within(rightGuide).getByText("Elena · Sesión no realizada")).toBeDefined();
     expect(within(rightGuide).getByText(/Reubicación sin acumular volumen/i)).toBeDefined();
-    expect(
-      within(phoneFrame).getAllByText("Rodaje progresivo Z2–Z3 · 38 min").length,
-    ).toBeGreaterThan(0);
+    expect(within(rightGuide).getByText(/Objetivo 5K · Sin fecha/i)).toBeDefined();
+    expect(within(phoneFrame).getAllByText("Rodaje suave Z2 · 30 min").length).toBeGreaterThan(0);
 
     // Onboarding (8 pasos) — full-screen immersive mode hides bottom tab bar
     fireEvent.click(within(selector).getByRole("button", { name: /Onboarding \(8 pasos\)/i }));
@@ -104,8 +104,8 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     expect(within(phoneFrame).getByText("Constancia semanal")).toBeDefined();
   });
 
-  it("restores initial scenario state cleanly when clicking Reiniciar sesión", () => {
-    render(<ShowcaseShell />);
+  it("restores initial scenario state cleanly when clicking Reiniciar sesión", async () => {
+    render(<ShowcaseShell dataSource={mockDataSource} />);
 
     const selector = screen.getByLabelText("Selector de escenarios demo");
     const phoneFrame = screen.getByTestId("phone-frame");
@@ -119,7 +119,9 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     }
     fireEvent.click(within(phoneFrame).getByRole("button", { name: "Mantener plan" }));
 
-    expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
+    await waitFor(() => {
+      expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
+    });
 
     // Exit briefing back to Resumen so bottom tab bar reappears, then switch to Entreno
     fireEvent.click(within(phoneFrame).getByRole("button", { name: "Ir a Resumen" }));
