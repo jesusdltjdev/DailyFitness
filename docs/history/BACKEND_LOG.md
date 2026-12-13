@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Plan inicial en frío (`CU-07`) en `app/domain/cold_start_plan.py`: respuestas cerradas de `CU-06` → esquema de 4 semanas (enfoque por semana desde la periodización: calibración, carga, descarga o puesta a punto) y 7 días detallados desde hoy. Día 1 siempre suave; principiante solo Z2 la primera semana; gimnasio de un único reparto por bloque (cuerpo completo 2-3 días, torso/pierna desde 4); nunca dos días duros seguidos; aviso «pocos días» con menos de 3 días; el veto de hoy se respeta con `blocked_kinds_today`. Recuentos y umbrales son convención [P]. Dominio puro; sin cambios de esquema ni de contrato (issue #159).
+
 ## [2026-12-13] — Migración `016_training_goal.sql` (aditiva, nulos en filas antiguas): objetivo cerrado (`5k`, `10k`, `half`, `marathon`, `hyrox`, `general_fitness`), fecha de carrera opcional, días de entrenamiento, día de tirada larga y gimnasio en `users`, con *checks* de coherencia; `GET/PUT /users/{id}/training-goal` (`getTrainingGoal`, `setTrainingGoal`; `422` fuera de reglas, `403` en la Demo) y cliente web regenerado. Base de `CU-06`. Neon necesita la migración antes de publicar (rama `feat/profile-goal-schedule`).
 
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
