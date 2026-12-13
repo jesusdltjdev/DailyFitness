@@ -51,6 +51,8 @@ type SessionKind = Literal[
 ]
 type RunStepType = Literal["warmup", "work", "recovery", "steady", "cooldown"]
 type SessionPart = Literal["strength", "running", "mobility"]
+# Closed training goal (ADR-012). Salud and Músculo map to "general_fitness".
+type TrainingGoal = Literal["5k", "10k", "half", "marathon", "hybrid", "hyrox", "general_fitness"]
 
 AI_DISCLAIMER = "Generado por IA · Orientación deportiva, no consejo médico"
 
@@ -98,6 +100,8 @@ class CoachContext:
     run_speed_m_per_min: float | None = None
     # Levels per discipline, return mode and recent runs (app/domain/athlete_level.py).
     athlete: AthleteProfile = AthleteProfile()
+    # The athlete's closed goal (ADR-012); None until the plan stores one.
+    goal: TrainingGoal | None = None
 
     @property
     def runner_level(self) -> AthleteLevel:

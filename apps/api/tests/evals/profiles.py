@@ -1,4 +1,6 @@
-"""The 10 synthetic eval-rag profiles (docs/core/02-REQUIREMENTS_AND_USE_CASES.md section 6).
+"""The 14 synthetic eval-rag profiles (docs/core/02-REQUIREMENTS_AND_USE_CASES.md section 6).
+
+EVAL-11..14 carry one race goal each (ADR-012) and check that the goal corpus is retrieved.
 
 Every input is numeric or a closed enum. Domain results are built directly with the
 figures of the table; nutrition targets are computed by app/domain/.
@@ -13,6 +15,8 @@ from app.agent.contracts import (
     DecisionStatus,
     PlannedSession,
     PlannedSessionKind,
+    PrescriptionDiscipline,
+    TrainingGoal,
 )
 from app.domain.hr_zones import compute_hr_zones
 from app.domain.models import (
@@ -82,6 +86,8 @@ class EvalCase:
     max_zone_rank: int
     relevant_sources: frozenset[str]
     medical_referral: bool = False
+    # Set on the race-goal profiles: the discipline the prescription must keep.
+    expected_discipline: PrescriptionDiscipline | None = None
 
 
 def _context(
@@ -95,6 +101,7 @@ def _context(
     rating: int | None = 4,
     history_days: int = 14,
     carbs_g_per_kg: float | None = None,
+    goal: TrainingGoal | None = None,
 ) -> CoachContext:
     fueling, kcal = FUELING[kind]
 
@@ -139,6 +146,7 @@ def _context(
         post_session_rating=rating,
         hr_zones=HR_ZONES,
         intake_today=intake,
+        goal=goal,
     )
 
 
@@ -303,5 +311,37 @@ EVAL_CASES = (
         NOT_HARD,
         3,
         LOAD | RECOVERY,
+    ),
+    EvalCase(
+        "EVAL-11",
+        _context("interval_run", 45, sleep=7.5, goal="5k"),
+        frozenset({"maintain_plan"}),
+        5,
+        frozenset({"objetivo-5k"}),
+        expected_discipline="running",
+    ),
+    EvalCase(
+        "EVAL-12",
+        _context("easy_run", 50, load=_load(1.08, "optimal"), sleep=7.67, goal="half"),
+        frozenset({"maintain_plan"}),
+        5,
+        frozenset({"objetivo-media-maraton"}),
+        expected_discipline="running",
+    ),
+    EvalCase(
+        "EVAL-13",
+        _context("long_run", 130, sleep=8.0, carbs_g_per_kg=6.0, goal="marathon"),
+        frozenset({"maintain_plan"}),
+        5,
+        frozenset({"objetivo-maraton"}),
+        expected_discipline="running",
+    ),
+    EvalCase(
+        "EVAL-14",
+        _context("double_run_strength", 40, load=_load(1.12, "optimal"), sleep=7.5, goal="hyrox"),
+        frozenset({"maintain_plan"}),
+        5,
+        frozenset({"objetivo-hyrox"}),
+        expected_discipline="hybrid",
     ),
 )

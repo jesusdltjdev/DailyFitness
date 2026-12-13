@@ -120,6 +120,20 @@ def test_computed_values_without_a_flag_still_steer_retrieval() -> None:
     ]
 
 
+def test_race_goal_follows_the_session_and_never_displaces_safety() -> None:
+    marathon = replace(CASES["EVAL-04"], goal="marathon")
+    assert synthesize_queries(marathon, safety()) == [
+        "optimal_quality_running",
+        "race_goal_marathon",
+    ]
+    flagged = synthesize_queries(marathon, safety(SafetyFlag.VETO_Z4_Z5))
+    assert flagged == ["veto_critical_hrv_sleep", "optimal_quality_running"]
+    for goal in ("10k", "hybrid", "general_fitness"):
+        assert synthesize_queries(replace(marathon, goal=goal), safety()) == [
+            "optimal_quality_running"
+        ]
+
+
 CHOSEN_REST_TEXT = "Has elegido descansar hoy y tu plan continúa mañana."
 TRAINING_DAY = next(c.context for c in EVAL_CASES if c.context.planned.kind != "rest")
 

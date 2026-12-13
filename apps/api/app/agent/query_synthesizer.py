@@ -1,7 +1,7 @@
 """Node 2: picks query templates from the safety flags, the computed metrics and the planned
 session. No LLM and no runtime embedding: every key maps to a precomputed template vector."""
 
-from app.agent.contracts import CoachContext, PlannedSessionKind
+from app.agent.contracts import CoachContext, PlannedSessionKind, TrainingGoal
 from app.domain.models import SafetyDecision, SafetyFlag
 
 MAX_TEMPLATES = 2
@@ -28,6 +28,15 @@ SESSION_TEMPLATES: dict[PlannedSessionKind, str] = {
 }
 
 
+# Race goals with their own corpus (knowledge/objetivo-*.md). The other goals add nothing.
+GOAL_TEMPLATES: dict[TrainingGoal, str] = {
+    "5k": "race_goal_5k",
+    "half": "race_goal_half_marathon",
+    "marathon": "race_goal_marathon",
+    "hyrox": "race_goal_hyrox",
+}
+
+
 STRENGTH_KINDS = {"strength", "double_run_strength"}
 
 
@@ -50,4 +59,7 @@ def synthesize_queries(context: CoachContext, safety: SafetyDecision) -> list[st
     candidates = [template for flag, template in FLAG_TEMPLATES if flag in safety.flags]
     candidates += _signal_templates(context)
     candidates.append(SESSION_TEMPLATES[context.session.kind])
+    # Today's session outranks the long-term goal: safety, signals, session, then goal.
+    if context.goal in GOAL_TEMPLATES:
+        candidates.append(GOAL_TEMPLATES[context.goal])
     return list(dict.fromkeys(candidates))[:MAX_TEMPLATES]
