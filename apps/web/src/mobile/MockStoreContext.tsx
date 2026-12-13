@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useReducer } from "react";
-import { buildColdStartPlan, formatShortRaceDate } from "./onboarding/coldStartPlan";
-import { createScenarioProfile, DEFAULT_STARTER_ROUTINES } from "./scenarios";
+import { mockDataSource, type PhoneDataSource } from "./data";
+import { formatShortRaceDate } from "./onboarding/coldStartPlan";
+import { DEFAULT_STARTER_ROUTINES } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
   type AlternativeActivityId,
@@ -20,6 +21,7 @@ import {
   type NutritionSnapshot,
   type OnboardingPayload,
   type ScenarioId,
+  type ScenarioProfile,
   type SessionLogEntry,
   type SettingsPrefs,
   type TrainingConfigPatch,
@@ -113,8 +115,25 @@ export function computeNutritionForGoal(
   };
 }
 
-function createInitialState(scenarioId: ScenarioId = "hybrid_optimal"): MockStoreState {
-  const profile = createScenarioProfile(scenarioId);
+export function createInitialMockState(
+  scenarioId: ScenarioId = "hybrid_optimal",
+  dataSource: PhoneDataSource = mockDataSource,
+): MockStoreState {
+  const baseProfile = dataSource.getScenarioProfile(scenarioId);
+  const todayBriefing = dataSource.getTodayBriefing(scenarioId);
+  const missedAdjustment = dataSource.getMissedSessionAdjustment({
+    scenarioId,
+    week1Days: baseProfile.week1Days,
+    briefing: todayBriefing,
+    availableDays: baseProfile.availableDays,
+  });
+
+  const profile: ScenarioProfile = {
+    ...baseProfile,
+    briefing: missedAdjustment?.briefing ?? todayBriefing,
+    week1Days: missedAdjustment?.week1Days ?? baseProfile.week1Days,
+  };
+
   return {
     activeScenarioId: scenarioId,
     activeTab: "resumen",
@@ -151,329 +170,337 @@ function formatRaceDateLabel(isoDate: string | null): string | null {
   return formatShortRaceDate(isoDate);
 }
 
-export function mockStoreReducer(state: MockStoreState, action: MockStoreAction): MockStoreState {
-  switch (action.type) {
-    case "SWITCH_SCENARIO":
-      return createInitialState(action.scenarioId);
+export function createMockStoreReducer(
+  dataSource: PhoneDataSource = mockDataSource,
+): (state: MockStoreState, action: MockStoreAction) => MockStoreState {
+  return function reduce(state: MockStoreState, action: MockStoreAction): MockStoreState {
+    switch (action.type) {
+      case "SWITCH_SCENARIO":
+        return createInitialMockState(action.scenarioId, dataSource);
 
-    case "RESET_SCENARIO":
-      return createInitialState(state.activeScenarioId);
+      case "RESET_SCENARIO":
+        return createInitialMockState(state.activeScenarioId, dataSource);
 
-    case "SET_ACTIVE_TAB":
-      return {
-        ...state,
-        activeTab: action.tab,
-        activeOverlay: null,
-        activeDetail: null,
-        selectedRunHistoryId: null,
-        selectedGymHistoryId: null,
-        selectedRunningPreviewId: null,
-      };
-
-    case "SET_OVERLAY":
-      return {
-        ...state,
-        activeOverlay: action.overlay,
-      };
-
-    case "SET_DETAIL":
-      return {
-        ...state,
-        activeDetail: action.detail,
-        detailReturnTo: action.returnTo ?? state.detailReturnTo,
-        selectedRunHistoryId:
-          action.runHistoryId !== undefined ? action.runHistoryId : state.selectedRunHistoryId,
-        selectedGymHistoryId:
-          action.gymHistoryId !== undefined ? action.gymHistoryId : state.selectedGymHistoryId,
-        selectedRunningPreviewId:
-          action.runningPreviewId !== undefined
-            ? action.runningPreviewId
-            : state.selectedRunningPreviewId,
-      };
-
-    case "DECIDE_BRIEFING": {
-      const { decision } = action;
-      const currentBriefing = state.profile.briefing;
-      // Guardrail: a safety veto never allows keeping the high-intensity plan as prescribed.
-      if (currentBriefing.hasSafetyVeto && decision === "kept_plan") {
-        return state;
-      }
-
-      const nextTodayTitle =
-        decision === "kept_plan" ? currentBriefing.storedPlanTitle : currentBriefing.proposedTitle;
-
-      const updatedDays = state.profile.week1Days.map((day) => {
-        if (day.status !== "today" && day.status !== "reallocated") {
-          return day;
-        }
+      case "SET_ACTIVE_TAB":
         return {
-          ...day,
-          title: nextTodayTitle,
-          subtitle:
-            decision === "kept_plan"
-              ? "Plan original mantenido por elección del atleta"
-              : decision === "accepted_change"
-                ? currentBriefing.hasSafetyVeto
-                  ? "Ajustado por seguridad · Confirmado para hoy"
-                  : "Cambio diario aceptado para hoy"
-                : day.subtitle,
+          ...state,
+          activeTab: action.tab,
+          activeOverlay: null,
+          activeDetail: null,
+          selectedRunHistoryId: null,
+          selectedGymHistoryId: null,
+          selectedRunningPreviewId: null,
         };
-      });
 
-      const logSummary =
-        decision === "kept_plan"
-          ? `Briefing: plan guardado mantenido (${currentBriefing.storedPlanTitle}).`
-          : `Briefing: propuesta diaria aceptada (${currentBriefing.proposedTitle}).`;
+      case "SET_OVERLAY":
+        return {
+          ...state,
+          activeOverlay: action.overlay,
+        };
 
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          briefing: {
-            ...currentBriefing,
-            decision,
-          },
-          week1Days: updatedDays,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "briefing",
-          summary: logSummary,
-        }),
-      };
-    }
+      case "SET_DETAIL":
+        return {
+          ...state,
+          activeDetail: action.detail,
+          detailReturnTo: action.returnTo ?? state.detailReturnTo,
+          selectedRunHistoryId:
+            action.runHistoryId !== undefined ? action.runHistoryId : state.selectedRunHistoryId,
+          selectedGymHistoryId:
+            action.gymHistoryId !== undefined ? action.gymHistoryId : state.selectedGymHistoryId,
+          selectedRunningPreviewId:
+            action.runningPreviewId !== undefined
+              ? action.runningPreviewId
+              : state.selectedRunningPreviewId,
+        };
 
-    case "LOG_ALTERNATIVE_ACTIVITY": {
-      const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === action.activityId);
-      if (!option) return state;
+      case "DECIDE_BRIEFING": {
+        const { decision } = action;
+        const currentBriefing = state.profile.briefing;
+        // Guardrail: a safety veto never allows keeping the high-intensity plan as prescribed.
+        if (currentBriefing.hasSafetyVeto && decision === "kept_plan") {
+          return state;
+        }
 
-      const againstRecommendation = state.profile.briefing.hasSafetyVeto && option.againstVeto;
-      const summary = againstRecommendation
-        ? `Actividad registrada contra la recomendación: ${option.label} (${option.durationLabel}).`
-        : `Actividad alternativa registrada: ${option.label} (${option.durationLabel}).`;
+        const nextTodayTitle =
+          decision === "kept_plan"
+            ? currentBriefing.storedPlanTitle
+            : currentBriefing.proposedTitle;
 
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          briefing: {
-            ...state.profile.briefing,
-            decision: "logged_alternative",
-          },
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "alternative",
-          summary,
-          againstRecommendation,
-        }),
-      };
-    }
+        const updatedDays = state.profile.week1Days.map((day) => {
+          if (day.status !== "today" && day.status !== "reallocated") {
+            return day;
+          }
+          return {
+            ...day,
+            title: nextTodayTitle,
+            subtitle:
+              decision === "kept_plan"
+                ? "Plan original mantenido por elección del atleta"
+                : decision === "accepted_change"
+                  ? currentBriefing.hasSafetyVeto
+                    ? "Ajustado por seguridad · Confirmado para hoy"
+                    : "Cambio diario aceptado para hoy"
+                  : day.subtitle,
+          };
+        });
 
-    case "SELECT_ROUTINE": {
-      const routine = state.profile.savedRoutines.find((item) => item.id === action.routineId);
-      if (!routine) return state;
+        const logSummary =
+          decision === "kept_plan"
+            ? `Briefing: plan guardado mantenido (${currentBriefing.storedPlanTitle}).`
+            : `Briefing: propuesta diaria aceptada (${currentBriefing.proposedTitle}).`;
 
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          activeRoutineId: routine.id,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "gym",
-          summary: `Rutina de gimnasio seleccionada: ${routine.name} (${routine.durationMin} min).`,
-        }),
-      };
-    }
-
-    case "CLONE_ROUTINE": {
-      const exists = state.profile.savedRoutines.some((item) => item.id === action.routine.id);
-      if (exists) {
         return {
           ...state,
           profile: {
             ...state.profile,
-            activeRoutineId: action.routine.id,
+            briefing: {
+              ...currentBriefing,
+              decision,
+            },
+            week1Days: updatedDays,
           },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "briefing",
+            summary: logSummary,
+          }),
         };
       }
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          savedRoutines: [...state.profile.savedRoutines, action.routine],
-          activeRoutineId: action.routine.id,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "gym",
-          summary: `Rutina añadida al catálogo personal: ${action.routine.name} (${action.routine.durationMin} min).`,
-        }),
-      };
+
+      case "LOG_ALTERNATIVE_ACTIVITY": {
+        const option = ALTERNATIVE_ACTIVITY_OPTIONS.find((item) => item.id === action.activityId);
+        if (!option) return state;
+
+        const againstRecommendation = state.profile.briefing.hasSafetyVeto && option.againstVeto;
+        const summary = againstRecommendation
+          ? `Actividad registrada contra la recomendación: ${option.label} (${option.durationLabel}).`
+          : `Actividad alternativa registrada: ${option.label} (${option.durationLabel}).`;
+
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            briefing: {
+              ...state.profile.briefing,
+              decision: "logged_alternative",
+            },
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "alternative",
+            summary,
+            againstRecommendation,
+          }),
+        };
+      }
+
+      case "SELECT_ROUTINE": {
+        const routine = state.profile.savedRoutines.find((item) => item.id === action.routineId);
+        if (!routine) return state;
+
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            activeRoutineId: routine.id,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "gym",
+            summary: `Rutina de gimnasio seleccionada: ${routine.name} (${routine.durationMin} min).`,
+          }),
+        };
+      }
+
+      case "CLONE_ROUTINE": {
+        const exists = state.profile.savedRoutines.some((item) => item.id === action.routine.id);
+        if (exists) {
+          return {
+            ...state,
+            profile: {
+              ...state.profile,
+              activeRoutineId: action.routine.id,
+            },
+          };
+        }
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            savedRoutines: [...state.profile.savedRoutines, action.routine],
+            activeRoutineId: action.routine.id,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "gym",
+            summary: `Rutina añadida al catálogo personal: ${action.routine.name} (${action.routine.durationMin} min).`,
+          }),
+        };
+      }
+
+      case "UPDATE_TRAINING_CONFIG": {
+        const nextFocus = action.patch.focus ?? state.profile.focus;
+        const nextGoal = action.patch.goal ?? state.profile.goal;
+        const nextRaceDate =
+          action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
+        const nextAvailableDays =
+          action.patch.availableDays && action.patch.availableDays.length > 0
+            ? action.patch.availableDays
+            : state.profile.availableDays;
+        const nextLongRunDay = action.patch.longRunDay ?? state.profile.longRunDay;
+        const nextHasGymAccess =
+          action.patch.hasGymAccess !== undefined
+            ? action.patch.hasGymAccess
+            : state.profile.hasGymAccess;
+
+        const nextGoalLabel = GOAL_LABELS[nextGoal];
+        const nextRaceDateLabel = formatRaceDateLabel(nextRaceDate);
+        const gymText = nextHasGymAccess ? "Gimnasio" : "Sin gimnasio";
+        const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
+
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            focus: nextFocus,
+            goal: nextGoal,
+            goalLabel: nextGoalLabel,
+            raceDate: nextRaceDate,
+            raceDateLabel: nextRaceDateLabel,
+            availableDays: nextAvailableDays,
+            longRunDay: nextLongRunDay,
+            hasGymAccess: nextHasGymAccess,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "config",
+            summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} días/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
+          }),
+        };
+      }
+
+      case "UPDATE_SETTINGS_PREFS":
+        return {
+          ...state,
+          settingsPrefs: { ...state.settingsPrefs, ...action.patch },
+        };
+
+      case "LOG_GYM_SESSION": {
+        const { payload } = action;
+        const formattedVolume = new Intl.NumberFormat("es-ES").format(Math.round(payload.volumeKg));
+        const summary = `Gimnasio completado: ${payload.routineName} (${payload.completedSets}/${payload.totalSets} series · ${formattedVolume} kg · sRPE ${payload.srpe}).`;
+
+        return {
+          ...state,
+          profile: {
+            ...state.profile,
+            activeRoutineId: payload.routineId,
+            lastActivityLabel: `Vie, 4 dic · ${payload.durationMin} min · sRPE ${payload.srpe}`,
+            lastGymSession: payload,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "gym",
+            summary,
+          }),
+        };
+      }
+
+      case "COMPLETE_ONBOARDING": {
+        const { payload } = action;
+        const nextGoalLabel = GOAL_LABELS[payload.goal];
+        const nextRaceDateLabel = formatRaceDateLabel(payload.raceDate);
+        const gymText = payload.hasGymAccess ? "Gimnasio" : "Sin gimnasio";
+        const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
+        const coldStartPlan = dataSource.previewColdStartPlan(payload);
+        const starterRoutines = payload.hasGymAccess
+          ? structuredClone([...DEFAULT_STARTER_ROUTINES])
+          : [];
+        const firstRoutineId = starterRoutines[0]?.id ?? null;
+
+        return {
+          ...state,
+          activeTab: "resumen",
+          activeOverlay: null,
+          profile: {
+            ...state.profile,
+            focus: payload.focus,
+            goal: payload.goal,
+            goalLabel: nextGoalLabel,
+            raceDate: payload.raceDate,
+            raceDateLabel: nextRaceDateLabel,
+            availableDays: payload.availableDays,
+            longRunDay: payload.longRunDay,
+            hasGymAccess: payload.hasGymAccess,
+            runnerLevel: payload.runnerLevel,
+            weeklyVolume: payload.weeklyVolume,
+            onboardingCompleted: true,
+            briefing: coldStartPlan.briefing,
+            week1Days: coldStartPlan.week1Days,
+            fourWeekOutline: coldStartPlan.fourWeekOutline,
+            savedRoutines: starterRoutines,
+            activeRoutineId: firstRoutineId,
+            profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "onboarding",
+            summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
+          }),
+        };
+      }
+
+      case "LOG_WEIGHT": {
+        const roundedWeight = Math.round(action.weightKg * 10) / 10;
+        const roundedFat = Math.round(action.bodyFatPct * 10) / 10;
+        const source = action.syncAppleHealth ? "Apple Salud" : "Manual";
+        const formattedWeight = new Intl.NumberFormat("es-ES", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }).format(roundedWeight);
+        const nextEntry: WeightLogEntry = {
+          id: `w-${Date.now()}-${state.weightEntries.length + 1}`,
+          weightKg: roundedWeight,
+          bodyFatPct: roundedFat,
+          source,
+          dateLabel: "Hoy 07:35",
+        };
+
+        return {
+          ...state,
+          weightEntries: [nextEntry, ...state.weightEntries],
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "weight",
+            summary: `Peso registrado: ${formattedWeight} kg (${source}).`,
+          }),
+        };
+      }
+
+      case "DELETE_WEIGHT_ENTRY": {
+        if (state.weightEntries.length <= 1) return state;
+        return {
+          ...state,
+          weightEntries: state.weightEntries.filter((entry) => entry.id !== action.id),
+        };
+      }
+
+      case "UPDATE_NUTRITION_GOAL": {
+        const nextNutrition = computeNutritionForGoal(state.baseNutrition, action.mode);
+        const cfg = NUTRITION_GOAL_CONFIG[action.mode];
+        const formattedKcal = new Intl.NumberFormat("es-ES").format(nextNutrition.kcalTarget);
+
+        return {
+          ...state,
+          nutritionGoalMode: action.mode,
+          profile: {
+            ...state.profile,
+            nutrition: nextNutrition,
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "nutrition",
+            summary: `Meta nutricional actualizada: ${cfg.label} (${formattedKcal} kcal/día).`,
+          }),
+        };
+      }
     }
-
-    case "UPDATE_TRAINING_CONFIG": {
-      const nextFocus = action.patch.focus ?? state.profile.focus;
-      const nextGoal = action.patch.goal ?? state.profile.goal;
-      const nextRaceDate =
-        action.patch.raceDate !== undefined ? action.patch.raceDate : state.profile.raceDate;
-      const nextAvailableDays =
-        action.patch.availableDays && action.patch.availableDays.length > 0
-          ? action.patch.availableDays
-          : state.profile.availableDays;
-      const nextLongRunDay = action.patch.longRunDay ?? state.profile.longRunDay;
-      const nextHasGymAccess =
-        action.patch.hasGymAccess !== undefined
-          ? action.patch.hasGymAccess
-          : state.profile.hasGymAccess;
-
-      const nextGoalLabel = GOAL_LABELS[nextGoal];
-      const nextRaceDateLabel = formatRaceDateLabel(nextRaceDate);
-      const gymText = nextHasGymAccess ? "Gimnasio" : "Sin gimnasio";
-      const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
-
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          focus: nextFocus,
-          goal: nextGoal,
-          goalLabel: nextGoalLabel,
-          raceDate: nextRaceDate,
-          raceDateLabel: nextRaceDateLabel,
-          availableDays: nextAvailableDays,
-          longRunDay: nextLongRunDay,
-          hasGymAccess: nextHasGymAccess,
-          profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} días/sem · ${gymText}`,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "config",
-          summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} días/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
-        }),
-      };
-    }
-
-    case "UPDATE_SETTINGS_PREFS":
-      return {
-        ...state,
-        settingsPrefs: { ...state.settingsPrefs, ...action.patch },
-      };
-
-    case "LOG_GYM_SESSION": {
-      const { payload } = action;
-      const formattedVolume = new Intl.NumberFormat("es-ES").format(Math.round(payload.volumeKg));
-      const summary = `Gimnasio completado: ${payload.routineName} (${payload.completedSets}/${payload.totalSets} series · ${formattedVolume} kg · sRPE ${payload.srpe}).`;
-
-      return {
-        ...state,
-        profile: {
-          ...state.profile,
-          activeRoutineId: payload.routineId,
-          lastActivityLabel: `Vie, 4 dic · ${payload.durationMin} min · sRPE ${payload.srpe}`,
-          lastGymSession: payload,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "gym",
-          summary,
-        }),
-      };
-    }
-
-    case "COMPLETE_ONBOARDING": {
-      const { payload } = action;
-      const nextGoalLabel = GOAL_LABELS[payload.goal];
-      const nextRaceDateLabel = formatRaceDateLabel(payload.raceDate);
-      const gymText = payload.hasGymAccess ? "Gimnasio" : "Sin gimnasio";
-      const dateText = nextRaceDateLabel ? ` (${nextRaceDateLabel})` : "";
-      const coldStartPlan = buildColdStartPlan(payload);
-      const starterRoutines = payload.hasGymAccess
-        ? structuredClone([...DEFAULT_STARTER_ROUTINES])
-        : [];
-      const firstRoutineId = starterRoutines[0]?.id ?? null;
-
-      return {
-        ...state,
-        activeTab: "resumen",
-        activeOverlay: null,
-        profile: {
-          ...state.profile,
-          focus: payload.focus,
-          goal: payload.goal,
-          goalLabel: nextGoalLabel,
-          raceDate: payload.raceDate,
-          raceDateLabel: nextRaceDateLabel,
-          availableDays: payload.availableDays,
-          longRunDay: payload.longRunDay,
-          hasGymAccess: payload.hasGymAccess,
-          runnerLevel: payload.runnerLevel,
-          weeklyVolume: payload.weeklyVolume,
-          onboardingCompleted: true,
-          briefing: coldStartPlan.briefing,
-          week1Days: coldStartPlan.week1Days,
-          fourWeekOutline: coldStartPlan.fourWeekOutline,
-          savedRoutines: starterRoutines,
-          activeRoutineId: firstRoutineId,
-          profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} días/sem · ${gymText}`,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "onboarding",
-          summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} días/sem, calibración Día 1 activa.`,
-        }),
-      };
-    }
-
-    case "LOG_WEIGHT": {
-      const roundedWeight = Math.round(action.weightKg * 10) / 10;
-      const roundedFat = Math.round(action.bodyFatPct * 10) / 10;
-      const source = action.syncAppleHealth ? "Apple Salud" : "Manual";
-      const formattedWeight = new Intl.NumberFormat("es-ES", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      }).format(roundedWeight);
-      const nextEntry: WeightLogEntry = {
-        id: `w-${Date.now()}-${state.weightEntries.length + 1}`,
-        weightKg: roundedWeight,
-        bodyFatPct: roundedFat,
-        source,
-        dateLabel: "Hoy 07:35",
-      };
-
-      return {
-        ...state,
-        weightEntries: [nextEntry, ...state.weightEntries],
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "weight",
-          summary: `Peso registrado: ${formattedWeight} kg (${source}).`,
-        }),
-      };
-    }
-
-    case "DELETE_WEIGHT_ENTRY": {
-      if (state.weightEntries.length <= 1) return state;
-      return {
-        ...state,
-        weightEntries: state.weightEntries.filter((entry) => entry.id !== action.id),
-      };
-    }
-
-    case "UPDATE_NUTRITION_GOAL": {
-      const nextNutrition = computeNutritionForGoal(state.baseNutrition, action.mode);
-      const cfg = NUTRITION_GOAL_CONFIG[action.mode];
-      const formattedKcal = new Intl.NumberFormat("es-ES").format(nextNutrition.kcalTarget);
-
-      return {
-        ...state,
-        nutritionGoalMode: action.mode,
-        profile: {
-          ...state.profile,
-          nutrition: nextNutrition,
-        },
-        sessionLogs: appendLog(state.sessionLogs, {
-          category: "nutrition",
-          summary: `Meta nutricional actualizada: ${cfg.label} (${formattedKcal} kcal/día).`,
-        }),
-      };
-    }
-  }
+  };
 }
+
+export const mockStoreReducer = createMockStoreReducer(mockDataSource);
 
 export interface SetDetailOptions {
   returnTo?: DetailReturnTarget;
@@ -504,16 +531,23 @@ export interface MockStoreContextValue {
 
 const MockStoreContext = createContext<MockStoreContextValue | null>(null);
 
-interface MockStoreProviderProps {
+export interface MockStoreProviderProps {
   initialScenarioId?: ScenarioId;
+  dataSource?: PhoneDataSource;
   children: ReactNode;
 }
 
 export function MockStoreProvider({
   initialScenarioId = "hybrid_optimal",
+  dataSource = mockDataSource,
   children,
 }: MockStoreProviderProps) {
-  const [state, dispatch] = useReducer(mockStoreReducer, initialScenarioId, createInitialState);
+  const reducer = useMemo(() => createMockStoreReducer(dataSource), [dataSource]);
+  const [state, dispatch] = useReducer(
+    reducer,
+    { scenarioId: initialScenarioId, dataSource },
+    ({ scenarioId, dataSource: source }) => createInitialMockState(scenarioId, source),
+  );
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
