@@ -8,6 +8,8 @@
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
 
 
+## [2026-12-13] — `AGENTS.md` §1: modos de delegación documentados (chat hijo ramificado por defecto, trabajador Orca, subagente solo para investigación corta). Solo documentación; sin cambios de esquema ni de contrato.
+
 ## [2026-12-13] — `CU-06` a `CU-11` (maqueta móvil: onboarding, plan en frío, avance semanal, aceptar o rechazar con veto, sesión no realizada, configuración) escritos en el documento 02 §5 con las respuestas del propietario y los tableros Penpot verificados; issues bajo `v0.4.0`. Solo documentación; sin cambios de esquema ni de contrato.
 
 ## [2026-12-13] — Registrados `ADR-011` (la web como maqueta del iPhone, demo *stateless*, solo el perfil personal persiste) y `ADR-012` (objetivo cerrado, fecha opcional, bloques 3+1 hacia atrás, puesta a punto y plazos mínimos como convención, sin la palabra «mesociclo» en la interfaz); nota de resolución en `ADR-003` §4. Solo documentación; `CU-06` a `CU-10` siguen retenidos.
