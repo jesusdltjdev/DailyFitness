@@ -41,6 +41,8 @@ El plan de 4 semanas de `doc 10` parte del lunes actual y su semana 4 es siempre
 
 Los porcentajes de Bosquet se midieron en fase precompetitiva y no se trasladan a una descarga normal.
 
+**Actualización (2026-12-13, corpus de objetivos):** el metaanálisis de Wang 2023 (`objetivo-5k.md`, PMID 37163550) encontró mejora también con puestas a punto de 7 días o menos, así que la semana de 5K y 10K ya tiene una fuente compatible. El tope de +10 % sigue siendo convención: el ensayo de Buist 2008 (PMID 17940147) no halló menos lesiones con un plan basado en la regla del 10 %, y la revisión de Fredette 2022 (PMID 34478518) no permite fijar una progresión universal. Los plazos mínimos siguen sin fuente.
+
 ## 3. Opciones valoradas
 
 **3.1 Duración de la puesta a punto en 5K y 10K**

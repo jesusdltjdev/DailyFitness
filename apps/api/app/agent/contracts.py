@@ -18,6 +18,7 @@ from app.domain.models import (
     RunningEfficiencyResult,
     SafetyFlag,
 )
+from app.domain.periodization import Goal
 from app.domain.plan_rules import FuelingProfile
 from app.schemas.base import StrictModel
 from app.schemas.strength import ExerciseId
@@ -98,6 +99,8 @@ class CoachContext:
     run_speed_m_per_min: float | None = None
     # Levels per discipline, return mode and recent runs (app/domain/athlete_level.py).
     athlete: AthleteProfile = AthleteProfile()
+    # The athlete's closed goal (ADR-012); None until the plan stores one.
+    goal: Goal | None = None
 
     @property
     def runner_level(self) -> AthleteLevel:

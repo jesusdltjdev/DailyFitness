@@ -25,14 +25,15 @@ export function OnboardingStepper({
         aria-valuemax={totalSteps}
         aria-valuenow={currentStep}
         aria-label={`Paso ${currentStep} de ${totalSteps}: ${stepTitle}`}
-        className="grid grid-cols-8 gap-1.5"
+        className="flex gap-1.5"
       >
         {segments.map((stepIndex) => {
           const isFilled = stepIndex <= currentStep;
           return (
             <div
               key={stepIndex}
-              className={`h-[4px] rounded-full transition-colors ${
+              data-stepper-segment=""
+              className={`h-[4px] flex-1 rounded-full transition-colors ${
                 isFilled ? "bg-text-primary" : "bg-[#D1D1D6]"
               }`}
             />
