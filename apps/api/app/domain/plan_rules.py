@@ -10,8 +10,9 @@ DailyFitness conventions, not literature figures.
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domain.models import AthleteLevel
+from app.domain.models import AthleteLevel, SafetyDecision
 from app.domain.numeric import round_half_up
+from app.domain.safety_guardrails import P0_FLAGS
 
 PLAN_WEEKS = 4
 WEEK_DAYS = 7
@@ -26,8 +27,11 @@ RUN_KINDS = frozenset({"easy_run", "quality_run", "interval_run", "long_run"})
 # Days with running in them, for the weekly run-day cap of each level.
 RUN_DAY_KINDS = RUN_KINDS | {"double_run_strength"}
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+PLAN_KINDS = RUN_DAY_KINDS | {"rest", "strength"}
 # What a free hard day becomes when the plan has to drop it.
 EASY_REPLACEMENT = "easy_run"
+# What a day blocked by the safety decision becomes: the mildest kind that is still allowed.
+SAFE_SWAPS = (EASY_REPLACEMENT, "rest")
 MAX_INTENSITY_DAYS = 2
 MAX_INTENSITY_DAYS_DELOAD = 1
 MAX_LONG_RUNS = 1
@@ -103,6 +107,10 @@ class PlanLimits:
     # Plan day indexes of recorded days with intervals and gym: their kind is
     # double_run_strength, but the rules count them as an interval day.
     interval_gym_days: frozenset[int] = frozenset()
+    # Plan day index of today and the kinds today's safety decision rules out for it; a free
+    # today cannot be one of them (`blocked_kinds_today`). -1 means no limit.
+    today: int = -1
+    today_blocked: frozenset[str] = frozenset()
 
     @property
     def rules(self) -> LevelRules:
@@ -121,6 +129,16 @@ type FuelingProfile = Literal[
     "high_intensity_or_double",
     "long_run_over_150m",
 ]
+
+
+def blocked_kinds_today(safety: SafetyDecision) -> frozenset[str]:
+    """Session kinds that today's safety decision rules out. A P0 flag (severe anomaly, veto,
+    overload) leaves only rest; any other zone ceiling below Z5 rules out the intensity days.
+    The Coach already cuts today's session to this at read time; the plan must not promise
+    what the decision will take away."""
+    if P0_FLAGS & set(safety.flags):
+        return PLAN_KINDS - {"rest"}
+    return INTENSITY_KINDS if safety.max_allowed_zone != "Z5" else frozenset()
 
 
 def week_volume_factors(
@@ -219,6 +237,10 @@ def _spacing_problems(
         and kinds[day + 1] in HARD_KINDS
         and not (fixed[day] and fixed[day + 1])
     ]
+    today = limits.today
+    if 0 <= today < PLAN_DAYS and not fixed[today] and kinds[today] in limits.today_blocked:
+        message = f"SAFETY_LIMIT: {day_label(today)} cannot be {kinds[today]} under today's safety"
+        problems.append((message, 1))
     problems += [
         (f"RETURN_MODE: {day_label(day)} must be an easy run day (return after a break)", 1)
         for day in range(min(limits.easy_until + 1, PLAN_DAYS))
@@ -268,7 +290,9 @@ def keeps_logged_today(logged_kind: str, *, yesterday_hard: bool) -> bool:
 RUN_DAY_REPLACEMENT = {"double_run_strength": "strength"}
 
 
-def _replacement(kind: str, run_days_pass: bool) -> str | None:
+def _replacement(kind: str, run_days_pass: bool, blocked: frozenset[str]) -> str | None:
+    if kind in blocked:
+        return next(swap for swap in SAFE_SWAPS if swap not in blocked)
     if not run_days_pass:
         return EASY_REPLACEMENT if kind in HARD_KINDS else None
     return RUN_DAY_REPLACEMENT.get(kind, "rest") if kind in RUN_DAY_KINDS else None
@@ -288,7 +312,8 @@ def drop_hard_days(
     count = _spacing_size(repaired, fixed, hard_before_start=hard_before_start, limits=limits)
     for run_days_pass in (False, True):
         for day in range(PLAN_DAYS):
-            replacement = _replacement(repaired[day], run_days_pass)
+            blocked = limits.today_blocked if day == limits.today else frozenset()
+            replacement = _replacement(repaired[day], run_days_pass, blocked)
             if count == 0 or fixed[day] or replacement is None:
                 continue
             candidate = [*repaired[:day], replacement, *repaired[day + 1 :]]

@@ -34,6 +34,12 @@ LIMITS = {
 }
 
 
+# Flags that leave no training today: the day becomes rest or mobility.
+P0_FLAGS = frozenset(
+    {SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, SafetyFlag.VETO_Z4_Z5, SafetyFlag.OVERLOAD_SPIKE}
+)
+
+
 def _at_least(value: float | None, threshold: float) -> bool:
     return value is not None and value >= threshold
 

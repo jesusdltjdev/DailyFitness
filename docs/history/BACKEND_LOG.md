@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — El plan de 4 semanas respeta la decisión de seguridad de hoy: regla `SAFETY_LIMIT` en `plan_rules` (`blocked_kinds_today`, `PlanLimits.today`), reparación a descanso o rodaje suave, `today_cannot_be` en el *prompt* del plan y `P0_FLAGS` movido al dominio. Sin cambios de esquema ni de contrato. Los planes Demo guardados no se regeneran.
+
 ## [2026-12-08] — Constructor de rutinas de gimnasio (`RF-16`, `PC_09`): migración `015_gym_routines.sql` (aditiva), `.../routines` (CRUD, `start`), `routine-order`, `routine-suggestions`, `from_routine` / `against_advice` en las sesiones y 2 rutinas Demo sembradas. Neon necesita la migración y el *seed* antes de publicar (rama `jesusdltjdev/df-routines-api`).
 
 ## [2026-12-08] — `DELETE .../runs/{run_id}/interval` («volver a automático»): migración `014_auto_interval_result.sql` (aditiva), CORS admite `DELETE`, cliente regenerado. Neon necesita la migración antes de publicar (rama `jesusdltjdev/df-intervals-web`).

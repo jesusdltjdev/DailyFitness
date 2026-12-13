@@ -1,9 +1,12 @@
 import pytest
 
+from app.domain.models import SafetyDecision, SafetyFlag
 from app.domain.plan_rules import (
     HARD_KINDS,
+    PLAN_KINDS,
     RUN_MIN,
     PlanLimits,
+    blocked_kinds_today,
     day_label,
     drop_hard_days,
     fueling_profile,
@@ -23,6 +26,75 @@ FREE = [False] * 28
 
 def codes(kinds: list[str], fixed: list[bool] = FREE) -> list[str]:
     return [v.split(":")[0] for v in spacing_violations(kinds, fixed)]
+
+
+TODAY = 5
+REST_ONLY = blocked_kinds_today(
+    SafetyDecision(
+        flags=(SafetyFlag.VETO_Z4_Z5,),
+        allow_z4_z5=False,
+        max_allowed_zone="Z1",
+        max_allowed_rpe=3,
+        volume_reduction_pct=0,
+        medical_referral_advisory=False,
+    )
+)
+
+
+def decision(flag: SafetyFlag | None, zone: str) -> SafetyDecision:
+    return SafetyDecision(
+        flags=() if flag is None else (flag,),
+        allow_z4_z5=zone == "Z5",
+        max_allowed_zone=zone,  # type: ignore[arg-type]
+        max_allowed_rpe=10,
+        volume_reduction_pct=0,
+        medical_referral_advisory=False,
+    )
+
+
+def test_what_each_safety_decision_rules_out_for_today() -> None:
+    assert PLAN_KINDS - {"rest"} == REST_ONLY
+    assert blocked_kinds_today(decision(SafetyFlag.MODULATE_TO_Z2, "Z2")) == {
+        "quality_run",
+        "interval_run",
+    }
+    assert blocked_kinds_today(decision(SafetyFlag.COLD_START_SAFE, "Z3")) == {
+        "quality_run",
+        "interval_run",
+    }
+    assert blocked_kinds_today(decision(None, "Z5")) == frozenset()
+    for flag in (SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, SafetyFlag.OVERLOAD_SPIKE):
+        assert "rest" not in blocked_kinds_today(decision(flag, "Z2"))
+        assert "strength" in blocked_kinds_today(decision(flag, "Z2"))
+
+
+def test_a_free_today_cannot_break_the_safety_limit_and_is_eased_to_rest() -> None:
+    month = ["strength", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"] * 4
+    limits = PlanLimits(today=TODAY, today_blocked=REST_ONLY)
+
+    found = spacing_violations(month, FREE, limits=limits)
+    repaired = drop_hard_days(month, FREE, limits=limits)
+
+    assert found == ["SAFETY_LIMIT: week 1 saturday cannot be long_run under today's safety"]
+    assert repaired[TODAY] == "rest" and repaired[:TODAY] == month[:TODAY]
+    assert repaired[TODAY + 1 :] == month[TODAY + 1 :]
+    assert spacing_violations(repaired, FREE, limits=limits) == []
+
+
+def test_a_fixed_today_is_never_changed_by_the_safety_limit() -> None:
+    month = ["strength", "quality_run", "easy_run", "rest", "easy_run", "long_run", "rest"] * 4
+    fixed = [day == TODAY for day in range(28)]
+    limits = PlanLimits(today=TODAY, today_blocked=REST_ONLY)
+
+    assert spacing_violations(month, fixed, limits=limits) == []
+    assert drop_hard_days(month, fixed, limits=limits) == month
+
+
+def test_a_blocked_intensity_day_becomes_an_easy_run() -> None:
+    month = ["strength", "rest", "easy_run", "rest", "easy_run", "quality_run", "rest"] * 4
+    limits = PlanLimits(today=TODAY, today_blocked=frozenset({"quality_run", "interval_run"}))
+
+    assert drop_hard_days(month, FREE, limits=limits)[TODAY] == "easy_run"
 
 
 def test_a_polarized_month_passes() -> None:
