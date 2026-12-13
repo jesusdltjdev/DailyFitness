@@ -19,6 +19,7 @@ from app.db.profile import (
     upsert_weight,
 )
 from app.db.session import rls_transaction
+from app.db.training_goal import fetch_training_goal, save_training_goal
 from app.schemas.profile import (
     GoalRequest,
     ProfileDetail,
@@ -26,6 +27,7 @@ from app.schemas.profile import (
     WeightEntryRequest,
     WeightHistory,
 )
+from app.schemas.training_goal import TrainingGoal, TrainingGoalRequest, TrainingGoalSettings
 from app.services.profile import (
     ProfileRuleError,
     build_profile,
@@ -120,3 +122,23 @@ def log_weight(
     with _writable_athlete(pool, settings, user_id) as (conn, history):
         _log_weight(conn, history, body)
         return build_weight_history(history.user, fetch_weight_log(conn, user_id))
+
+
+def _goal_settings(history: AthleteHistory, goal: TrainingGoal | None) -> TrainingGoalSettings:
+    user = history.user
+    return TrainingGoalSettings(user_id=user.user_id, is_demo=user.is_demo, training_goal=goal)
+
+
+@router.get("/{user_id}/training-goal", operation_id="getTrainingGoal", responses=NOT_FOUND)
+def get_training_goal(user_id: UserId, pool: Pool, settings: AppSettings) -> TrainingGoalSettings:
+    with _athlete(pool, settings, user_id) as (conn, history):
+        return _goal_settings(history, fetch_training_goal(conn, user_id))
+
+
+@router.put("/{user_id}/training-goal", operation_id="setTrainingGoal", responses=WRITE_ERRORS)
+def set_training_goal(
+    user_id: UserId, body: TrainingGoalRequest, pool: Pool, settings: AppSettings
+) -> TrainingGoalSettings:
+    with _writable_athlete(pool, settings, user_id) as (conn, history):
+        save_training_goal(conn, user_id, body)
+        return _goal_settings(history, fetch_training_goal(conn, user_id))
