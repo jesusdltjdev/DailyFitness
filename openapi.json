@@ -839,6 +839,40 @@
         }
       }
     },
+    "/api/v1/plans/preview": {
+      "post": {
+        "tags": [
+          "plans"
+        ],
+        "summary": "Preview Plan",
+        "operationId": "previewPlan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown field, closed choice out of range or invalid combo"
+          }
+        }
+      }
+    },
     "/api/v1/exercises": {
       "get": {
         "tags": [
@@ -2469,6 +2503,17 @@
         ],
         "title": "DayEntry"
       },
+      "DayKind": {
+        "type": "string",
+        "enum": [
+          "rest",
+          "easy_run",
+          "quality_run",
+          "long_run",
+          "strength"
+        ],
+        "title": "DayKind"
+      },
       "DecisionStatus": {
         "type": "string",
         "enum": [
@@ -2810,6 +2855,16 @@
         ],
         "title": "FitnessScoreResult"
       },
+      "Focus": {
+        "type": "string",
+        "enum": [
+          "health",
+          "muscle",
+          "run",
+          "hybrid"
+        ],
+        "title": "Focus"
+      },
       "FuelingProfile": {
         "type": "string",
         "enum": [
@@ -2949,6 +3004,16 @@
           "compared_exercises"
         ],
         "title": "GroupStrengthProgression"
+      },
+      "GymRoutine": {
+        "type": "string",
+        "enum": [
+          "full_body_a",
+          "full_body_b",
+          "upper",
+          "lower"
+        ],
+        "title": "GymRoutine"
       },
       "HRVMetricType": {
         "type": "string",
@@ -4659,6 +4724,177 @@
         ],
         "title": "PlanDay"
       },
+      "PlanPreview": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "block_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Block Count"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewWeek"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Weeks"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewDay"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Days"
+          },
+          "gym_routines": {
+            "items": {
+              "$ref": "#/components/schemas/GymRoutine"
+            },
+            "type": "array",
+            "title": "Gym Routines"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/PlanPreviewFlags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "goal",
+          "race_date",
+          "block_count",
+          "weeks",
+          "days",
+          "gym_routines",
+          "flags"
+        ],
+        "title": "PlanPreview"
+      },
+      "PlanPreviewFlags": {
+        "properties": {
+          "short_notice": {
+            "type": "boolean",
+            "title": "Short Notice"
+          },
+          "few_days": {
+            "type": "boolean",
+            "title": "Few Days"
+          },
+          "safety_adjusted_today": {
+            "type": "boolean",
+            "title": "Safety Adjusted Today"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "short_notice",
+          "few_days",
+          "safety_adjusted_today"
+        ],
+        "title": "PlanPreviewFlags"
+      },
+      "PlanPreviewRequest": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "race_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Race Date"
+          },
+          "available_days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Available Days"
+          },
+          "long_run_day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Weekday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gym": {
+            "type": "boolean",
+            "title": "Gym"
+          },
+          "runner_level": {
+            "$ref": "#/components/schemas/AthleteLevel"
+          },
+          "weekly_volume": {
+            "$ref": "#/components/schemas/WeeklyVolume"
+          },
+          "safety_flags": {
+            "items": {
+              "$ref": "#/components/schemas/SafetyFlag"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Safety Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "today",
+          "focus",
+          "goal",
+          "available_days",
+          "gym",
+          "runner_level",
+          "weekly_volume"
+        ],
+        "title": "PlanPreviewRequest",
+        "description": "CU-06 answers, all closed choices or dates (RF-05)."
+      },
       "PlanVariant": {
         "type": "string",
         "enum": [
@@ -4703,6 +4939,15 @@
         ],
         "title": "PlanWeek"
       },
+      "PlanWeekFocus": {
+        "type": "string",
+        "enum": [
+          "calibration",
+          "build",
+          "deload",
+          "taper"
+        ]
+      },
       "PlannedSessionKind": {
         "type": "string",
         "enum": [
@@ -4743,6 +4988,99 @@
           "hybrid",
           "rest"
         ]
+      },
+      "PreviewDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "weekday": {
+            "$ref": "#/components/schemas/Weekday"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DayKind"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Zone"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_minutes": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Run Minutes"
+          },
+          "routine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GymRoutine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "safety_adjusted": {
+            "type": "boolean",
+            "title": "Safety Adjusted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "weekday",
+          "kind",
+          "zone",
+          "run_minutes",
+          "routine",
+          "safety_adjusted"
+        ],
+        "title": "PreviewDay"
+      },
+      "PreviewWeek": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/PlanWeekFocus"
+          },
+          "volume_factor": {
+            "type": "number",
+            "title": "Volume Factor"
+          },
+          "block": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "start",
+          "focus",
+          "volume_factor",
+          "block"
+        ],
+        "title": "PreviewWeek"
       },
       "ProfileDetail": {
         "properties": {
@@ -7127,6 +7465,16 @@
           "sunday"
         ]
       },
+      "WeeklyVolume": {
+        "type": "string",
+        "enum": [
+          "0_10",
+          "10_25",
+          "25_40",
+          "40_plus"
+        ],
+        "title": "WeeklyVolume"
+      },
       "WeightEntry": {
         "properties": {
           "measured_on": {
@@ -7427,6 +7775,16 @@
           "source_device"
         ],
         "title": "WorkoutEntry"
+      },
+      "Zone": {
+        "type": "string",
+        "enum": [
+          "Z1",
+          "Z2",
+          "Z3",
+          "Z4",
+          "Z5"
+        ]
       },
       "ZoneCeiling": {
         "type": "string",

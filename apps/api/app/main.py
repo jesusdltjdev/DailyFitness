@@ -11,6 +11,7 @@ from app.api import (
     garmin,
     history,
     nutrition,
+    plans,
     profile,
     progression,
     routines,
@@ -115,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(profile.router)
     app.include_router(coach.router)
     app.include_router(nutrition.router)
+    app.include_router(plans.router)
     app.include_router(strength.router)
     app.include_router(routines.router)
     app.include_router(runs.router)

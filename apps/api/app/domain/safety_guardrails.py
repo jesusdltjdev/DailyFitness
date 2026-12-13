@@ -105,7 +105,12 @@ def evaluate_safety_guardrails(
         (SafetyFlag.HYBRID_SPACING, load.interference_high),
         (SafetyFlag.REDS_FLOOR, nutrition.reds_floor_triggered),
     )
-    flags = tuple(flag for flag, active in triggered if active)
+    return decision_for_flags(tuple(flag for flag, active in triggered if active))
+
+
+def decision_for_flags(flags: tuple[SafetyFlag, ...]) -> SafetyDecision:
+    """The decision a set of raised flags implies: the most restrictive limit wins.
+    Only a severe biometric anomaly advises a medical referral."""
     limits = [LIMITS[flag] for flag in flags if flag in LIMITS] or [_Limit()]
     ceiling = min((limit.zone for limit in limits), key=ZONE_ORDER.index)
     return SafetyDecision(
@@ -114,5 +119,5 @@ def evaluate_safety_guardrails(
         max_allowed_zone=ceiling,
         max_allowed_rpe=min(limit.rpe for limit in limits),
         volume_reduction_pct=max(limit.volume_reduction_pct for limit in limits),
-        medical_referral_advisory=severe,
+        medical_referral_advisory=SafetyFlag.SEVERE_BIOMETRIC_ANOMALY in flags,
     )
