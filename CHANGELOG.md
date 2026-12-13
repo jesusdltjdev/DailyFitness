@@ -4,6 +4,31 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Añadido
+
+- **Maqueta móvil conectada a la API (`CU-06` a `CU-10`)**: el alta de 8 pasos envía enfoque, objetivo, fecha y disponibilidad a `POST /api/v1/plans/preview` (con aviso de plazo corto y paso de volumen condicional), el avance semanal usa `POST /api/v1/plans/advance`, y la sesión no realizada y la decisión diaria (aceptar o rechazar con veto) también pasan por la API. La demo sigue siendo *stateless* y sin texto libre (`ADR-011`) (#165, #178, #183, #184, #185, #190, #193).
+- **Plan de entrenamiento con objetivo de carrera**: el dominio puro calcula la periodización (`ADR-012`), el plan en frío, el avance semanal, la recolocación de una carrera no realizada y la decisión diaria; el perfil guarda objetivo, fecha y disponibilidad semanal (migración 016) (#168, #170, #171, #172, #173, #174, #176).
+- **Evidencia para objetivos de carrera**: 4 documentos nuevos en `knowledge/` (5K, media maratón, maratón y Hyrox; 16 fragmentos con referencias verificadas en PubMed), plantillas `race_goal_*` con *embeddings* offline y 4 perfiles `eval-rag` más (`EVAL-11` a `EVAL-14`) (#177).
+- **Demo con 4 perfiles de objetivo**: perfiles `demo-optimo`, `demo-fatiga`, `demo-doble` y `demo-inicio` con *snapshots* de plan y prescripciones generados con `qwen3.5-9b-coach`, y métrica de calidad del plan (progresión, descarga y reglas) (#181, #187).
+- **Medición del respaldo de las citas**: comprobación léxica determinista (sin LLM) en `eval-rag`, publicada sin umbral (6 de 13 casos respaldados con el modelo real) (#180).
+- **Medición de HNSW a escala**: *recall@10* y latencia con vectores sintéticos de 47 a 50 000 filas (`apps/api/scripts/benchmark_hnsw.py`) (#189).
+- **Prueba E2E del flujo principal conectado** de la vista móvil con Playwright (#199).
+
+### Corregido
+
+- **Calidad del plan**: descarga en un primer bloque largo (bloques de 3+1 semanas), días de calidad en las semanas de carga y día de gimnasio ligero de tren superior en lugar de descanso cuando choca con el primer día de calidad (#192, #201).
+
+### Cambiado
+
+- **Evaluación `eval-rag`**: nueva ejecución con 14 perfiles y el modelo real (`qwen3.5-9b-coach`) con 14/14 en las cuatro métricas, 9 borradores aceptados, 5 reparados y 0 sustituidos; mediana 5,3 s, máximo 11,0 s (#152, #197).
+- **Latencia del Modo Live** medida con el modelo local (#154).
+
+### Documentación
+
+- **Recorrido de arquitectura** (`docs/core/00-RECORRIDO-DE-ARQUITECTURA.md`) e índice de ADR, `ADR-011` (maqueta móvil conectada) y `ADR-012` (objetivo, fecha y cadencia), casos de uso `CU-06` a `CU-11` y modos de delegación entre agentes (#156, #157, #166, #195).
+
 ## [0.3.1] - 2026-12-10
 
 ### Añadido
@@ -81,7 +106,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.1.0...v0.2.0

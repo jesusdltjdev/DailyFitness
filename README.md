@@ -440,11 +440,13 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.4.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 
-**Solo en el prototipo móvil (sin *back-end*):** objetivo y fecha de carrera, días disponibles, plan rodante de 4 semanas, propuesta diaria de cambio y recolocación de sesiones perdidas.
+**Conectado a la API desde v0.4.0 (demo *stateless*, sin guardar nada):** el alta con objetivo, fecha y disponibilidad (`CU-06`, `CU-07`), el avance semanal del plan (`CU-08`), la decisión diaria de aceptar o rechazar (`CU-09`) y la recolocación de una sesión no realizada (`CU-10`), con 4 perfiles Demo de objetivo de carrera y periodización (bloques de 3 semanas más 1 de descarga, puesta a punto y día de gimnasio ligero).
+
+**Solo en el prototipo móvil (sin *back-end*):** la configuración de entrenamiento (`CU-11`, PR abierto).
 
 <details>
 <summary><strong>Sin verificar</strong></summary>
@@ -452,6 +454,8 @@ Versión actual: **v0.3.1** ([notas](CHANGELOG.md)). Esta sección describe lo q
 - La evaluación RAG con un modelo real solo se ha hecho con el modelo local; ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
+- El respaldo de las citas es solo léxico y sin umbral (6 de 13 casos con el modelo real); que una cita respalde de verdad el texto en sentido semántico no está medido.
+- La precisión de HNSW (*recall@10*) solo se midió con vectores sintéticos (§7.6 del doc 08); con el corpus real y con el hardware de Neon Free no está medida.
 
 </details>
 
@@ -473,7 +477,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 - Con el LLM falso, 6 de los 10 borradores se rechazaron y se sirvió la sesión determinista: la seguridad mide en buena parte los *guardrails*.
 - Las citas existen, pero no siempre respaldan el texto. Una comprobación léxica sin umbral (cifras, zonas y tipos de sesión de la explicación frente al texto de los fragmentos citados) da con el modelo real 6 de 13 casos respaldados y 21 de 33 términos; fallan `EVAL-02`, `EVAL-04`, `EVAL-06`, `EVAL-08`, `EVAL-11`, `EVAL-12` y `EVAL-13`, casi siempre porque la explicación describe la sesión con zonas que el fragmento no nombra. No entiende negaciones ni frases sin cifras.
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
-- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión aproximada del índice no está medida.
+- Con 47 filas (63 con los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
 </details>
 
@@ -481,7 +485,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 <summary><strong>Limitaciones conocidas</strong></summary>
 
 - El plan de 4 semanas del modelo local periodiza mal (repite el patrón de la primera semana). Las reglas del plan ya impiden que el día de hoy contradiga la decisión de seguridad; los planes guardados antes no se corrigen hasta generar otro.
-- La web no tiene pantalla para generar un plan nuevo; solo existe el *endpoint*.
+- La configuración de entrenamiento de la vista móvil (`CU-11`) aún no está conectada a la API.
 
 </details>
 
@@ -624,8 +628,8 @@ DailyFitness/
 
 ## Hoja de ruta
 
-- **Siguiente:** aprobar los casos de uso de la vista móvil y conectarla al *back-end*, uno por PR (objetivo, disponibilidad, plan rodante y propuesta diaria).
-- **Corto plazo:** periodización del plan de 4 semanas respetando la decisión de seguridad diaria, evaluación `eval-rag` con un modelo real y medición de la latencia del Modo Live.
+- **Siguiente:** conectar la configuración de entrenamiento (`CU-11`) y medir un proveedor de IA en la nube con llamadas reales.
+- **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia en el hardware de Neon.
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 
 ## Licencia

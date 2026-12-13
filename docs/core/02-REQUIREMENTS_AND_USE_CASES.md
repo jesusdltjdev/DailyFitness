@@ -185,7 +185,7 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
 
 ### Casos de uso de la maqueta móvil (`CU-06` a `CU-11`)
 
-Estado: **aprobados por el propietario el 2026-12-13** (hoja del paso 4, decisiones B1-B7, y tableros Penpot verificados). Dependen de `ADR-011` (demo *stateless*) y `ADR-012` (objetivo, fecha y cadencia). No duplican `CU-01` a `CU-05`: `CU-05` cubre posponer o descansar; `CU-09` cubre aceptar o rechazar la sugerencia diaria con veto. Pendientes de implementar (hito `v0.4.0`).
+Estado: **aprobados por el propietario el 2026-12-13** (hoja del paso 4, decisiones B1-B7, y tableros Penpot verificados). Dependen de `ADR-011` (demo *stateless*) y `ADR-012` (objetivo, fecha y cadencia). No duplican `CU-01` a `CU-05`: `CU-05` cubre posponer o descansar; `CU-09` cubre aceptar o rechazar la sugerencia diaria con veto. Estado a 2026-12-13: `CU-06` a `CU-10` implementados y conectados a la API (#185, #190, #193); `CU-11` pendiente (PR #182, hito `v0.4.0`).
 
 Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints* `POST` *stateless* bajo `/api/v1/` (nombres propuestos); respuesta con `no-store`; sin escrituras en la demo; aviso Art. 50 en toda salida de IA; datos inventados. En la interfaz se habla de «bloques» de 4 semanas, nunca de «mesociclo».
 
