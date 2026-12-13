@@ -14,7 +14,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `.github/` — CI (`ci.yml`), `codeql.yml`, `release.yml`, `deploy.yml`, `dependabot.yml`, `CODEOWNERS`, plantilla de PR e `ISSUE_TEMPLATE/` — al tocar automatización, lanzamientos o gobernanza de GitHub
 - `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
 - `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` — arquitectura del Web MVP — decisiones de arquitectura, infra, CORS/BYOK o RAG
-- `docs/core/adr/ADR-004..010` — decisiones posteriores del Web MVP (alojamiento Vercel/Neon, *snapshots* Demo, protección API, niveles, mapas OSM, *auto-merge*/Postgres compartido, intervalos y GAP) — antes de cambiar despliegue, seguridad, niveles, mapas, CI o análisis de carrera
+- `docs/core/adr/ADR-004..012` — decisiones posteriores del Web MVP (alojamiento Vercel/Neon, *snapshots* Demo, protección API, niveles, mapas OSM, *auto-merge*/Postgres compartido, intervalos y GAP, maqueta móvil conectada, objetivo y cadencia del plan) — antes de cambiar despliegue, seguridad, niveles, mapas, CI, análisis de carrera, la maqueta o el plan
 - `docs/core/02-DOMAIN_MATH_ENGINE.md` — motor matemático y nivel del atleta — al tocar `app/domain/` o sus tests
 - `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md` — privacidad y cumplimiento UE (borrador) — antes de añadir datos, proveedores, cuentas o lanzar
 - `docs/core/10-STRUCTURED_TRAINING_PLAN.md` — sesión del día y plan de 4 semanas — Coach, plan, Entreno, calendario o Gimnasio en vivo
@@ -118,6 +118,8 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | `ADR-008` | `docs/core/adr/ADR-008-osm-tiles-demo-routes-only.md` | Teselas de OpenStreetMap únicamente en rutas Demo; trazado SVG local en el perfil personal por privacidad GPS. | Aceptado | 2026-12-08 | PR #99, `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` |
 | `ADR-009` | `docs/core/adr/ADR-009-auto-merge-and-shared-worker-postgres.md` | *Auto-merge* protegido por 5 *checks* obligatorios en `main` y un único contenedor PostgreSQL compartido para *workers*. | Aceptado | 2026-12-08 | PR #102, PR #103, `AGENTS.md`, `docs/infra/07-TESTING_AND_CI.md` |
 | `ADR-010` | `docs/core/adr/ADR-010-run-interval-detection-and-display-gap.md` | Detección de intervalos en dos niveles (vueltas FIT + velocidad) con marca manual reversible y GAP estrictamente informativo. | Aceptado | 2026-12-08 | PR #88, PR #104, PR #106, `docs/core/13-RUN_ANALYSIS_RESEARCH.md` |
+| `ADR-011` | `docs/core/adr/ADR-011-maqueta-movil-conectada.md` | La web es la maqueta del iPhone, conectada a la API; *endpoints* de la demo *stateless* y solo el perfil personal local persiste. Resuelve `ADR-003` §4. | Aceptado | 2026-12-13 | `ADR-003`, `ADR-005`, `ADR-006`, `CU-05` |
+| `ADR-012` | `docs/core/adr/ADR-012-objetivo-fecha-y-cadencia-del-plan.md` | Objetivo cerrado, fecha de carrera opcional, bloques 3+1 hacia atrás, puesta a punto, plazos mínimos (convenciones) y cadencia del plan. | Aceptado | 2026-12-13 | `ADR-007`, `ADR-011`, `doc 10` §4 y §10 |
 
 ### 1.3 Referencias Legacy (Coexistencia)
 

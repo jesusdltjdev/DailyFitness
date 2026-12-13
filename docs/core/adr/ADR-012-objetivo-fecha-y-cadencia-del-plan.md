@@ -1,0 +1,81 @@
+# ADR-012: Objetivo cerrado, fecha de carrera opcional y cadencia del plan
+
+| Campo | Valor |
+| :--- | :--- |
+| **Estado** | Aceptado |
+| **Fecha** | 2026-12-13 |
+| **Responsable** | `jesusdltjdev` |
+| **Relación** | `ADR-007` (niveles), `ADR-011` (demo *stateless*), `ADR-005` (*snapshots*), `RF-05`, `doc 10` §4 y §10 |
+| **Referencias** | `knowledge/puesta-a-punto-tapering.md`, `knowledge/gestion-carga-coi.md`, `Daily-bus/DECISIONS-product-workflow-2026-12-09.md`, `Daily-bus/RESEARCH-gym-mesocycle-programming.md` |
+
+## 1. Contexto
+
+El plan de 4 semanas de `doc 10` parte del lunes actual y su semana 4 es siempre de descarga, pero no conoce el objetivo del usuario ni una fecha de carrera. El propietario fijó el 2026-12-09 y el 2026-12-13 el modelo de trabajo: plan creado sin datos, que se rehace al llegar datos. Este ADR convierte esas decisiones en reglas escritas.
+
+## 2. Decisión
+
+| Tema | Regla |
+| :--- | :--- |
+| Objetivo | Enumerado cerrado: `5k`, `10k`, `half`, `marathon`, `hybrid`, `hyrox`, `general_fitness`. Salud y Músculo usan `general_fitness`. Sin texto libre (`RF-05`) |
+| Fecha de carrera | Opcional, solo para objetivos de carrera, 1 fecha futura. Sin fecha: ciclos rodantes 3+1 |
+| Bloques | Bloques de 4 semanas **contados hacia atrás desde la fecha**: 3 de carga + 1 de descarga (`doc 10`: 1,0 / 1,05 / 1,1 / 0,7) |
+| Puesta a punto | 1 semana (5K, 10K) o 2 semanas (media, maratón, Hyrox) antes de la carrera; sustituye a la descarga del último bloque. Reduce volumen y mantiene intensidad y frecuencia |
+| Plazo mínimo | 5K 6 semanas, 10K 8, media 10, Hyrox 10, maratón 16. Con menos: plan igualmente, aviso «plazo corto» y ninguna semana por encima de +10 % de volumen |
+| Horizonte | Esquema de 4 semanas (enfoque por semana) + 7 días detallados |
+| Avance | Cada semana: detecta progreso, detalla la semana siguiente y desliza el esquema |
+| Proceso nocturno | Dirigido por evento (llegada de datos de la noche), no por reloj. En la demo, precalculado (`ADR-005`) |
+| Veto de seguridad | Se aplica **al leer**: el día se rebaja y se etiqueta «Ajustado por seguridad»; el plan guardado no cambia (`doc 10` §10) |
+| Sesión no realizada | Se recoloca en la misma semana si espaciado y volumen lo permiten; si no, se descarta la menos importante. Nunca se amontona ni se recupera el volumen perdido |
+| Lenguaje al usuario | Los bloques de 4 semanas se muestran al usuario, pero la palabra «mesociclo» no aparece en la interfaz (decisión del propietario, 2026-12-13) |
+| Gimnasio | Rutinas estables durante el mesociclo; una carrera perdida no toca el gimnasio |
+
+### 2.1 Origen de cada cifra
+
+| Cifra | Origen | Estado |
+| :--- | :--- | :--- |
+| Puesta a punto de 2 semanas con reducción progresiva del 41 al 60 % del volumen, manteniendo intensidad y frecuencia | Bosquet 2007 (`puesta-a-punto-tapering.md`, metaanálisis de 27 estudios) | Con evidencia, en deportistas de competición |
+| Puesta a punto de **1 semana** para 5K y 10K | Ninguno en el corpus actual | **Convención DailyFitness [P]** |
+| Plazos mínimos (6, 8, 10, 10, 16 semanas) | Ninguno en el corpus actual | **Convención DailyFitness [P]**, sin fuente que citar |
+| Tope de +10 % de volumen semanal | Ninguno; `gestion-carga-coi.md` pide progresar «de forma gradual» sin cifra | **Convención [P]**; coherente con los factores 1,05 y 1,1 y el tope del 110 % por carrera (`doc 10` §4.1) |
+| 3 semanas de carga + 1 de descarga | `doc 10` §4 (factores 1,0 / 1,05 / 1,1 / 0,7), convención | Convención ya vigente |
+
+Los porcentajes de Bosquet se midieron en fase precompetitiva y no se trasladan a una descarga normal.
+
+## 3. Opciones valoradas
+
+**3.1 Duración de la puesta a punto en 5K y 10K**
+
+| Opción | Coste |
+| :--- | :--- |
+| **Opción recomendada, Decidido: 1 semana (decisión D2 aceptada), marcada como convención hasta añadir una fuente al corpus** | Honesto y proporcionado a un plazo de 6-8 semanas; no tiene respaldo propio |
+| 2 semanas en todos los objetivos (lo único con evidencia) | Quita casi un tercio de las semanas de carga en un 5K de 6 semanas |
+| Buscar y añadir una fuente por distancia | Más horas de investigación; mejora la defensa en entrevista |
+
+**3.2 Qué sesión se descarta primero (sesión no realizada)**
+
+| Opción | Coste |
+| :--- | :--- |
+| **Opción recomendada, Decidido: orden fijo por importancia, de más a menos: tirada larga, calidad o series, rodaje suave** | Regla simple y comprobable en tabla; no mira el historial |
+| Descartar la más cercana a la siguiente sesión dura | Más fina, pero más difícil de explicar y de probar |
+
+**3.3 Quién dispara el proceso nocturno (producto, no demo)**
+
+| Opción | Coste |
+| :--- | :--- |
+| **Opción recomendada, Decidido: al terminar la ingesta de datos de la noche (evento)** | Coherente con la decisión del propietario; exige cuentas e ingesta (fuera de «hecho») |
+| Primera apertura del día, con resultado guardado | Latencia en la primera apertura; no cumple «listo al abrir» |
+| Reloj fijo (*cron*) | Descartado por el propietario; además los límites de Vercel Hobby no están verificados |
+
+## 4. Consecuencias
+
+- **A favor:** plan explicable con números y su origen; el esqueleto es determinista y el modelo solo rellena sesiones dentro de él; las convenciones no se presentan como evidencia.
+- **En contra:** hasta añadir fuentes, tres cifras son propuestas; los planes antiguos y los *snapshots* se regeneran; la migración 016 añade objetivo, fecha, días, día de tirada larga y gimnasio.
+- **Impacto en documentos:** `doc 10` §4 (esqueleto y avance), §10 (se cierra «solo limita hoy» al aplicar el veto al leer), `doc 02` (`CU-06` a `CU-10`), corpus para 5K, media, maratón y Hyrox.
+
+## Aprobado por el propietario (2026-12-13)
+
+1. Las reglas de la tabla §2 (bloques hacia atrás, 3+1, plazos mínimos, +10 %, «plazo corto»).
+2. Que 1 semana de puesta a punto en 5K/10K y los plazos mínimos queden como convención hasta tener fuente (opción 3.1).
+3. Orden de descarte de sesiones no realizadas (opción 3.2) y regla de no recuperar volumen.
+4. Proceso nocturno dirigido por evento en el producto y precalculado en la demo (opción 3.3).
+5. Que el veto se aplique al leer y el plan guardado no se modifique.

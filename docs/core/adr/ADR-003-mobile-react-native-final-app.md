@@ -54,7 +54,7 @@ flowchart LR
 | `apps/api` (dominio, RAG, *guardrails*, BD) | Se mantiene y se amplía |
 | `openapi.json` y cliente TypeScript generado | Se reutiliza; moverlo a un paquete compartido |
 | Tokens de diseño | Se reutilizan vía NativeWind |
-| Pantallas y gráficas de `apps/web` | **No**: se rehacen según el diseño móvil |
+| Pantallas y gráficas de `apps/web` | **No**: se rehacen según el diseño móvil. *Resuelto por `ADR-011`: la web pasa a ser la maqueta de ese diseño.* |
 
 ## 5. Flujos
 
