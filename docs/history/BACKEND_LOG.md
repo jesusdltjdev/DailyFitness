@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Métrica *Citation support* en `eval-rag` (`tests/evals/citation_support.py`): comprobación léxica y determinista de que cifras, RPE, zonas y tipos de sesión de `coach_rationale` aparecen en los fragmentos citados; cifras propias del atleta aparte. Se informa sin umbral. LLM falso: 0/4 con *embeddings* de prueba, 4/4 con reales; `qwen3.5-9b-coach` local, 14 perfiles: 6/13 casos y 21/33 términos (fallan `EVAL-02`, `04`, `06`, `08`, `11`, `12`, `13`). Doc 08 §7.5 y README actualizados. Sin cambios de esquema ni de contrato
+
 ## [2026-12-13] — Corpus de objetivos de carrera (#175): 4 documentos `knowledge/objetivo-*.md` (5K, media maratón, maratón, Hyrox; 16 fragmentos, fuentes con PMID comprobado), 4 plantillas `race_goal_*` con *embeddings* e5 de 384d por `ingest_knowledge.py`, `CoachContext.goal` opcional (plantilla detrás de la de la sesión) y perfiles `EVAL-11` a `EVAL-14`. *Hit Rate*: 14/14 con *embeddings* reales y 13/14 con los de prueba (falla `EVAL-12`); umbrales sin cambios. Sin cambios de esquema ni de contrato HTTP. Neon necesita volver a ejecutar la ingesta antes de usar las plantillas nuevas.
 ## [2026-12-13] — Avance semanal del plan (`CU-08`) en `app/domain/weekly_advance.py`: detalla la semana siguiente y desliza el esquema; factor = mínimo entre esquema, nivel y `ACWR` (doc 10), tope de +10 % sobre la semana de carga terminada, descarga 0,7 tras 3 semanas de carga, puesta a punto según periodización, sin subir la carga tras una semana sin cumplir (menos de la mitad de sesiones) y con menos de 4 semanas de historial el factor no pasa de 1,0. Solo dominio puro; sin cambios de esquema ni de contrato (refs #160).
 
