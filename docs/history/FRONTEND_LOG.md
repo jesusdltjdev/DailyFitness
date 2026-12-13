@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-13] — Capa de acceso a datos móvil (`PhoneDataSource`) sin cambio de comportamiento
+- Gemini / Antigravity (worker), rama `feat/phone-data-seam` (#164): introduce en `apps/web/src/mobile/data/` la interfaz tipada `PhoneDataSource` (`getScenarioProfile`, `previewColdStartPlan`, `getTodayBriefing`, `getMissedSessionAdjustment`) y su implementación `mockDataSource`, que envuelve el comportamiento actual de `scenarios.ts` y `coldStartPlan.ts` sin añadir dependencias ni llamadas HTTP (`ADR-011`). `MockStoreContext` consume la fuente mediante inyección (`MockStoreProvider` y `createMockStoreReducer`) sin modificar pantallas ni salida visual. Pruebas Vitest en `PhoneDataSource.test.tsx` verificando paridad en los 4 escenarios demo y uso de una fuente falsa inyectada (163 pruebas en verde).
+
 ## [2026-12-10] — Balance calórico: hoy es viernes + vista previa al compartir (v0.3.1)
 - Claude Code, rama `fix/web-nutrition-today`: `NutricionTab` marca `V` (4 dic) como hoy con `aria-current`, con prueba en `CoreTabs.test.tsx` (el tablero Penpot `Tab_04_Nutricion` sigue marcando `J`). Añade etiquetas Open Graph en `index.html` y `public/og.png`; recaptura `movil-portada.webp`.
 
