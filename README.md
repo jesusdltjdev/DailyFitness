@@ -164,7 +164,7 @@ Requisitos y criterios de aceptación: [`docs/core/02-REQUIREMENTS_AND_USE_CASES
 
 ## Arquitectura
 
-Monorepo con dos aplicaciones desplegadas por separado y un contrato OpenAPI entre ellas. Decisiones principales en [`ADR-002`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md) (arquitectura) y [`ADR-004`](docs/core/adr/ADR-004-vercel-hobby-neon-free-hosting.md) (alojamiento en Vercel y Neon).
+Monorepo con dos aplicaciones desplegadas por separado y un contrato OpenAPI entre ellas. Decisiones principales en [`ADR-002`](docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md) (arquitectura) y [`ADR-004`](docs/core/adr/ADR-004-vercel-hobby-neon-free-hosting.md) (alojamiento en Vercel y Neon). Para una lectura guiada de 10 minutos, véase el [recorrido de arquitectura](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) y el [índice de ADR](docs/core/adr/README.md).
 
 ### Vista general
 
