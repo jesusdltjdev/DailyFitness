@@ -353,6 +353,23 @@ Límites que siguen en pie:
 - Con 63 fragmentos PostgreSQL recorre la tabla sin usar HNSW (§7.6).
 - La latencia es la de un modelo local en un portátil, sin red; no es la del Modo Live en producción ni la de ningún proveedor en la nube.
 
+### 7.8 Latencia de los *endpoints* deterministas en producción (2026-12-13, commit `6b760ff`)
+
+Medida con `apps/api/scripts/measure_endpoint_latency.py` (solo desarrollo, nunca en CI) contra `https://dailyfitness-api.vercel.app` (Vercel Hobby, Neon Free con escala a cero): 30 llamadas secuenciales por *endpoint*, como máximo 1 por segundo (el límite público de ADR-006 es 120 por 60 s y IP; se abortaría ante cualquier 429), con cuerpos inventados y válidos. No se llama a ningún *endpoint* del coach ni del LLM, ni se escribe nada. Comando: `uv run python -m scripts.measure_endpoint_latency`.
+
+| *Endpoint* | Estados | Primera | p50 | p95 | Máx. |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `GET /health` | 30 × 200 | 413 ms | 251 ms | 516 ms | 1291 ms |
+| `GET /api/v1/users/demo-optimo/dashboard` | 30 × 200 | 815 ms | 150 ms | 417 ms | 815 ms |
+| `POST /api/v1/plans/preview` | 30 × 200 | 219 ms | 246 ms | 401 ms | 408 ms |
+| `POST /api/v1/plans/advance` | 30 × 200 | 253 ms | 254 ms | 488 ms | 576 ms |
+| `POST /api/v1/plans/replace-missed` | 30 × 200 | 223 ms | 252 ms | 447 ms | 450 ms |
+| `POST /api/v1/daily/decision` | 30 × 200 | 260 ms | 263 ms | 355 ms | 367 ms |
+
+Las estadísticas incluyen las 30 llamadas, la primera también. La primera llamada de toda la ejecución fue `GET /health` (413 ms); no sabemos si la función de Vercel estaba fría, porque no se esperó a que quedara inactiva. El panel, el único que abre la base, tardó 815 ms la primera vez y ≈150 ms de mediana después; es compatible con una base fría o con una conexión nueva, pero una sola muestra no lo demuestra.
+
+**Límites:** medido desde una conexión doméstica de un solo equipo, no desde Madrid ni desde usuarios en general; incluye DNS, TLS y la ruta de red hasta la región de Vercel, que no se ha comprobado; 30 muestras dan un p95 casi igual al máximo; una sola ejecución a una hora del día. Los *endpoints* sin base (todos salvo el panel) son comparables entre sí: ≈250 ms de mediana es sobre todo red. No cubre el Modo Live ni ningún proveedor de IA, que sigue sin medirse en la nube.
+
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
