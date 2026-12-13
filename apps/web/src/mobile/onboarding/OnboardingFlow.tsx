@@ -10,13 +10,16 @@ import {
   type WeekdayKey,
   type WeeklyVolumeRange,
 } from "../types";
-import { calculateWeeksUntilRace, formatShortRaceDate } from "./coldStartPlan";
+import { calculateWeeksUntilRace, formatShortRaceDate } from "./dateUtils";
 import { OnboardingStepper } from "./OnboardingStepper";
 import { RaceDateModal } from "./RaceDateModal";
 import { assessRaceLeadTime } from "./raceLeadTime";
 
 interface OnboardingFlowProps {
   onComplete: (payload: OnboardingPayload) => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
+  onClearError?: () => void;
 }
 
 type OnboardingStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -300,7 +303,12 @@ function BrandHeroRings() {
   );
 }
 
-export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
+export function OnboardingFlow({
+  onComplete,
+  isSubmitting = false,
+  errorMessage = null,
+  onClearError,
+}: OnboardingFlowProps) {
   const [step, setStep] = useState<OnboardingStep>(1);
   const [focus, setFocus] = useState<AthleteFocus>("run");
   const [goal, setGoal] = useState<TrainingGoal>("10k");
@@ -366,6 +374,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   };
 
   const handleBack = () => {
+    if (errorMessage) {
+      onClearError?.();
+    }
     const prevStep = activeSteps[currentStepIndex - 1];
     if (prevStep) {
       setStep(prevStep);
@@ -1331,13 +1342,43 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         )}
 
         {step === 8 && (
-          <button
-            type="button"
-            onClick={handleFinish}
-            className="w-full rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
-          >
-            Crear plan inicial
-          </button>
+          <div className="space-y-2.5">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3.5 text-left"
+              >
+                <p className="text-[13px] font-bold text-[#C41E16]">
+                  No se pudo crear tu plan inicial
+                </p>
+                <p className="text-[12px] leading-snug text-text-primary">{errorMessage}</p>
+                <p className="text-[11px] leading-snug text-text-secondary">
+                  No se ha mostrado ningún plan provisional sin respuesta del servidor.
+                </p>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting || undefined}
+                  onClick={handleFinish}
+                  className="w-full rounded-full bg-[#C41E16] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {isSubmitting ? "Reintentando…" : "Reintentar"}
+                </button>
+              </div>
+            )}
+
+            {!errorMessage && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting || undefined}
+                onClick={handleFinish}
+                className="w-full rounded-full bg-domain-running-ink py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {isSubmitting ? "Creando plan inicial…" : "Crear plan inicial"}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

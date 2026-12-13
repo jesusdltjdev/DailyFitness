@@ -196,25 +196,40 @@ export interface WeekOutline {
 export type BlockStripStatus = "completed" | "current" | "upcoming" | "taper";
 
 export interface PlanBlockStep {
-  blockNumber: 1 | 2 | 3 | 4;
-  code: `B${1 | 2 | 3 | 4}`;
+  blockNumber: number;
+  code: string;
   label: string;
   status: BlockStripStatus;
 }
 
 export interface PlanTaperMarker {
-  blockNumber: 1 | 2 | 3 | 4;
+  blockNumber: number;
   dateRangeLabel: string;
   weeksCount: 1 | 2;
   goalShortLabel: string;
 }
 
 export interface PlanBlockSummary {
-  currentBlock: 1 | 2 | 3 | 4;
-  totalBlocks: 4;
+  currentBlock: number;
+  totalBlocks: number;
   cadenceLabel: string;
   blocks: readonly PlanBlockStep[];
   taper: PlanTaperMarker | null;
+}
+
+export interface PlanPreviewFlagsSummary {
+  shortNotice: boolean;
+  fewDays: boolean;
+  safetyAdjustedToday: boolean;
+}
+
+export interface PlanPreview {
+  week1Days: DayPlanItem[];
+  fourWeekOutline: WeekOutline[];
+  briefing: DailyBriefingState;
+  planBlocks?: PlanBlockSummary;
+  savedRoutines?: GymRoutine[];
+  flags?: PlanPreviewFlagsSummary;
 }
 
 export interface MissedSessionAdjustmentBase {
@@ -368,6 +383,7 @@ export interface ScenarioProfile {
   week1Days: DayPlanItem[];
   fourWeekOutline: WeekOutline[];
   planBlocks: PlanBlockSummary;
+  planFlags?: PlanPreviewFlagsSummary;
   savedRoutines: GymRoutine[];
   activeRoutineId: string | null;
   lastActivityLabel: string;
@@ -390,6 +406,8 @@ export interface MockStoreState {
   weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
   settingsPrefs: SettingsPrefs;
+  onboardingStatus: "idle" | "submitting" | "error";
+  onboardingError: string | null;
 }
 
 export type MockStoreAction =
@@ -410,7 +428,10 @@ export type MockStoreAction =
   | { type: "CLONE_ROUTINE"; routine: GymRoutine }
   | { type: "UPDATE_TRAINING_CONFIG"; patch: TrainingConfigPatch }
   | { type: "UPDATE_SETTINGS_PREFS"; patch: Partial<SettingsPrefs> }
-  | { type: "COMPLETE_ONBOARDING"; payload: OnboardingPayload }
+  | { type: "START_ONBOARDING_PREVIEW" }
+  | { type: "APPLY_ONBOARDING_PREVIEW"; payload: OnboardingPayload; preview: PlanPreview }
+  | { type: "FAIL_ONBOARDING_PREVIEW"; errorMessage: string }
+  | { type: "CLEAR_ONBOARDING_ERROR" }
   | { type: "LOG_ALTERNATIVE_ACTIVITY"; activityId: AlternativeActivityId }
   | { type: "LOG_GYM_SESSION"; payload: GymSessionLogPayload }
   | {

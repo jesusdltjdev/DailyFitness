@@ -25,8 +25,16 @@ import { SleepDetailView } from "./tabs/SleepDetailView";
 import { WeightDetailView } from "./tabs/WeightDetailView";
 
 export function PhoneScreenContent() {
-  const { state, completeOnboarding, selectRoutine, logGymSession, setDetail } = useMockStore();
-  const { activeTab, activeOverlay, activeDetail, profile } = state;
+  const {
+    state,
+    completeOnboarding,
+    clearOnboardingError,
+    selectRoutine,
+    logGymSession,
+    setDetail,
+  } = useMockStore();
+  const { activeTab, activeOverlay, activeDetail, profile, onboardingStatus, onboardingError } =
+    state;
 
   if (activeOverlay === "briefing") {
     return <BriefingFlow />;
@@ -57,7 +65,16 @@ export function PhoneScreenContent() {
   }
 
   if (activeTab === "resumen" && profile.isColdStart && !profile.onboardingCompleted) {
-    return <OnboardingFlow onComplete={completeOnboarding} />;
+    return (
+      <OnboardingFlow
+        onComplete={(payload) => {
+          void completeOnboarding(payload);
+        }}
+        isSubmitting={onboardingStatus === "submitting"}
+        errorMessage={onboardingError}
+        onClearError={clearOnboardingError}
+      />
+    );
   }
 
   if (activeDetail === "consistency_calendar") {
