@@ -1,4 +1,4 @@
-"""eval-rag (CU-03, RNF-06): the 4-node graph over the 10 synthetic profiles.
+"""eval-rag (CU-03, RNF-06): the 4-node graph over the 14 synthetic profiles.
 
 Targets: Safety 100 %, JSON schema 100 %, Citation grounding 100 %, Hit Rate@5 >= 85 %.
 Retrieval runs on the real schema. CI ingests the corpus with a hash embedder inside a
@@ -122,6 +122,14 @@ def test_citation_grounding(
 ) -> None:
     cited = [c.chunk_id for c in runs[case.eval_id].prescription.citations]
     assert cited and set(cited) <= corpus_ids
+
+
+GOAL_CASES = [case for case in EVAL_CASES if case.expected_discipline]
+
+
+@pytest.mark.parametrize("case", GOAL_CASES, ids=lambda case: case.eval_id)
+def test_race_goal_keeps_the_discipline(case: EvalCase, runs: dict[str, CoachRun]) -> None:
+    assert runs[case.eval_id].prescription.discipline == case.expected_discipline
 
 
 def test_retrieval_hit_rate_at_5(runs: dict[str, CoachRun]) -> None:

@@ -34,5 +34,17 @@
    "lexical_query": "series or repeticiones or carga or progresión or volumen"},
   {"template_key": "training_block_periodization", "target_domains": ["running", "hybrid", "strength"],
    "query_text": "Planificar varias semanas: reparto entre sesiones suaves y de calidad, progresión de la carga y semana de descarga.",
-   "lexical_query": "polarizado or carga or descarga or progresión or semanas"}
+   "lexical_query": "polarizado or carga or descarga or progresión or semanas"},
+  {"template_key": "race_goal_5k", "target_domains": ["running"],
+   "query_text": "Preparar una carrera de 5 km: reparto de la intensidad, series, fuerza para corredores, progresión del volumen y puesta a punto de una semana.",
+   "lexical_query": "5K or polarizado or piramidal or pliometría or principiantes"},
+  {"template_key": "race_goal_half_marathon", "target_domains": ["running", "recovery_nutrition"],
+   "query_text": "Preparar una media maratón: ritmo de carrera, aumento del volumen semanal, carbohidratos el día de la prueba y puesta a punto de dos semanas.",
+   "lexical_query": "media or maratón or ritmo or volumen or semanal"},
+  {"template_key": "race_goal_marathon", "target_domains": ["running", "recovery_nutrition"],
+   "query_text": "Preparar un maratón: kilómetros por semana, tirada larga, reparto de la intensidad, carbohidratos y calor en carrera y puesta a punto.",
+   "lexical_query": "maratón or tirada or kilómetros or calor or combustible"},
+  {"template_key": "race_goal_hyrox", "target_domains": ["hybrid", "running", "strength"],
+   "query_text": "Preparar un Hyrox o una prueba híbrida que alterna carrera y estaciones de ejercicio funcional: resistencia aeróbica, fuerza y puesta a punto.",
+   "lexical_query": "Hyrox or estaciones or funcional or híbrida or resistencia"}
 ]

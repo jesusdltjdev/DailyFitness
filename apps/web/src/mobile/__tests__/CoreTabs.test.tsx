@@ -57,9 +57,14 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(tablist).getByRole("tab", { name: "Entreno" }));
     expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
     expect(within(phone).getByText(/30 nov – 6 dic/i)).toBeDefined();
-    expect(within(phone).getByText("Plan de 4 semanas · 10K")).toBeDefined();
+    expect(within(phone).getByText("Bloque 2 de 4 · 10K")).toBeDefined();
+    expect(within(phone).getByText("Sem 1 · 7 d")).toBeDefined();
+    expect(within(phone).getByText("Detallada")).toBeDefined();
+    expect(within(phone).getByText("Carga")).toBeDefined();
+    expect(within(phone).getByText("Carga +")).toBeDefined();
+    expect(within(phone).getByText("Descarga")).toBeDefined();
     expect(
-      within(phone).getByText("Solo los próximos 7 días detallados · Se recalcula cada semana"),
+      within(phone).getByText("3 carga + 1 descarga · Taper marcado en Bloque 4 (1 sem)"),
     ).toBeDefined();
     expect(within(phone).getByText("Mar, 1 dic · 18:15 · 2 PRs")).toBeDefined();
     expect(within(phone).getByText("6.949 kg · 48 min · 16 series")).toBeDefined();
@@ -95,9 +100,19 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     // Open Tab_03d MonthlyPlanSheet via Ver 4 sem
     fireEvent.click(within(phone).getByRole("button", { name: /Ver 4 sem/i }));
     const planDialog = within(phone).getByRole("dialog", { name: "Plan de 4 semanas" });
+    expect(within(planDialog).getByText("Bloque 2 de 4 · 10K")).toBeDefined();
+    expect(within(planDialog).getByText("B1 Base")).toBeDefined();
+    expect(within(planDialog).getByText("B2 Actual")).toBeDefined();
+    expect(within(planDialog).getByText("B3 Específ.")).toBeDefined();
+    expect(within(planDialog).getByText("B4 Taper")).toBeDefined();
     expect(within(planDialog).getByText(/Semana 1 · Próximos 7 días/i)).toBeDefined();
     expect(within(planDialog).getByText("Base aeróbica · 3 running + 2 fuerza")).toBeDefined();
+    expect(within(planDialog).getByText("Carga")).toBeDefined();
+    expect(within(planDialog).getByText("Carga +")).toBeDefined();
+    expect(within(planDialog).getByText("Descarga")).toBeDefined();
     expect(within(planDialog).getByText(/Revisión del bloque/i)).toBeDefined();
+    expect(within(planDialog).getByText("Taper marcado · 12–18 abr (Bloque 4)")).toBeDefined();
+    expect(within(planDialog).getByText("1 sem · 10K")).toBeDefined();
     expect(
       within(planDialog).getByText(
         "Plan generado con IA · Orientación deportiva, no consejo médico.",

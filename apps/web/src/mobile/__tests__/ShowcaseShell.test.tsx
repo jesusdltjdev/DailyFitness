@@ -91,7 +91,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     fireEvent.click(entrenoTab);
     expect(entrenoTab.getAttribute("aria-selected")).toBe("true");
     expect(within(phoneFrame).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
-    expect(within(phoneFrame).getByText("Plan de 4 semanas · 10K")).toBeDefined();
+    expect(within(phoneFrame).getByText("Bloque 2 de 4 · 10K")).toBeDefined();
     expect(within(phoneFrame).getByText("Sesiones de hoy")).toBeDefined();
 
     fireEvent.click(nutricionTab);

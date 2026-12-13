@@ -175,13 +175,74 @@ export interface DayPlanItem {
   reallocatedFrom?: WeekdayKey;
 }
 
+export type WeekPhase = "detailed" | "load" | "load_plus" | "deload" | "taper";
+
 export interface WeekOutline {
   weekNumber: 1 | 2 | 3 | 4;
   dateRange: string;
   focusLabel: string;
   summary: string;
   isDetailed: boolean;
+  /** Short chip heading shown in EntrenoTab (e.g. "Sem 1 · 7 d", "Sem 2"). */
+  chipTitle?: string;
+  /** Structured week phase driving chip subtitle and MonthlyPlanSheet badge. */
+  phase?: WeekPhase;
+  /** User-facing Spanish phase label (e.g. "Detallada", "Carga", "Carga +", "Descarga", "Taper"). */
+  phaseLabel?: string;
+  /** Whether this week is a marked taper week before race day. */
+  isTaperWeek?: boolean;
 }
+
+export type BlockStripStatus = "completed" | "current" | "upcoming" | "taper";
+
+export interface PlanBlockStep {
+  blockNumber: 1 | 2 | 3 | 4;
+  code: `B${1 | 2 | 3 | 4}`;
+  label: string;
+  status: BlockStripStatus;
+}
+
+export interface PlanTaperMarker {
+  blockNumber: 1 | 2 | 3 | 4;
+  dateRangeLabel: string;
+  weeksCount: 1 | 2;
+  goalShortLabel: string;
+}
+
+export interface PlanBlockSummary {
+  currentBlock: 1 | 2 | 3 | 4;
+  totalBlocks: 4;
+  cadenceLabel: string;
+  blocks: readonly PlanBlockStep[];
+  taper: PlanTaperMarker | null;
+}
+
+export interface MissedSessionAdjustmentBase {
+  missedDayKey: WeekdayKey;
+  missedDayLabel: string;
+  missedSessionTitle: string;
+  gymUntouchedNote: string;
+  manualMoveLaterNote: string;
+}
+
+export interface ReallocatedMissedSessionDetail extends MissedSessionAdjustmentBase {
+  outcome: "reallocated";
+  targetDayKey: WeekdayKey;
+  targetDayLabel: string;
+  reallocatedTitle: string;
+  reallocatedSummary: string;
+  discardedMinorSession?: {
+    title: string;
+    reason: string;
+  };
+}
+
+export interface DiscardedMissedSessionDetail extends MissedSessionAdjustmentBase {
+  outcome: "discarded";
+  noCompensationReason: string;
+}
+
+export type MissedSessionOutcome = ReallocatedMissedSessionDetail | DiscardedMissedSessionDetail;
 
 export interface FitnessBreakdown {
   total: number;
@@ -227,6 +288,7 @@ export interface DailyBriefingState {
   decision: BriefingDecision;
   canKeepPlan: boolean;
   affectedDetail?: string;
+  missedSessionAdjustment?: MissedSessionOutcome;
 }
 
 export interface GymSessionLogPayload {
@@ -305,6 +367,7 @@ export interface ScenarioProfile {
   briefing: DailyBriefingState;
   week1Days: DayPlanItem[];
   fourWeekOutline: WeekOutline[];
+  planBlocks: PlanBlockSummary;
   savedRoutines: GymRoutine[];
   activeRoutineId: string | null;
   lastActivityLabel: string;

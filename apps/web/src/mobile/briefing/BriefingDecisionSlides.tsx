@@ -1,4 +1,9 @@
-import type { GymRoutine, ScenarioProfile } from "../types";
+import {
+  type GymRoutine,
+  type MissedSessionOutcome,
+  type ScenarioProfile,
+  WEEKDAY_NAMES,
+} from "../types";
 import { DumbbellIcon, LeafIcon, MuscleMapSvg, RunIcon } from "./briefingIcons";
 import { formatKcal, getMuscleSummaryText, getTodayPlanItem } from "./briefingModel";
 
@@ -477,13 +482,127 @@ function ModerateChangeSlide({ profile }: { profile: ScenarioProfile }) {
   );
 }
 
-/** DB_05f: Missed Session slide matching Penpot DB_05f_Sesion_No_Realizada.png. */
-function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
-  const { briefing } = profile;
+function resolveMissedSessionOutcome(profile: ScenarioProfile): MissedSessionOutcome {
+  if (profile.briefing.missedSessionAdjustment) {
+    return profile.briefing.missedSessionAdjustment;
+  }
+
   const reallocatedDay = profile.week1Days.find((day) => day.status === "reallocated");
+  const missedDay = profile.week1Days.find((day) => day.status === "missed");
+
+  if (reallocatedDay) {
+    const missedKey = reallocatedDay.reallocatedFrom ?? missedDay?.dayKey ?? "J";
+    return {
+      outcome: "reallocated",
+      missedDayKey: missedKey,
+      missedDayLabel: WEEKDAY_NAMES[missedKey],
+      missedSessionTitle: reallocatedDay.title,
+      targetDayKey: reallocatedDay.dayKey,
+      targetDayLabel: WEEKDAY_NAMES[reallocatedDay.dayKey],
+      reallocatedTitle: reallocatedDay.title,
+      reallocatedSummary: `${reallocatedDay.title} pasa a hoy`,
+      discardedMinorSession: {
+        title: "Rodaje corto 20 min",
+        reason: "Rodaje corto 20 min eliminado por margen de descanso",
+      },
+      gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
+      manualMoveLaterNote:
+        "El reajuste ya está aplicado en tu semana. Más adelante podrás mover sesiones a mano en Plan sin avisos.",
+    };
+  }
+
+  const missedKey = missedDay?.dayKey ?? "J";
+  return {
+    outcome: "discarded",
+    missedDayKey: missedKey,
+    missedDayLabel: WEEKDAY_NAMES[missedKey],
+    missedSessionTitle: missedDay?.title ?? profile.briefing.storedPlanTitle,
+    noCompensationReason: "Sin margen sin doblar días; hoy viernes sigues tu plan.",
+    gymUntouchedNote: "Tu rutina de gimnasio no cambia.",
+    manualMoveLaterNote:
+      "Tu semana sigue sin cambios en Plan. Más adelante podrás reorganizar sesiones a mano sin avisos.",
+  };
+}
+
+/**
+ * DB_05f: Missed Session slide supporting both Penpot variants from the discriminated union:
+ * - DB_05f_Sesion_No_Realizada ("reallocated")
+ * - DB_05f_Sesion_No_Realizada_Descartada ("discarded")
+ */
+export function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
+  const adjustment = resolveMissedSessionOutcome(profile);
+
+  if (adjustment.outcome === "discarded") {
+    const missedDayLower = adjustment.missedDayLabel.toLowerCase();
+    return (
+      <div className="space-y-3" data-testid="missed-session-discarded">
+        <div>
+          <span className="inline-block rounded-full bg-[#FFF2E6] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#B54708]">
+            Ajuste semanal · Sesión descartada
+          </span>
+          <h2 className="mt-1.5 text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#1C1C1E]">
+            Descartada, no se acumula
+          </h2>
+          <p className="mt-1 text-[14.5px] font-medium text-[#5A5A60]">
+            Sesión del {missedDayLower} omitida · El plan sigue igual
+          </p>
+        </div>
+
+        {/* Card 1: Discarded session & no compensation */}
+        <section className={`${CARD} space-y-2.5`}>
+          <div className="flex items-center gap-1.5">
+            <RunIcon color="#007AFF" />
+            <h3 className="text-[14.5px] font-semibold text-[#B54708]">Sesión descartada</h3>
+          </div>
+
+          <div className="divide-y divide-[#3C3C43]/[0.12]">
+            <div className="pb-2.5">
+              <p className="text-[13px] font-semibold text-[#B54708]">Descartada · No se acumula</p>
+              <p className="mt-0.5 text-[13px] font-medium text-[#1C1C1E]">
+                {adjustment.missedSessionTitle} ({adjustment.missedDayLabel})
+              </p>
+            </div>
+            <div className="pt-2.5">
+              <p className="text-[13px] font-semibold text-[#1C1C1E]">Sin compensación</p>
+              <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+                {adjustment.noCompensationReason}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Card 2: Non-cramming, no payback, gym untouched */}
+        <section className={`${CARD} divide-y divide-[#3C3C43]/[0.12] py-1`}>
+          <div className="py-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Sin apretar la semana</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#1C1C1E]">
+              No comprimimos sesiones en los días restantes
+            </p>
+          </div>
+          <div className="py-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Sin pagar volumen atrasado</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+              Nunca juntamos dos sesiones para compensar. El volumen perdido no se recupera.
+            </p>
+          </div>
+          <div className="py-2.5">
+            <p className="text-[13px] font-semibold text-[#1C1C1E]">Gimnasio sin cambios</p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#B54708]">
+              {adjustment.gymUntouchedNote}
+            </p>
+          </div>
+        </section>
+
+        {/* Blue Info Banner (reworded per decision B6: manual move comes later) */}
+        <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#0066DB]">
+          {adjustment.manualMoveLaterNote}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-testid="missed-session-reallocated">
       <div>
         <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#0066DB]">
           Ajuste semanal · Sesión pendiente
@@ -496,7 +615,7 @@ function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
         </p>
       </div>
 
-      {/* Card 1: Re-placed & Discarded summary */}
+      {/* Card 1: Re-placed & optional discarded minor summary */}
       <section className={`${CARD} space-y-2.5`}>
         <div className="flex items-center gap-1.5">
           <RunIcon color="#007AFF" />
@@ -504,20 +623,22 @@ function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
         </div>
 
         <div className="divide-y divide-[#3C3C43]/[0.12]">
-          <div className="pb-2.5">
+          <div className={adjustment.discardedMinorSession ? "pb-2.5" : undefined}>
             <p className="text-[13px] font-semibold text-[#157A34]">
-              Recolocada · Jueves → Viernes
+              Recolocada · {adjustment.missedDayLabel} → {adjustment.targetDayLabel}
             </p>
             <p className="mt-0.5 text-[13px] font-medium text-[#1C1C1E]">
-              {reallocatedDay?.title ?? briefing.proposedTitle} pasa a hoy
+              {adjustment.reallocatedSummary}
             </p>
           </div>
-          <div className="pt-2.5">
-            <p className="text-[13px] font-semibold text-[#B54708]">Descartada · No se acumula</p>
-            <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
-              Rodaje corto 20 min eliminado por margen de descanso
-            </p>
-          </div>
+          {adjustment.discardedMinorSession && (
+            <div className="pt-2.5">
+              <p className="text-[13px] font-semibold text-[#B54708]">Descartada · No se acumula</p>
+              <p className="mt-0.5 text-[13px] font-medium text-[#5A5A60]">
+                {adjustment.discardedMinorSession.reason}
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -538,14 +659,14 @@ function MissedSessionSlide({ profile }: { profile: ScenarioProfile }) {
         <div className="py-2.5">
           <p className="text-[13px] font-semibold text-[#1C1C1E]">Gimnasio sin cambios</p>
           <p className="mt-0.5 text-[13px] font-medium text-[#B54708]">
-            Tu rutina de gimnasio no cambia.
+            {adjustment.gymUntouchedNote}
           </p>
         </div>
       </section>
 
-      {/* Blue Info Banner */}
+      {/* Blue Info Banner (reworded per decision B6: manual move comes later) */}
       <div className="rounded-[18px] border border-[#3C3C43]/[0.08] bg-[#EAF3FF] px-4 py-3 text-[12.5px] font-semibold leading-snug text-[#0066DB]">
-        Si prefieres otro orden, mueve cualquier sesión manualmente en Plan sin avisos.
+        {adjustment.manualMoveLaterNote}
       </div>
     </div>
   );
