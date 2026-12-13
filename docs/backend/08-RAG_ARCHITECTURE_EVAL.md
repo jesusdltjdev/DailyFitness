@@ -74,7 +74,7 @@ El Nodo 1 llama a `app/domain/safety_guardrails.py` antes de construir ningún *
 
 Las condiciones de activación están en [`02-DOMAIN_MATH_ENGINE.md`](../core/02-DOMAIN_MATH_ENGINE.md).
 
-El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada y después la del objetivo de carrera (`5k`, `half`, `marathon` o `hyrox`, si `CoachContext.goal` lo trae), elimina duplicados y se queda con **dos** como máximo: un día con *flags* puede quedarse sin la plantilla del objetivo. `10k`, `hybrid` y `general_fitness` no añaden plantilla. Hay 16 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
+El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos por orden de prioridad, añade la de la sesión planificada y después la del objetivo de carrera (`5k`, `half`, `marathon` o `hyrox`, si `CoachContext.goal` lo trae), elimina duplicados y se queda con **dos** como máximo: un día con *flags* puede quedarse sin la plantilla del objetivo. `10k` y `general_fitness` no añaden plantilla. Hay 16 plantillas en `knowledge/query_templates.json`, cada una con texto semántico, consulta léxica y dominios permitidos.
 
 ## 4. Nodo 3: recuperación híbrida
 
@@ -232,7 +232,7 @@ Los Nodos 1–3 son deterministas: un test repite la ejecución y compara planti
 
 Latencia **solo de recuperación** (una plantilla, base local, 200 llamadas): p50 ≈ 1,2 ms y p95 ≈ 1,3 ms. No incluye red hasta Neon ni LLM y no sirve para acreditar `RNF-02`.
 
-### 7.4 Objetivos de carrera (2026-12-13, commit `980bce4`)
+### 7.4 Objetivos de carrera (2026-12-13, commit `c8aa91b`)
 
 Cuatro perfiles sintéticos nuevos, uno por objetivo (`EVAL-11` 5K, `EVAL-12` media maratón, `EVAL-13` maratón, `EVAL-14` Hyrox), sin *flags* de seguridad. Cada uno cuenta como acierto solo si el top-5 trae su propio documento `objetivo-*.md`. LLM falso, PostgreSQL 17 local (base de *worker*), 14 perfiles en total; 49 tests superados con ambos tipos de *embeddings*. Se publica tal como salió; los umbrales no se han tocado.
 
