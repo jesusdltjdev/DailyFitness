@@ -7,11 +7,13 @@ import {
   SPANISH_MONTH_NAMES,
   toIsoDate,
 } from "./coldStartPlan";
+import { assessRaceLeadTime, type RaceLeadTimeLookup } from "./raceLeadTime";
 
 interface RaceDateModalProps {
   isOpen: boolean;
   goal: TrainingGoal;
   initialRaceDate: string | null;
+  leadTimeLookup?: RaceLeadTimeLookup;
   onClose: () => void;
   onSave: (raceDate: string | null) => void;
 }
@@ -43,6 +45,7 @@ export function RaceDateModal({
   isOpen,
   goal,
   initialRaceDate,
+  leadTimeLookup = assessRaceLeadTime,
   onClose,
   onSave,
 }: RaceDateModalProps) {
@@ -110,6 +113,7 @@ export function RaceDateModal({
 
   const weeksUntilRace = calculateWeeksUntilRace(selectedIso);
   const weeksLabel = weeksUntilRace === 1 ? "1 semana" : `${weeksUntilRace} semanas`;
+  const leadTime = leadTimeLookup(goal, weeksUntilRace);
   const monthLabel = `${SPANISH_MONTH_NAMES[viewMonthIndex]} ${viewYear}`;
   const goalLabel = GOAL_LABELS[goal];
 
@@ -259,39 +263,77 @@ export function RaceDateModal({
               </div>
             </div>
 
-            {/* Dynamic summary pill */}
-            <div className="flex items-center gap-2.5 rounded-[18px] border border-domain-running-ink/20 bg-[#EAF3FF] px-3.5 py-2.5">
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white/80 text-domain-running-ink"
-                aria-hidden="true"
+            {/* Dynamic summary or short-lead-time notice */}
+            {leadTime.isShortLeadTime && leadTime.minimumWeeks !== null ? (
+              <div
+                role="status"
+                className="space-y-1.5 rounded-[18px] border border-domain-strength bg-[#FFF8EB] px-3.5 py-3"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect
-                    x="3.5"
-                    y="5"
-                    width="17"
-                    height="15.5"
-                    rx="3"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <path
-                    d="M8 3V6.5M16 3V6.5M3.5 10H20.5"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold text-domain-running-ink">
+                <div className="flex items-center gap-2">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="shrink-0 text-domain-strength-ink"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" />
+                    <path
+                      d="M12 7.5V13"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="12" cy="16.25" r="1.15" fill="currentColor" />
+                  </svg>
+                  <p className="text-[13px] font-bold leading-snug text-domain-strength-ink">
+                    Plazo corto · {weeksLabel} (mín. recomendado {leadTime.minimumWeeks} sem)
+                  </p>
+                </div>
+                <p className="truncate text-[13px] font-bold text-text-primary">
                   {goalLabel} · {formatFullRaceDate(selectedIso)}
                 </p>
-                <p className="text-[11.5px] font-medium text-domain-running-ink">
-                  {weeksLabel} · bloques de 4 semanas
+                <p className="text-[12px] leading-snug text-text-secondary">
+                  Crearemos tu plan adaptado al tiempo disponible.
+                  <br />
+                  Ninguna semana superará el +10 % de volumen.
                 </p>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center gap-2.5 rounded-[18px] border border-domain-running-ink/20 bg-[#EAF3FF] px-3.5 py-2.5">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-white/80 text-domain-running-ink"
+                  aria-hidden="true"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect
+                      x="3.5"
+                      y="5"
+                      width="17"
+                      height="15.5"
+                      rx="3"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+                    <path
+                      d="M8 3V6.5M16 3V6.5M3.5 10H20.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-bold text-domain-running-ink">
+                    {goalLabel} · {formatFullRaceDate(selectedIso)}
+                  </p>
+                  <p className="text-[11.5px] font-medium text-domain-running-ink">
+                    {weeksLabel} · Plan en bloques de 4 semanas
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-3 rounded-[22px] bg-surface-card p-4 space-y-2">
