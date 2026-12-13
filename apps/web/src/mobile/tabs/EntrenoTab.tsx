@@ -75,7 +75,7 @@ function getRunZoneSummary(day: DayPlanItem, hasSafetyVeto: boolean) {
 }
 
 export function EntrenoTab() {
-  const { state, selectRoutine, setOverlay, setDetail } = useMockStore();
+  const { state, selectRoutine, setOverlay, setDetail, advanceWeeklyPlan } = useMockStore();
   const { profile } = state;
 
   const [segment, setSegment] = useState<EntrenoSegment>("plan");
@@ -122,7 +122,7 @@ export function EntrenoTab() {
     profile.week1Days.find((day) => day.dayKey === resolvedSelectedDayKey) ?? todayDay;
   const isViewingToday = selectedDay?.dayKey === todayDayKey;
   const weekRangeLabel =
-    profile.isColdStart && profile.fourWeekOutline[0]?.dateRange
+    (profile.isColdStart || profile.lastWeeklyAdvance) && profile.fourWeekOutline[0]?.dateRange
       ? profile.fourWeekOutline[0].dateRange
       : CANONICAL_WEEK_RANGE;
   const outlineGridClass =
@@ -668,6 +668,9 @@ export function EntrenoTab() {
             setMonthlyPlanOpen(false);
             setDetail("live_gym", { returnTo: "entreno" });
           }}
+          onAdvanceWeek={advanceWeeklyPlan}
+          advanceStatus={state.weeklyAdvanceStatus ?? "idle"}
+          advanceError={state.weeklyAdvanceError ?? null}
         />
       )}
 

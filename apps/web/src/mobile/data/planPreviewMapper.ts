@@ -1,4 +1,5 @@
 import type {
+  AdvanceOutlineWeek,
   Goal as ApiGoal,
   GymRoutine as ApiGymRoutine,
   PlanPreview as ApiPlanPreview,
@@ -7,6 +8,7 @@ import type {
   PlanWeekFocus,
   PreviewDay,
   PreviewWeek,
+  WeekKind,
 } from "../../api/client";
 import {
   calculateWeeksUntilRace,
@@ -27,9 +29,11 @@ import {
   type TrainingGoal,
   WEEKDAY_NAMES,
   type WeekdayKey,
+  type WeeklyAdvanceContext,
   type WeekOutline,
   type WeekPhase,
 } from "../types";
+import { buildRollingLookaheadWeek } from "./planAdvanceMapper";
 import { buildPlanBlockSummary, enrichFourWeekOutline } from "./planBlocks";
 
 const WEEKDAY_TO_API: Record<WeekdayKey, ApiWeekday> = {
@@ -363,6 +367,39 @@ function mapPreviewWeek(
   };
 }
 
+function mapPreviewFocusToWeekKind(focus: PlanWeekFocus): WeekKind {
+  if (focus === "deload") return "deload";
+  if (focus === "taper") return "taper";
+  return "build";
+}
+
+function buildAdvanceContextFromPreview(apiPreview: ApiPlanPreview): WeeklyAdvanceContext {
+  const firstWeek = apiPreview.weeks[0];
+  const currentKind = firstWeek ? mapPreviewFocusToWeekKind(firstWeek.focus) : "build";
+  const upcomingOutline: AdvanceOutlineWeek[] = apiPreview.weeks.slice(1).map((week) => ({
+    start: week.start,
+    kind: mapPreviewFocusToWeekKind(week.focus),
+    volume_factor: week.volume_factor,
+  }));
+
+  if (upcomingOutline.length > 0 && upcomingOutline.length < 4) {
+    const extra = buildRollingLookaheadWeek(upcomingOutline, apiPreview.race_date);
+    if (extra) {
+      upcomingOutline.push(extra);
+    }
+  }
+
+  return {
+    acwrStatus: "cold_start",
+    currentWeekStartIso: firstWeek?.start ?? apiPreview.start,
+    currentWeekKind: currentKind,
+    currentWeekVolumeFactor: firstWeek?.volume_factor ?? 0.85,
+    consecutiveBuildWeeks: currentKind === "build" ? 1 : 0,
+    upcomingOutline,
+    weeklyLoadAu: [],
+  };
+}
+
 export function mapApiPlanPreviewToView(
   apiPreview: ApiPlanPreview,
   payload: OnboardingPayload,
@@ -433,5 +470,6 @@ export function mapApiPlanPreviewToView(
       fewDays: apiPreview.flags.few_days,
       safetyAdjustedToday: apiPreview.flags.safety_adjusted_today,
     },
+    weeklyAdvanceContext: buildAdvanceContextFromPreview(apiPreview),
   };
 }

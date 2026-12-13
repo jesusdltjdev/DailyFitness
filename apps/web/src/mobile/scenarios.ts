@@ -1,3 +1,4 @@
+import { createScenarioWeeklyAdvanceContext } from "./data/planAdvanceMapper";
 import { buildPlanBlockSummary } from "./data/planBlocks";
 import {
   CANONICAL_RACE_DATE_ISO,
@@ -348,6 +349,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       raceDate: CANONICAL_RACE_DATE_ISO,
       currentBlock: 2,
     }),
+    weeklyAdvanceContext: createScenarioWeeklyAdvanceContext("hybrid_optimal"),
     savedRoutines: [UPPER_A_ROUTINE, LOWER_A_ROUTINE, FULL_BODY_CUSTOM_ROUTINE],
     activeRoutineId: UPPER_A_ROUTINE.id,
     lastActivityLabel: "Mar, 1 dic · 18:15 · 2 PRs",
@@ -559,6 +561,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       raceDate: CANONICAL_RACE_DATE_ISO,
       currentBlock: 2,
     }),
+    weeklyAdvanceContext: createScenarioWeeklyAdvanceContext("fatigue_veto"),
     savedRoutines: [UPPER_A_ROUTINE],
     activeRoutineId: null,
     lastActivityLabel: "Mié, 2 dic · 19:20 · Tempo 8,4 km",
@@ -769,6 +772,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       raceDate: CANONICAL_RACE_DATE_ISO,
       currentBlock: 2,
     }),
+    weeklyAdvanceContext: createScenarioWeeklyAdvanceContext("moderate_change"),
     savedRoutines: [UPPER_A_ROUTINE, LOWER_A_ROUTINE],
     activeRoutineId: UPPER_A_ROUTINE.id,
     lastActivityLabel: "Jue, 3 dic · 18:40 · Tren Inferior A",
@@ -997,6 +1001,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       raceDate: CANONICAL_RACE_DATE_ISO,
       currentBlock: 2,
     }),
+    weeklyAdvanceContext: createScenarioWeeklyAdvanceContext("missed_session"),
     savedRoutines: [FULL_BODY_CUSTOM_ROUTINE, UPPER_A_ROUTINE],
     activeRoutineId: FULL_BODY_CUSTOM_ROUTINE.id,
     lastActivityLabel: "Lun, 30 nov · 19:05 · Fuerza Funcional Propia",
@@ -1207,6 +1212,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       raceDate: null,
       currentBlock: 1,
     }),
+    weeklyAdvanceContext: createScenarioWeeklyAdvanceContext("onboarding"),
     savedRoutines: [],
     activeRoutineId: null,
     lastActivityLabel: "Sin actividades registradas",

@@ -1,8 +1,13 @@
 import type {
+  AdvanceOutlineWeek,
+  AdvanceReason,
   GymRoutine as ApiGymRoutine,
+  PlanAdvance as ApiPlanAdvance,
   PlanPreview as ApiPlanPreview,
   Weekday as ApiWeekday,
+  PlanAdvanceRequest,
   PreviewDay,
+  WeekKind,
 } from "../../api/client";
 import { addDaysIso, CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { createScenarioProfile, DISCARDED_MISSED_SESSION_DETAIL } from "../scenarios";
@@ -14,12 +19,19 @@ import {
   type ScenarioId,
   type ScenarioProfile,
   WEEKDAY_NAMES,
+  type WeeklyAdvanceResult,
 } from "../types";
 import type {
   MissedSessionAdjustment,
   MissedSessionAdjustmentInput,
   PhoneDataSource,
+  WeeklyAdvanceInput,
 } from "./PhoneDataSource";
+import {
+  buildPlanAdvanceRequest,
+  buildRollingLookaheadWeek,
+  mapApiPlanAdvanceToView,
+} from "./planAdvanceMapper";
 import { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
 
 const WEEKDAYS_FROM_SUNDAY: readonly ApiWeekday[] = [
@@ -216,6 +228,68 @@ function inferMissedSessionDetail(input: MissedSessionAdjustmentInput): MissedSe
   return structuredClone(DISCARDED_MISSED_SESSION_DETAIL);
 }
 
+function buildFixtureApiPlanAdvance(request: PlanAdvanceRequest): ApiPlanAdvance {
+  const head = request.outline[0] ?? {
+    start: addDaysIso(CANONICAL_MOCK_DATE_ISO, 7),
+    kind: "build" as const,
+    volume_factor: 1.0,
+  };
+  const rest = request.outline.slice(1);
+  const historyWeeks = request.weekly_load_au.filter((load) => load > 0).length;
+  const reasons: AdvanceReason[] = [];
+
+  let kind: WeekKind = head.kind;
+  if (kind === "build" && request.finished.consecutive_build_weeks >= 3) {
+    kind = "deload";
+    reasons.push("deload_after_load_weeks");
+  }
+
+  let factor = head.volume_factor;
+  if (kind === "deload") {
+    factor = 0.7;
+  } else if (kind === "taper") {
+    reasons.push("taper_keeps_intensity");
+  } else {
+    if (request.acwr_status === "spike") {
+      factor = Math.min(factor, 0.8);
+      reasons.push("acwr_spike");
+    } else if (request.acwr_status === "caution") {
+      factor = Math.min(factor, 0.95);
+      reasons.push("acwr_caution");
+    }
+    if (historyWeeks < 4 && factor > 1.0) {
+      factor = 1.0;
+      reasons.push("short_history");
+    }
+  }
+
+  const unfulfilled =
+    request.finished.sessions_planned > 0 &&
+    request.finished.sessions_done / request.finished.sessions_planned < 0.5;
+  if (kind !== "deload" && factor > request.finished.volume_factor && unfulfilled) {
+    factor = request.finished.volume_factor;
+    reasons.push("unfulfilled_week");
+  }
+
+  const nextOutline: AdvanceOutlineWeek[] = [...rest];
+  const appended = buildRollingLookaheadWeek([head, ...rest], request.race_date ?? null);
+  if (appended) {
+    nextOutline.push(appended);
+  }
+
+  return {
+    next_week: {
+      start: head.start,
+      kind,
+      volume_factor: Math.round(factor * 100) / 100,
+      keep_intensity: kind !== "build",
+      reasons,
+    },
+    outline: nextOutline,
+    history_weeks_used: historyWeeks,
+  };
+}
+
 export const mockDataSource: PhoneDataSource = {
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile {
     return createScenarioProfile(scenarioId);
@@ -245,5 +319,10 @@ export const mockDataSource: PhoneDataSource = {
       briefing: nextBriefing,
       detail,
     };
+  },
+
+  async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
+    const request = buildPlanAdvanceRequest(input.profile, input.requestOverride);
+    return mapApiPlanAdvanceToView(buildFixtureApiPlanAdvance(request), input.profile, request);
   },
 };
