@@ -42,6 +42,7 @@ from app.domain.plan_rules import (
     day_label,
     drop_hard_days,
     fueling_profile,
+    light_gym_days,
     planned_run_minutes,
     session_kcal,
     spacing_violations,
@@ -365,10 +366,12 @@ def _discipline(kind: str) -> PrescriptionDiscipline:
     return "hybrid" if kind == "double_run_strength" else "running"
 
 
-def _strength_minutes(kind: PlannedSessionKind, profile: SessionProfile) -> float:
+def _strength_minutes(
+    kind: PlannedSessionKind, profile: SessionProfile, *, upper_body: bool = False
+) -> float:
     if kind not in ("strength", "double_run_strength"):
         return 0.0
-    session = PlannedSession(kind, profile=profile)
+    session = PlannedSession(kind, profile=profile, upper_body=upper_body)
     lifts = planned_content(session).model_copy(update={"run_segments": []})
     return content_seconds(lifts, None) / 60
 
@@ -398,6 +401,8 @@ def _planned_day(
     factor: float,
     inputs: PlanInputs,
     planned: list[tuple[date, float]],
+    *,
+    upper_body: bool = False,
 ) -> PlanDay:
     run_min = _run_minutes(day, kind, factor, inputs, planned)
     if run_min > 0:
@@ -405,7 +410,7 @@ def _planned_day(
     profile = inputs.context.athlete.session(day)
     kcal = session_kcal(
         run_min,
-        _strength_minutes(kind, profile),
+        _strength_minutes(kind, profile, upper_body=upper_body),
         inputs.run_kcal_per_min,
         inputs.strength_kcal_per_min,
     )
@@ -434,14 +439,36 @@ def _history_day(day: date, fixed: HistoryDay) -> PlanDay:
     )
 
 
+def _light_days(day_kinds: list[PlannedSessionKind], inputs: PlanInputs) -> frozenset[int]:
+    """Plan day indexes of the light gym days; the day before the plan comes from history."""
+    days = inputs.dates()
+    kinds = [
+        "rest",
+        *(
+            inputs.fixed[d].kind if d in inputs.fixed else k
+            for d, k in zip(days, day_kinds, strict=True)
+        ),
+    ]
+    hard = [
+        inputs.hard_before_start,
+        *(
+            inputs.fixed[d].is_hard if d in inputs.fixed else k in HARD_KINDS
+            for d, k in zip(days, day_kinds, strict=True)
+        ),
+    ]
+    return frozenset(day - 1 for day in light_gym_days(kinds, hard) if day > 0)
+
+
 def expand_plan(
     day_kinds: list[PlannedSessionKind],
     inputs: PlanInputs,
     factors: tuple[float, ...],
     focus: list[WeekFocus],
 ) -> list[PlanWeek]:
-    """Dates, progression, deload and fuel: all deterministic."""
+    """Dates, progression, deload and fuel: all deterministic. A gym day next to a hard day
+    is the light upper-body session (`light_gym_days`)."""
     planned: list[tuple[date, float]] = []
+    light = _light_days(day_kinds, inputs)
     weeks = []
     for week in range(len(factors)):
         days = []
@@ -452,7 +479,11 @@ def expand_plan(
                 days.append(_history_day(day, inputs.fixed[day]))
             else:
                 kind = day_kinds[index]
-                days.append(_planned_day(day, kind, factors[week], inputs, planned))
+                days.append(
+                    _planned_day(
+                        day, kind, factors[week], inputs, planned, upper_body=index in light
+                    )
+                )
         weeks.append(
             PlanWeek(week_index=week + 1, focus=focus[week], volume_factor=factors[week], days=days)
         )

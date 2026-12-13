@@ -153,6 +153,7 @@ STRENGTH_TEMPLATES: dict[StrengthTier, tuple[tuple[DraftExercise, ...], ...]] = 
     "experienced": EXPERIENCED,
 }
 
+UPPER_BODY_TITLE = "Fuerza de tren superior"
 TITLES: dict[SessionKind, str] = {
     "rest": "Descanso total",
     "easy_run": "Rodaje suave",
@@ -174,6 +175,8 @@ def planned_title(plan: PlannedSession) -> str | None:
         return "Correr y caminar"
     if plan.kind == "long_run" and profile.running == "experienced":
         return "Tirada larga con final rápido"
+    if plan.kind == "strength" and plan.upper_body:
+        return UPPER_BODY_TITLE
     return None
 
 
@@ -290,7 +293,7 @@ def strength_tier(profile: SessionProfile) -> StrengthTier:
 
 def _lifts(plan: PlannedSession, hybrid_spacing: bool) -> tuple[DraftExercise, ...]:
     full, double, upper = STRENGTH_TEMPLATES[strength_tier(plan.profile)]
-    if hybrid_spacing:
+    if hybrid_spacing or plan.upper_body:
         return upper
     return double if plan.kind == "double_run_strength" else full
 
@@ -478,7 +481,7 @@ def fallback_draft(
     if hybrid and plan.kind == "double_run_strength":
         title = "Fuerza de tren superior y rodaje"
     elif hybrid and plan.kind == "strength":
-        title = "Fuerza de tren superior"
+        title = UPPER_BODY_TITLE
 
     # Recovery mobility never lasts longer than the volume limit of the planned session.
     mobility_min = min(MOBILITY_MIN, int(volume_limit_s(context, safety) // 60))

@@ -5,7 +5,8 @@ taper is compared with the last loading week before it, so the return to load is
 as growth); a deload week runs at most 85 % of the loading week before it; when the race falls
 inside the plan, the race week runs at most 75 % of the highest loading week (taper).
 Quality days: the quality and interval runs of each week (history included), so a plan that
-drops every intensity day shows it.
+drops every intensity day shows it. Gym days: the strength days of each week (history
+included), so a plan that turns a gym day into rest shows it.
 Rules: no two hard days in a row and the long run on the chosen weekday, counted only where at
 least one day is planned (history is not the plan's choice). The 85 % and 75 % shares are
 DailyFitness conventions [P] derived from the deload (0.7) and taper (0.75 / 0.5) factors.
@@ -21,6 +22,7 @@ from app.domain.plan_rules import INTENSITY_KINDS, PLAN_DAYS, WEEK_DAYS, day_lab
 MAX_WEEKLY_INCREASE_PCT = 10.0
 DELOAD_MAX_SHARE = 0.85
 TAPER_MAX_SHARE = 0.75
+GYM_KINDS = frozenset({"strength", "double_run_strength"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +37,7 @@ class QualityDay:
 class PlanQuality:
     weekly_run_minutes: tuple[float, ...]
     weekly_quality_days: tuple[int, ...]
+    weekly_gym_days: tuple[int, ...]
     # Largest rise of a week over its reference loading week, in percent (0 when none rises).
     max_increase_pct: float
     deload_present: bool
@@ -68,6 +71,13 @@ def weekly_run_minutes(days: Sequence[QualityDay]) -> tuple[float, ...]:
 def weekly_quality_days(days: Sequence[QualityDay]) -> tuple[int, ...]:
     return tuple(
         sum(d.kind in INTENSITY_KINDS for d in days[week : week + WEEK_DAYS])
+        for week in range(0, PLAN_DAYS, WEEK_DAYS)
+    )
+
+
+def weekly_gym_days(days: Sequence[QualityDay]) -> tuple[int, ...]:
+    return tuple(
+        sum(d.kind in GYM_KINDS for d in days[week : week + WEEK_DAYS])
         for week in range(0, PLAN_DAYS, WEEK_DAYS)
     )
 
@@ -157,6 +167,7 @@ def assess_plan(
     return PlanQuality(
         weekly_run_minutes=minutes,
         weekly_quality_days=weekly_quality_days(days),
+        weekly_gym_days=weekly_gym_days(days),
         max_increase_pct=max([0.0, *weekly_rises(minutes, recovery_weeks).values()]),
         deload_present=_deload_present(minutes, recovery_weeks),
         taper_required=taper_required,

@@ -62,6 +62,8 @@ class PlannedSession:
     run_duration_min: float = 0.0
     # The athlete's levels on that day: they shape the session content.
     profile: SessionProfile = SessionProfile()
+    # A gym day next to a hard day: the light upper-body session (`light_gym_days`, ADR-012).
+    upper_body: bool = False
 
 
 @dataclass(frozen=True, slots=True)

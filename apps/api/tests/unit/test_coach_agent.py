@@ -530,7 +530,7 @@ def test_provider_allowlist() -> None:
 # A new field must be needed for the next session and documented in
 # docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md section 3.
 SENT_TO_PROVIDER = {
-    "planned_session": {"kind", "run_duration_min", "session", "level"},
+    "planned_session": {"kind", "run_duration_min", "upper_body", "session", "level"},
     "safety_decision": {
         "flags",
         "max_allowed_zone",

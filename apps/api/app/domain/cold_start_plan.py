@@ -9,8 +9,9 @@ from 4. Heavy gym days (full body, lower) count as hard days next to long and qu
 no two hard days follow each other. The weekly pattern places its quality runs together with the
 other sessions: gym days move to make room, and when a week cannot hold the first quality run
 and every heavy gym day (a week of 7 days holds at most 3 hard days apart), that quality run
-outranks one heavy gym day, which becomes rest; further quality runs never cost a gym day.
-Session counts, the run-day caps per weekly volume band,
+outranks one heavy gym day, which becomes the light upper-body session (`LIGHT_ROUTINE`: never
+legs, not a hard day), so the athlete keeps every gym day (owner decision 2026-12-13); further
+quality runs never cost a heavy gym day. Session counts, the run-day caps per weekly volume band,
 the single quality day of a cold start and the «pocos días» threshold are DailyFitness
 conventions [P], not literature figures. Pure and deterministic.
 """
@@ -103,6 +104,8 @@ UPPER_LOWER_FROM = 4
 FULL_BODY_SPLIT = (GymRoutine.FULL_BODY_A, GymRoutine.FULL_BODY_B)
 UPPER_LOWER_SPLIT = (GymRoutine.UPPER, GymRoutine.LOWER)
 HEAVY_ROUTINES = frozenset({GymRoutine.FULL_BODY_A, GymRoutine.FULL_BODY_B, GymRoutine.LOWER})
+# What a heavy gym day next to a hard day becomes: low fatigue, no legs, not a hard day.
+LIGHT_ROUTINE = GymRoutine.UPPER
 # A cold start has no data yet: at most one quality day in the first week.
 COLD_START_MAX_QUALITY = 1
 # Fewer available days than this raise the «pocos días» notice.
@@ -247,10 +250,17 @@ def week_pattern(
     """Session kind by weekday index (absent = rest) of one week after the cold start: the
     same arrangement with `quality_days` quality runs where they fit (never on
     `soft_weekday`)."""
+    return {day: kind for day, (kind, _) in week_slots(answers, quality_days, soft_weekday).items()}
+
+
+def week_slots(
+    answers: ColdStartAnswers, quality_days: int, soft_weekday: int | None = None
+) -> Template:
+    """`week_pattern` with the gym routine of every strength day."""
     template, _ = _week_template(
         answers, -1 if soft_weekday is None else soft_weekday, quality_days
     )
-    return {day: kind for day, (kind, _) in template.items()}
+    return template
 
 
 def _week_template(
@@ -260,6 +270,7 @@ def _week_template(
     the most quality runs and heavy gym days kept (`_score`)."""
     runs, gym = _session_counts(answers)
     split = UPPER_LOWER_SPLIT if gym >= UPPER_LOWER_FROM else FULL_BODY_SPLIT
+    heavy = sum(split[order % 2] in HEAVY_ROUTINES for order in range(gym))
     fixed: Template = {}
     if answers.focus in RACE_FOCUSES and runs and answers.long_run_day is not None:
         fixed[WEEKDAYS.index(answers.long_run_day)] = (DayKind.LONG_RUN, None)
@@ -270,13 +281,19 @@ def _week_template(
     wanted = _quality_days(answers) if quality_days is None else quality_days
     quality = wanted if answers.focus in RACE_FOCUSES else 0
     candidates = (
-        _drop_crowded_gym(_arrange(fixed, run_days, gym_days, split, quality_days_))
+        _lighten_crowded_gym(_arrange(fixed, run_days, gym_days, split, quality_days_))
         for gym_days in combinations(free, gym)
         for run_days in combinations([d for d in free if d not in gym_days], runs)
         for quality_days_ in _quality_choices(run_days, quality, today)
     )
-    template = min(candidates, key=lambda candidate: _score(candidate, gym, quality))
-    return template, split if gym else ()
+    template = min(candidates, key=lambda candidate: _score(candidate, heavy, quality))
+    return template, _routines(template, split)
+
+
+def _routines(template: Template, split: tuple[GymRoutine, GymRoutine]) -> tuple[GymRoutine, ...]:
+    """The split's routines the week uses, then the light session if it has one."""
+    used = {routine for _, routine in template.values() if routine is not None}
+    return tuple(routine for routine in dict.fromkeys((*split, LIGHT_ROUTINE)) if routine in used)
 
 
 def _quality_choices(
@@ -319,28 +336,40 @@ def _neighbours(day: int) -> tuple[int, int]:
     return (day - 1) % WEEK_DAYS, (day + 1) % WEEK_DAYS
 
 
-def _score(template: Template, gym: int, quality: int) -> tuple[int, int, int, int, int]:
+def _score(template: Template, heavy: int, quality: int) -> tuple[int, int, int, int, int, int]:
     """Lower is better, in order: hard days in a row (the week wraps: Sunday-Monday), the
-    first quality run missing, gym days dropped, further quality runs missing, sessions in a
-    row."""
+    first quality run missing, heavy gym days made light, light days away from a quality or
+    long run (the plan tells them by that neighbour: `light_gym_days`), further quality runs
+    missing, sessions in a row."""
     hard = sum(
         _is_hard(template.get(day)) and _is_hard(template.get((day + 1) % WEEK_DAYS))
         for day in range(WEEK_DAYS)
     )
     placed = sum(kind is DayKind.QUALITY_RUN for kind, _ in template.values())
-    dropped = gym - sum(kind is DayKind.STRENGTH for kind, _ in template.values())
+    lightened = heavy - sum(routine in HEAVY_ROUTINES for _, routine in template.values())
+    stray = sum(
+        routine is LIGHT_ROUTINE
+        and not any(
+            template.get(near, (DayKind.REST, None))[0] in HARD_RUNS for near in _neighbours(day)
+        )
+        for day, (_, routine) in template.items()
+    )
     first_missing = int(quality > 0 and placed == 0)
     crowded = sum(day in template and (day + 1) % WEEK_DAYS in template for day in range(WEEK_DAYS))
-    return hard, first_missing, dropped, quality - placed - first_missing, crowded
+    return hard, first_missing, lightened, stray, quality - placed - first_missing, crowded
 
 
-def _drop_crowded_gym(template: Template) -> Template:
-    """A heavy gym day that still sits next to a hard day becomes rest."""
+def _lighten_crowded_gym(template: Template) -> Template:
+    """A heavy gym day that still sits next to a hard day becomes the light session; the heavy
+    full-body days left keep the A-B order."""
     for day in sorted(template):
         slot = template[day]
         crowded = any(_is_hard(template.get(near)) for near in _neighbours(day))
         if slot[0] is DayKind.STRENGTH and _is_hard(slot) and crowded:
-            del template[day]
+            template[day] = (DayKind.STRENGTH, LIGHT_ROUTINE)
+    full_body = [day for day in sorted(template) if template[day][1] in FULL_BODY_SPLIT]
+    for order, day in enumerate(full_body):
+        template[day] = (DayKind.STRENGTH, FULL_BODY_SPLIT[order % 2])
     return template
 
 

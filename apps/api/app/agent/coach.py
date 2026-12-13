@@ -48,7 +48,7 @@ never "modify_intensity".
 - If the planned session is "rest", keep the rest day: decision_status "rest", empty session.
 - An empty session has run_segments [], strength_exercises [] and mobility_min 0.
 - Never make the session longer than the planned one, minus volume_reduction_pct.
-- With HYBRID_SPACING, no leg (pierna) exercises today.
+- With HYBRID_SPACING or planned_session.upper_body true, no leg (pierna) exercises today.
 - With metrics.running_level "beginner", heart-rate drift (pa_hr_drift_pct, pa_hr_status) \
 is expected and never a reason to lower intensity or volume or to rest: the safety decision \
 already leaves it out. Do not mention it as a limit.
@@ -258,6 +258,7 @@ def build_user_prompt(
         "planned_session": {
             "kind": plan.kind,
             "run_duration_min": plan.run_duration_min,
+            "upper_body": plan.upper_body,
             "session": planned_content(plan, hybrid_spacing=hybrid).model_dump(mode="json"),
             "level": {
                 "running": plan.profile.running,

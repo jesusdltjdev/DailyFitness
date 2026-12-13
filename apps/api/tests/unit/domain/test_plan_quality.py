@@ -11,6 +11,7 @@
 | hard days | two planned hard days in a row; history pairs | failure; history not counted |
 | long run day | Sunday chosen, one Sunday easy | one failure |
 | quality days | quality and interval runs in weeks 2-3 | 0/1/2/0 per week |
+| gym days | strength and double days in weeks 1-2 | 2/1/0/0 per week |
 """
 
 from dataclasses import replace
@@ -23,6 +24,7 @@ from app.domain.plan_quality import (
     QualityDay,
     assess_plan,
     first_steep_week,
+    weekly_gym_days,
     weekly_quality_days,
     weekly_rises,
     weekly_run_minutes,
@@ -168,3 +170,16 @@ def test_quality_days_are_counted_per_week() -> None:
         days, start=MONDAY, recovery_weeks=LOADING, race_date=None, long_run_weekday=None
     )
     assert quality.weekly_quality_days == (0, 1, 2, 0)
+
+
+def test_gym_days_are_counted_per_week() -> None:
+    days = month([100.0, 105.0, 110.0, 70.0])
+    days[0] = QualityDay("strength", False, 0.0, True)
+    days[1] = QualityDay("strength", False, 0.0, False)
+    days[9] = QualityDay("double_run_strength", False, 30.0, False)
+
+    assert weekly_gym_days(days) == (2, 1, 0, 0)
+    quality = assess_plan(
+        days, start=MONDAY, recovery_weeks=LOADING, race_date=None, long_run_weekday=None
+    )
+    assert quality.weekly_gym_days == (2, 1, 0, 0)
