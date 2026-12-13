@@ -16,7 +16,7 @@ El plan de 4 semanas de `doc 10` parte del lunes actual y su semana 4 es siempre
 
 | Tema | Regla |
 | :--- | :--- |
-| Objetivo | Enumerado cerrado: `5k`, `10k`, `half`, `marathon`, `hybrid`, `hyrox`, `general_fitness`. Salud y Músculo usan `general_fitness`. Sin texto libre (`RF-05`) |
+| Objetivo | Enumerado cerrado: `5k`, `10k`, `half`, `marathon`, `hyrox`, `general_fitness`. «Híbrido» es un foco, no un objetivo (p. ej. demo-optimo = foco híbrido + objetivo `10k`). Salud y Músculo usan `general_fitness`. Sin texto libre (`RF-05`) |
 | Fecha de carrera | Opcional, solo para objetivos de carrera, 1 fecha futura. Sin fecha: ciclos rodantes 3+1 |
 | Bloques | Bloques de 4 semanas **contados hacia atrás desde la fecha**: 3 de carga + 1 de descarga (`doc 10`: 1,0 / 1,05 / 1,1 / 0,7) |
 | Puesta a punto | 1 semana (5K, 10K) o 2 semanas (media, maratón, Hyrox) antes de la carrera; sustituye a la descarga del último bloque. Reduce volumen y mantiene intensidad y frecuencia |
