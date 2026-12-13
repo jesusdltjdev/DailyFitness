@@ -53,6 +53,8 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     weightEntries: [],
     sessionLogs: [],
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
+    onboardingStatus: "idle",
+    onboardingError: null,
   };
 }
 

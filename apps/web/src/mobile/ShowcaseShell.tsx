@@ -1,3 +1,4 @@
+import { apiDataSource, type PhoneDataSource } from "./data";
 import { MockStoreProvider, useMockStore } from "./MockStoreContext";
 import { PhoneFrame } from "./PhoneFrame";
 import { PhoneScreenContent } from "./PhoneScreenContent";
@@ -333,11 +334,15 @@ function ShowcaseShellInner() {
 
 interface ShowcaseShellProps {
   initialScenarioId?: ScenarioId;
+  dataSource?: PhoneDataSource;
 }
 
-export function ShowcaseShell({ initialScenarioId = "hybrid_optimal" }: ShowcaseShellProps) {
+export function ShowcaseShell({
+  initialScenarioId = "hybrid_optimal",
+  dataSource = apiDataSource,
+}: ShowcaseShellProps) {
   return (
-    <MockStoreProvider initialScenarioId={initialScenarioId}>
+    <MockStoreProvider initialScenarioId={initialScenarioId} dataSource={dataSource}>
       <ShowcaseShellInner />
     </MockStoreProvider>
   );

@@ -6,7 +6,7 @@ import {
   parseIsoDateParts,
   SPANISH_MONTH_NAMES,
   toIsoDate,
-} from "./coldStartPlan";
+} from "./dateUtils";
 import { assessRaceLeadTime, type RaceLeadTimeLookup } from "./raceLeadTime";
 
 interface RaceDateModalProps {
