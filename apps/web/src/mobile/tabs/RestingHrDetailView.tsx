@@ -1,88 +1,134 @@
 import { useState } from "react";
+import { DASHBOARD_NETWORK_ERROR_MESSAGE } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { MOBILE_AI_NOTICE } from "../types";
-import { DetailBackBar, ExpandArrowsIcon } from "./tabShared";
+import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
+import {
+  DashboardErrorCard,
+  DashboardLoadingCard,
+  DetailBackBar,
+  ExpandArrowsIcon,
+} from "./tabShared";
 
-const RHR_7D_OPTIMAL = [
-  { day: "S", val: 49 },
-  { day: "D", val: 51 },
-  { day: "L", val: 50 },
-  { day: "M", val: 48.5 },
-  { day: "X", val: 50 },
-  { day: "J", val: 50.5 },
-  { day: "Hoy", val: 49 },
-] as const;
-
-const RHR_30D_OPTIMAL = [
-  { day: "S1", val: 50 },
-  { day: "S2", val: 49.5 },
-  { day: "S3", val: 51 },
-  { day: "S4", val: 49 },
-  { day: "S5", val: 48.5 },
-  { day: "S6", val: 50 },
-  { day: "Hoy", val: 49 },
+const RHR_7D_FALLBACK = [
+  { key: "S", day: "S", val: 49, isToday: false },
+  { key: "D", day: "D", val: 51, isToday: false },
+  { key: "L", day: "L", val: 50, isToday: false },
+  { key: "M", day: "M", val: 48.5, isToday: false },
+  { key: "X", day: "X", val: 50, isToday: false },
+  { key: "J", day: "J", val: 50.5, isToday: false },
+  { key: "Hoy", day: "Hoy", val: 49, isToday: true },
 ] as const;
 
 export function RestingHrDetailView() {
-  const { state, setDetail } = useMockStore();
-  const { profile } = state;
+  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } = state;
   const { health } = profile;
   const [range, setRange] = useState<"7D" | "30D">("7D");
+  const isDemo = isDemoScenario(activeScenarioId);
 
-  const isVeto = profile.accentTone === "hr";
-  const baseSeries = range === "7D" ? RHR_7D_OPTIMAL : RHR_30D_OPTIMAL;
-  const series = isVeto
-    ? baseSeries.map((pt, idx) => ({
-        ...pt,
-        val: Math.round((pt.val + 5 + idx * 0.7) * 10) / 10,
-      }))
-    : baseSeries;
+  if (isDemo && dashboardStatus === "error") {
+    return (
+      <div data-testid="resting-hr-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar backLabel="Salud" title="FC en reposo" onBack={() => setDetail(null)} />
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (isDemo && (dashboardStatus !== "ready" || !dashboard)) {
+    return (
+      <div data-testid="resting-hr-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar backLabel="Salud" title="FC en reposo" onBack={() => setDetail(null)} />
+        <DashboardLoadingCard sectionLabel="FC en reposo" />
+      </div>
+    );
+  }
+
+  const todayBpm = dashboard ? dashboard.restingHr.todayBpm.value : health.restingHrBpm;
+  const statusLabel = dashboard ? dashboard.restingHr.statusLabel.value : "En rango basal";
+  const isAlert = dashboard
+    ? dashboard.restingHr.tone.value === "alert"
+    : profile.accentTone === "hr";
+  const typicalRange = dashboard ? dashboard.restingHr.typicalRangeBpm.value : [47, 52];
+  const nocturnalAvg = dashboard
+    ? dashboard.restingHr.illustrativeNocturnalAvgBpm.value
+    : health.restingHrBpm + 2;
+  const hrr1Min = dashboard ? dashboard.restingHr.illustrativeHrr1Min.value : -34;
+
+  const rawApiSeries = dashboard
+    ? range === "30D"
+      ? dashboard.restingHr.series14d.value
+      : dashboard.restingHr.series7d.value
+    : [];
+  const validApiSeries = rawApiSeries
+    .filter((pt): pt is typeof pt & { bpm: number } => pt.bpm != null)
+    .map((pt) => ({
+      key: pt.isoDate,
+      day: pt.label,
+      val: pt.bpm,
+      isToday: pt.isToday,
+    }));
+
+  const series = validApiSeries.length > 0 ? validApiSeries : RHR_7D_FALLBACK;
 
   const width = 286;
   const height = 104;
-  const minVal = isVeto ? 48 : 44;
-  const maxVal = isVeto ? 62 : 56;
+  const vals = series.map((pt) => pt.val);
+  const minVal = Math.max(35, Math.floor(Math.min(...vals) - 4));
+  const maxVal = Math.ceil(Math.max(...vals) + 4);
+  const span = Math.max(6, maxVal - minVal);
   const toY = (v: number) =>
-    10 + ((maxVal - Math.min(maxVal, Math.max(minVal, v))) / (maxVal - minVal)) * (height - 20);
+    10 + ((maxVal - Math.min(maxVal, Math.max(minVal, v))) / span) * (height - 20);
 
-  const bandTop = toY(52);
-  const bandBottom = toY(47);
+  const bandLow = typicalRange?.[0] ?? minVal + 2;
+  const bandHigh = typicalRange?.[1] ?? maxVal - 2;
+  const bandTop = toY(bandHigh);
+  const bandBottom = toY(bandLow);
+  const midTick = Math.round((minVal + maxVal) / 2);
 
+  const denom = Math.max(1, series.length - 1);
   const coords = series.map((pt, idx) => ({
     ...pt,
-    x: 20 + (idx / (series.length - 1)) * (width - 40),
+    x: 18 + (idx / denom) * (width - 36),
     y: toY(pt.val),
   }));
   const polyline = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const showAllLabels = coords.length <= 7;
 
   return (
     <div data-testid="resting-hr-detail-view" className="space-y-3 pb-2">
       <DetailBackBar backLabel="Salud" title="FC en reposo" onBack={() => setDetail(null)} />
 
-      {/* Hero metric block */}
+      {/* Hero metric block (API) */}
       <div className="px-1">
         <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C6C72]">
           FRECUENCIA CARDÍACA EN REPOSO
         </p>
         <div className="mt-1.5 flex items-center gap-3">
           <p className="tabular-nums text-[38px] font-extrabold leading-none tracking-tight text-text-primary">
-            {health.restingHrBpm}
+            {todayBpm != null ? todayBpm : "—"}
             <span className="ml-1.5 text-[18px] font-medium text-[#6C6C72]">lpm</span>
           </p>
           <span
             className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
-              isVeto ? "bg-[#FDECEC] text-[#C41E16]" : "bg-[#E8F8EE] text-[#157A34]"
+              isAlert ? "bg-[#FDECEC] text-[#C41E16]" : "bg-[#E8F8EE] text-[#157A34]"
             }`}
           >
-            {isVeto ? "Elevada (+7 lpm)" : "En rango basal"}
+            {statusLabel}
           </span>
         </div>
         <p className="mt-1.5 text-[12.5px] font-medium text-[#5A5A60]">
-          Rango típico: 47–52 lpm · {isVeto ? "Pulso por encima de basal" : "Tendencia estable"}
+          Rango 14 días: {typicalRange ? `${typicalRange[0]}–${typicalRange[1]} lpm` : "—"} ·{" "}
+          {isAlert ? "Pulso por encima de basal" : "Tendencia estable"}
         </p>
       </div>
 
-      {/* Main SVG curve card */}
+      {/* Main SVG curve card (API) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div
@@ -134,7 +180,6 @@ export function RestingHrDetailView() {
                 strokeWidth="1"
               />
 
-              {/* Pink baseline band */}
               <rect
                 x="0"
                 y={bandTop}
@@ -156,10 +201,10 @@ export function RestingHrDetailView() {
 
               {coords.map((pt) => (
                 <circle
-                  key={pt.day}
+                  key={pt.key}
                   cx={pt.x}
                   cy={pt.y}
-                  r={pt.day === "Hoy" ? 4.2 : 3.4}
+                  r={pt.isToday ? 4.2 : 3.2}
                   fill="#E0244D"
                   stroke="#FFFFFF"
                   strokeWidth="1.2"
@@ -173,32 +218,43 @@ export function RestingHrDetailView() {
             aria-hidden="true"
           >
             <span className="text-[#8E8E93]">{maxVal}</span>
-            <span className="font-bold text-[#D7193C]">{isVeto ? "55" : "50"}</span>
+            <span className="font-bold text-[#D7193C]">{midTick}</span>
             <span className="text-[#8E8E93]">{minVal}</span>
           </div>
         </div>
 
-        <div className="mt-1 grid grid-cols-7 pr-8 text-center text-[11px]">
-          {coords.map((pt) => (
-            <span
-              key={pt.day}
-              className={
-                pt.day === "Hoy" ? "font-bold text-text-primary" : "font-medium text-[#6C6C72]"
-              }
-            >
-              {pt.day}
-            </span>
-          ))}
-        </div>
+        {showAllLabels ? (
+          <div
+            className="mt-1 grid pr-8 text-center text-[11px]"
+            style={{ gridTemplateColumns: `repeat(${coords.length}, minmax(0, 1fr))` }}
+          >
+            {coords.map((pt) => (
+              <span
+                key={pt.key}
+                className={
+                  pt.isToday ? "font-bold text-text-primary" : "font-medium text-[#6C6C72]"
+                }
+              >
+                {pt.day}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-1 flex items-center justify-between pr-8 text-[10.5px] font-medium text-[#6C6C72]">
+            <span>{coords[0]?.day}</span>
+            <span>{coords[Math.floor(coords.length / 2)]?.day}</span>
+            <span className="font-bold text-text-primary">{coords.at(-1)?.day ?? "Hoy"}</span>
+          </div>
+        )}
       </section>
 
-      {/* 3-column metrics strip */}
+      {/* 3-column metrics strip (API todayBpm; nocturnalAvg & HRR 1 min illustrative) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="grid grid-cols-3 divide-x divide-border-hairline">
           <div className="pr-2">
             <p className="whitespace-nowrap text-[10.5px] font-medium text-[#6C6C72]">FC reposo</p>
             <p className="tabular-nums mt-1.5 text-[23px] font-extrabold leading-none text-text-primary">
-              {health.restingHrBpm}
+              {todayBpm != null ? todayBpm : "—"}
             </p>
             <p className="mt-1 text-[11px] text-[#5A5A60]">lpm hoy</p>
           </div>
@@ -207,7 +263,7 @@ export function RestingHrDetailView() {
               Media nocturna
             </p>
             <p className="tabular-nums mt-1.5 text-[23px] font-extrabold leading-none text-text-primary">
-              {health.restingHrBpm + 2}
+              {nocturnalAvg}
             </p>
             <p className="mt-1 text-[11px] text-[#5A5A60]">lpm en sueño</p>
           </div>
@@ -216,7 +272,7 @@ export function RestingHrDetailView() {
               Recup. 1 min
             </p>
             <p className="tabular-nums mt-1.5 text-[23px] font-extrabold leading-none text-[#157A34]">
-              -34
+              {hrr1Min}
             </p>
             <p className="mt-1 text-[11px] font-semibold text-[#157A34]">lpm (HRR)</p>
           </div>

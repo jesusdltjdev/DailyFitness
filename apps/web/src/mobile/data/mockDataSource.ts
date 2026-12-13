@@ -31,6 +31,12 @@ import type {
   WeeklyAdvanceResult,
 } from "../types";
 import { mapApiDailyDecisionToOutcome, mapDecideDailyInputToRequest } from "./dailyDecisionMapper";
+import { DEMO_DASHBOARD_FIXTURES } from "./dashboardFixtures";
+import {
+  type DashboardViewModel,
+  type DemoScenarioId,
+  mapApiDashboardToView,
+} from "./dashboardMapper";
 import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
 import type {
   DecideDailyInput,
@@ -560,5 +566,9 @@ export const mockDataSource: PhoneDataSource = {
 
   async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
     return mapApiPrescriptionToView(buildFixtureApiPrescription(input), input.userId);
+  },
+
+  async getDashboard(scenarioId: DemoScenarioId): Promise<DashboardViewModel> {
+    return mapApiDashboardToView(structuredClone(DEMO_DASHBOARD_FIXTURES[scenarioId]), scenarioId);
   },
 };

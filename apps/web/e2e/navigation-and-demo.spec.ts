@@ -23,7 +23,7 @@ test("/ serves the mobile showcase with Art. 50 notice and no page or console er
   const phone = await openShowcase(page);
 
   await expect(phone.getByRole("heading", { name: "Resumen" })).toBeVisible();
-  await expect(phone.getByText("Viernes, 4 de diciembre de 2026")).toBeVisible();
+  await expect(phone.getByText("Sábado, 5 de diciembre de 2026")).toBeVisible();
   await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
   await expect(testGuide(page).getByText("Carlos · Atleta híbrido")).toBeVisible();
   // The API-connected desktop app is not the default any more.

@@ -220,6 +220,7 @@ function renderSheetWithApiAdvance(
   const apiSource = createApiDataSource();
   const dataSource: PhoneDataSource = {
     ...apiSource,
+    getDashboard: mockDataSource.getDashboard,
     getScenarioProfile(scenarioId) {
       const base = apiSource.getScenarioProfile(scenarioId);
       return profileMutator ? profileMutator(base) : base;

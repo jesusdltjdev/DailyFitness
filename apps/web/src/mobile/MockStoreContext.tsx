@@ -3,16 +3,20 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from "react";
 import type { PlanVariant as ApiPlanVariant, PlanAdvanceRequest } from "../api/client";
 import {
   buildPlanBlockSummary,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
+  DASHBOARD_NETWORK_ERROR_MESSAGE,
   enrichFourWeekOutline,
   formatAlternativeLogSummary,
+  isDemoScenarioId,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   mockDataSource,
   type PhoneDataSource,
@@ -125,16 +129,28 @@ export const NUTRITION_GOAL_CONFIG: Record<
 export function computeNutritionForGoal(
   base: NutritionSnapshot,
   mode: NutritionGoalMode,
+  baseMode: NutritionGoalMode = "cut",
 ): NutritionSnapshot {
-  const cfg = NUTRITION_GOAL_CONFIG[mode];
+  const targetCfg = NUTRITION_GOAL_CONFIG[mode];
+  const baseCfg = NUTRITION_GOAL_CONFIG[baseMode];
+  const kcalDiff = targetCfg.kcalDelta - baseCfg.kcalDelta;
+  const proteinDiff = targetCfg.proteinDelta - baseCfg.proteinDelta;
+  const carbsDiff = targetCfg.carbsDelta - baseCfg.carbsDelta;
+  const fatDiff = targetCfg.fatDelta - baseCfg.fatDelta;
   return {
     ...base,
-    kcalTarget: Math.max(1500, base.kcalTarget + cfg.kcalDelta),
-    kcalRest: Math.max(1400, base.kcalRest + cfg.kcalDelta),
-    proteinG: Math.max(90, base.proteinG + cfg.proteinDelta),
-    carbsG: Math.max(120, base.carbsG + cfg.carbsDelta),
-    fatG: Math.max(45, base.fatG + cfg.fatDelta),
+    kcalTarget: Math.max(1500, base.kcalTarget + kcalDiff),
+    kcalRest: Math.max(1400, base.kcalRest + kcalDiff),
+    proteinG: Math.max(90, base.proteinG + proteinDiff),
+    carbsG: Math.max(120, base.carbsG + carbsDiff),
+    fatG: Math.max(45, base.fatG + fatDiff),
   };
+}
+
+function goalModeFromDeltaKcal(deltaKcal: number): NutritionGoalMode {
+  if (deltaKcal <= -100) return "cut";
+  if (deltaKcal >= 100) return "bulk";
+  return "maintain";
 }
 
 export function createInitialMockState(
@@ -162,9 +178,13 @@ export function createInitialMockState(
     profile,
     baseNutrition: structuredClone(profile.nutrition),
     nutritionGoalMode: "cut",
+    nutritionGoalUserSelected: false,
     weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
+    dashboard: null,
+    dashboardStatus: isDemoScenarioId(scenarioId) ? "loading" : "idle",
+    dashboardError: null,
     onboardingStatus: "idle",
     onboardingError: null,
     weeklyAdvanceStatus: "idle",
@@ -821,13 +841,17 @@ export function createMockStoreReducer(
       }
 
       case "UPDATE_NUTRITION_GOAL": {
-        const nextNutrition = computeNutritionForGoal(state.baseNutrition, action.mode);
+        const baseMode: NutritionGoalMode = state.dashboard
+          ? goalModeFromDeltaKcal(state.dashboard.nutrition.goalDeltaKcal.value)
+          : "cut";
+        const nextNutrition = computeNutritionForGoal(state.baseNutrition, action.mode, baseMode);
         const cfg = NUTRITION_GOAL_CONFIG[action.mode];
         const formattedKcal = new Intl.NumberFormat("es-ES").format(nextNutrition.kcalTarget);
 
         return {
           ...state,
           nutritionGoalMode: action.mode,
+          nutritionGoalUserSelected: true,
           profile: {
             ...state.profile,
             nutrition: nextNutrition,
@@ -838,6 +862,53 @@ export function createMockStoreReducer(
           }),
         };
       }
+
+      case "START_DASHBOARD_LOAD":
+        return {
+          ...state,
+          dashboardStatus: "loading",
+          dashboardError: null,
+        };
+
+      case "APPLY_DASHBOARD_LOAD": {
+        const { dashboard } = action;
+        const apiBaseMode = goalModeFromDeltaKcal(dashboard.nutrition.goalDeltaKcal.value);
+        const apiBaseNutrition: NutritionSnapshot = {
+          ...state.profile.nutrition,
+          kcalTarget: dashboard.nutrition.plannedKcal.value,
+          kcalRest: dashboard.nutrition.restKcal.value,
+          proteinG: dashboard.nutrition.targetProteinG.value,
+          carbsG: dashboard.nutrition.targetCarbsG.value,
+          fatG: dashboard.nutrition.targetFatG.value,
+        };
+        const effectiveMode = state.nutritionGoalUserSelected
+          ? state.nutritionGoalMode
+          : apiBaseMode;
+        const effectiveNutrition = state.nutritionGoalUserSelected
+          ? computeNutritionForGoal(apiBaseNutrition, effectiveMode, apiBaseMode)
+          : apiBaseNutrition;
+
+        return {
+          ...state,
+          dashboard,
+          dashboardStatus: "ready",
+          dashboardError: null,
+          baseNutrition: apiBaseNutrition,
+          nutritionGoalMode: effectiveMode,
+          profile: {
+            ...state.profile,
+            nutrition: effectiveNutrition,
+          },
+        };
+      }
+
+      case "FAIL_DASHBOARD_LOAD":
+        return {
+          ...state,
+          dashboard: null,
+          dashboardStatus: "error",
+          dashboardError: action.errorMessage,
+        };
     }
   };
 }
@@ -877,6 +948,7 @@ export interface MockStoreContextValue {
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
   updateSettingsPrefs: (patch: Partial<SettingsPrefs>) => void;
+  reloadDashboard: () => Promise<void>;
 }
 
 const MockStoreContext = createContext<MockStoreContextValue | null>(null);
@@ -907,6 +979,43 @@ export function MockStoreProvider({
   const missedRequestIdRef = useRef(0);
   const dailyDecisionRequestIdRef = useRef(0);
   const prescriptionRequestIdRef = useRef(0);
+  const dashboardRequestIdRef = useRef(0);
+  const [dashboardFetchTick, setDashboardFetchTick] = useState(0);
+
+  const fetchDashboardForScenario = useCallback(
+    async (scenarioId: ScenarioId): Promise<void> => {
+      if (!isDemoScenarioId(scenarioId)) {
+        return;
+      }
+      dashboardRequestIdRef.current += 1;
+      const requestId = dashboardRequestIdRef.current;
+      dispatch({ type: "START_DASHBOARD_LOAD" });
+      try {
+        const dashboard = await dataSource.getDashboard(scenarioId);
+        if (requestId !== dashboardRequestIdRef.current) return;
+        dispatch({ type: "APPLY_DASHBOARD_LOAD", dashboard });
+      } catch (error) {
+        if (requestId !== dashboardRequestIdRef.current) return;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : DASHBOARD_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_DASHBOARD_LOAD", errorMessage });
+      }
+    },
+    [dataSource],
+  );
+
+  // Triggered on initial mount, scenario change, and session reset.
+  const activeScenarioId = state.activeScenarioId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dashboardFetchTick intentionally re-triggers fetch on reset
+  useEffect(() => {
+    void fetchDashboardForScenario(activeScenarioId);
+  }, [activeScenarioId, dashboardFetchTick, fetchDashboardForScenario]);
+
+  const reloadDashboard = useCallback(async (): Promise<void> => {
+    await fetchDashboardForScenario(stateRef.current.activeScenarioId);
+  }, [fetchDashboardForScenario]);
 
   const switchScenario = useCallback((scenarioId: ScenarioId) => {
     onboardingRequestIdRef.current += 1;
@@ -914,6 +1023,7 @@ export function MockStoreProvider({
     missedRequestIdRef.current += 1;
     dailyDecisionRequestIdRef.current += 1;
     prescriptionRequestIdRef.current += 1;
+    dashboardRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
   }, []);
 
@@ -923,7 +1033,9 @@ export function MockStoreProvider({
     missedRequestIdRef.current += 1;
     dailyDecisionRequestIdRef.current += 1;
     prescriptionRequestIdRef.current += 1;
+    dashboardRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
+    setDashboardFetchTick((tick) => tick + 1);
   }, []);
 
   const setActiveTab = useCallback((tab: MobileTab) => {
@@ -1211,6 +1323,7 @@ export function MockStoreProvider({
       deleteWeightEntry,
       updateNutritionGoal,
       updateSettingsPrefs,
+      reloadDashboard,
     }),
     [
       state,
@@ -1236,6 +1349,7 @@ export function MockStoreProvider({
       deleteWeightEntry,
       updateNutritionGoal,
       updateSettingsPrefs,
+      reloadDashboard,
     ],
   );
 

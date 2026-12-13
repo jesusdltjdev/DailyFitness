@@ -1,9 +1,13 @@
+import { DASHBOARD_NETWORK_ERROR_MESSAGE } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { MOBILE_AI_NOTICE } from "../types";
+import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import { SleepSevenDayChart } from "./SaludCharts";
 import {
+  DashboardErrorCard,
+  DashboardLoadingCard,
   DetailBackBar,
   DropletIcon,
+  formatDecimalEs,
   HeartOutlineIcon,
   HeartPulseIcon,
   MoonIcon,
@@ -11,7 +15,6 @@ import {
 } from "./tabShared";
 
 function HypnogramSvg() {
-  // 4 rows: Despierto (y=12), REM (y=36), Ligero (y=60), Profundo (y=84)
   const blocks: ReadonlyArray<{
     x: number;
     w: number;
@@ -43,7 +46,6 @@ function HypnogramSvg() {
         role="img"
         aria-label="Hipnograma completo con cuatro ciclos de sueño"
       >
-        {/* Row labels and horizontal guide lines */}
         {labels.map((label, idx) => {
           const y = (rowY[idx] ?? 10) + 7;
           return (
@@ -56,7 +58,6 @@ function HypnogramSvg() {
           );
         })}
 
-        {/* Transition vertical connectors */}
         {blocks.slice(0, -1).map((curr, idx) => {
           const next = blocks[idx + 1];
           if (!next) return null;
@@ -77,7 +78,6 @@ function HypnogramSvg() {
           );
         })}
 
-        {/* Stage rounded bars */}
         {blocks.map((block) => (
           <rect
             key={`${block.x}-${block.row}`}
@@ -90,7 +90,6 @@ function HypnogramSvg() {
           />
         ))}
 
-        {/* Timestamps */}
         <text x="64" y="113" fill="#6C6C72" fontSize="9.5">
           23:30
         </text>
@@ -132,17 +131,61 @@ function MiniSparkline({ points, color, fill }: { points: string; color: string;
 }
 
 export function SleepDetailView() {
-  const { state, setDetail } = useMockStore();
-  const { activeTab, profile } = state;
+  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { activeTab, activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } =
+    state;
   const { health } = profile;
+  const isDemo = isDemoScenario(activeScenarioId);
 
   const backLabel = activeTab === "resumen" ? "Resumen" : "Salud";
-  const score = Math.max(0, Math.min(100, health.sleepScore || 86));
-  const scoreLabel = score >= 80 ? "Alto" : score >= 60 ? "Medio" : "Bajo";
+
+  if (isDemo && dashboardStatus === "error") {
+    return (
+      <div data-testid="sleep-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar backLabel={backLabel} title="Sueño" onBack={() => setDetail(null)} />
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (isDemo && (dashboardStatus !== "ready" || !dashboard)) {
+    return (
+      <div data-testid="sleep-detail-view" className="space-y-3 pb-2">
+        <DetailBackBar backLabel={backLabel} title="Sueño" onBack={() => setDetail(null)} />
+        <DashboardLoadingCard sectionLabel="Sueño" />
+      </div>
+    );
+  }
+
+  const durationLabel = dashboard ? dashboard.sleep.durationLabel.value : health.sleepDurationLabel;
+  const effPct = dashboard ? dashboard.sleep.efficiencyPct.value : null;
+  const ringValue =
+    effPct ?? (dashboard ? dashboard.sleep.illustrativeScore.value : health.sleepScore || 86);
+  const ringSubtitle =
+    effPct != null ? "Efic." : ringValue >= 80 ? "Alto" : ringValue >= 60 ? "Medio" : "Bajo";
   const r = 28;
   const circ = 2 * Math.PI * r;
-  const arc = (score / 100) * circ;
+  const arc = (Math.max(0, Math.min(100, ringValue)) / 100) * circ;
 
+  const dateShort = dashboard ? dashboard.asOfDayShort.value : "Día 1";
+  const bedtimeWindow = dashboard
+    ? dashboard.sleep.illustrativeBedtimeWindow.value
+    : "23:24 – 07:12";
+  const rhrToday = dashboard ? dashboard.restingHr.todayBpm.value : health.restingHrBpm;
+  const nocturnalHrAvg = dashboard
+    ? dashboard.restingHr.illustrativeNocturnalAvgBpm.value
+    : health.restingHrBpm + 2;
+  const hrvToday = dashboard ? dashboard.hrv.todayMs.value : health.hrvMs;
+  const hrvBasalLabel = dashboard ? dashboard.hrv.basalLabel.value : health.hrvRangeLabel;
+  const respirationRpm = dashboard ? dashboard.illustrativeHealthExtras.respirationRpm.value : 13.8;
+  const spo2Pct = dashboard ? dashboard.illustrativeHealthExtras.spo2Pct.value : 98;
+
+  // Sleep stages are not provided by GET /users/{id}/dashboard (illustrative).
   const stages = [
     {
       name: "Profundo",
@@ -179,25 +222,25 @@ export function SleepDetailView() {
       <DetailBackBar
         backLabel={backLabel}
         title="Sueño"
-        rightContent={<span className="text-[13px] font-medium text-[#6C6C72]">4 dic</span>}
+        rightContent={<span className="text-[13px] font-medium text-[#6C6C72]">{dateShort}</span>}
         onBack={() => setDetail(null)}
       />
 
-      {/* Hero row */}
+      {/* Hero row (API duration & efficiency; bedtime window illustrative) */}
       <div className="flex items-center justify-between gap-3 px-1">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#4340B8]">
             SUEÑO DE ANOCHE
           </p>
           <p className="tabular-nums mt-1 text-[34px] font-extrabold leading-none tracking-tight text-text-primary">
-            {health.sleepDurationLabel}
+            {durationLabel}
           </p>
           <p className="mt-1.5 text-[12.5px] font-medium text-[#5A5A60]">
-            23:24 – 07:12 · Eficiencia 95%
+            {bedtimeWindow} · {effPct != null ? `Eficiencia ${effPct}%` : "Sin eficiencia"}
           </p>
         </div>
 
-        {/* Purple score ring */}
+        {/* Purple efficiency / score ring */}
         <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center">
           <svg width="68" height="68" viewBox="0 0 68 68" className="-rotate-90" aria-hidden="true">
             <circle cx="34" cy="34" r={r} fill="none" stroke="#E5E5EA" strokeWidth="6" />
@@ -214,14 +257,14 @@ export function SleepDetailView() {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="tabular-nums text-[20px] font-extrabold leading-none text-text-primary">
-              {score}
+              {ringValue}
             </span>
-            <span className="mt-0.5 text-[10px] font-semibold text-[#4340B8]">{scoreLabel}</span>
+            <span className="mt-0.5 text-[10px] font-semibold text-[#4340B8]">{ringSubtitle}</span>
           </div>
         </div>
       </div>
 
-      {/* Card 1: Hipnograma completo */}
+      {/* Card 1: Hipnograma completo (illustrative — not in Dashboard API) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[#4340B8]">
@@ -233,7 +276,7 @@ export function SleepDetailView() {
         <HypnogramSvg />
       </section>
 
-      {/* Card 2: Fases de sueño */}
+      {/* Card 2: Fases de sueño (illustrative — not in Dashboard API) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[#4340B8]">
@@ -243,7 +286,6 @@ export function SleepDetailView() {
           <span className="text-[12px] font-medium text-[#6C6C72]">100% noche</span>
         </div>
 
-        {/* Stacked proportional bar */}
         <div
           className="mt-3 flex h-[11px] w-full gap-0.5 overflow-hidden rounded-full bg-[#F0F0F5]"
           role="img"
@@ -288,7 +330,7 @@ export function SleepDetailView() {
         </ul>
       </section>
 
-      {/* 2x2 Nocturnal mini-cards */}
+      {/* 2x2 Nocturnal mini-cards (API RHR & HRV; respiration/SpO2/sparklines illustrative) */}
       <div className="grid grid-cols-2 gap-2.5">
         <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
           <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#BE183D]">
@@ -296,10 +338,11 @@ export function SleepDetailView() {
             <span>FC nocturna</span>
           </div>
           <p className="tabular-nums mt-2 text-[22px] font-extrabold leading-none text-text-primary">
-            {health.restingHrBpm + 2}{" "}
-            <span className="text-[12px] font-medium text-[#6C6C72]">lpm</span>
+            {nocturnalHrAvg} <span className="text-[12px] font-medium text-[#6C6C72]">lpm</span>
           </p>
-          <p className="mt-1 text-[11px] text-[#6C6C72]">Media · Reposo {health.restingHrBpm}</p>
+          <p className="mt-1 text-[11px] text-[#6C6C72]">
+            Media · Reposo {rhrToday != null ? rhrToday : "—"}
+          </p>
           <MiniSparkline
             points="4,8 28,14 54,19 80,17 104,13 124,16"
             color="#E0244D"
@@ -313,9 +356,10 @@ export function SleepDetailView() {
             <span>VHR nocturna</span>
           </div>
           <p className="tabular-nums mt-2 text-[22px] font-extrabold leading-none text-text-primary">
-            {health.hrvMs} <span className="text-[12px] font-medium text-[#6C6C72]">ms</span>
+            {hrvToday != null ? hrvToday : "—"}{" "}
+            <span className="text-[12px] font-medium text-[#6C6C72]">ms</span>
           </p>
-          <p className="mt-1 text-[11px] text-[#6C6C72]">Basal 62–76 ms</p>
+          <p className="mt-1 text-[11px] text-[#6C6C72]">{hrvBasalLabel}</p>
           <MiniSparkline
             points="4,21 28,16 54,13 80,9 104,14 124,12"
             color="#007AFF"
@@ -329,7 +373,8 @@ export function SleepDetailView() {
             <span>Respiración</span>
           </div>
           <p className="tabular-nums mt-2 text-[22px] font-extrabold leading-none text-text-primary">
-            13,8 <span className="text-[12px] font-medium text-[#6C6C72]">rpm</span>
+            {formatDecimalEs(respirationRpm)}{" "}
+            <span className="text-[12px] font-medium text-[#6C6C72]">rpm</span>
           </p>
           <p className="mt-1 text-[11px] text-[#6C6C72]">Normal 12–16 rpm</p>
           <MiniSparkline
@@ -345,7 +390,8 @@ export function SleepDetailView() {
             <span>Saturación O₂</span>
           </div>
           <p className="tabular-nums mt-2 text-[22px] font-extrabold leading-none text-text-primary">
-            98<span className="text-[13px] font-semibold text-[#6C6C72]">%</span>
+            {spo2Pct}
+            <span className="text-[13px] font-semibold text-[#6C6C72]">%</span>
           </p>
           <div className="mt-1 flex items-center justify-between gap-1">
             <span className="text-[10.5px] text-[#6C6C72]">Media nocturna</span>
@@ -361,7 +407,7 @@ export function SleepDetailView() {
         </section>
       </div>
 
-      {/* Card 3: Historial 7 días */}
+      {/* Card 3: Historial 7 días (API bars) */}
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[#4340B8]">
@@ -370,7 +416,11 @@ export function SleepDetailView() {
           </div>
           <span className="text-[12px] font-medium text-[#6C6C72]">Meta 7h 30m</span>
         </div>
-        <SleepSevenDayChart isLowSleep={score < 60} />
+        <SleepSevenDayChart
+          bars={dashboard?.sleep.sevenDayBars.value}
+          targetHours={dashboard?.sleep.targetHours.value ?? 7.5}
+          isLowSleep={ringValue < 60}
+        />
       </section>
 
       <p className="px-2 text-center text-[10px] text-text-muted">{MOBILE_AI_NOTICE}</p>

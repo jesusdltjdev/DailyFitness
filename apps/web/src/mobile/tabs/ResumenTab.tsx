@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { getDecisionStatusLabel, getLatestAlternativeLog } from "../briefing/briefingModel";
+import {
+  DASHBOARD_NETWORK_ERROR_MESSAGE,
+  type DashboardConsistencyDay,
+  type DashboardViewModel,
+  formatSignedIntegerEs,
+  type MetricTone,
+} from "../data";
 import { useMockStore } from "../MockStoreContext";
 import { DayOneCalibrationCard } from "../onboarding/DayOneCalibrationCard";
 import {
   CANONICAL_MOCK_DATE,
-  type DayPlanItem,
+  isDemoScenario,
   MOBILE_AI_NOTICE,
-  type ScenarioProfile,
   type SessionLogEntry,
 } from "../types";
 import {
@@ -15,6 +21,8 @@ import {
   CalendarIcon,
   CheckCircleSolidIcon,
   ChevronRightIcon,
+  DashboardErrorCard,
+  DashboardLoadingCard,
   DumbbellIcon,
   formatNumberEs,
   HeartPulseIcon,
@@ -23,26 +31,40 @@ import {
   RunnerIcon,
 } from "./tabShared";
 
-function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
-  const { fitness } = profile;
+function toneTextClass(tone: MetricTone): string {
+  if (tone === "alert") return "text-[#C41E16]";
+  if (tone === "caution") return "text-[#B54708]";
+  return "text-[#157A34]";
+}
+
+function toneBadgeClass(tone: MetricTone): string {
+  if (tone === "alert") return "bg-[#FDECEC] text-[#C41E16]";
+  if (tone === "caution") return "bg-[#FFF2E6] text-[#B54708]";
+  return "bg-[#E9F8EE] text-[#157A34]";
+}
+
+function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
+  const { fitness } = dashboard;
+  const total = fitness.total.value;
+  const rest = fitness.rest.value;
+  const nutrition = fitness.nutrition.value;
+  const activity = fitness.activity.value;
+  const weights = fitness.weights.value;
+
   const r = 40;
   const circumference = 2 * Math.PI * r;
   const gap = 8;
-  // 3 weighted segments: Descanso 30%, Nutrición 30%, Actividad 40%
-  const restMax = circumference * 0.3 - gap;
-  const nutritionMax = circumference * 0.3 - gap;
-  const activityMax = circumference * 0.4 - gap;
+  const restShare = Math.max(0.1, weights.rest);
+  const nutritionShare = Math.max(0.1, weights.nutrition);
+  const activityShare = Math.max(0.1, weights.activity);
 
-  const restArc = Math.max(10, (fitness.rest / 100) * restMax);
-  const nutritionArc = Math.max(10, (fitness.nutrition / 100) * nutritionMax);
-  const activityArc = Math.max(10, (fitness.activity / 100) * activityMax);
+  const restMax = circumference * restShare - gap;
+  const nutritionMax = circumference * nutritionShare - gap;
+  const activityMax = circumference * activityShare - gap;
 
-  const statusColorClass =
-    profile.accentTone === "hr"
-      ? "text-[#C41E16]"
-      : profile.accentTone === "strength"
-        ? "text-[#B54708]"
-        : "text-[#157A34]";
+  const restArc = rest != null ? Math.max(8, (rest / 100) * restMax) : 0;
+  const nutritionArc = nutrition != null ? Math.max(8, (nutrition / 100) * nutritionMax) : 0;
+  const activityArc = activity != null ? Math.max(8, (activity / 100) * activityMax) : 0;
 
   return (
     <section
@@ -53,7 +75,6 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
       <div className="flex items-center gap-4">
         <div className="relative flex h-[98px] w-[98px] shrink-0 items-center justify-center">
           <svg width="98" height="98" viewBox="0 0 98 98" aria-hidden="true">
-            {/* Subtle inner radial ticks like Penpot */}
             {Array.from({ length: 24 }, (_, idx) => {
               const angle = (idx * 360) / 24;
               return (
@@ -72,7 +93,6 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
             })}
             <g transform="rotate(-86 49 49)">
               <circle cx="49" cy="49" r={r} fill="none" stroke="#F0F0F5" strokeWidth="8.5" />
-              {/* Descanso (purple, top-right 30%) */}
               <circle
                 cx="49"
                 cy="49"
@@ -84,7 +104,6 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
                 strokeDasharray={`${restArc} ${circumference}`}
                 strokeDashoffset={0}
               />
-              {/* Nutrición (green, bottom-right 30%) */}
               <circle
                 cx="49"
                 cy="49"
@@ -94,9 +113,8 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${nutritionArc} ${circumference}`}
-                strokeDashoffset={-(circumference * 0.3)}
+                strokeDashoffset={-(circumference * restShare)}
               />
-              {/* Actividad (orange, left 40%) */}
               <circle
                 cx="49"
                 cy="49"
@@ -106,16 +124,21 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${activityArc} ${circumference}`}
-                strokeDashoffset={-(circumference * 0.6)}
+                strokeDashoffset={-(circumference * (restShare + nutritionShare))}
               />
             </g>
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="tabular-nums text-[27px] font-extrabold leading-none tracking-tight text-text-primary">
-              {fitness.total}
+            <span
+              data-testid="fitness-score-value"
+              className="tabular-nums text-[27px] font-extrabold leading-none tracking-tight text-text-primary"
+            >
+              {total != null ? total : "—"}
             </span>
-            <span className={`mt-1 text-[10.5px] font-semibold ${statusColorClass}`}>
-              {fitness.statusLabel}
+            <span
+              className={`mt-1 text-[10.5px] font-semibold ${toneTextClass(fitness.tone.value)}`}
+            >
+              {fitness.statusLabel.value}
             </span>
           </div>
         </div>
@@ -123,39 +146,55 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">Descanso (30%)</span>
-              <span className="tabular-nums font-bold text-text-primary">{fitness.rest}</span>
+              <span className="font-medium text-[#5A5A60]">
+                Descanso ({Math.round(weights.rest * 100)}%)
+              </span>
+              <span className="tabular-nums font-bold text-text-primary">
+                {rest != null ? rest : "—"}
+              </span>
             </div>
             <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
               <div
                 className="h-full rounded-full bg-[#5856D6]"
-                style={{ width: `${Math.min(100, Math.max(4, fitness.rest))}%` }}
+                style={{ width: `${rest != null ? Math.min(100, Math.max(4, rest)) : 0}%` }}
               />
             </div>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">Nutrición (30%)</span>
-              <span className="tabular-nums font-bold text-text-primary">{fitness.nutrition}</span>
+              <span className="font-medium text-[#5A5A60]">
+                Nutrición ({Math.round(weights.nutrition * 100)}%)
+              </span>
+              <span className="tabular-nums font-bold text-text-primary">
+                {nutrition != null ? nutrition : "—"}
+              </span>
             </div>
             <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
               <div
                 className="h-full rounded-full bg-[#24A148]"
-                style={{ width: `${Math.min(100, Math.max(4, fitness.nutrition))}%` }}
+                style={{
+                  width: `${nutrition != null ? Math.min(100, Math.max(4, nutrition)) : 0}%`,
+                }}
               />
             </div>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">Actividad (40%)</span>
-              <span className="tabular-nums font-bold text-text-primary">{fitness.activity}</span>
+              <span className="font-medium text-[#5A5A60]">
+                Actividad ({Math.round(weights.activity * 100)}%)
+              </span>
+              <span className="tabular-nums font-bold text-text-primary">
+                {activity != null ? activity : "—"}
+              </span>
             </div>
             <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
               <div
                 className="h-full rounded-full bg-[#E06500]"
-                style={{ width: `${Math.min(100, Math.max(4, fitness.activity))}%` }}
+                style={{
+                  width: `${activity != null ? Math.min(100, Math.max(4, activity)) : 0}%`,
+                }}
               />
             </div>
           </div>
@@ -167,13 +206,15 @@ function FitnessRingCard({ profile }: { profile: ScenarioProfile }) {
 
 function WeeklyConsistencyCard({
   days,
+  completedCount,
+  streakWeeks,
   onOpenCalendar,
 }: {
-  days: DayPlanItem[];
+  days: readonly DashboardConsistencyDay[];
+  completedCount: number;
+  streakWeeks: number;
   onOpenCalendar: () => void;
 }) {
-  const completedCount = days.filter((day) => day.status === "completed").length;
-
   return (
     <button
       type="button"
@@ -187,7 +228,7 @@ function WeeklyConsistencyCard({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#005EC4]">
-            8 semanas
+            {streakWeeks} semanas
           </span>
           <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
         </div>
@@ -196,25 +237,22 @@ function WeeklyConsistencyCard({
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => {
           const isCompleted = day.status === "completed";
-          const isToday = day.status === "today" || day.status === "reallocated";
-          const isMissed = day.status === "missed";
+          const isToday = day.status === "today";
           const isFuturePlanned = day.status === "planned";
 
           const circleClass = isCompleted
             ? "bg-[#24A148] text-white"
             : isToday
               ? "border-2 border-[#007AFF] bg-white text-[#007AFF]"
-              : isMissed
-                ? "border border-[#E0244D] bg-[#FDECEC] text-[#C41E16]"
-                : isFuturePlanned
-                  ? "border border-dashed border-[#C7C7CC] bg-white text-transparent"
-                  : "bg-[#F0F0F5] text-[#8E8E93]";
+              : isFuturePlanned
+                ? "border border-dashed border-[#C7C7CC] bg-white text-transparent"
+                : "bg-[#F0F0F5] text-[#8E8E93]";
 
           return (
-            <div key={day.dayKey} className="flex flex-col items-center gap-1.5">
+            <div key={day.isoDate} className="flex flex-col items-center gap-1.5">
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full ${circleClass}`}
-                title={`${day.dateLabel}: ${day.title}`}
+                title={`${day.dateLabel}: ${day.summary}`}
               >
                 {isCompleted ? (
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
@@ -224,15 +262,6 @@ function WeeklyConsistencyCard({
                       strokeWidth="2.1"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                    />
-                  </svg>
-                ) : isMissed ? (
-                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                    <path
-                      d="M3 3L9 9M9 3L3 9"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
                     />
                   </svg>
                 ) : isToday ? (
@@ -254,7 +283,9 @@ function WeeklyConsistencyCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between text-[11.5px]">
-        <span className="text-[#5A5A60]">{completedCount} sesiones esta semana · 1 hoy</span>
+        <span className="text-[#5A5A60]">
+          {completedCount === 1 ? "1 sesión" : `${completedCount} sesiones`} esta semana
+        </span>
         <span className="font-semibold text-[#005EC4]">Ver calendario</span>
       </div>
     </button>
@@ -325,14 +356,16 @@ function RecentActivityPill({ sessionLogs }: { sessionLogs: SessionLogEntry[] })
 }
 
 export function ResumenTab() {
-  const { state, setOverlay, setActiveTab, setDetail, resetScenario } = useMockStore();
-  const { activeScenarioId, profile, sessionLogs } = state;
+  const { state, setOverlay, setActiveTab, setDetail, resetScenario, reloadDashboard } =
+    useMockStore();
+  const { activeScenarioId, profile, sessionLogs, dashboard, dashboardStatus, dashboardError } =
+    state;
   const activeRoutine = profile.savedRoutines.find((r) => r.id === profile.activeRoutineId);
   const todayItem =
     profile.week1Days.find((day) => day.status === "today" || day.status === "reallocated") ??
     profile.week1Days[4];
 
-  const { briefing, health, nutrition } = profile;
+  const { briefing, nutrition } = profile;
   const statusLabel = getDecisionStatusLabel(briefing);
   const againstRecommendation =
     briefing.decision === "logged_alternative" &&
@@ -340,38 +373,427 @@ export function ResumenTab() {
   const activeTitle =
     briefing.decision === "kept_plan" ? briefing.storedPlanTitle : briefing.proposedTitle;
 
-  const consumedKcal = Math.max(0, nutrition.kcalTarget - 660);
-  const remainingKcal = Math.max(0, nutrition.kcalTarget - consumedKcal);
-  const consumedProtein = Math.round(nutrition.proteinG * 0.84);
-  const consumedCarbs = Math.round(nutrition.carbsG * 0.74);
-  const consumedFat = Math.round(nutrition.fatG * 0.74);
-  const nutritionPct = Math.min(1, consumedKcal / Math.max(1, nutrition.kcalTarget));
-  const nutRadius = 31;
-  const nutCirc = 2 * Math.PI * nutRadius;
-
-  const isVeto = briefing.hasSafetyVeto;
-  const cardioFatiguePct = isVeto ? 84 : 62;
-  const cnsFatiguePct = isVeto ? 78 : 44;
-
-  const sleepScoreBadge =
-    health.sleepScore >= 80
-      ? `${health.sleepScore} · Alto`
-      : health.sleepScore >= 60
-        ? `${health.sleepScore} · Medio`
-        : `${health.sleepScore} · Bajo`;
-
   const isDayOneCalibration = activeScenarioId === "onboarding" && profile.onboardingCompleted;
+  const isDemo = isDemoScenario(activeScenarioId);
+
+  const headerDateText = dashboard ? dashboard.headerDateLong.value : CANONICAL_MOCK_DATE;
+
+  // Render body based on demo API status — never show stale mock numbers on error or loading.
+  const renderDemoContent = (dash: DashboardViewModel) => {
+    const intake = dash.nutrition.intake.value;
+    const kcalTarget = nutrition.kcalTarget;
+    const remainingKcal = intake ? kcalTarget - intake.kcal : null;
+    const nutritionPct = intake ? Math.min(1, intake.kcal / Math.max(1, kcalTarget)) : 0;
+    const nutRadius = 31;
+    const nutCirc = 2 * Math.PI * nutRadius;
+
+    const proteinPct = intake
+      ? Math.min(100, Math.round((intake.proteinG / Math.max(1, nutrition.proteinG)) * 100))
+      : 0;
+    const carbsPct = intake
+      ? Math.min(100, Math.round((intake.carbsG / Math.max(1, nutrition.carbsG)) * 100))
+      : 0;
+    const fatPct = intake
+      ? Math.min(100, Math.round((intake.fatG / Math.max(1, nutrition.fatG)) * 100))
+      : 0;
+
+    const isVeto = briefing.hasSafetyVeto || dash.load.tone.value === "alert";
+    const latestActivity = dash.consistency.latestActivity.value;
+    const cardioFatiguePct = dash.load.illustrativeCardioFatiguePct.value;
+    const cnsFatiguePct = dash.load.illustrativeCnsFatiguePct.value;
+    const systemicLabel =
+      dash.load.tone.value === "alert"
+        ? "Elevada"
+        : dash.load.tone.value === "caution"
+          ? "Moderada"
+          : "Equilibrada";
+
+    return (
+      <>
+        {/* Compact Briefing / Schedule pill bar */}
+        <button
+          type="button"
+          aria-label={`Estado del briefing: ${statusLabel}`}
+          onClick={() => setOverlay("briefing")}
+          className="flex w-full items-center justify-between gap-2 rounded-[16px] bg-white px-3.5 py-2.5 text-left shadow-[0_1px_6px_rgba(28,28,30,0.04)] transition-colors hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <CalendarIcon className="h-4 w-4 shrink-0 text-[#005EC4]" />
+            <span
+              data-testid="briefing-decision-status"
+              className="truncate text-[12.5px] font-medium text-text-primary"
+            >
+              Briefing de hoy · {statusLabel}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {againstRecommendation && (
+              <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[10px] font-bold text-[#C41E16]">
+                Hecho contra la recomendación
+              </span>
+            )}
+            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          </div>
+        </button>
+
+        <RecentActivityPill sessionLogs={sessionLogs} />
+
+        {/* 3-segment Fitness Score ring card (API) */}
+        <FitnessRingCard dashboard={dash} />
+
+        {/* Constancia semanal card (API week workouts + illustrative streak) */}
+        <WeeklyConsistencyCard
+          days={dash.consistency.weekDays.value}
+          completedCount={dash.consistency.completedCount.value}
+          streakWeeks={dash.consistency.streakWeeks.value}
+          onOpenCalendar={() => setDetail("consistency_calendar")}
+        />
+
+        {/* Entrenamiento de hoy card -> pushes Detail_Entreno_Running_Previo */}
+        <button
+          type="button"
+          onClick={() =>
+            setDetail("running_pre_session", {
+              returnTo: "resumen",
+              runningPreviewId: null,
+            })
+          }
+          className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[#005EC4]">
+              <RunnerIcon className="h-4 w-4" />
+              <span className="text-[13px] font-bold">Entrenamiento</span>
+            </div>
+            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
+              Hoy
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            </span>
+          </div>
+
+          <p className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary">
+            {activeTitle}
+          </p>
+          <p className="mt-0.5 text-[12px] text-[#5A5A60]">
+            {todayItem?.subtitle ?? briefing.rationale}
+          </p>
+
+          {briefing.affectedDetail && (
+            <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
+              {briefing.affectedDetail}
+            </p>
+          )}
+
+          {/* Structured interval intensity block bars */}
+          <div className="mt-3 flex h-[34px] items-end gap-1" aria-hidden="true">
+            <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
+            <div
+              className={`h-[32px] flex-1 rounded-[4px] ${
+                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+              }`}
+            />
+            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+            <div
+              className={`h-[32px] flex-1 rounded-[4px] ${
+                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+              }`}
+            />
+            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+            <div
+              className={`h-[32px] flex-1 rounded-[4px] ${
+                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+              }`}
+            />
+            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+            <div
+              className={`h-[32px] flex-1 rounded-[4px] ${
+                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+              }`}
+            />
+            <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+            <div
+              className={`h-[32px] flex-1 rounded-[4px] ${
+                isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+              }`}
+            />
+            <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
+          </div>
+
+          <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1C1C1E]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#D1D1D6]" />
+          </div>
+
+          {activeRoutine && profile.hasGymAccess && (
+            <div className="mt-2.5 flex items-center justify-between border-t border-border-hairline pt-2">
+              <div className="flex items-center gap-1.5">
+                <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
+                <span className="text-[11.5px] font-semibold text-[#B54708]">
+                  Gimnasio · {activeRoutine.name}
+                </span>
+              </div>
+              <span className="tabular-nums text-[11px] font-medium text-[#6C6C72]">
+                {activeRoutine.durationMin} min
+              </span>
+            </div>
+          )}
+        </button>
+
+        {/* Última actividad card (API workouts.at(-1)) */}
+        <button
+          type="button"
+          onClick={() => setDetail("activity_history", { returnTo: "resumen" })}
+          className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[#005EC4]">
+              <RunnerIcon className="h-4 w-4" />
+              <span className="text-[13px] font-bold">Última actividad</span>
+            </div>
+            <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#005EC4]">
+              Ver historial
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            </span>
+          </div>
+
+          {latestActivity ? (
+            <div className="flex items-center gap-3">
+              <MiniRouteMapThumb />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14.5px] font-bold text-text-primary">
+                  {latestActivity.title}
+                </p>
+                <p className="mt-0.5 truncate text-[11.5px] text-[#6C6C72]">
+                  {latestActivity.dateLabel}
+                </p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="tabular-nums truncate text-[11.5px] font-semibold text-text-primary">
+                    {latestActivity.metricsSummary}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#005EC4]">
+                    {latestActivity.loadBadge}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-[12.5px] text-[#5A5A60]">
+              Sin actividades registradas en los últimos 14 días.
+            </p>
+          )}
+        </button>
+
+        {/* Nutrición summary card (API budget + today's intake) */}
+        <button
+          type="button"
+          onClick={() => setActiveTab("nutricion")}
+          className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[#157A34]">
+              <AppleIcon className="h-4 w-4" />
+              <span className="text-[13px] font-bold">Nutrición</span>
+            </div>
+            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#5A5A60]">
+              {remainingKcal == null
+                ? "Sin ingesta"
+                : remainingKcal >= 0
+                  ? `Restan ${formatNumberEs(remainingKcal)} kcal`
+                  : `${formatNumberEs(Math.abs(remainingKcal))} kcal extra`}
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex h-[78px] w-[78px] shrink-0 items-center justify-center">
+              <svg
+                width="78"
+                height="78"
+                viewBox="0 0 78 78"
+                className="-rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="39"
+                  cy="39"
+                  r={nutRadius}
+                  fill="none"
+                  stroke="#E5E5EA"
+                  strokeWidth="6"
+                />
+                <circle
+                  cx="39"
+                  cy="39"
+                  r={nutRadius}
+                  fill="none"
+                  stroke="#1C1C1E"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={`${nutritionPct * nutCirc} ${nutCirc}`}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="tabular-nums text-[15px] font-extrabold leading-none text-text-primary">
+                  {formatNumberEs(intake ? intake.kcal : kcalTarget)}
+                </span>
+                <span className="tabular-nums mt-0.5 text-[10px] font-medium text-[#6C6C72]">
+                  {intake ? `/ ${formatNumberEs(kcalTarget)}` : "kcal meta"}
+                </span>
+              </div>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
+                <div className="flex items-center justify-between text-[11.5px]">
+                  <span className="font-medium text-[#5A5A60]">Proteína</span>
+                  <span className="tabular-nums font-semibold text-text-primary">
+                    {intake
+                      ? `${intake.proteinG} / ${nutrition.proteinG} g`
+                      : `${nutrition.proteinG} g`}
+                  </span>
+                </div>
+                <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
+                  <div
+                    className="h-full rounded-full bg-[#E02820]"
+                    style={{ width: `${proteinPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[11.5px]">
+                  <span className="font-medium text-[#5A5A60]">Carbos</span>
+                  <span className="tabular-nums font-semibold text-text-primary">
+                    {intake ? `${intake.carbsG} / ${nutrition.carbsG} g` : `${nutrition.carbsG} g`}
+                  </span>
+                </div>
+                <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
+                  <div
+                    className="h-full rounded-full bg-[#24A148]"
+                    style={{ width: `${carbsPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[11.5px]">
+                  <span className="font-medium text-[#5A5A60]">Grasas</span>
+                  <span className="tabular-nums font-semibold text-text-primary">
+                    {intake ? `${intake.fatG} / ${nutrition.fatG} g` : `${nutrition.fatG} g`}
+                  </span>
+                </div>
+                <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
+                  <div
+                    className="h-full rounded-full bg-[#EAB308]"
+                    style={{ width: `${fatPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <p className="tabular-nums pt-0.5 text-[11px] font-medium text-[#5A5A60]">
+                Banco semanal: {formatSignedIntegerEs(dash.nutrition.weeklyBankNetKcal.value)} kcal
+              </p>
+            </div>
+          </div>
+        </button>
+
+        {/* 2-col Sueño & VHR cards (API) */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setDetail("sleep_detail")}
+            className="rounded-[22px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+          >
+            <div className="flex items-center justify-between text-[#4340B8]">
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold">
+                <MoonIcon className="h-3.5 w-3.5" />
+                Sueño
+              </span>
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            </div>
+            <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
+              {dash.sleep.durationLabel.value}
+            </p>
+            <span className="mt-2.5 inline-block rounded-full bg-[#EFEFFE] px-2.5 py-0.5 text-[11px] font-semibold text-[#4340B8]">
+              {dash.sleep.efficiencyLabel.value}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDetail("hrv_detail")}
+            className="rounded-[22px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+          >
+            <div className="flex items-center justify-between text-[#005EC4]">
+              <span className="inline-flex items-center gap-1 text-[13px] font-bold">
+                <HeartPulseIcon className="h-3.5 w-3.5" />
+                VHR
+              </span>
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            </div>
+            <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
+              {dash.hrv.todayMs.value != null ? dash.hrv.todayMs.value : "—"}
+              <span className="ml-1 text-[12px] font-medium text-[#6C6C72]">ms</span>
+            </p>
+            <span
+              className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${toneBadgeClass(dash.hrv.tone.value)}`}
+            >
+              {dash.hrv.statusLabel.value}
+            </span>
+          </button>
+        </div>
+
+        {/* Fatiga sistémica card (API status + illustrative cardio/SNC gauges) */}
+        <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-text-primary">
+              <BoltIcon className="h-4 w-4" />
+              <h2 className="text-[13.5px] font-bold">Fatiga sistémica</h2>
+            </div>
+            <span className="text-[12px] font-medium text-[#5A5A60]">{systemicLabel}</span>
+          </div>
+
+          <div className="mt-2.5 grid grid-cols-2 gap-3">
+            <div>
+              <p className="tabular-nums text-[12px] font-semibold text-[#005EC4]">
+                Cardio {cardioFatiguePct}%
+              </p>
+              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                <div
+                  className="h-full rounded-full bg-[#007AFF]"
+                  style={{ width: `${cardioFatiguePct}%` }}
+                />
+              </div>
+            </div>
+            <div>
+              <p className="tabular-nums text-[12px] font-semibold text-[#157A34]">
+                SNC {cnsFatiguePct}%
+              </p>
+              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                <div
+                  className="h-full rounded-full bg-[#24A148]"
+                  style={{ width: `${cnsFatiguePct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p className="px-2 text-center text-[10px] text-text-muted">{MOBILE_AI_NOTICE}</p>
+      </>
+    );
+  };
 
   return (
     <div className="space-y-3 pb-2">
-      {/* Top header matching Tab_01_Home.png and State_01_Calibracion_Dia1.png */}
+      {/* Top header */}
       <header className="flex items-center justify-between gap-2 pt-0.5">
         <div className="min-w-0">
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">
             Resumen
           </h1>
-          {!isDayOneCalibration && (
-            <p className="text-[11px] font-medium text-[#6C6C72]">{CANONICAL_MOCK_DATE}</p>
+          {!isDayOneCalibration && (!isDemo || dashboardStatus === "ready") && (
+            <p className="text-[11px] font-medium text-[#6C6C72]">{headerDateText}</p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -399,362 +821,17 @@ export function ResumenTab() {
           onOpenHrv={() => setDetail("hrv_detail", { returnTo: "resumen" })}
           onRestartOnboarding={resetScenario}
         />
+      ) : dashboardStatus === "error" ? (
+        <DashboardErrorCard
+          errorMessage={dashboardError ?? DASHBOARD_NETWORK_ERROR_MESSAGE}
+          onRetry={() => {
+            void reloadDashboard();
+          }}
+        />
+      ) : dashboardStatus !== "ready" || !dashboard ? (
+        <DashboardLoadingCard sectionLabel="Resumen" />
       ) : (
-        <>
-          {/* Compact Briefing / Schedule pill bar matching Tab_01_Home.png */}
-          <button
-            type="button"
-            aria-label={`Estado del briefing: ${statusLabel}`}
-            onClick={() => setOverlay("briefing")}
-            className="flex w-full items-center justify-between gap-2 rounded-[16px] bg-white px-3.5 py-2.5 text-left shadow-[0_1px_6px_rgba(28,28,30,0.04)] transition-colors hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <CalendarIcon className="h-4 w-4 shrink-0 text-[#005EC4]" />
-              <span
-                data-testid="briefing-decision-status"
-                className="truncate text-[12.5px] font-medium text-text-primary"
-              >
-                Briefing de hoy · {statusLabel}
-              </span>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {againstRecommendation && (
-                <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[10px] font-bold text-[#C41E16]">
-                  Hecho contra la recomendación
-                </span>
-              )}
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-            </div>
-          </button>
-
-          <RecentActivityPill sessionLogs={sessionLogs} />
-
-          {/* 3-segment Fitness Score ring card */}
-          <FitnessRingCard profile={profile} />
-
-          {/* Constancia semanal card -> pushes Detail_Calendario_Constancia */}
-          <WeeklyConsistencyCard
-            days={profile.week1Days}
-            onOpenCalendar={() => setDetail("consistency_calendar")}
-          />
-
-          {/* Entrenamiento de hoy card -> pushes Detail_Entreno_Running_Previo */}
-          <button
-            type="button"
-            onClick={() =>
-              setDetail("running_pre_session", {
-                returnTo: "resumen",
-                runningPreviewId: null,
-              })
-            }
-            className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[#005EC4]">
-                <RunnerIcon className="h-4 w-4" />
-                <span className="text-[13px] font-bold">Entrenamiento</span>
-              </div>
-              <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
-                Hoy
-                <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-              </span>
-            </div>
-
-            <p className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary">
-              {activeTitle}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#5A5A60]">
-              {todayItem?.subtitle ?? briefing.rationale}
-            </p>
-
-            {briefing.affectedDetail && (
-              <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
-                {briefing.affectedDetail}
-              </p>
-            )}
-
-            {/* Structured interval intensity block bars matching Tab_01_Home.png */}
-            <div className="mt-3 flex h-[34px] items-end gap-1" aria-hidden="true">
-              <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
-              <div
-                className={`h-[32px] flex-1 rounded-[4px] ${
-                  isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                }`}
-              />
-              <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-              <div
-                className={`h-[32px] flex-1 rounded-[4px] ${
-                  isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                }`}
-              />
-              <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-              <div
-                className={`h-[32px] flex-1 rounded-[4px] ${
-                  isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                }`}
-              />
-              <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-              <div
-                className={`h-[32px] flex-1 rounded-[4px] ${
-                  isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                }`}
-              />
-              <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-              <div
-                className={`h-[32px] flex-1 rounded-[4px] ${
-                  isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                }`}
-              />
-              <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
-            </div>
-
-            <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1C1C1E]" />
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D1D1D6]" />
-            </div>
-
-            {activeRoutine && profile.hasGymAccess && (
-              <div className="mt-2.5 flex items-center justify-between border-t border-border-hairline pt-2">
-                <div className="flex items-center gap-1.5">
-                  <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
-                  <span className="text-[11.5px] font-semibold text-[#B54708]">
-                    Gimnasio · {activeRoutine.name}
-                  </span>
-                </div>
-                <span className="tabular-nums text-[11px] font-medium text-[#6C6C72]">
-                  {activeRoutine.durationMin} min
-                </span>
-              </div>
-            )}
-          </button>
-
-          {/* Última actividad card matching Tab_01_Home.png -> pushes History_Actividades_Unificado */}
-          <button
-            type="button"
-            onClick={() => setDetail("activity_history", { returnTo: "resumen" })}
-            className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-          >
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[#005EC4]">
-                <RunnerIcon className="h-4 w-4" />
-                <span className="text-[13px] font-bold">Última actividad</span>
-              </div>
-              <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#005EC4]">
-                Ver historial
-                <ChevronRightIcon className="h-3.5 w-3.5" />
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <MiniRouteMapThumb />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14.5px] font-bold text-text-primary">
-                  Rodaje Umbral · Retiro
-                </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-[#6C6C72]">
-                  {profile.lastActivityLabel}
-                </p>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className="tabular-nums text-[11.5px] font-semibold text-text-primary">
-                    10,42 km · 4:26 /km · 46:12
-                  </span>
-                  <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#005EC4]">
-                    Carga +112
-                  </span>
-                </div>
-              </div>
-            </div>
-          </button>
-
-          {/* Nutrición summary card matching Tab_01_Home.png */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("nutricion")}
-            className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[#157A34]">
-                <AppleIcon className="h-4 w-4" />
-                <span className="text-[13px] font-bold">Nutrición</span>
-              </div>
-              <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#5A5A60]">
-                Restan {formatNumberEs(remainingKcal)} kcal
-                <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3.5">
-              {/* Dark calorie ring */}
-              <div className="relative flex h-[78px] w-[78px] shrink-0 items-center justify-center">
-                <svg
-                  width="78"
-                  height="78"
-                  viewBox="0 0 78 78"
-                  className="-rotate-90"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="39"
-                    cy="39"
-                    r={nutRadius}
-                    fill="none"
-                    stroke="#E5E5EA"
-                    strokeWidth="6"
-                  />
-                  <circle
-                    cx="39"
-                    cy="39"
-                    r={nutRadius}
-                    fill="none"
-                    stroke="#1C1C1E"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={`${nutritionPct * nutCirc} ${nutCirc}`}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="tabular-nums text-[15px] font-extrabold leading-none text-text-primary">
-                    {formatNumberEs(consumedKcal)}
-                  </span>
-                  <span className="tabular-nums mt-0.5 text-[10px] font-medium text-[#6C6C72]">
-                    / {formatNumberEs(nutrition.kcalTarget)}
-                  </span>
-                </div>
-              </div>
-
-              {/* 3 Macro rows */}
-              <div className="min-w-0 flex-1 space-y-2">
-                <div>
-                  <div className="flex items-center justify-between text-[11.5px]">
-                    <span className="font-medium text-[#5A5A60]">Proteína</span>
-                    <span className="tabular-nums font-semibold text-text-primary">
-                      {consumedProtein} / {nutrition.proteinG} g
-                    </span>
-                  </div>
-                  <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-                    <div className="h-full rounded-full bg-[#E02820]" style={{ width: "84%" }} />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between text-[11.5px]">
-                    <span className="font-medium text-[#5A5A60]">Carbos</span>
-                    <span className="tabular-nums font-semibold text-text-primary">
-                      {consumedCarbs} / {nutrition.carbsG} g
-                    </span>
-                  </div>
-                  <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-                    <div className="h-full rounded-full bg-[#24A148]" style={{ width: "74%" }} />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between text-[11.5px]">
-                    <span className="font-medium text-[#5A5A60]">Grasas</span>
-                    <span className="tabular-nums font-semibold text-text-primary">
-                      {consumedFat} / {nutrition.fatG} g
-                    </span>
-                  </div>
-                  <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-                    <div className="h-full rounded-full bg-[#EAB308]" style={{ width: "74%" }} />
-                  </div>
-                </div>
-
-                <p className="pt-0.5 text-[11px] font-medium text-[#5A5A60]">
-                  Banco semanal: +220 kcal
-                </p>
-              </div>
-            </div>
-          </button>
-
-          {/* 2-col Sueño & VHR cards matching Tab_01_Home.png */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setDetail("sleep_detail")}
-              className="rounded-[22px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-            >
-              <div className="flex items-center justify-between text-[#4340B8]">
-                <span className="inline-flex items-center gap-1 text-[13px] font-bold">
-                  <MoonIcon className="h-3.5 w-3.5" />
-                  Sueño
-                </span>
-                <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-              </div>
-              <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
-                {health.sleepDurationLabel}
-              </p>
-              <span className="mt-2.5 inline-block rounded-full bg-[#EFEFFE] px-2.5 py-0.5 text-[11px] font-semibold text-[#4340B8]">
-                {sleepScoreBadge}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDetail("hrv_detail")}
-              className="rounded-[22px] bg-white p-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
-            >
-              <div className="flex items-center justify-between text-[#005EC4]">
-                <span className="inline-flex items-center gap-1 text-[13px] font-bold">
-                  <HeartPulseIcon className="h-3.5 w-3.5" />
-                  VHR
-                </span>
-                <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-              </div>
-              <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
-                {health.hrvMs > 0 ? health.hrvMs : "—"}
-                <span className="ml-1 text-[12px] font-medium text-[#6C6C72]">ms</span>
-              </p>
-              <span
-                className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  isVeto ? "bg-[#FDECEC] text-[#C41E16]" : "bg-[#E9F8EE] text-[#157A34]"
-                }`}
-              >
-                {health.hrvStatusLabel}
-              </span>
-            </button>
-          </div>
-
-          {/* Fatiga sistémica card matching Tab_01_Home.png */}
-          <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-text-primary">
-                <BoltIcon className="h-4 w-4" />
-                <h2 className="text-[13.5px] font-bold">Fatiga sistémica</h2>
-              </div>
-              <span className="text-[12px] font-medium text-[#5A5A60]">
-                {isVeto ? "Elevada" : "Equilibrada"}
-              </span>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-2 gap-3">
-              <div>
-                <p className="tabular-nums text-[12px] font-semibold text-[#005EC4]">
-                  Cardio {cardioFatiguePct}%
-                </p>
-                <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
-                  <div
-                    className="h-full rounded-full bg-[#007AFF]"
-                    style={{ width: `${cardioFatiguePct}%` }}
-                  />
-                </div>
-              </div>
-              <div>
-                <p className="tabular-nums text-[12px] font-semibold text-[#157A34]">
-                  SNC {cnsFatiguePct}%
-                </p>
-                <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
-                  <div
-                    className="h-full rounded-full bg-[#24A148]"
-                    style={{ width: `${cnsFatiguePct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <p className="px-2 text-center text-[10px] text-text-muted">{MOBILE_AI_NOTICE}</p>
-        </>
+        renderDemoContent(dashboard)
       )}
     </div>
   );

@@ -22,10 +22,13 @@ import type {
   ScenarioProfile,
   WeeklyAdvanceResult,
 } from "../types";
+import type { DashboardViewModel, DemoScenarioId } from "./dashboardMapper";
 
 export type {
   CoachPrescription,
   DailyDecisionOutcome,
+  DashboardViewModel,
+  DemoScenarioId,
   DiscardedMissedSessionDetail,
   MissedSessionAdjustment,
   MissedSessionOutcome,
@@ -82,4 +85,7 @@ export interface PhoneDataSource {
 
   /** Read today's coach prescription and RAG citations for a demo profile (CU-04, RF-10). */
   getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription>;
+
+  /** Read the 14-day dashboard snapshot for a demo scenario (CU-01, RF-01, read-only). */
+  getDashboard(scenarioId: DemoScenarioId): Promise<DashboardViewModel>;
 }
