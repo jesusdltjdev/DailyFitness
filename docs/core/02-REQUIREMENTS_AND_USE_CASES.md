@@ -101,7 +101,7 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
 
 > *Nota calórica de los 3 perfiles Demo:* Las cifras de cada atleta son ficticias: `scripts/build_demo_seed.py` las sortea con una semilla fija (el SQL es reproducible) y los valores derivados salen de `apps/api/app/domain/`. La antropometría de cada perfil está en `03-DATABASE_SCHEMA_RLS.md` §6.1.
 
-## 5. Los 5 Casos de Uso Maestros (`CU-01` a `CU-05`)
+## 5. Casos de Uso (`CU-01` a `CU-11`)
 
 ### `CU-01` — Modo Demo Inmutable y Sincronización Biométrica Local
 
@@ -182,6 +182,160 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
   * **Then** la sesión pasa directamente a *Día de descanso total*, el frontend invoca el endpoint *stateless* de recálculo en FastAPI, el presupuesto calórico y de carbohidratos se actualiza en pantalla eliminando el bloque de combustible de entreno, aparece el botón **Restaurar sesión** y la base de datos Demo permanece intacta para otros evaluadores.
 
 * **Test Automatizado Vinculado (CI):** `apps/web/e2e/cu05-reactive-rest.spec.ts` (`Playwright` E2E recorriendo Frontend $\rightarrow$ FastAPI *stateless* $\rightarrow$ actualización visible en UI).
+
+### Casos de uso de la maqueta móvil (`CU-06` a `CU-11`)
+
+Estado: **aprobados por el propietario el 2026-12-13** (hoja del paso 4, decisiones B1-B7, y tableros Penpot verificados). Dependen de `ADR-011` (demo *stateless*) y `ADR-012` (objetivo, fecha y cadencia). No duplican `CU-01` a `CU-05`: `CU-05` cubre posponer o descansar; `CU-09` cubre aceptar o rechazar la sugerencia diaria con veto. Pendientes de implementar (hito `v0.4.0`).
+
+Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints* `POST` *stateless* bajo `/api/v1/` (nombres propuestos); respuesta con `no-store`; sin escrituras en la demo; aviso Art. 50 en toda salida de IA; datos inventados. En la interfaz se habla de «bloques» de 4 semanas, nunca de «mesociclo».
+
+### `CU-06` — *Onboarding*: enfoque, objetivo, fecha y disponibilidad
+
+* **Actor:** Evaluador (demo) / Propietario (perfil personal local).
+* **Precondición:** Panel lateral con la opción «Onboarding»; sin plan previo.
+* **Entradas cerradas:** `focus` (`health` | `muscle` | `run` | `hybrid`); `goal` (`5k` | `10k` | `half` | `marathon` | `hyrox` | `general_fitness`; solo para `run` y `hybrid`); `race_date` (opcional, fecha futura); `available_days` (subconjunto de lunes a domingo, mínimo 1); `long_run_day` (uno de los días elegidos); `gym` (sí/no); `runner_level` (3 niveles, `ADR-007`); `weekly_volume` (`0_10` | `10_25` | `25_40` | `40_plus`). No se pregunta tiempo por día.
+* **Criterio de Aceptación (Given / When / Then):**
+  * **Given** un usuario sin plan que recorre los pasos,
+  * **When** confirma el último paso,
+  * **Then** la maqueta guarda las respuestas en memoria, llama a la validación de `CU-07` y muestra el plan inicial; si la fecha queda por debajo del plazo mínimo, muestra «plazo corto» antes de confirmar.
+
+| Caso | Entrada | Esperado |
+| :--- | :--- | :--- |
+| Salud | `focus=health` | Salta el paso de objetivo; `goal=general_fitness`, sin fecha |
+| Músculo | `focus=muscle` | Igual; `gym=true` por defecto |
+| Carrera con fecha | `run`, `10k`, fecha a 19 semanas | Acepta; resumen de bloques |
+| Sin fecha | `run`, `half`, `race_date=null` | Acepta; ciclos 3+1 rodantes |
+| Plazo corto | `marathon`, fecha a 8 semanas | Aviso «plazo corto» y plan permitido |
+| Fecha pasada | `race_date` ayer | Rechazada, `422` |
+| Sin días | `available_days=[]` | Rechazado, `422` |
+| Día de tirada fuera de días | `long_run_day` no elegido | Rechazado, `422` |
+
+* **Decisión B1 (aprobada):** la bienvenida es una introducción que no cuenta como paso: 7 pasos numerados (el de objetivo se salta en Salud y Músculo).
+* **Tablero Penpot:** `Onboarding_01` a `04`, `02b_Objetivo`, `02c_Disponibilidad`, `03b_Principiante`, `03c_Volumen_Semanal` (solo para Carrera e Híbrido; en Salud y Músculo el *stepper* cuenta un paso menos), `Modal_Fecha_Objetivo` y `Modal_Fecha_Objetivo_Plazo_Corto` (variante «plazo corto»: el plan se crea igualmente, con aviso y tope de +10 % semanal). Verificados en Penpot el 2026-12-13.
+* ***Endpoint* propuesto:** sin *endpoint* propio; las respuestas viajan en el cuerpo de `CU-07`. Perfil personal: persistencia local (migración 016).
+* **Regla Demo:** nada se guarda; al recargar vuelve al inicio.
+* **Pruebas:** `apps/api/tests/unit/test_cu06_onboarding_inputs.py` (validación Pydantic); `apps/web/src/mobile/onboarding/OnboardingFlow.test.tsx` (Vitest, saltos de paso); `apps/web/e2e/cu06-onboarding.spec.ts` (Playwright).
+
+### `CU-07` — Plan inicial en frío (*cold start*)
+
+* **Actor:** Sistema (`apps/api/app/domain/`).
+* **Precondición:** Respuestas de `CU-06`; sin historial.
+* **Entradas cerradas:** las de `CU-06` más la fecha de «hoy» enviada por el cliente.
+* **Criterio de Aceptación:**
+  * **Given** respuestas válidas y sin datos,
+  * **When** la maqueta llama a `POST /api/v1/plans/preview`,
+  * **Then** responde un esquema de 4 semanas (enfoque por semana) y 7 días detallados, con bloques contados hacia atrás desde la fecha (ADR-012), el día 1 como sesión suave y el aviso Art. 50; no escribe nada.
+
+| Caso | Entrada | Esperado |
+| :--- | :--- | :--- |
+| Con fecha lejana | 10K, 19 semanas | 3 de carga + 1 de descarga; puesta a punto de 1 semana al final |
+| Sin fecha | Media, sin fecha | Ciclos 3+1; sin puesta a punto |
+| Plazo corto | Maratón a 8 semanas | Plan con aviso; ninguna semana sobre +10 % |
+| Principiante | `beginner`, 5K | Sin series; 1 día de calidad suave desde la semana 2 |
+| Sin gimnasio | `gym=false` | Ninguna sesión de fuerza |
+| Disponibilidad | Solo sábado y domingo | Carreras solo esos días; tirada en `long_run_day` |
+| Contrato | Clave extra | `422` |
+
+* **Tablero Penpot:** `State_01_Calibracion_Dia1`, `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual`. Muestran «Bloque 2 de 4 · 10K», chips de semana derivados del plan y la semana de puesta a punto; sin la palabra «mesociclo» (solo «bloque»). Verificados el 2026-12-13.
+* **Regla Demo:** el plan vive en memoria; los 4 perfiles Demo se sirven de *snapshots* (`ADR-005`).
+* **Pruebas:** `apps/api/tests/unit/test_cu07_cold_start_plan.py`; `apps/api/tests/integration/test_cu07_plans_preview.py`; `apps/web/src/mobile/onboarding/coldStartPlan.test.ts` (adaptador); `apps/web/e2e/cu07-cold-start.spec.ts`.
+
+### `CU-08` — Avance semanal del plan
+
+* **Actor:** Sistema.
+* **Precondición:** Plan activo; empieza una semana nueva.
+* **Entradas cerradas:** plan vigente; resumen de 12 semanas (totales y tendencias) y últimos 28 días en detalle, como números y enumerados.
+* **Criterio de Aceptación:**
+  * **Given** una semana terminada,
+  * **When** llega el avance (`POST /api/v1/plans/advance`),
+  * **Then** se detalla la semana siguiente, el esquema se desliza y los factores respetan nivel, `ACWR` y el tope de +10 %.
+
+| Caso | Entrada | Esperado |
+| :--- | :--- | :--- |
+| Semana normal | Semana 1 cumplida | Semana 2 detallada, esquema deslizado |
+| Descarga | Semana 3 de carga | Semana siguiente a 0,7 |
+| Puesta a punto | A 2 semanas de la carrera | Volumen reducido, intensidad mantenida |
+| `ACWR` en pico | `ACWR` 1,5 | Factor 0,8 / 0,9 / 1,0 (`doc 10`) |
+| Poco historial | 3 semanas | Solo usa lo disponible; sin inventar basal |
+| Semana sin cumplir | 0 sesiones hechas | No sube la carga |
+
+* **Tablero Penpot:** `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual` (estructura «Bloque N de 4», sin «mesociclo»).
+* **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*.
+* **Pruebas:** `apps/api/tests/unit/test_cu08_weekly_advance.py`; `apps/api/tests/integration/test_cu08_plans_advance.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/cu08-weekly-advance.spec.ts`.
+
+### `CU-09` — Sugerencia diaria: aceptar o rechazar
+
+* **Actor:** Usuario / Evaluador.
+* **Precondición:** Datos de la noche disponibles; decisión de seguridad calculada. Distinto de `CU-05` (que solo pospone).
+* **Entradas cerradas:** `decision` (`accept` | `decline`); alternativa registrada (`rest` | `mobility` | `walk` | `easy_run_z2` | `full_gym`), duración (0-120 min, pasos de 5) y esfuerzo (4 niveles).
+* **Criterio de Aceptación:**
+  * **Given** una sugerencia con veto de seguridad,
+  * **When** el usuario pulsa «Hacer otra cosa» y registra una alternativa,
+  * **Then** la app nunca prescribe por encima del límite, el día se etiqueta «Ajustado por seguridad», el plan guardado no cambia y el registro («Hecho contra la recomendación» si supera el límite) alimenta el día siguiente.
+
+| Caso | Entrada | Esperado |
+| :--- | :--- | :--- |
+| Aceptar con veto | `accept` | Día rebajado; plan guardado intacto |
+| Rechazar con veto | `decline` + `easy_run_z2` | Registro; propuesta no sube |
+| Contra el veto | `decline` + `full_gym` | Etiqueta «contra la recomendación»; la propuesta sigue igual |
+| Cambio moderado | `decline`, sin veto | Mantiene el plan |
+| Mantener con veto | `keep_plan` | Rechazado, no existe |
+| Duración fuera de rango | 130 min | `422` |
+| Texto libre | Campo extra | `422` |
+
+* **Decisión B4/B5 (aprobadas):** se permite registrar lo que el usuario hizo, aunque supere el límite, pero la app nunca prescribe por encima; duración y esfuerzo pasan a guardarse en el registro (en memoria en la demo). No existe «Mantener plan» con veto.
+* **Tablero Penpot:** `DB_05d_Cambio_Propuesto` (aprobado), `DB_05e_Cambio_Moderado` (aprobado), `Modal_Registrar_Alternativa` (aprobado; muestra el resumen «Carrera · 40 min · 7,5 km · Esfuerzo Exigente», conserva «Hecho contra la recomendación» y el aviso Art. 50).
+* ***Endpoint* propuesto:** `POST /api/v1/daily/decision` (calcula el día; el registro queda en memoria del navegador).
+* **Regla Demo:** nada se guarda; el cálculo usa la decisión de seguridad del perfil Demo.
+* **Pruebas:** `apps/api/tests/unit/test_cu09_daily_decision.py`; `apps/api/tests/integration/test_cu09_daily_decision.py`; `apps/web/src/mobile/briefing/AlternativeActivityModal.test.tsx`; `apps/web/e2e/cu09-daily-decision.spec.ts`.
+
+## `CU-10` — Recolocación de una sesión no realizada
+
+* **Actor:** Sistema.
+* **Precondición:** Una sesión de carrera de la semana pasó sin hacerse. Un movimiento manual del usuario no entra aquí y no avisa.
+* **Entradas cerradas:** semana del plan, sesión perdida, días disponibles, vetos de seguridad por día, límite de volumen.
+* **Criterio de Aceptación:**
+  * **Given** una sesión no realizada,
+  * **When** se llama a `POST /api/v1/plans/replace-missed`,
+  * **Then** se recoloca en la misma semana si espaciado y volumen lo permiten; si no, se descarta la menos importante. Nunca se amontona ni se recupera volumen, y el gimnasio no cambia.
+
+| Caso | Entrada | Esperado |
+| :--- | :--- | :--- |
+| Hueco libre | Calidad del martes perdida, jueves libre | Pasa al jueves |
+| Sin hueco | Tirada del domingo perdida, semana llena | Se descarta; la semana siguiente no cambia |
+| Tope de volumen | Rodaje perdido, semana en su límite | Se descarta la menos importante |
+| Duro tras duro | Único hueco tras un día duro | No se coloca ahí |
+| Día con veto | Día objetivo con veto | No se coloca ese día |
+| Gimnasio | Carrera perdida | Rutina de gimnasio intacta |
+
+* **Decisión B6 (aprobada):** mover una sesión a mano (sin aviso) se construye después de `CU-10`; hasta entonces se reformula el texto de la maqueta.
+* **Decisión B7 (aprobada):** el escenario `missed_session` se rehace como `demo-inicio` (principiante 5K, sin fecha).
+* **Tablero Penpot:** `DB_05f_Sesion_No_Realizada` y `DB_05f_Sesion_No_Realizada_Descartada` («Descartada, no se acumula»: sin amontonar, gimnasio intacto, sin devolver volumen, aviso Art. 50). Verificados el 2026-12-13.
+* **Regla Demo:** *stateless*; el escenario `missed_session` (`demo-inicio`) se calcula en la petición.
+* **Pruebas:** `apps/api/tests/unit/test_cu10_replace_missed.py`; `apps/api/tests/integration/test_cu10_replace_missed.py`; `apps/web/src/mobile/briefing/MissedSessionSlide.test.tsx`; `apps/web/e2e/cu10-missed-session.spec.ts`.
+
+### `CU-11` — Configuración de entrenamiento (esbozo)
+
+* **Actor:** Propietario (perfil personal local); el Evaluador la ve en solo lectura.
+* **Precondición:** Plan creado por `CU-06`/`CU-07`.
+* **Entradas cerradas:** las de `CU-06` que se pueden editar después (`focus`, `goal`, `race_date`, `available_days`, `long_run_day`, `gym`); sin texto libre.
+* **Criterio de Aceptación:** **Given** un plan activo, **When** el usuario cambia un ajuste y confirma, **Then** se revalida con `CU-07` y se rehace el esquema desde hoy; en la demo no se guarda nada.
+* **Tablero Penpot:** `Detail_Config_Entrenamiento` (aprobado).
+* **Alcance:** esbozo aprobado; la tabla de casos y las pruebas se detallan al diseñar su implementación.
+
+### Brechas pendientes entre la maqueta y las decisiones
+
+Resueltas con la aprobación: orden de pasos (B1), registro contra el veto (B4/B5) y escenario `missed_session` (B7). Siguen abiertas hasta implementar:
+
+1. **Bloques hacia atrás:** `coldStartPlan.ts` fija las semanas desde el 30 nov; no hay puesta a punto, plazos mínimos, «plazo corto» ni tope +10 %.
+2. **Descarga y 3+1:** la semana 4 es siempre «descarga»; sin estructura de bloques ni modo sin fecha.
+3. **Nivel y volumen:** se piden también en Salud y Músculo; el nivel no cambia el plan.
+4. **Sesión no realizada y mover a mano:** el texto es fijo (sin lógica de recolocar o descartar) y no hay interfaz para mover sesiones (B6, después de `CU-10`).
+5. **Historial del planificador (12 semanas + 28 días):** sin campo en `types.ts`.
+6. **Fechas fijas:** «hoy» (4 dic 2026), la semana y el día resaltado están fijos en el código; las chips de `EntrenoTab` ignoran el esquema.
+7. **Veto y plan guardado:** `DECIDE_BRIEFING` reescribe el título del día; el cambio debe ser solo de lectura.
+8. **Aviso Art. 50:** el pie del modal de alternativa solo dice «no es consejo médico».
+9. **Gimnasio:** sin indicación de la semana del bloque; las pesas son de ejemplo.
 
 ## 6. Matriz de los 10 Perfiles Sintéticos de Evaluación RAG (`eval-rag`)
 
