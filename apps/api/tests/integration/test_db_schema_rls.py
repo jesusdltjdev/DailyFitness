@@ -91,7 +91,10 @@ def test_db02_personal_profile_is_hidden(conn: psycopg.Connection) -> None:
 
     visible = conn.execute("SELECT user_id FROM users ORDER BY user_id").fetchall()
 
-    assert [row[0] for row in visible] == ["demo-doble", "demo-fatiga", "demo-optimo"]
+    ids = [row[0] for row in visible]
+    assert PERSONAL not in ids
+    assert {"demo-doble", "demo-fatiga", "demo-optimo"} <= set(ids)
+    assert all(user_id.startswith("demo-") for user_id in ids)
     assert conn.execute("SELECT * FROM daily_biometrics").fetchall() == []
 
 

@@ -1,4 +1,4 @@
-"""Builds db/seed_base.sql: 4 profiles and 14 days of synthetic history for the 3 demos.
+"""Builds db/seed_base.sql: 5 profiles and 14 days of synthetic history for the 4 demos.
 
 Every figure is invented: drawn from the ranges below with a fixed seed, so the file is
 reproducible. Only raw inputs are seeded. ACWR, HRV status, calorie budget and Fitness Score
@@ -91,9 +91,21 @@ LEVEL = (1.0,) * DAYS
 
 
 @dataclass(frozen=True)
+class Goal:
+    """The training goal of the profile (migration 016); a race date is optional."""
+
+    training_goal: str
+    race_date: date | None
+    weekdays: tuple[str, ...]
+    long_run_day: str
+    gym: bool
+
+
+@dataclass(frozen=True)
 class Scenario:
     user_id: str
     label: str
+    goal: Goal
     build: Build
     sessions: tuple[Session, ...]
     today_sleep_hours: tuple[float, float]
@@ -186,6 +198,14 @@ SCENARIOS = (
     Scenario(
         user_id="demo-optimo",
         label="Atleta Óptimo",
+        # hybrid_optimal: a 10K in spring (a Sunday), long run on Sunday.
+        goal=Goal(
+            "10k",
+            date(2027, 4, 18),
+            ("monday", "tuesday", "wednesday", "thursday", "friday", "sunday"),
+            "sunday",
+            True,
+        ),
         build=Build(
             sex=Sex.FEMALE,
             age_years=(33, 39),
@@ -221,6 +241,14 @@ SCENARIOS = (
     Scenario(
         user_id="demo-fatiga",
         label="Fatiga / VHR Crítica",
+        # fatigue_veto: a half marathon (a Sunday) while the safety veto holds today.
+        goal=Goal(
+            "half",
+            date(2027, 3, 21),
+            ("tuesday", "wednesday", "thursday", "saturday", "sunday"),
+            "sunday",
+            True,
+        ),
         build=Build(
             sex=Sex.MALE,
             age_years=(39, 45),
@@ -260,6 +288,14 @@ SCENARIOS = (
     Scenario(
         user_id="demo-doble",
         label="Día Doble Sesión",
+        # moderate_change: Hyrox (a Sunday), long run on Saturday.
+        goal=Goal(
+            "hyrox",
+            date(2027, 5, 9),
+            ("monday", "tuesday", "thursday", "friday", "saturday", "sunday"),
+            "saturday",
+            True,
+        ),
         # A younger athlete combining both disciplines: intermediate in each. Her safety
         # decision does not change (only a beginner runner drops the drift guardrail).
         levels=("intermediate", "intermediate"),
@@ -293,6 +329,43 @@ SCENARIOS = (
         today_kind="double_run_strength",
         today_minutes=(45, 50),
         today_intake_share=(0.79, 0.87),
+    ),
+    Scenario(
+        user_id="demo-inicio",
+        label="Inicio 5K",
+        # missed_session: a beginner 5K with no race date; the missed session is computed
+        # in the request (CU-10, decision B7), so the history only holds what was done.
+        goal=Goal("5k", None, ("tuesday", "thursday", "saturday", "sunday"), "saturday", True),
+        levels=("beginner", "beginner"),
+        build=Build(
+            sex=Sex.MALE,
+            age_years=(29, 34),
+            height_cm=(172, 178),
+            weight_kg=(74.0, 80.0),
+            body_fat=(0.22, 0.27),
+            hr_rest=(62, 67),
+            hrv_ms=(55, 68),
+            easy_m_per_min=(122, 136),
+            upper_load=0.35,
+            lower_load=0.45,
+            sleep_hours=7.3,
+            sleep_efficiency=87,
+            wake=time(7, 10),
+            step_goal=8000,
+        ),
+        sessions=(
+            Session(3, "easy_run", 30, 4),
+            Session(5, "push", 40, 5),
+            Session(7, "easy_run", 30, 4),
+            Session(8, "legs", 40, 5),
+            Session(10, "easy_run", 32, 4),
+            Session(12, "pull", 40, 5),
+        ),
+        today_sleep_hours=(7.0, 7.4),
+        today_fueling="strength_or_easy_run",
+        today_kind="easy_run",
+        today_minutes=(30, 0),
+        today_intake_share=(0.88, 0.95),
     ),
 )
 
@@ -448,6 +521,11 @@ def user_row(scenario: Scenario) -> dict[str, object]:
         "preferred_hrv_metric": "rmssd",
         "runner_level": scenario.levels[0],
         "strength_level": scenario.levels[1],
+        "training_goal": scenario.goal.training_goal,
+        "race_date": scenario.goal.race_date,
+        "training_weekdays": scenario.goal.weekdays,
+        "long_run_day": scenario.goal.long_run_day,
+        "gym_enabled": scenario.goal.gym,
     }
 
 

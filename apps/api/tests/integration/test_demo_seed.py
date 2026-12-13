@@ -2,11 +2,13 @@
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import psycopg
 import pytest
 
+from app.db.session import bind_rls_context
 from app.domain.models import MuscleGroup
 
 OWNER_URL = os.environ.get("DATABASE_OWNER_URL")
@@ -43,7 +45,67 @@ def test_reseeding_changes_no_rows(conn: psycopg.Connection) -> None:
     assert snapshot(conn) == before
 
 
-@pytest.mark.parametrize("user_id", ["demo-optimo", "demo-fatiga", "demo-doble"])
+DEMOS = ["demo-optimo", "demo-fatiga", "demo-doble", "demo-inicio"]
+GOALS = {
+    "demo-optimo": ("10k", date(2027, 4, 18), "sunday", True),
+    "demo-fatiga": ("half", date(2027, 3, 21), "sunday", True),
+    "demo-doble": ("hyrox", date(2027, 5, 9), "saturday", True),
+    "demo-inicio": ("5k", None, "saturday", True),
+}
+GOAL_COLUMNS = "training_goal, race_date, long_run_day, gym_enabled"
+
+
+def test_the_four_scenario_profiles_are_demo_rows(conn: psycopg.Connection) -> None:
+    rows = conn.execute(
+        "SELECT user_id, is_demo, is_personal FROM users WHERE user_id LIKE 'demo-%' ORDER BY 1"
+    ).fetchall()
+
+    assert rows == [(user_id, True, False) for user_id in sorted(DEMOS)]
+
+
+@pytest.mark.parametrize("user_id", DEMOS)
+def test_each_demo_profile_has_the_goal_of_its_scenario(
+    conn: psycopg.Connection, user_id: str
+) -> None:
+    [row] = conn.execute(
+        f"SELECT {GOAL_COLUMNS}, training_weekdays FROM users WHERE user_id = %s", (user_id,)
+    ).fetchall()
+
+    *goal, weekdays = row
+    assert tuple(goal) == GOALS[user_id]
+    assert goal[2] in weekdays
+
+
+def test_only_the_beginner_5k_has_no_race_date_and_is_a_beginner(conn: psycopg.Connection) -> None:
+    rows = conn.execute(
+        "SELECT user_id, runner_level FROM users WHERE user_id LIKE 'demo-%' AND race_date IS NULL"
+    ).fetchall()
+
+    assert rows == [("demo-inicio", "beginner")]
+
+
+@pytest.mark.parametrize("user_id", DEMOS)
+def test_the_database_refuses_to_change_a_demo_goal(conn: psycopg.Connection, user_id: str) -> None:
+    before = conn.execute(f"SELECT {GOAL_COLUMNS} FROM users WHERE user_id = %s", (user_id,))
+    expected = before.fetchall()
+    with psycopg.connect(OWNER_URL) as app:
+        app.execute("SET ROLE dailyfitness_app")
+        bind_rls_context(app, user_id=user_id, enable_personal_profile=True)
+        try:
+            changed = app.execute(
+                "UPDATE users SET training_goal = 'marathon' WHERE user_id = %s", (user_id,)
+            ).rowcount
+        except psycopg.errors.Error:
+            changed = 0
+
+    assert changed == 0
+    assert (
+        conn.execute(f"SELECT {GOAL_COLUMNS} FROM users WHERE user_id = %s", (user_id,)).fetchall()
+        == expected
+    )
+
+
+@pytest.mark.parametrize("user_id", DEMOS)
 def test_demo_strength_covers_every_muscle_group(conn: psycopg.Connection, user_id: str) -> None:
     rows = conn.execute(
         "SELECT DISTINCT primary_group::text FROM strength_sets WHERE user_id = %s", (user_id,)

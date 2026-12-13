@@ -21,7 +21,9 @@ if not OWNER_URL and os.environ.get("CI"):
 pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
 
 SEED = Path(__file__).resolve().parents[2] / "db" / "seed_base.sql"
+# The three KPI scenarios, and every demo profile (demo-inicio is a beginner without KPI figures).
 DEMOS = ["demo-doble", "demo-fatiga", "demo-optimo"]
+PROFILES = ["demo-doble", "demo-fatiga", "demo-inicio", "demo-optimo"]
 
 
 def app_role_url() -> str:
@@ -52,7 +54,7 @@ def dashboard(client: TestClient, user_id: str) -> dict[str, Any]:
     return response.json()
 
 
-@pytest.mark.parametrize("user_id", DEMOS)
+@pytest.mark.parametrize("user_id", PROFILES)
 def test_dashboard_returns_14_consecutive_days(client: TestClient, user_id: str) -> None:
     body = dashboard(client, user_id)
 
@@ -124,7 +126,7 @@ def test_day14_calorie_budgets(
     assert nutrition["rest"]["kcal_today"] == rest_kcal
 
 
-def test_demo_athletes_are_three_different_people() -> None:
+def test_demo_athletes_are_four_different_people() -> None:
     """Invented figures: no two demos alike, and none of the profile they used to share."""
     columns = ("age_years", "weight_kg", "height_cm", "ffm_kg", "hr_max", "hr_rest")
     retired = ({30}, {72.0}, {178.0}, {60.5}, {190}, {49, 50})
@@ -133,10 +135,10 @@ def test_demo_athletes_are_three_different_people() -> None:
             f"SELECT {', '.join(columns)} FROM users WHERE user_id LIKE 'demo-%'"
         ).fetchall()
 
-    assert len(rows) == 3
+    assert len(rows) == 4
     for column, values, old in zip(columns, zip(*rows, strict=True), retired, strict=True):
         assert not old & set(values), column
-    assert len(set(rows)) == 3
+    assert len(set(rows)) == 4
 
 
 @pytest.mark.parametrize("user_id", DEMOS)
@@ -150,10 +152,10 @@ def test_strength_progresses_week_over_week(client: TestClient, user_id: str) ->
 @pytest.mark.parametrize(
     ("app_env", "enabled", "expected"),
     [
-        ("production", False, DEMOS),
-        ("production", True, DEMOS),
-        ("local", False, DEMOS),
-        ("local", True, [*DEMOS, "personal-garmin"]),
+        ("production", False, PROFILES),
+        ("production", True, PROFILES),
+        ("local", False, PROFILES),
+        ("local", True, [*PROFILES, "personal-garmin"]),
     ],
 )
 def test_personal_profile_is_listed_only_when_enabled_locally(
@@ -185,13 +187,13 @@ def test_reading_dashboards_changes_no_rows(client: TestClient) -> None:
     query = "SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) FROM workouts t"
     with psycopg.connect(OWNER_URL, autocommit=True) as connection:
         before = connection.execute(query).fetchone()
-        for user_id in DEMOS:
+        for user_id in PROFILES:
             dashboard(client, user_id)
 
         assert connection.execute(query).fetchone() == before
 
 
-@pytest.mark.parametrize("user_id", DEMOS)
+@pytest.mark.parametrize("user_id", PROFILES)
 def test_biometrics_returns_30_nights_ending_on_the_dashboard_day(
     client: TestClient, user_id: str
 ) -> None:
@@ -208,7 +210,7 @@ def test_biometrics_hides_the_personal_profile(client: TestClient) -> None:
     assert client.get("/api/v1/users/unknown-user/biometrics").status_code == 404
 
 
-@pytest.mark.parametrize("user_id", DEMOS)
+@pytest.mark.parametrize("user_id", PROFILES)
 def test_profile_serves_the_same_zones_as_the_dashboard(client: TestClient, user_id: str) -> None:
     response = client.get(f"/api/v1/users/{user_id}/profile")
 

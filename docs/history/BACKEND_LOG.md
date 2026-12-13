@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-13] — Cuatro perfiles Demo con objetivo (refs #158): `build_demo_seed.py` añade el objetivo, la fecha de carrera, los días, la tirada larga y el gimnasio a `demo-optimo` (10K, 2027-04-18), `demo-fatiga` (media, 2027-03-21) y `demo-doble` (Hyrox, 2027-05-09), y el perfil nuevo `demo-inicio` (5K de principiante, sin fecha, 14 días de historial inventado) que sustituye al escenario `missed_session` (decisión B7). `seed_base.sql` regenerado (idempotente, las filas de los otros tres no cambian) y pruebas actualizadas (4 perfiles, objetivo, escritura rechazada). Sin cambios de esquema ni de contrato. Neon necesita volver a aplicar `seed_base.sql`; `demo-inicio` no tiene plan ni prescripciones guardados.
+
 ## [2026-12-13] — Migración `016_training_goal.sql` (aditiva, nulos en filas antiguas): objetivo cerrado (`5k`, `10k`, `half`, `marathon`, `hyrox`, `general_fitness`), fecha de carrera opcional, días de entrenamiento, día de tirada larga y gimnasio en `users`, con *checks* de coherencia; `GET/PUT /users/{id}/training-goal` (`getTrainingGoal`, `setTrainingGoal`; `422` fuera de reglas, `403` en la Demo) y cliente web regenerado. Base de `CU-06`. Neon necesita la migración antes de publicar (rama `feat/profile-goal-schedule`).
 
 ## [2026-12-13] — Esqueleto de periodización en `app/domain/periodization.py` (ADR-012): bloques de 4 semanas contados hacia atrás desde la fecha de carrera (3 de carga + 1 de descarga), puesta a punto de 1 semana (5K, 10K) o 2 (media, maratón, Hyrox), plazos mínimos con aviso «plazo corto» y tope de +10 % de volumen, y ciclo rodante 3+1 sin fecha. Dominio puro y determinista; sin cambios de esquema ni de contrato.
