@@ -4,6 +4,8 @@ Volume: no week runs more than +10 % over the previous loading week (a week afte
 taper is compared with the last loading week before it, so the return to load is not counted
 as growth); a deload week runs at most 85 % of the loading week before it; when the race falls
 inside the plan, the race week runs at most 75 % of the highest loading week (taper).
+Quality days: the quality and interval runs of each week (history included), so a plan that
+drops every intensity day shows it.
 Rules: no two hard days in a row and the long run on the chosen weekday, counted only where at
 least one day is planned (history is not the plan's choice). The 85 % and 75 % shares are
 DailyFitness conventions [P] derived from the deload (0.7) and taper (0.75 / 0.5) factors.
@@ -14,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from app.domain.numeric import round_half_up
-from app.domain.plan_rules import PLAN_DAYS, WEEK_DAYS, day_label
+from app.domain.plan_rules import INTENSITY_KINDS, PLAN_DAYS, WEEK_DAYS, day_label
 
 MAX_WEEKLY_INCREASE_PCT = 10.0
 DELOAD_MAX_SHARE = 0.85
@@ -32,6 +34,7 @@ class QualityDay:
 @dataclass(frozen=True, slots=True)
 class PlanQuality:
     weekly_run_minutes: tuple[float, ...]
+    weekly_quality_days: tuple[int, ...]
     # Largest rise of a week over its reference loading week, in percent (0 when none rises).
     max_increase_pct: float
     deload_present: bool
@@ -58,6 +61,13 @@ class PlanQuality:
 def weekly_run_minutes(days: Sequence[QualityDay]) -> tuple[float, ...]:
     return tuple(
         round_half_up(sum(d.run_minutes for d in days[week : week + WEEK_DAYS]), 1)
+        for week in range(0, PLAN_DAYS, WEEK_DAYS)
+    )
+
+
+def weekly_quality_days(days: Sequence[QualityDay]) -> tuple[int, ...]:
+    return tuple(
+        sum(d.kind in INTENSITY_KINDS for d in days[week : week + WEEK_DAYS])
         for week in range(0, PLAN_DAYS, WEEK_DAYS)
     )
 
@@ -146,6 +156,7 @@ def assess_plan(
     checks = _rule_checks(days, long_run_weekday)
     return PlanQuality(
         weekly_run_minutes=minutes,
+        weekly_quality_days=weekly_quality_days(days),
         max_increase_pct=max([0.0, *weekly_rises(minutes, recovery_weeks).values()]),
         deload_present=_deload_present(minutes, recovery_weeks),
         taper_required=taper_required,

@@ -41,6 +41,8 @@ El plan de 4 semanas de `doc 10` parte del lunes actual y su semana 4 es siempre
 
 Los porcentajes de Bosquet se midieron en fase precompetitiva y no se trasladan a una descarga normal.
 
+**Aclaración (2026-12-13, primer bloque largo):** al contar hacia atrás, las semanas sobrantes del principio se suman al primer bloque completo, que puede llegar a 5 o 6 semanas de carga seguidas (p. ej. Hyrox a 23 semanas). En ese caso ese tramo inicial lleva su propia descarga en medio (3 + descarga + 2, o 2 + descarga + 2) y su primera parte sube desde el factor 1,0. Así, tras la primera semana (de calibración), nunca hay más de 3 semanas de carga seguidas ni una semana que suba más de un 10 % sobre la última de carga. Un tramo de 4 (calibración + 3) no cambia y la puesta a punto tampoco. **Convención DailyFitness [P].**
+
 **Actualización (2026-12-13, corpus de objetivos):** el metaanálisis de Wang 2023 (`objetivo-5k.md`, PMID 37163550) encontró mejora también con puestas a punto de 7 días o menos, así que la semana de 5K y 10K ya tiene una fuente compatible. El tope de +10 % sigue siendo convención: el ensayo de Buist 2008 (PMID 17940147) no halló menos lesiones con un plan basado en la regla del 10 %, y la revisión de Fredette 2022 (PMID 34478518) no permite fijar una progresión universal. Los plazos mínimos siguen sin fuente.
 
 ## 3. Opciones valoradas

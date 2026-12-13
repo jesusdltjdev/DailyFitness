@@ -3,7 +3,7 @@
 | Case | Input | Expected |
 |---|---|---|
 | race 20 weeks away | 10K, Monday start | build x3 + deload, factors 1.0/1.05/1.1/0.7 |
-| hyrox 23 weeks away | long first block | 4 build weeks at 1.0 (no deload yet) |
+| hyrox 23 weeks away | long first block | build x3 + deload (the leading run is split) |
 | load ceiling | spike ACWR | no factor above 1.0 |
 | long run day | Saturday chosen | long_run every Saturday |
 | beginner | no race | quality days 0/1/1/1 as the level rules |
@@ -58,7 +58,7 @@ def test_weeks_and_factors_come_from_the_periodization() -> None:
     assert len(skeleton.day_kinds) == 28
 
 
-def test_a_long_first_block_keeps_building_flat() -> None:
+def test_a_long_first_block_gets_its_own_deload() -> None:
     hyrox = ColdStartAnswers(
         focus=Focus.HYBRID,
         goal="hyrox",
@@ -71,7 +71,12 @@ def test_a_long_first_block_keeps_building_flat() -> None:
     )
     skeleton = build_plan_skeleton(hyrox, MONDAY, SATURDAY, ceiling=1.1)
 
-    assert [(w.kind, w.volume_factor) for w in skeleton.weeks] == [("build", 1.0)] * 4
+    assert [(w.kind, w.volume_factor) for w in skeleton.weeks] == [
+        ("build", 1.0),
+        ("build", 1.05),
+        ("build", 1.1),
+        ("deload", 0.7),
+    ]
 
 
 def test_the_load_ceiling_only_lowers_factors() -> None:

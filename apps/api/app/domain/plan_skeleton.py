@@ -15,15 +15,19 @@ from app.domain.cold_start_plan import (
     DayKind,
     Focus,
     WeeklyVolume,
+    run_days_per_week,
     week_pattern,
 )
 from app.domain.models import AthleteLevel
 from app.domain.periodization import Goal, WeekKind, periodize
 from app.domain.plan_rules import LEVEL_RULES, PLAN_WEEKS, WEEK_DAYS, week_volume_factors
 
-# Quality days a build week aims for, and a deload or taper week (it keeps intensity and cuts
-# volume). The level caps both. DailyFitness conventions [P].
-BUILD_QUALITY_DAYS = 2
+# Quality days a build week aims for (2 only for an experienced runner with this many run days
+# or more), and a deload or taper week (it keeps intensity and cuts volume). The level caps
+# all of them. DailyFitness conventions [P].
+BUILD_QUALITY_DAYS = 1
+EXPERIENCED_BUILD_QUALITY_DAYS = 2
+TWO_QUALITY_DAYS_FROM_RUN_DAYS = 5
 RECOVERY_QUALITY_DAYS = 1
 # Upper bounds of the weekly running km bands of the onboarding answer.
 VOLUME_BANDS: tuple[tuple[float, WeeklyVolume], ...] = (
@@ -72,11 +76,19 @@ def load_ceiling(acwr_status: str, level: AthleteLevel) -> float:
     return max(week_volume_factors(acwr_status, level))
 
 
-def _quality_days(level: AthleteLevel, week: int, recovery: bool) -> int:
-    rules = LEVEL_RULES[level]
+def _quality_days(answers: ColdStartAnswers, week: int, recovery: bool) -> int:
+    rules = LEVEL_RULES[answers.level]
     if rules.quality_days is not None:
         return rules.quality_days[week]
-    wanted = RECOVERY_QUALITY_DAYS if recovery else BUILD_QUALITY_DAYS
+    if recovery:
+        wanted = RECOVERY_QUALITY_DAYS
+    elif (
+        answers.level == "experienced"
+        and run_days_per_week(answers) >= TWO_QUALITY_DAYS_FROM_RUN_DAYS
+    ):
+        wanted = EXPERIENCED_BUILD_QUALITY_DAYS
+    else:
+        wanted = BUILD_QUALITY_DAYS
     return min(wanted, rules.max_intensity_days[week])
 
 
@@ -95,7 +107,7 @@ def build_plan_skeleton(
         holds_today = (today - period.start).days in range(WEEK_DAYS)
         pattern = week_pattern(
             answers,
-            _quality_days(answers.level, period.index, recovery),
+            _quality_days(answers, period.index, recovery),
             today.weekday() if holds_today else None,
         )
         kinds = tuple(pattern.get(day, DayKind.REST).value for day in range(WEEK_DAYS))

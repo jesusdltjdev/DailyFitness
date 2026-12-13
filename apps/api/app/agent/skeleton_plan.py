@@ -40,6 +40,7 @@ from app.agent.training_plan import (
 )
 from app.db.history import WorkoutRow
 from app.domain.cold_start_plan import ColdStartAnswers, Weekday
+from app.domain.periodization import DELOAD_FACTOR
 from app.domain.plan_quality import (
     PlanQuality,
     QualityDay,
@@ -268,15 +269,25 @@ def expand_within_ramp(
 ) -> list[PlanWeek]:
     """`expand_plan` with the skeleton factors, lowering the first week that runs more than
     +10 % over the previous loading week (history included) until none does or the factor
-    reaches its floor."""
+    reaches its floor. A deload keeps its cut against the loading week it follows, so a
+    lowered loading week lowers the deload after it too."""
     factors = [week.volume_factor for week in skeleton.weeks]
     recovery = [week.is_recovery for week in skeleton.weeks]
     while True:
-        weeks = expand_plan(day_kinds, inputs, tuple(factors), focus)
+        weeks = expand_plan(day_kinds, inputs, tuple(_keep_deload_cut(factors, skeleton)), focus)
         steep = first_steep_week(weekly_run_minutes(_quality_days(weeks)), recovery)
         if steep is None or factors[steep] - RAMP_FACTOR_STEP < MIN_RAMP_FACTOR:
             return weeks
         factors[steep] = round(factors[steep] - RAMP_FACTOR_STEP, 2)
+
+
+def _keep_deload_cut(factors: list[float], skeleton: PlanSkeleton) -> list[float]:
+    """Each deload week at most DELOAD_FACTOR times the loading week before it."""
+    kept = list(factors)
+    for index, week in enumerate(skeleton.weeks):
+        if week.kind == "deload" and index > 0 and not skeleton.weeks[index - 1].is_recovery:
+            kept[index] = min(kept[index], round(DELOAD_FACTOR * kept[index - 1], 2))
+    return kept
 
 
 def generate_skeleton_plan(
