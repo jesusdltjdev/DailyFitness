@@ -40,6 +40,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
+    "schemathesis>=4",
 ]
 ingest = [
     "huggingface-hub>=2.7.0",
