@@ -40,7 +40,15 @@ SEED = 7  # RNF-07: sent where the provider accepts it
 MAX_DETAIL_CHARS = 300
 RATE_HEADER_PREFIXES = ("x-ratelimit-remaining-", "x-ratelimit-limit-")
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
-_KEY_LIKE = re.compile(r"(?:gsk_|sk-)[A-Za-z0-9_\-]+|Bearer\s+\S+", re.IGNORECASE)
+# Invisible format characters (zero-width, soft hyphen, BOM) could split a key in two.
+_FORMAT_CHARS = re.compile(r"[­​-‏‪-‮⁠-⁤﻿]")
+_KEY_LIKE = re.compile(
+    r"(?:gsk_|sk-)[A-Za-z0-9_\-]+|AIza[0-9A-Za-z_\-]{20,}|\b(?:Bearer|Basic)\b[\s:=]+\S+",
+    re.IGNORECASE,
+)
+_TOKEN = re.compile(r"[A-Za-z0-9_\-]{8,}")
+KEY_FRAGMENT_CHARS = 8  # a run sharing this many characters with the key is a piece of it
+MAX_SCANNED_CHARS = 1000  # only the head of a body is summarised (well above MAX_DETAIL_CHARS)
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _TRY_AGAIN = re.compile(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s", re.IGNORECASE)
 _TPM_USED = re.compile(r"Used (\d+)")
@@ -86,10 +94,34 @@ class LLMClient(Protocol):
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str: ...
 
 
+def _key_fragments(api_key: str) -> frozenset[str]:
+    key = api_key.lower()
+    n = KEY_FRAGMENT_CHARS
+    return frozenset(key[i : i + n] for i in range(len(key) - n + 1))
+
+
+def _redact_key_pieces(text: str, api_key: str) -> str:
+    """Any run of key characters that shares 8 of them with the key, in any letter case:
+    the key whole, cut in two, partly masked or with its case changed."""
+    fragments = _key_fragments(api_key)
+    if not fragments:
+        return text
+
+    def redact(match: re.Match[str]) -> str:
+        run = match.group().lower()
+        n = KEY_FRAGMENT_CHARS
+        pieces = (run[i : i + n] for i in range(len(run) - n + 1))
+        return "[redacted]" if any(piece in fragments for piece in pieces) else match.group()
+
+    return _TOKEN.sub(redact, text)
+
+
 def _safe_text(value: Any, api_key: str) -> str:
-    text = _CONTROL_CHARS.sub(" ", value if isinstance(value, str) else "").strip()
+    raw = value[:MAX_SCANNED_CHARS] if isinstance(value, str) else ""
+    text = _CONTROL_CHARS.sub(" ", _FORMAT_CHARS.sub("", raw)).strip()
     if api_key:
         text = text.replace(api_key, "[redacted]")
+        text = _redact_key_pieces(text, api_key)
     return _KEY_LIKE.sub("[redacted]", text)
 
 
