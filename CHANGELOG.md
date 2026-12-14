@@ -4,15 +4,36 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
 ### Añadido
 
 - **Vista móvil conectada a más casos de uso**: Resumen, Salud y Nutrición leen `GET /api/v1/users/{id}/dashboard` y marcan como ilustrativo lo que la API no sirve (`CU-01`); el *briefing* muestra la prescripción guardada y la hoja «Evidencia utilizada» (`CU-04`); «Posponer / Descanso» y «Restaurar sesión» recalculan la nutrición con `POST /api/v1/nutrition/recalculate` sin guardar nada (`CU-05`) (#207, #208, #210).
-- **Latencia de los *endpoints* deterministas en producción**: *script* de medición y resultados en el doc 08 §7.8 (#204).
+- **Historial semanal real (`CU-08`)**: la semilla Demo incluye el historial de planes semanales, el *dashboard* lo devuelve y el avance semanal de la vista móvil lo muestra (#225, #237).
+- **Entreno**: plan de la semana, vista de 30 días con arrastre y barra de estructura proporcional de la sesión (#253).
+- **Coach en vivo en la demo pública con Mistral (UE)**: `POST /api/v1/coach/prescribe-demo` genera la redacción en el servidor con solo cifras sin identificadores, apagado por defecto (`ENABLE_MISTRAL_LIVE=false`), con presupuesto diario global y por IP, *kill switch* y respaldo al *snapshot* ante cualquier error (#247).
+- **Plataforma de la API**: errores `application/problem+json`, identificador de petición, *log* de acceso y *endpoint* de disponibilidad (*readiness*) (#216).
+- **Pruebas basadas en propiedades** (Hypothesis) del dominio puro (#212).
+- **Medición en producción** de la latencia de los *endpoints* deterministas (#204), grabación reproducible de la demo de 90 s (#220) y guía de estudio del propietario (#222).
+- **Resumen en inglés** al inicio del `README.md` (#232).
 
-### Documentación
+### Cambiado
 
-- Añadido `CODE_OF_CONDUCT.md` y enlazado desde `CONTRIBUTING.md` (#227).
-- **Auditoría de honestidad** del `README.md` y de la documentación frente al código, la CI y el despliegue.
+- **Vista móvil adaptable**: carcasa responsive con modales contenidos y menú lateral en móvil (#251); anillo del Resumen centrado y *Daily Briefing* sin desplazamiento (#257).
+- **Respaldo de las citas**: el anclaje de cifras del razonamiento del Coach en la evidencia citada sube el apoyo léxico de 5 a 10 de 13 casos (#226).
+- **Calidad del plan**: los corredores con gimnasio conservan un día de gimnasio ligero cuando los días de carrera llenan la semana (#235).
+- **Escritorio retirado**: se elimina la vista de escritorio anterior (≈ 12 500 líneas), sus pruebas E2E y dependencias (`recharts`), y se ajusta la CSP de imágenes (#230, #244, #245, #248, #249).
+- **CI y cadena de suministro**: acciones fijadas por SHA, flujo de seguridad, SBOM y Dependabot agrupado (#214), más actualizaciones de dependencias (#238, #239, #241, #242).
+
+### Corregido
+
+- **Gráficos de la vista móvil**: el eje muestra los últimos 7 días terminando hoy y los datos son fieles a la API (#255).
+
+### Seguridad
+
+- El Coach en la nube solo recibe cifras sin identificadores y con presupuesto acotado; la clave de Mistral vive solo en el servidor (#247).
+- Cadena de suministro endurecida: acciones fijadas por SHA, SBOM y auditorías de dependencias en CI (#214).
+- Auditoría de honestidad de `README.md` y documentación frente al código, la CI y el despliegue (#218); `CODE_OF_CONDUCT.md` (#229).
 
 ## [0.4.0] - 2026-12-13
 

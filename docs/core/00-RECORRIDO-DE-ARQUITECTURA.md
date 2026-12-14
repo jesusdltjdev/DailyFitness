@@ -41,7 +41,7 @@ La maqueta calcula con respuestas que el navegador guarda; la API no escribe nad
 5. Recolocar una sesión perdida: `POST /api/v1/plans/replace-missed` (`CU-10`).
 6. Recalcular nutrición: `POST /api/v1/nutrition/recalculate` (`CU-05`, `app/api/nutrition.py`).
 
-La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts` (publicado en `v0.4.0`). En `main`, aún sin publicar a 2026-12-14, llama además al paso 6, a `GET /api/v1/users/{id}/dashboard` (`CU-01`) y a `GET /api/v1/users/{id}/prescription` (`CU-04`). El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
+La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts` (publicado en `v0.4.0`). Desde `v0.5.0` llama además al paso 6, a `GET /api/v1/users/{id}/dashboard` (`CU-01`) y a `GET /api/v1/users/{id}/prescription` (`CU-04`). El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
 
 ## 4. Cómo verificar cada afirmación en 1 minuto
 
