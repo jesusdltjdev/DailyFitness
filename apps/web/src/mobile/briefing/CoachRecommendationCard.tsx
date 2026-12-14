@@ -64,7 +64,7 @@ export function CoachRecommendationCard({
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-full bg-macro-protein px-3 py-2 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 active:scale-[0.99]"
+            className="min-h-[44px] rounded-full bg-macro-protein px-3 py-2 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 active:scale-[0.99]"
           >
             Reintentar
           </button>
