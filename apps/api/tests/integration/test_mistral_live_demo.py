@@ -44,6 +44,13 @@ def live_client(**settings: Any) -> TestClient:
     )
 
 
+@pytest.fixture(autouse=True)
+def empty_shared_budget() -> None:
+    """The daily budget lives in the database now: each test starts with it unspent."""
+    with psycopg.connect(OWNER_URL, autocommit=True) as connection:
+        connection.execute("DELETE FROM live_budget_usage")
+
+
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     with live_client() as test_client:

@@ -181,7 +181,7 @@ Los perfiles Demo son **atletas híbridos inventados y distintos** (sexo, edad, 
 
   * **Then** la sesión pasa directamente a *Día de descanso total*, el frontend invoca el endpoint *stateless* de recálculo en FastAPI, el presupuesto calórico y de carbohidratos se actualiza en pantalla eliminando el bloque de combustible de entreno, aparece el botón **Restaurar sesión** y la base de datos Demo permanece intacta para otros evaluadores.
 
-* **Test Automatizado Vinculado (CI):** `apps/web/e2e/cu05-reactive-rest.spec.ts` (`Playwright` E2E recorriendo Frontend $\rightarrow$ FastAPI *stateless* $\rightarrow$ actualización visible en UI).
+* **Test Automatizado Vinculado (CI):** `apps/web/e2e/phone-reactive-rest.spec.ts` (`Playwright` E2E recorriendo Frontend $\rightarrow$ FastAPI *stateless* $\rightarrow$ actualización visible en UI).
 
 ### Casos de uso de la maqueta móvil (`CU-06` a `CU-11`)
 
@@ -214,7 +214,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 * **Tablero Penpot:** `Onboarding_01` a `04`, `02b_Objetivo`, `02c_Disponibilidad`, `03b_Principiante`, `03c_Volumen_Semanal` (solo para Carrera e Híbrido; en Salud y Músculo el *stepper* cuenta un paso menos), `Modal_Fecha_Objetivo` y `Modal_Fecha_Objetivo_Plazo_Corto` (variante «plazo corto»: el plan se crea igualmente, con aviso y tope de +10 % semanal). Verificados en Penpot el 2026-12-13.
 * ***Endpoint* propuesto:** sin *endpoint* propio; las respuestas viajan en el cuerpo de `CU-07`. Perfil personal: persistencia local (migración 016).
 * **Regla Demo:** nada se guarda; al recargar vuelve al inicio.
-* **Pruebas:** `apps/api/tests/unit/test_cu06_onboarding_inputs.py` (validación Pydantic); `apps/web/src/mobile/onboarding/OnboardingFlow.test.tsx` (Vitest, saltos de paso); `apps/web/e2e/cu06-onboarding.spec.ts` (Playwright).
+* **Pruebas:** `apps/api/tests/unit/test_cu07_plans_preview_schema.py` (validación Pydantic); `apps/web/src/mobile/__tests__/OnboardingFlow.test.tsx` (Vitest, saltos de paso); `apps/web/e2e/phone-main-flow.spec.ts` (Playwright).
 
 ### `CU-07` — Plan inicial en frío (*cold start*)
 
@@ -239,7 +239,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 
 * **Tablero Penpot:** `State_01_Calibracion_Dia1`, `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual`. Muestran «Bloque 2 de 4 · 10K», chips de semana derivados del plan y la semana de puesta a punto; sin la palabra «mesociclo» (solo «bloque»). Verificados el 2026-12-13.
 * **Regla Demo:** el plan vive en memoria; los 4 perfiles Demo se sirven de *snapshots* (`ADR-005`).
-* **Pruebas:** `apps/api/tests/unit/test_cu07_cold_start_plan.py`; `apps/api/tests/integration/test_cu07_plans_preview.py`; `apps/web/src/mobile/onboarding/coldStartPlan.test.ts` (adaptador); `apps/web/e2e/cu07-cold-start.spec.ts`.
+* **Pruebas:** `apps/api/tests/unit/test_cu07_cold_start_plan.py`; `apps/api/tests/integration/test_cu07_plans_preview.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/phone-main-flow.spec.ts`.
 
 ### `CU-08` — Avance semanal del plan
 
@@ -262,7 +262,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 
 * **Tablero Penpot:** `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual` (estructura «Bloque N de 4», sin «mesociclo»).
 * **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*. El historial de semanas sale de la semilla: cada perfil Demo tiene 4 semanas inventadas (del 2026-10-26 al 2026-11-22) antes de sus 14 días, con sesiones previstas, hechas y perdidas, y `GET /api/v1/users/{id}/dashboard` devuelve en `weekly_history` hasta 12 semanas terminadas (previstas, hechas, perdidas y carga en AU). Las semanas antiguas no añaden noches, así que la basal de VFC y las cifras del día 14 (§4) no cambian.
-* **Pruebas:** `apps/api/tests/unit/test_cu08_weekly_advance.py`; `apps/api/tests/integration/test_cu08_plans_advance.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/cu08-weekly-advance.spec.ts`.
+* **Pruebas:** `apps/api/tests/unit/test_cu08_weekly_advance.py`; `apps/api/tests/integration/test_cu08_plans_advance.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/phone-main-flow.spec.ts`.
 
 ### `CU-09` — Sugerencia diaria: aceptar o rechazar
 
@@ -288,7 +288,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 * **Tablero Penpot:** `DB_05d_Cambio_Propuesto` (aprobado), `DB_05e_Cambio_Moderado` (aprobado), `Modal_Registrar_Alternativa` (aprobado; muestra el resumen «Carrera · 40 min · 7,5 km · Esfuerzo Exigente», conserva «Hecho contra la recomendación» y el aviso Art. 50).
 * ***Endpoint* propuesto:** `POST /api/v1/daily/decision` (calcula el día; el registro queda en memoria del navegador).
 * **Regla Demo:** nada se guarda; el cálculo usa la decisión de seguridad del perfil Demo.
-* **Pruebas:** `apps/api/tests/unit/test_cu09_daily_decision.py`; `apps/api/tests/integration/test_cu09_daily_decision_endpoint.py`; `apps/web/src/mobile/briefing/AlternativeActivityModal.test.tsx`; `apps/web/e2e/cu09-daily-decision.spec.ts`.
+* **Pruebas:** `apps/api/tests/unit/test_cu09_daily_decision.py`; `apps/api/tests/integration/test_cu09_daily_decision_endpoint.py`; `apps/web/src/mobile/briefing/AlternativeActivityModal.test.tsx`.
 
 ## `CU-10` — Recolocación de una sesión no realizada
 
@@ -313,7 +313,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 * **Decisión B7 (aprobada):** el escenario `missed_session` se rehace como `demo-inicio` (principiante 5K, sin fecha).
 * **Tablero Penpot:** `DB_05f_Sesion_No_Realizada` y `DB_05f_Sesion_No_Realizada_Descartada` («Descartada, no se acumula»: sin amontonar, gimnasio intacto, sin devolver volumen, aviso Art. 50). Verificados el 2026-12-13.
 * **Regla Demo:** *stateless*; el escenario `missed_session` (`demo-inicio`) se calcula en la petición.
-* **Pruebas:** `apps/api/tests/unit/test_cu10_replace_missed.py`; `apps/api/tests/integration/test_cu10_replace_missed.py`; `apps/web/src/mobile/briefing/MissedSessionSlide.test.tsx`; `apps/web/e2e/cu10-missed-session.spec.ts`.
+* **Pruebas:** `apps/api/tests/unit/test_cu10_replace_missed_schema.py`; `apps/api/tests/integration/test_cu10_replace_missed.py`; `apps/web/src/mobile/briefing/MissedSessionSlide.test.tsx`.
 
 ### `CU-11` — Configuración de entrenamiento (esbozo)
 

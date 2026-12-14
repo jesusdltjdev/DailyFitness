@@ -21,5 +21,8 @@ def client() -> Iterator[TestClient]:
 def test_ready_pings_the_database(client: TestClient) -> None:
     response = client.get("/ready")
 
-    assert (response.status_code, response.json()) == (200, {"status": "ready"})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"status": "ready", "live_demo": "off"},
+    )
     assert response.headers["cache-control"] == "no-store"

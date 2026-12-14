@@ -19,14 +19,16 @@ from app.domain.daily_decision import (
     Effort,
 )
 from app.domain.models import SafetyFlag
-from app.schemas.base import StrictModel
+from app.schemas.base import UNIQUE_ITEMS, StrictModel
 
 
 class DailyDecisionRequest(StrictModel):
     """CU-09 inputs: closed options only (RF-05); there is no keep_plan."""
 
     saved_kind: PlannedSessionKind
-    safety_flags: list[SafetyFlag] = Field(default_factory=list, max_length=len(SafetyFlag))
+    safety_flags: list[SafetyFlag] = Field(
+        default_factory=list, max_length=len(SafetyFlag), json_schema_extra=UNIQUE_ITEMS
+    )
     decision: Decision
     alternative: Alternative | None = None
     duration_min: int | None = Field(

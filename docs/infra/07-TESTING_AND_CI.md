@@ -61,12 +61,17 @@ Se ejecuta en `pull_request` y `push` a `main`.
 | Job | Contenido |
 | :--- | :--- |
 | `privacy` | `tools/privacy-guard.sh`: falla si se versionan exportaciones de salud (FIT/GPX/TCX), volcados de BD, `.env`, `.ai-bus`, sesiones de Garmin o valores con forma de credencial, o si los `.dockerignore`/`.vercelignore` dejan de ser listas de permitidos |
+| `docs` | `tools/check-doc-links.mjs` (ver §5.1): enlaces, *anchors* y rutas citadas en la documentación; informativo, no está en los checks requeridos |
 | `api` | `ruff` (lint y formato), migración sobre `pgvector/pgvector:0.8.7-pg17`, `pytest` con cobertura de `app/domain` |
 | `web` | `biome`, `tsc --noEmit`, `vitest`, `vite build` |
 | `contracts` | Regenera `openapi.json` y el SDK; falla si hay divergencia |
 | `compose` | `docker compose config` y `build`; levanta el *stack* en modo demo (`ENABLE_LIVE_COACH=false`) y ejecuta la suite E2E con Playwright (Chromium) |
 
 ## 5. Notas
+
+### 5.1 Integridad de la documentación (`tools/check-doc-links.mjs`)
+
+Script de Node sin dependencias (`node tools/check-doc-links.mjs`, menos de 1 s) que recorre los `*.md` versionados y comprueba: (a) que los enlaces e imágenes relativos apunten a ficheros existentes; (b) que los `#anchors` coincidan con los *slugs* de los encabezados al estilo GitHub (minúsculas, tildes conservadas, sin signos de puntuación); (c) que las rutas del repositorio citadas en código en línea (`apps/…`, `docs/…`, `tools/…`, `scripts/…`, `db/…`) existan. Los registros append-only de `docs/history/` quedan fuera de (c) porque citan ficheros ya retirados; las excepciones puntuales están en `IGNORED_CODE_PATHS`. Los enlaces `http(s)` se ignoran salvo con `--external` (HEAD con reintentos; uso manual, nunca en CI). Pruebas: `node --test tools/check-doc-links.test.mjs`. El *job* `docs` de `ci.yml` lo ejecuta, pero no figura entre los checks requeridos de `main`.
 
 * `tools/codegen` es un paquete aislado con TypeScript 6: `@hey-api/openapi-ts` necesita la API JavaScript del compilador, que TypeScript 7.0 no incluye. `apps/web` compila con TypeScript 7.
 * En `DB-01`, `INSERT` sobre un perfil Demo falla con `42501`; `UPDATE` y `DELETE` afectan a `0` filas porque RLS las filtra antes de que actúe el *trigger*.

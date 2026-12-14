@@ -3,7 +3,7 @@
 - **Estado:** Sustituido por `ADR-011`: la vista de escritorio y sus teselas OSM se retiraron en `v0.5.0`; la maqueta móvil no carga teselas de mapas. Se conserva como registro histórico.
 - **Fecha:** 2026-12-08
 - **Responsable:** `jesusdltjdev`
-- **Referencias:** PR #99 (`feat(web): render OpenStreetMap street tiles under demo run routes only`), `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`, `apps/web/src/features/run/osmTiles.ts`, `apps/web/vercel.json`, `README.md`.
+- **Referencias:** PR #99 (`feat(web): render OpenStreetMap street tiles under demo run routes only`), `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`, `apps/web/vercel.json`, `README.md`.
 
 ## Contexto
 
@@ -13,7 +13,7 @@ El detalle de carrera (`Carreras`) representaba la ruta GPS como una polilínea 
 
 Mostrar teselas raster de **OpenStreetMap** (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) debajo del recorrido SVG **solo en perfiles Demo**, manteniendo el dibujo SVG 100 % local para el perfil personal:
 
-- **Sin nuevas dependencias:** `apps/web/src/features/run/osmTiles.ts` calcula la proyección Web Mercator y alinea únicamente las teselas visibles del *bounding box* (zoom máximo 16, entre 4 y 9 teselas, sin precarga ni parámetros de invalidación).
+- **Sin nuevas dependencias:** `osmTiles.ts` (retirado con la vista de escritorio) calculaba la proyección Web Mercator y alinea únicamente las teselas visibles del *bounding box* (zoom máximo 16, entre 4 y 9 teselas, sin precarga ni parámetros de invalidación).
 - **Puerta de privacidad en profundidad:** `RouteMap` y `RunDetailView` fijan `showTiles = false` por defecto; `App.tsx` solo lo habilita si `activeProfile?.is_demo === true` y `RunView` exige además `userId.startsWith("demo-")`. En el perfil personal no se construye ni solicita ninguna URL de teselas.
 - **CSP y atribución:** `apps/web/vercel.json` autoriza `https://tile.openstreetmap.org` exclusivamente en `img-src` (con `Referrer-Policy: strict-origin-when-cross-origin`), y la tarjeta incluye la atribución accesible `© OpenStreetMap contributors` enlazada a la licencia de OSM.
 

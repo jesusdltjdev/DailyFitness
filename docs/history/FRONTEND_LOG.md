@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Un solo sistema de captura de la demo
+
+- README embebe `docs/assets/demo/demo-movil.webp` (~60 s); nueva guía `docs/frontend/08-GRABAR_LA_DEMO.md` con comandos y guion de voz actualizado; eliminados el guion de captura y el GIF anteriores.
+
 ## [2026-12-14] — Captura de la demo móvil: vídeo, WebP y stills reproducibles
 
 - `e2e/record-demo.spec.ts` (solo con `RECORD_DEMO=1`, CI lo omite) graba 390×844 el escenario Carlos (demo-optimo), el Evidence Drawer y la sesión no realizada de Elena, con movimiento reducido para que dos grabaciones den el mismo flujo; `scripts/encode-demo.mjs` genera `docs/assets/demo/` (WebP animado, MP4 y 3 stills) y `src/demoAssets.test.ts` vigila el presupuesto de tamaño. Solo datos demo inventados.

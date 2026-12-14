@@ -28,6 +28,9 @@ git diff --exit-code
 
 # Guarda de privacidad (desde la raíz)
 bash tools/privacy-guard.sh
+
+# Enlaces, anchors y rutas de la documentación (desde la raíz)
+node tools/check-doc-links.mjs
 ```
 
 ## Pull Requests y CI
