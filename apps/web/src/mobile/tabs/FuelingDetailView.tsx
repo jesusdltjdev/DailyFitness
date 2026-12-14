@@ -124,7 +124,7 @@ export function FuelingDetailView() {
       {/* Card 2: 2 · DURANTE (INTRA) (API intra CHO range & glucose/fructose mix) */}
       <section className="rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-domain-nutrition/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-domain-nutrition-ink">
+          <span className="rounded-full bg-domain-nutrition/8 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-domain-nutrition-ink">
             2 · DURANTE (INTRA)
           </span>
           <span className="tabular-nums text-[12px] font-bold text-domain-nutrition-ink">
@@ -147,7 +147,7 @@ export function FuelingDetailView() {
       {/* Card 3: 3 · DESPUÉS (POST) (API post protein & CHO range; examples & mL explicitly illustrative) */}
       <section className="rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-domain-strength/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-domain-strength-ink">
+          <span className="rounded-full bg-domain-strength/8 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-domain-strength-ink">
             3 · DESPUÉS (POST)
           </span>
           <span className="text-[12px] font-medium text-text-muted">0–60 min tras acabar</span>

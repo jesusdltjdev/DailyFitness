@@ -130,7 +130,6 @@ export function ProfileHubOverlay() {
 
       <button
         type="button"
-        aria-label={`Perfil de ${profile.shortName}`}
         onClick={() => setOverlay("config_entrenamiento")}
         className="flex w-full items-center gap-3.5 rounded-[22px] bg-surface-card px-4 py-5 text-left hover:bg-surface-subtle"
       >

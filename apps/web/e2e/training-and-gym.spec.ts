@@ -116,7 +116,7 @@ test("safety veto never offers Mantener plan and calls POST /api/v1/daily/decisi
   const errors = trackErrors(page);
   const phone = await openShowcase(page, /Sofía · Veto de seguridad/);
 
-  await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
   await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
   await expect(progress).toHaveAttribute("aria-valuemax", "7");
@@ -177,7 +177,7 @@ test("missed session slide calls POST /api/v1/plans/replace-missed and recovers 
     await route.continue();
   });
 
-  await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
   const progress = phone.getByRole("progressbar");
   for (let slide = 2; slide <= 6; slide += 1) {
     await phone.getByRole("button", { name: "Siguiente" }).click();

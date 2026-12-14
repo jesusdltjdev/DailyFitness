@@ -54,7 +54,7 @@ describe("Week plan missed-day rendering (neutral rest language, CU-05/CU-08 dat
 
     const thursdayCell = screen.getByTestId("plan-day-cell-w1-J");
     expect(thursdayCell.getAttribute("data-plan-cell-state")).toBe("rest");
-    expect(thursdayCell.getAttribute("aria-label")).toBe("Jue 3 dic, Descanso");
+    expect(thursdayCell.textContent).toContain("Jue 3 dic, Descanso");
     expect(thursdayCell.textContent).not.toMatch(/[×xX✕✖]/);
     // No red/alert dot or any discipline dot inside the missed cell
     expect(thursdayCell.querySelectorAll(".rounded-full.h-1\\.5").length).toBe(0);
@@ -89,7 +89,7 @@ describe("Week plan missed-day rendering (neutral rest language, CU-05/CU-08 dat
     const dialog = screen.getByRole("dialog", { name: "Plan de 4 semanas" });
     const thursdayCell = within(dialog).getByTestId("plan-day-cell-w1-J");
     expect(thursdayCell.getAttribute("data-plan-cell-state")).toBe("rest");
-    expect(thursdayCell.getAttribute("aria-label")).toBe("Jue 3 dic, Descanso");
+    expect(thursdayCell.textContent).toContain("Jue 3 dic, Descanso");
     expect(within(dialog).queryByText("No realizada")).toBeNull();
   });
 });
@@ -173,7 +173,7 @@ describe("Week plan drag / keyboard interaction -> 30-day view sharing PlanDayCe
     expect(within(dialog).getByTestId("monthly-plan-30day-grid")).toBeDefined();
 
     // Escape closes the 30-day sheet
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Plan de 4 semanas" })).toBeNull();
 
     vi.unstubAllGlobals();
@@ -186,7 +186,9 @@ describe("Week plan drag / keyboard interaction -> 30-day view sharing PlanDayCe
       </MockStoreProvider>,
     );
 
-    const expandButton = screen.getByRole("button", { name: "Abrir vista de 30 días del plan" });
+    const expandButton = screen.getByRole("button", {
+      name: "Desliza o pulsa para ver 30 días del plan",
+    });
     expect(expandButton.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(expandButton);
 

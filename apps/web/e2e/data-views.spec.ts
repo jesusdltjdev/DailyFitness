@@ -111,7 +111,7 @@ test("Perfil y ajustes and Entrenamiento y zonas FC enforce read-only demo and u
   await expect(demoConfig.getByTestId("training-config-readonly-banner")).toBeVisible();
   await expect(demoConfig.getByRole("button", { name: "Guardar" })).toBeDisabled();
   await expect(demoConfig.getByRole("button", { name: "Miércoles (X)" })).toBeDisabled();
-  await expect(demoConfig.getByRole("button", { name: "Meta del plan: 10K" })).toBeDisabled();
+  await expect(demoConfig.getByRole("button", { name: "Meta del plan 10K" })).toBeDisabled();
   await expect(demoConfig.getByRole("switch", { name: "Acceso a gimnasio" })).toBeDisabled();
 
   // 2. User-created plan (Onboarding -> CU-06/CU-07): CU-11 closed choices confirm via POST /api/v1/plans/preview.
@@ -144,12 +144,12 @@ test("Perfil y ajustes and Entrenamiento y zonas FC enforce read-only demo and u
   await tuesday.click();
   await expect(tuesday).toHaveAttribute("aria-pressed", "true");
 
-  await config.getByRole("button", { name: "Meta del plan: 10K" }).click();
+  await config.getByRole("button", { name: "Meta del plan 10K" }).click();
   await phone
     .getByRole("dialog", { name: "Meta del plan" })
     .getByRole("button", { name: "Media maratón" })
     .click();
-  await expect(config.getByRole("button", { name: "Meta del plan: Media maratón" })).toBeVisible();
+  await expect(config.getByRole("button", { name: "Meta del plan Media maratón" })).toBeVisible();
 
   await config.getByRole("button", { name: /Fecha de carrera/ }).click();
   const dateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });

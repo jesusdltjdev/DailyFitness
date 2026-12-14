@@ -1,5 +1,6 @@
 import { MUSCLE_GROUP_LABELS } from "../briefing/briefingModel";
 import type { GymRoutine } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { DumbbellIcon } from "./tabShared";
 
 interface RoutinePickerSheetProps {
@@ -15,8 +16,10 @@ export function RoutinePickerSheet({
   onSelect,
   onClose,
 }: RoutinePickerSheetProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose);
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Elegir otra rutina"

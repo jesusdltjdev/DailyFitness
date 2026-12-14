@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-14] — Accesibilidad del móvil: axe sin críticos, teclado en hojas y objetivos táctiles de 44 px
+
+- Contraste de chips/avatares corregido sin tocar los tokens (fondo sólido en el selector de escenarios, tinte 8 %); nombres accesibles que contienen el texto visible; `<main>` y paneles etiquetados.
+- Hook `useModalA11y`: foco atrapado, Escape cierra solo el modal superior y el foco vuelve al origen en todas las hojas y modales; `prefers-reduced-motion` anula transiciones y animaciones; controles de 44 px mínimo.
+- Spec `e2e/phone-a11y.spec.ts` (axe serious/critical = 0, teclado, movimiento reducido, objetivos táctiles) corre en el job `compose`.
+
 ## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
 
 - Helper único `lastNDays(hoy, n)` (`mobile/data/chartDateAxis.ts`, zona Europe/Madrid, `as_of` de la API como «hoy») usado en Sueño, VHR, FC en reposo, Peso, Nutrición y Constancia semanal; hoy es siempre la columna derecha.

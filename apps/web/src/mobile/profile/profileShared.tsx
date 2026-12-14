@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronRightIcon } from "../tabs/tabShared";
+import { useModalA11y } from "../useModalA11y";
 import { ChevronLeftIcon } from "./settingsIcons";
 
 export interface IconTone {
@@ -186,12 +187,14 @@ export function OptionSheet<T extends string>({
   onSelect,
   onClose,
 }: OptionSheetProps<T>) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose);
   return (
     <div
       className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40"
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -251,12 +254,12 @@ export function ValueRow({ label, value, onClick, disabled = false }: ValueRowPr
       onClick={() => {
         if (!disabled) onClick();
       }}
-      aria-label={`${label}: ${value}`}
+      aria-label={`${label} ${value}`}
       className={`flex w-full items-center justify-between gap-3 py-2.5 text-left ${
         disabled ? "cursor-not-allowed opacity-65" : ""
       }`}
     >
-      <span className="text-[14px] font-medium text-text-primary">{label}</span>
+      <span className="text-[14px] font-medium text-text-primary">{label}</span>{" "}
       <span
         className={`flex items-center gap-1 text-[14px] font-semibold ${
           disabled ? "text-[#6C6C72]" : "text-[#0066DB]"

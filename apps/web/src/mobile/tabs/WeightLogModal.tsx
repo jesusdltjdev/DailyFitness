@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMockStore } from "../MockStoreContext";
+import { useModalA11y } from "../useModalA11y";
 
 function formatKgEs(value: number): string {
   return new Intl.NumberFormat("es-ES", {
@@ -17,6 +18,7 @@ export function WeightLogModal({
   initialBodyFatPct: number;
   onClose: () => void;
 }) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose);
   const { logWeight } = useMockStore();
   const [weightKg, setWeightKg] = useState<number>(initialWeightKg);
   const [bodyFatPct, setBodyFatPct] = useState<number>(initialBodyFatPct);
@@ -47,6 +49,7 @@ export function WeightLogModal({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Registrar peso"

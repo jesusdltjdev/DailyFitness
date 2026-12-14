@@ -31,6 +31,12 @@
 }
 
 @layer base {
+  /* Visible keyboard focus by default; per-component focus-visible utilities override it */
+  :where(button, a[href], select, input, [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-domain-running-ink);
+    outline-offset: 2px;
+  }
+
   body {
     background-color: var(--color-surface-canvas);
     color: var(--color-text-primary);
@@ -124,5 +130,19 @@ body.showcase-body-lock {
   .briefing-slide-forward,
   .briefing-slide-backward {
     animation: none;
+  }
+
+  /* Non-essential motion off everywhere: transitions and decorative animations resolve instantly */
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the reduced-motion reset must beat every utility class */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reset */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reset */
+    transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reset */
+    scroll-behavior: auto !important;
   }
 }
