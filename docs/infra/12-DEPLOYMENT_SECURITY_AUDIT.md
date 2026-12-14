@@ -2,7 +2,7 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.2
-- **Última revisión:** 2026-12-08
+- **Última revisión:** 2026-12-14
 - **Responsable:** `jesusdltjdev`
 
 **Alcance:** solo los dos hosts públicos de la demo: web `https://dailyfitness-sigma.vercel.app` y API `https://dailyfitness-api.vercel.app` (Vercel Hobby, Neon Free UE con datos Demo inventados).  
@@ -21,12 +21,12 @@
 | 7 | Caché de respuestas | Sin caché compartida de datos; los *assets* no se cacheaban | **Corregido** (*assets* y lecturas Demo) |
 | 8 | Mensajes de error | Sin trazas ni datos internos; los 422 repiten la entrada del cliente | Recomendación |
 | 9 | Documentación expuesta | `/docs`, `/redoc` y `/openapi.json` públicos | **Corregido** |
-| 10 | Coste por abuso sin autenticación | Sin límite de frecuencia ni caché ante Neon | **Caché corregida**; límite de frecuencia preparado, sin aplicar |
+| 10 | Coste por abuso sin autenticación | Sin límite de frecuencia ni caché ante Neon | **Corregido** (caché y límite de frecuencia aplicado el 2026-12-08, ver 4.1 y 5) |
 
 ## 2. Comprobaciones superadas
 
 * **Solo lectura Demo.** `PUT …/runner-level` y `POST …/strength-sessions` sobre un perfil Demo devuelven `403 DEMO_READ_ONLY`. `POST /coach/prescribe` y `POST /training-plan/generate` devuelven `403 LIVE_COACH_DISABLED`: en producción no se llama a ningún proveedor de IA ni se aceptan claves. `POST /nutrition/recalculate`, `POST …/strength-summary` (`CU-05`), `POST /plans/preview` (`CU-07`), `POST /plans/advance` (`CU-08`), `POST /daily/decision` (`CU-09`) y `POST /plans/replace-missed` (`CU-10`) son *stateless* por diseño: calculan y no escriben.
-* **Privacidad.** `personal-garmin` responde `404` y `POST /api/v1/garmin/sync` no está montado (`404`); el `openapi.json` publicado en la fecha de la auditoría no lo incluía. La lista de perfiles solo devuelve los tres Demo.
+* **Privacidad.** `personal-garmin` responde `404` y `POST /api/v1/garmin/sync` no está montado (`404`); el `openapi.json` publicado en la fecha de la auditoría no lo incluía. La lista de perfiles solo devuelve los perfiles Demo (tres en la fecha de la auditoría; cuatro desde `v0.4.0`, con `demo-inicio`).
 * **Configuración de Vercel.** La API solo tiene dos variables de entorno (orígenes CORS y la URL del rol de ejecución con RLS); sin claves de IA ni de Langfuse, `APP_ENV` queda en `production` y el Coach en vivo, apagado. Las *preview deployments* de ambos proyectos están protegidas por Vercel Authentication.
 * **Web estática.** Sin *source maps* públicos ni ficheros sensibles (`.env`, `.git/`, `package.json`). El *bundle* solo contacta con la API de producción y, únicamente en el detalle de carreras de los perfiles Demo, carga teselas raster de `https://tile.openstreetmap.org` (el perfil personal nunca pide teselas a terceros). HSTS con `preload` lo pone Vercel en ambos hosts.
 * **CORS.** Un origen ajeno no recibe `Access-Control-Allow-Origin` y su *preflight* se rechaza.
@@ -69,7 +69,7 @@
 
 ## 4. Recomendaciones abiertas
 
-1. **Aplicar el límite de frecuencia (prioritaria, ver 4.1).** No hay coste de IA, porque el Coach en vivo está apagado.
+1. **Límite de frecuencia:** aplicado el 2026-12-08 (4.1); no se ha vuelto a comprobar desde entonces. No hay coste de IA, porque el Coach en vivo está apagado.
 2. **Alertas de consumo en Neon y Vercel.** La caché y el límite reducen el riesgo, pero no lo eliminan:
    * La clave de caché incluye la URL completa y el `Origin`: quien añada parámetros aleatorios o cambie esa cabecera se salta la caché y llega a Neon.
    * Con tráfico continuo, cada URL se renueva cada 5 minutos, así que Neon puede no llegar a suspenderse.
@@ -77,7 +77,7 @@
 3. **Errores 422.** Repiten la entrada del cliente (comportamiento por defecto de FastAPI). No filtran datos de otros usuarios ni la clave BYOK (esa cabecera no se valida), y el límite de 64 KiB acota su tamaño. Se puede eliminar el campo `input` de las respuestas si se quiere un contrato de error más estricto.
 4. **Previews y CSP.** La CSP de la web fija el host de la API de producción. Si una *preview* apuntase a otra API, habría que añadirla a `connect-src`.
 
-### 4.1 Regla de límite de frecuencia (preparada, sin aplicar)
+### 4.1 Regla de límite de frecuencia (aplicada el 2026-12-08)
 
 Proyecto `dailyfitness-api`, que el 2026-12-08 no tenía configuración propia de *firewall*. El cuerpo exacto está en `apps/api/firewall/api-rate-limit.json` y sirve para `PATCH /v1/security/firewall/config?projectId=…&teamId=…` de la API de Vercel. Equivalente en el panel (*Firewall → Rules → New Rule* y publicar los cambios):
 
@@ -105,7 +105,7 @@ Tras fusionar se comprobó en producción que la web y la API responden, que las
 
 ## 6. Publicación
 
-Vercel permanece desconectado de GitHub: fusionar un PR en `main` **no** publica cambios. Toda publicación a producción se realiza a partir de una etiqueta SemVer (`vX.Y.Z`) mediante `.github/workflows/release.yml` y `.github/workflows/deploy.yml`, con aprobación manual obligatoria en el entorno `production` de GitHub.
+Vercel permanece desconectado de GitHub: fusionar un PR en `main` **no** publica cambios. El flujo previsto publica a partir de una etiqueta SemVer (`vX.Y.Z`) mediante `.github/workflows/release.yml` y `.github/workflows/deploy.yml`, con aprobación manual obligatoria en el entorno `production` de GitHub. Excepción comprobada el 2026-12-14: `v0.4.0` (`6b760ff`) se publicó en ambos proyectos de Vercel el 2026-12-13 sin pasar por `deploy.yml` (su última ejecución es de `v0.3.1`), así que en esa versión no constan las migraciones en Neon ni los *smoke checks* del flujo.
 
 ### 6.1 Configuración inicial (entorno `production` y secretos)
 
@@ -159,7 +159,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    * *(a)* Checkout de `refs/tags/vX.Y.Z`.
    * *(b)* Migraciones y *seed* Demo en Neon (`cd apps/api && uv run --locked python scripts/setup_database.py`, excluyendo siempre `personal-garmin`).
    * *(c)* Despliegue a producción en Vercel de la API y después de la web (`vercel deploy --prod --yes --token "$VERCEL_TOKEN"`).
-   * *(d)* *Smoke checks* automáticos con `curl`: `/health` (`200`), `/api/v1/users` y los 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`), web (`200`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
+   * *(d)* *Smoke checks* automáticos con `curl`: `/health` (`200`), `/api/v1/users` y el `dashboard` de 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`; `demo-inicio` aún no se comprueba), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`), web (`200`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
 
 ### 6.3 Rollback
 

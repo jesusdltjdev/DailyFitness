@@ -299,6 +299,10 @@ export type Dashboard = {
      * Strength
      */
     strength: Array<GroupStrengthProgression>;
+    /**
+     * Weekly History
+     */
+    weekly_history: Array<PlanWeekEntry>;
 };
 
 /**
@@ -1569,6 +1573,38 @@ export type PlanWeek = {
         PlanDay,
         PlanDay
     ];
+};
+
+/**
+ * PlanWeekEntry
+ *
+ * One finished Monday-Sunday week: planned sessions against recorded ones (CU-08).
+ */
+export type PlanWeekEntry = {
+    /**
+     * Week Start
+     */
+    week_start: string;
+    /**
+     * Week End
+     */
+    week_end: string;
+    /**
+     * Sessions Planned
+     */
+    sessions_planned: number;
+    /**
+     * Sessions Done
+     */
+    sessions_done: number;
+    /**
+     * Sessions Missed
+     */
+    sessions_missed: number;
+    /**
+     * Training Load Au
+     */
+    training_load_au: number;
 };
 
 export type PlanWeekFocus = 'calibration' | 'build' | 'deload' | 'taper';

@@ -2,7 +2,7 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.1
-- **Última revisión:** 2026-12-08
+- **Última revisión:** 2026-12-14
 - **Responsable:** `jesusdltjdev`
 
 **Nota de estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
@@ -43,6 +43,7 @@ Criterios de curación (decididos al crear el corpus, ver `BACKEND_LOG.md`):
 * Cada documento tiene una fuente principal de uno de los cuatro niveles admitidos; las revisiones narrativas y los estudios observacionales son referencias secundarias etiquetadas.
 * Las reglas propias de la aplicación se marcan como tales dentro del texto.
 * Los cuatro documentos `objetivo-*.md` (5K, media maratón, maratón y Hyrox, 2026-12-13) solo citan fuentes con PMID comprobado en PubMed; las cifras de ADR-012 sin fuente siguen marcadas como «Criterio DailyFitness».
+* Las cantidades con unidad se escriben con cifras («7 horas», «2 semanas», «8 a 12 semanas»; 2026-12-14), para que el modelo, `UNGROUNDED_FIGURE` (§5.2) y el respaldo de las citas (§7.5) las lean igual. Los títulos `##` no cambian, así que los `chunk_id` tampoco.
 
 ### 2.2 Fragmentación y *embeddings*
 
@@ -86,7 +87,7 @@ El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos po
 
 Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings, elimina duplicados y corta en 8. Si una plantilla no devuelve nada, la API responde `503 KNOWLEDGE_BASE_EMPTY`.
 
-**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 47 filas, el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off`, la ordenación por distancia sí usa el índice. El *recall* y la latencia a escala están medidos con vectores sintéticos (§7.6); con el corpus real no.
+**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 63 filas (47 hasta el 2026-12-13), el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off`, la ordenación por distancia sí usa el índice. El *recall* y la latencia a escala están medidos con vectores sintéticos (§7.6); con el corpus real no.
 
 ## 5. Nodo 4: LLM y *guardrails* de salida
 
@@ -125,6 +126,7 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 | `TITLE_CONTRADICTS` | Un título que nombra una zona o un RPE por encima de la sesión |
 | `NON_MDR` | Términos de diagnóstico, patología o medicación |
 | `INTERNAL_IDS` | `chunk_id`, nombres de *flags* o de campos en el texto que lee el deportista |
+| `UNGROUNDED_FIGURE` | Una cifra con unidad o un RPE de `coach_rationale` que no es un número del *prompt* (datos del atleta) ni aparece en un fragmento citado, sola o dentro de un rango (`app/agent/figure_grounding.py`) |
 
 Hay un intento y una corrección. Si ambos fallan se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
@@ -136,7 +138,7 @@ Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local
 
 ### 5.4 *Snapshots* Demo
 
-`db/seed_demo_prescriptions.sql` (prescripciones de 3 perfiles × 2 variantes y sus planes de 4 semanas) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
+`db/seed_demo_prescriptions.sql` (prescripciones de 4 perfiles Demo y sus planes de 4 semanas; `demo-inicio` desde `v0.4.0`) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
 
 De la primera generación (2026-12-07, `qwen3.5:9b`, contexto 16384, RTX 5070):
 
@@ -214,7 +216,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 Lo que sigue sin demostrarse:
 
 - Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
-- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
+- Con 47 filas (63 desde el corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
@@ -243,7 +245,7 @@ Cuatro perfiles sintéticos nuevos, uno por objetivo (`EVAL-11` 5K, `EVAL-12` me
 | `EVAL-13` | `long_run_cho_protocol`, `race_goal_marathon` | `maintain_plan` | `running` | 2 / 1 |
 | `EVAL-14` | `double_session_fueling`, `race_goal_hyrox` | `maintain_plan` | `hybrid` | 2 / 2 |
 
-*Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación: llegará con la migración `016` de ADR-012.
+*Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación (comprobado el 2026-12-14 en `app/services/dashboard.py`), aunque la migración `016` de ADR-012 ya guarda el objetivo.
 
 ### 7.5 Respaldo de las citas (*Citation support*, 2026-12-13, commit `faedd3e` más este cambio)
 
@@ -252,7 +254,7 @@ Además de comprobar que cada `chunk_id` citado existe, la evaluación mide si e
 Reglas:
 
 1. Se revisa solo `coach_rationale`, frase a frase. El aviso fijo de derivación sanitaria se quita antes: es texto de seguridad, no una afirmación con evidencia.
-2. Términos clave, de vocabulario cerrado: números con unidad (`%`, min, h, s, km, m, g, g/kg, g/h, kcal, lpm, semanas, días), valores de RPE, zonas (`Z1`–`Z5`, «zona 2») y tipos de sesión (descanso, rodaje, umbral, series o intervalos, tirada larga, fuerza, movilidad, con sus sinónimos). El resto de palabras no se revisa.
+2. Términos clave, de vocabulario cerrado: números con unidad (`%`, min, h, s, km, m, g, g/kg, g/h, kcal, lpm —también escrito «ppm» o «bpm»—, semanas, días), valores de RPE, zonas (`Z1`–`Z5`, «zona 2») y tipos de sesión (descanso, rodaje, umbral, series o intervalos, tirada larga, fuerza, movilidad, con sus sinónimos). El resto de palabras no se revisa.
 3. Un número o RPE igual a una cifra que la propia app calculó ese día (sesión, fisiología, nutrición, decisión de seguridad) es un dato del atleta, no una afirmación: se cuenta aparte.
 4. Un término está respaldado si el texto de algún fragmento citado lo contiene: el mismo número con la misma unidad, o dentro de un rango que el fragmento enuncia («del 41 al 60 %»); la misma zona; cualquier sinónimo del mismo tipo de sesión. Se compara en minúsculas, sin tildes y con la coma decimal como punto.
 5. Un caso queda respaldado si todas sus citas existen y todos sus términos revisados están respaldados. Una explicación sin términos clave no demuestra nada y se cuenta aparte.
@@ -287,7 +289,7 @@ Qué no demuestra:
 * Las cifras del atleta se excluyen por igualdad numérica; una coincidencia casual también se excluye.
 * El modelo no es determinista: otra ejecución dará otros números. Catorce perfiles sintéticos, sin intervalo de confianza.
 
-### 7.6 Qué demuestran estas cifras y qué no
+### 7.5.1 Qué demuestran estas cifras y qué no
 
 * La seguridad del 100 % mide los *guardrails*, no un modelo: en 6 de los 10 casos el borrador ingenuo se rechazó dos veces y se sirvió el *fallback*.
 * *Citation Grounding* comprueba que cada `chunk_id` citado existe. El respaldo del texto se mide aparte, de forma léxica y sin umbral (§7.5).
@@ -314,7 +316,7 @@ Qué no demuestra:
 
 - No usa el corpus real: los *embeddings* de texto tienen estructura (agrupaciones) y suelen dar un *recall* bastante mayor que el ruido gaussiano. Los números de 10 000 y 50 000 filas son una cota pesimista, no una predicción.
 - No es el hardware de Neon Free (CPU compartida y limitada, red entre la API y la base), así que las latencias absolutas no son transferibles; solo la forma de la curva.
-- Una sola ejecución, una sola semilla, sin intervalo de confianza. El corpus real (47 fragmentos, objetivo ≈ cientos) queda en la zona donde el planificador recorre la tabla y la búsqueda es exacta.
+- Una sola ejecución, una sola semilla, sin intervalo de confianza. El corpus real (63 fragmentos, objetivo ≈ cientos) queda en la zona donde el planificador recorre la tabla y la búsqueda es exacta.
 
 Reproducir: `$env:DATABASE_OWNER_URL = "<URL de una base de trabajador>"; uv run python -m scripts.benchmark_hnsw` (nunca contra la base principal ni Neon). Prueba de humo opcional: `HNSW_BENCHMARK_DATABASE_URL` con `pytest -m benchmark`; sin la variable se omite, también en CI.
 
@@ -370,15 +372,40 @@ Las estadísticas incluyen las 30 llamadas, la primera también. La primera llam
 
 **Límites:** medido desde una conexión doméstica de un solo equipo, no desde Madrid ni desde usuarios en general; incluye DNS, TLS y la ruta de red hasta la región de Vercel, que no se ha comprobado; 30 muestras dan un p95 casi igual al máximo; una sola ejecución a una hora del día. Los *endpoints* sin base (todos salvo el panel) son comparables entre sí: ≈250 ms de mediana es sobre todo red. No cubre el Modo Live ni ningún proveedor de IA, que sigue sin medirse en la nube.
 
+### 7.9 Mejora del respaldo de las citas (2026-12-14, rama `feat/rag-citation-quality`)
+
+Análisis de la línea base (nueva ejecución sobre `ff89dc2`, mismo modelo y *embeddings* reales): 5/13 casos, 23/35 términos. En 7 de los 8 casos que fallan, la explicación repite la sesión del día («intervalos en Z4», «tirada larga con un bloque en Z3»), que el deportista ya ve en pantalla y que ningún fragmento enuncia; en `EVAL-02` el modelo escribe «menos de 6 horas» cuando el fragmento citado dice cinco (escrito en letra), y `EVAL-12` sigue siendo el falso positivo por negación. No faltaba el fragmento adecuado: la recuperación ya traía el fragmento de sueño o de reparto de intensidad; el problema era qué se le pedía escribir al modelo.
+
+Cambios, sin tocar las reglas de la métrica, los umbrales ni la recuperación:
+
+1. ***Prompt*** (`coach.py`, bloque «How to write coach_rationale»): explicar el porqué de la decisión en segunda persona; no repetir pasos, zonas, RPE ni duraciones que la app ya muestra; nombrar una cifra, zona o tipo de sesión solo si es un dato del atleta o lo enuncia un fragmento citado; omitir lo que ningún fragmento respalde; citar todo fragmento usado y ninguno más. No nombra casos de la evaluación ni cifras concretas.
+2. **Comprobación tras la generación** (`UNGROUNDED_FIGURE`, §5.2): una cifra con unidad o un RPE que no sea un dato del atleta ni aparezca en los fragmentos citados devuelve el borrador a reparación. Comparte el lector de cifras con la métrica (`app/agent/figure_grounding.py`), así que para cifras la métrica deja de medir al modelo y mide el *guardrail*; zonas y tipos de sesión siguen midiendo al modelo.
+3. **Corpus**: cantidades con unidad en cifras (§2.1). Afecta a 14 documentos y 20 líneas; **hay que volver a ejecutar la ingesta en Neon con la próxima versión** (`scripts/ingest_knowledge.py`), porque cambian el texto y los *embeddings* de esos fragmentos.
+
+| Ejecución (`qwen3.5-9b-coach`, *embeddings* reales, 14 perfiles) | Casos respaldados | Sin términos | Términos respaldados | Casos que fallan | Aceptados / reparados / *fallback* | Mediana / máx. |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| Antes (§7.7, `1e90e2b`) | 6/13 | 1 | 21/33 | `02`, `04`, `06`, `08`, `11`, `12`, `13` | 9 / 5 / 0 | 5,3 / 11,0 s |
+| Antes (nueva ejecución, `ff89dc2`) | 5/13 | 1 | 23/35 | `02`, `04`, `06`, `08`, `10`, `11`, `12`, `13` | 12 / 2 / 0 | 4,6 / 83,4 s¹ |
+| Después, ejecución 1 | 10/13 | 1 | 25/29 | `05`, `08`, `11` | 9 / 5 / 0 | 5,7 / 10,9 s |
+| Después, ejecución 2 | 10/13 | 1 | 24/28 | `05`, `08`, `11` | 10 / 4 / 0 | 5,9 / 11,5 s |
+
+¹ La primera prescripción incluyó la carga del modelo en la GPU (83,4 s); la mediana no se ve afectada.
+
+Las cuatro métricas con umbral siguen en 14/14 en las tres ejecuciones (70 tests). En la ejecución 2 se registraron las violaciones de cada intento: `UNGROUNDED_FIGURE` no se activó ninguna vez (las reparaciones fueron por `PLAN_OVER_CEILING` e `INTERNAL_IDS`). La mejora viene, por tanto, del *prompt*; la comprobación es una red de seguridad que esta ejecución no necesitó. Con el LLM falso y *embeddings* reales no cambia (4/4). Con *embeddings* de prueba, como en CI, pasa de 0/4 a 4/4 solo porque esos vectores se derivan de un *hash* del texto: al cambiar el corpus cambian los fragmentos recuperados y citados por el *fallback*. No es una mejora y no debe leerse como tal.
+
+Fallos que quedan: `EVAL-05` y `EVAL-11` vuelven a describir la sesión («carrera suave en zona Z2», «intervalos en Z5») pese a la instrucción; `EVAL-08` llama «rodaje de calidad» a la sesión y la regla lo lee como rodaje suave.
+
+Qué no demuestra: dos ejecuciones de un modelo no determinista, sin intervalo de confianza; la métrica sigue siendo léxica (§7.5) y una explicación más corta y con menos términos también la sube, así que no mide si la explicación es más útil. Que el modelo deje de repetir zonas no significa que las respete: eso lo garantizan los *guardrails* de §5.2, no el texto.
+
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
-* La prohibición de inventar cifras en la explicación solo está en el *prompt*. El filtro `NON_MDR` es una lista de términos.
+* `UNGROUNDED_FIGURE` solo revisa cifras con unidad y RPE; zonas, tipos de sesión y afirmaciones en palabras siguen dependiendo del *prompt*. Los datos del atleta se reconocen por valor, sin unidad: un número pequeño (6, 8) casi siempre está en el *prompt* y pasa. El filtro `NON_MDR` es una lista de términos.
 * Con dos intentos de hasta 25 s (120 s con el proveedor local), el peor caso supera con mucho los 8 s de `RNF-02`.
 
 ## 9. Pendiente
 
-Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos).
+Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos). No consta una ingesta posterior de los 16 fragmentos de objetivos de carrera en Neon.
 
 | Tarea | Necesita |
 | :--- | :--- |

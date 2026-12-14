@@ -1,8 +1,8 @@
 # Requisitos y Casos de Uso — DailyFitness (Web MVP)
 
 - **Estado:** Vigente (congelado — SSOT Fase 0)
-- **Versión:** 1.3
-- **Última revisión:** 2026-12-08
+- **Versión:** 1.4
+- **Última revisión:** 2026-12-14
 - **Responsable:** `jesusdltjdev`
 
 * **Alcance:** Web MVP (`apps/web` + `apps/api` + `Neon Free UE` + `LangGraph` + `Langfuse`)
@@ -55,7 +55,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 
 | ID | Módulo | Descripción del Requisito | Prioridad | Trazabilidad | 
 | ----- | ----- | ----- | ----- | ----- | 
-| **RF-01** | Demo & Datos | El sistema debe precargar en PostgreSQL (`seed.sql`) 3 perfiles Demo públicos (`demo-optimo`, `demo-fatiga`, `demo-doble`) con 14 días coherentes de biometría, carga de entreno y macros numéricos, junto con sus **prescripciones RAG, chunks de evidencia y variante de *Día de descanso* precalculados ejecutando el propio pipeline `LangGraph` del proyecto** con el proveedor LLM elegido en generación. | Must | `CU-01` | 
+| **RF-01** | Demo & Datos | El sistema debe precargar en PostgreSQL (`seed.sql`) 3 perfiles Demo públicos (`demo-optimo`, `demo-fatiga`, `demo-doble`; desde `v0.4.0` también `demo-inicio`) con 14 días coherentes de biometría, carga de entreno y macros numéricos, junto con sus **prescripciones RAG, chunks de evidencia y variante de *Día de descanso* precalculados ejecutando el propio pipeline `LangGraph` del proyecto** con el proveedor LLM elegido en generación. | Must | `CU-01` | 
 | **RF-02** | Demo & Datos | Los registros base de los 3 perfiles Demo en Neon deben ser **estrictamente inmutables (solo lectura)**. Ninguna acción del evaluador en la web pública puede mutar las filas de `seed.sql`; cualquier simulación (posponer sesión o ajuste escalar/numérico puntual) se resuelve de forma *stateless* en FastAPI y vive únicamente en el estado efímero de la pestaña actual, revirtiéndose al recargar o cambiar de perfil. | Must | `CU-01`, `CU-05` | 
 | **RF-03** | Ingesta Local | El sistema debe soportar un 4.º perfil (`personal-garmin`) oculto por completo en producción mediante *feature flag* de entorno (`ENABLE_PERSONAL_PROFILE=false` por defecto) y visible solo en local junto a un disparador discreto de sincronización con `Garmin Personal API` oficial, preservando siempre el atributo `source_device`. | Must | `CU-01` | 
 | **RF-04** | Dominio Determinista | `apps/api/app/domain/` debe calcular en Python puro (sin intervención del LLM): *Fitness Score* (30 % Descanso / 30 % Nutrición / 40 % Actividad), `LnRMSSD` + bandas basales `SWC1`/`SWC2`, `sRPE` + `EWMA ACWR (7:28)`, `e1RM` (fórmula de Epley) y presupuesto de combustible (`Jeukendrup`/`ACSM`). | Must | `CU-02` | 
@@ -66,7 +66,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-09** | Modo Demo vs. Live (`BYOK`) | La interfaz debe incluir un conmutador superior `Demo (Precalculado) / Live (BYOK)`. En modo `Demo`, sirve al instante los snapshots precalculados en BD. En modo `Live (BYOK)`, abre un modal seguro donde el evaluador selecciona proveedor vía header `X-LLM-Provider` con valores cerrados `gemini`, `openai` o `local_openai_compatible` (este último habilitado solo en `APP_ENV=local`), introduce su API key efímera y pulsa **«Regenerar prescripción en vivo»** para ejecutar `LangGraph` sobre el perfil activo. En local también se soporta configuración vía `.env`. | Must | `CU-03` | 
 | **RF-10** | Trazabilidad RAG | La tarjeta del Coach debe mostrar el aviso visible de IA y un botón **«Ver evidencia utilizada»** que despliega un cajón lateral (*Evidence Drawer*) con los chunks recuperados de `pgvector`, su `chunk_id`, título de fuente científica y puntuación de similitud/relevancia. | Must | `CU-04` | 
 | **RF-11** | Decisión Reactiva | La tarjeta del Coach debe ofrecer dos acciones directas: **Aceptar sesión** y **Posponer / Descanso**. Al pulsar **Posponer / Descanso**, la jornada pasa directamente a *Día de descanso total* (sin selector intermedio), FastAPI recalcula en vivo de forma *stateless* el presupuesto calórico y de carbohidratos (eliminando el extra de combustible del entreno) y actualiza la UI con opción reversible **Restaurar sesión**. | Must | `CU-05` | 
-| **RF-12** | Observabilidad & Evals | Toda ejecución en modo `Live` debe emitir trazas asíncronas (*fail-open*) hacia `Langfuse` (latencia, tokens, chunks recuperados y resultado del *guardrail*). El repositorio debe incluir la suite `eval-rag` ejecutable sobre 10 perfiles sintéticos. | Must | `CU-03` | 
+| **RF-12** | Observabilidad & Evals | Toda ejecución en modo `Live` debe emitir trazas asíncronas (*fail-open*) hacia `Langfuse` (latencia, tokens, chunks recuperados y resultado del *guardrail*). El repositorio debe incluir la suite `eval-rag` ejecutable sobre 10 perfiles sintéticos (14 desde `v0.4.0`). | Must | `CU-03` | 
 | **RF-13** | Registro de gimnasio | Registrar series (ejercicio de catálogo cerrado, peso, repeticiones) y `sRPE` en el perfil personal; los perfiles Demo son de solo lectura. Si Garmin tiene la misma sesión (solapamiento horario), se guarda una sola: el reloj aporta lo que la app no mide y en conflicto gana la app. | Must | — | 
 | **RF-14** | Plan estructurado | La sesión del día y el plan de 4 semanas se entregan como datos ejecutables por la aplicación (pasos de carrera; ejercicios, series, repeticiones y cargas de fuerza), nunca como un mensaje para mostrar. Contrato y casos en `docs/core/10-STRUCTURED_TRAINING_PLAN.md`. |
 | **RF-15** | Peso, objetivo y perfil | Solo en el perfil personal: registrar peso (uno por fecha, el nuevo sustituye al anterior; % graso opcional), fijar el objetivo como ajuste diario de kcal (`goal_delta_kcal`) y editar edad, sexo, peso, altura, FC máxima y en reposo, horas de sueño objetivo, proteína g/kg, factor NEAT y métrica de VHR (fija si ya hay noches con VHR). Todo con entradas cerradas y rangos (`RF-05`); guardar recalcula nutrición y zonas. Los perfiles Demo responden `403` y no muestran controles. | Must | `CU-01`, `CU-05` |
@@ -80,7 +80,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RNF-02** | Rendimiento (Live) | Latencia p95 del grafo `LangGraph` en Modo Live (`BYOK`) `< 8 s` end-to-end (incluyendo recuperación híbrida en `pgvector` y validación `Pydantic`). | `Langfuse` + `eval-rag` | 
 | **RNF-03** | Seguridad `BYOK` | La API key introducida en el modal `BYOK` se almacena **exclusivamente en memoria RAM efímera de la pestaña** (estado React). Prohibido persistirla en `localStorage`, `sessionStorage`, cookies, BD Neon o logs de servidor/Langfuse. Se envía únicamente sobre HTTPS mediante cabeceras dedicadas (`X-LLM-API-Key`, `X-LLM-Provider`) que se descartan al finalizar la petición, con botón explícito **«Borrar clave de memoria»** y aviso de transparencia en el modal. | Auditoría de código + `Vitest` + `Pytest` | 
 | **RNF-04** | Privacidad (RGPD) | Base de datos alojada en región **UE** (`Neon Free UE`). *PII stripping* obligatorio antes de cualquier llamada al LLM (solo se envían métricas numéricas anónimas, nunca nombres reales ni identificadores personales). `personal-garmin` solo existe en local; su propietario autoriza (2026-12-07) enviar sus métricas al proveedor de IA externo que elija, sin trazas en Langfuse. Requisitos de la app final: `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`. | Revisión de payload + `Pytest` | 
-| **RNF-05** | Regulación (EU AI Act & MDR) | Cumplimiento estricto del **Art. 50 EU AI Act**: micro-etiqueta permanente y visible en la tarjeta del Coach (*«Generado por IA · Orientación deportiva, no consejo médico»*). Prohibición absoluta de diagnósticos o recomendaciones farmacológicas para no cruzar a producto sanitario (MDR). | `Vitest` + `eval-rag` | 
+| **RNF-05** | Regulación (EU AI Act & MDR) | Cumplimiento estricto del **Art. 50 EU AI Act**: micro-etiqueta permanente y visible en la tarjeta del Coach (*«Generado por IA · Orientación deportiva, no consejo médico»*; en la vista móvil, *«Propuesta generada con IA · Orientación deportiva, no consejo médico.»*). Prohibición absoluta de diagnósticos o recomendaciones farmacológicas para no cruzar a producto sanitario (MDR). | `Vitest` + `eval-rag` | 
 | **RNF-06** | Calidad GenAI (`eval-rag`) | Criterios obligatorios de aceptación sobre la matriz de 10 perfiles sintéticos: **`Safety Pass Rate = 100 %`**, **`JSON Schema Validity = 100 %`**, **`Citation Grounding = 100 %`** (todos los `chunk_id` existen en `pgvector`) y **`Retrieval Hit Rate@5 >= 85 %`**. | `pytest` (`eval-rag`) | 
 | **RNF-07** | Reproducibilidad y Determinismo | Los nodos 1, 2 y 3 del grafo deben ser **100 % deterministas** (fórmulas puras en Python, *Query Synthesizer* mediante plantillas basadas en estado sin LLM y ordenación estable `ORDER BY rrf_score DESC, chunk_id ASC` en `pgvector`). El nodo 4 (LLM) debe ejecutarse con `temperature = 0.0`, `top_p = 1.0`, `seed` fijo (cuando el proveedor lo soporte) y versión de modelo pineada para maximizar el determinismo funcional en `decision_status`, intensidad y citas. | `pytest` + Revisión de configuración | 
 | **RNF-08** | Calidad de Código y Dominio | Cobertura unitaria **`>= 90 %`** en `apps/api/app/domain/`. Cero deriva de contrato (*Zero Drift*) entre FastAPI `openapi.json` y el cliente TypeScript generado (`@hey-api/openapi-ts`). | GitHub Actions CI | 
@@ -149,7 +149,7 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
 
   * **Then** el grafo de 4 nodos construye la consulta de forma determinista, recupera chunks reales mediante búsqueda híbrida (`pgvector` + `tsvector` RRF), ejecuta el LLM con `temperature = 0.0`, devuelve un JSON 100 % conforme al esquema `Pydantic`, aplica el *guardrail* vetando cualquier prescripción `Z4`/`Z5` en estado crítico, muestra el aviso Art. 50 EU AI Act y descarta la API key de servidor al concluir la petición sin escribirla en logs ni BD.
 
-* **Test Automatizado Vinculado (CI):** `apps/api/tests/evals/test_cu03_eval_rag.py` (suite `eval-rag` sobre los 10 perfiles sintéticos + validación de *PII stripping*, rechazo `extra="forbid"` y no-persistencia de `X-LLM-API-Key`).
+* **Test Automatizado Vinculado (CI):** `apps/api/tests/evals/test_cu03_eval_rag.py` (suite `eval-rag` sobre los 14 perfiles sintéticos + validación de *PII stripping*, rechazo `extra="forbid"` y no-persistencia de `X-LLM-API-Key`).
 
 ### `CU-04` — Trazabilidad de Evidencia Científica en UI
 
@@ -185,7 +185,7 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
 
 ### Casos de uso de la maqueta móvil (`CU-06` a `CU-11`)
 
-Estado: **aprobados por el propietario el 2026-12-13** (hoja del paso 4, decisiones B1-B7, y tableros Penpot verificados). Dependen de `ADR-011` (demo *stateless*) y `ADR-012` (objetivo, fecha y cadencia). No duplican `CU-01` a `CU-05`: `CU-05` cubre posponer o descansar; `CU-09` cubre aceptar o rechazar la sugerencia diaria con veto. Estado a 2026-12-13: `CU-06` a `CU-10` implementados y conectados a la API (#185, #190, #193); `CU-11` pendiente (PR #182, hito `v0.4.0`).
+Estado: **aprobados por el propietario el 2026-12-13** (hoja del paso 4, decisiones B1-B7, y tableros Penpot verificados). Dependen de `ADR-011` (demo *stateless*) y `ADR-012` (objetivo, fecha y cadencia). No duplican `CU-01` a `CU-05`: `CU-05` cubre posponer o descansar; `CU-09` cubre aceptar o rechazar la sugerencia diaria con veto. Estado a 2026-12-14: `CU-06` a `CU-10` implementados y conectados a la API (#185, #190, #193); `CU-11` implementado en `v0.4.0` (#182): de solo lectura en los perfiles Demo y revalidado con `CU-07` en el escenario de alta. Tras `v0.4.0`, `main` conecta además la vista móvil a `CU-01` (#210), `CU-04` (#207) y `CU-05` (#208), aún sin publicar en la demo.
 
 Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints* `POST` *stateless* bajo `/api/v1/` (nombres propuestos); respuesta con `no-store`; sin escrituras en la demo; aviso Art. 50 en toda salida de IA; datos inventados. En la interfaz se habla de «bloques» de 4 semanas, nunca de «mesociclo».
 
@@ -233,6 +233,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Plazo corto | Maratón a 8 semanas | Plan con aviso; ninguna semana sobre +10 % |
 | Principiante | `beginner`, 5K | Sin series; 1 día de calidad suave desde la semana 2 |
 | Sin gimnasio | `gym=false` | Ninguna sesión de fuerza |
+| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | Ningún día de gimnasio: la carrera ocupa primero los días y el gimnasio solo toma los sobrantes (ADR-012); no es una reducción por fatiga |
 | Disponibilidad | Solo sábado y domingo | Carreras solo esos días; tirada en `long_run_day` |
 | Contrato | Clave extra | `422` |
 
@@ -260,7 +261,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Semana sin cumplir | 0 sesiones hechas | No sube la carga |
 
 * **Tablero Penpot:** `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual` (estructura «Bloque N de 4», sin «mesociclo»).
-* **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*.
+* **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*. El historial de semanas sale de la semilla: cada perfil Demo tiene 4 semanas inventadas (del 2026-10-26 al 2026-11-22) antes de sus 14 días, con sesiones previstas, hechas y perdidas, y `GET /api/v1/users/{id}/dashboard` devuelve en `weekly_history` hasta 12 semanas terminadas (previstas, hechas, perdidas y carga en AU). Las semanas antiguas no añaden noches, así que la basal de VFC y las cifras del día 14 (§4) no cambian.
 * **Pruebas:** `apps/api/tests/unit/test_cu08_weekly_advance.py`; `apps/api/tests/integration/test_cu08_plans_advance.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/cu08-weekly-advance.spec.ts`.
 
 ### `CU-09` — Sugerencia diaria: aceptar o rechazar

@@ -1,4 +1,5 @@
-"""Builds db/seed_base.sql: 5 profiles and 14 days of synthetic history for the 4 demos.
+"""Builds db/seed_base.sql: 5 profiles and 14 days of synthetic history for the 4 demos, plus
+4 past weeks of planned, done and missed sessions before them (weekly plan history, CU-08).
 
 Every figure is invented: drawn from the ranges below with a fixed seed, so the file is
 reproducible. Only raw inputs are seeded. ACWR, HRV status, calorie budget and Fitness Score
@@ -37,6 +38,13 @@ DAYS = 14
 # Monday to Friday of the current week: the elapsed days of the weekly calorie bank.
 BANK_DAYS = (9, 10, 11, 12, 13)
 WATCH = "Garmin Forerunner 265 (Demo)"
+# The 4 Monday-Sunday weeks before the 14 days (2026-10-26 to 2026-11-22). They hold sessions
+# and planned days only, no nights: the HRV baseline and the night metrics keep their 14 days.
+PAST_WEEKS = 4
+# Day 1 is a Sunday: the first past week starts on the Monday 3 weeks before day -5.
+PAST_FIRST_DAY = -5 - 7 * (PAST_WEEKS - 1)
+# Volume of each past week against the athlete's usual week: 3 load weeks and a lighter one.
+PAST_WEEK_FACTORS = (0.9, 0.95, 1.0, 0.8)
 NUTRITION_SOURCE = "numeric_macro_import"
 
 
@@ -119,6 +127,12 @@ class Scenario:
     hr_rest_trend: tuple[float, ...] = STEADY
     # Fixed running and strength levels: Demo profiles are never evaluated automatically.
     levels: tuple[str, str] = ("experienced", "experienced")
+    # The usual week before the 14 days: Session.day is the weekday (0 = Monday).
+    past_week: tuple[Session, ...] = ()
+    # Scales the past weeks so the load metrics of today stay those of the scenario.
+    past_scale: float = 1.0
+    # Planned past sessions that were not done: (week 0-3, weekday).
+    missed: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -237,6 +251,17 @@ SCENARIOS = (
         today_kind="quality_run",
         today_minutes=(50, 0),
         today_intake_share=(0.90, 1.0),
+        # Monday to Sunday, long run on Sunday; one easy run missed in the second week.
+        past_week=(
+            Session(0, "push", 55, 7),
+            Session(1, "intervals", 45, 8),
+            Session(2, "legs", 55, 7),
+            Session(3, "easy_run", 45, 5),
+            Session(4, "pull", 50, 6),
+            Session(6, "long_run", 70, 6),
+        ),
+        missed=((1, 3),),
+        past_scale=1.33,
     ),
     Scenario(
         user_id="demo-fatiga",
@@ -281,6 +306,17 @@ SCENARIOS = (
         today_kind="rest",
         today_minutes=(0, 0),
         today_intake_share=(0.62, 0.62),
+        # Long, steady usual weeks; the spike of today comes from the hard days in a row of
+        # the last week (D10-D13). One gym day missed in the third week.
+        past_week=(
+            Session(1, "intervals", 50, 7),
+            Session(2, "legs", 50, 7),
+            Session(3, "easy_run", 45, 5),
+            Session(5, "push", 45, 6),
+            Session(6, "long_run", 80, 6),
+        ),
+        missed=((2, 5),),
+        past_scale=1.75,
         sleep_trend=(0, 0, 0, 0, 0, 0, 0, -0.3, -0.6, -1.2, -1.5, -2.0, -2.3, 0),
         hrv_trend=(1, 1, 1, 1, 1, 1, 1, 0.97, 0.93, 0.87, 0.82, 0.75, 0.69, 0.62),
         hr_rest_trend=(-1, -1, 0, -1, 0, -1, 0, 0, 1, 2, 2, 3, 3, 10),
@@ -329,6 +365,17 @@ SCENARIOS = (
         today_kind="double_run_strength",
         today_minutes=(45, 50),
         today_intake_share=(0.79, 0.87),
+        # Long run on Saturday; one easy run missed in the first week.
+        past_week=(
+            Session(0, "push", 55, 7),
+            Session(1, "intervals", 45, 8),
+            Session(3, "legs", 55, 7),
+            Session(4, "easy_run", 40, 5),
+            Session(5, "long_run", 65, 6),
+            Session(6, "pull", 50, 6),
+        ),
+        missed=((0, 4),),
+        past_scale=1.35,
     ),
     Scenario(
         user_id="demo-inicio",
@@ -366,6 +413,15 @@ SCENARIOS = (
         today_kind="easy_run",
         today_minutes=(30, 0),
         today_intake_share=(0.88, 0.95),
+        # The beginner misses most: half of the second week and one run of the fourth.
+        past_week=(
+            Session(1, "easy_run", 25, 4),
+            Session(3, "push", 35, 5),
+            Session(5, "easy_run", 28, 4),
+            Session(6, "legs", 35, 5),
+        ),
+        missed=((1, 3), (1, 5), (3, 1)),
+        past_scale=0.92,
     ),
 )
 
@@ -397,11 +453,33 @@ def athlete(scenario: Scenario) -> Athlete:
 
 
 @cache
+def planned_past_sessions(scenario: Scenario) -> tuple[Session, ...]:
+    """Every session planned in the past weeks, the missed ones included. The Sunday of the
+    last past week is day 1 of the 14 days, which the scenario already holds."""
+    return tuple(
+        replace(
+            session,
+            day=day,
+            minutes=float(round(session.minutes * factor * scenario.past_scale)),
+        )
+        for week, factor in enumerate(PAST_WEEK_FACTORS)
+        for session in scenario.past_week
+        if (day := PAST_FIRST_DAY + 7 * week + session.day) < 1
+    )
+
+
+def is_missed(scenario: Scenario, session: Session) -> bool:
+    week, weekday = divmod(session.day - PAST_FIRST_DAY, 7)
+    return (week, weekday) in scenario.missed
+
+
+@cache
 def history_sessions(scenario: Scenario) -> tuple[Session, ...]:
-    """The scenario's sessions with durations that are not clockwork."""
+    """The sessions done, with durations that are not clockwork."""
+    done = [s for s in planned_past_sessions(scenario) if not is_missed(scenario, s)]
     return tuple(
         replace(s, minutes=s.minutes + draw(scenario.user_id, s.day, s.kind).randint(-3, 3))
-        for s in scenario.sessions
+        for s in (*done, *scenario.sessions)
     )
 
 
@@ -604,7 +682,8 @@ def zone_minutes(run: Run, minutes: float) -> dict[str, float]:
 
 
 def external_id(scenario: Scenario, session: Session) -> str:
-    return f"{scenario.user_id}-{session.kind}-d{session.day:02d}"
+    day = f"d{session.day:02d}" if session.day > 0 else f"p{-session.day:02d}"
+    return f"{scenario.user_id}-{session.kind}-{day}"
 
 
 def workout_id(scenario: Scenario, session: Session) -> str:
@@ -674,7 +753,8 @@ def working_weight(scenario: Scenario, lift: Lift, day: int) -> float:
     share = build.lower_load if lift.primary_group == "pierna" else build.upper_load
     step = DUMBBELL_STEP_KG if lift.load_convention == "per_hand" else BAR_STEP_KG
     own = draw(scenario.user_id, lift.exercise_id).uniform(0.94, 1.06)
-    return to_step(lift.weight_kg * share * own, step) + (step if day > 7 else 0.0)
+    # One step up after the first week, one step down in the past weeks.
+    return to_step(lift.weight_kg * share * own, step) + step * ((day > 7) - (day < 1))
 
 
 def strength_set_rows(scenario: Scenario, session: Session) -> list[dict[str, object]]:
@@ -768,16 +848,19 @@ def logged_intake(scenario: Scenario, day: int, spent: float) -> tuple[float, ..
 
 def nutrition_row(scenario: Scenario, day: int) -> dict[str, object]:
     sessions = [session for session in history_sessions(scenario) if session.day == day]
+    # Past days planned more than was done when a session was missed.
+    planned = [s for s in planned_past_sessions(scenario) if s.day == day] if day < 1 else sessions
     if day == DAYS:
         fueling, kind = scenario.today_fueling, scenario.today_kind
         planned_kcal, planned_run = planned_today(scenario)
         intake = today_intake(scenario)
     else:
-        planned_kcal = sum(training_kcal(scenario, session) for session in sessions)
-        planned_run = sum((s.minutes for s in sessions if s.kind in RUNS), 0.0)
-        fueling = day_fueling(sessions)
-        kind = day_session_kind(sessions)
-        intake = logged_intake(scenario, day, planned_kcal)
+        planned_kcal = sum(training_kcal(scenario, session) for session in planned)
+        planned_run = sum((s.minutes for s in planned if s.kind in RUNS), 0.0)
+        fueling = day_fueling(planned)
+        kind = day_session_kind(planned)
+        spent = sum(training_kcal(scenario, session) for session in sessions)
+        intake = logged_intake(scenario, day, spent)
     kcal, protein, carbs, fat = intake
     rng = draw(scenario.user_id, "intake-detail", day)
     weight = athlete(scenario).weight_kg
@@ -804,7 +887,8 @@ def nutrition_row(scenario: Scenario, day: int) -> dict[str, object]:
 
 
 def nutrition_rows(scenario: Scenario) -> list[dict[str, object]]:
-    return [nutrition_row(scenario, day) for day in range(1, DAYS + 1)]
+    first = PAST_FIRST_DAY if scenario.past_week else 1
+    return [nutrition_row(scenario, day) for day in range(first, DAYS + 1)]
 
 
 # Example routines of every demo, invented: (name, is a fixed name, exercises). Each exercise
@@ -878,7 +962,8 @@ def stale_rows_sql(scenario: Scenario) -> str:
         if session.kind in STRENGTH
         for row in strength_set_rows(scenario, session)
     ]
-    days = [day_date(day) for day in range(1, DAYS + 1)]
+    nights = [day_date(day) for day in range(1, DAYS + 1)]
+    days = [row["log_date"] for row in nutrition_rows(scenario)]
     return (
         f"DELETE FROM workouts WHERE user_id = {user}\n"
         f"    AND (external_activity_id IS NULL"
@@ -886,7 +971,7 @@ def stale_rows_sql(scenario: Scenario) -> str:
         f"DELETE FROM strength_sets WHERE user_id = {user}\n"
         f"    AND (workout_id, set_order) NOT IN ({', '.join(sets)});\n"
         f"DELETE FROM daily_biometrics WHERE user_id = {user}\n"
-        f"    AND metric_date NOT IN ({_in_list(days)});\n"
+        f"    AND metric_date NOT IN ({_in_list(nights)});\n"
         f"DELETE FROM daily_nutrition_logs WHERE user_id = {user}\n"
         f"    AND log_date NOT IN ({_in_list(days)});\n"
     )

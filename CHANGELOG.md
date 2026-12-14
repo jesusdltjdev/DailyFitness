@@ -4,6 +4,15 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Añadido
+
+- **Vista móvil conectada a más casos de uso**: Resumen, Salud y Nutrición leen `GET /api/v1/users/{id}/dashboard` y marcan como ilustrativo lo que la API no sirve (`CU-01`); el *briefing* muestra la prescripción guardada y la hoja «Evidencia utilizada» (`CU-04`); «Posponer / Descanso» y «Restaurar sesión» recalculan la nutrición con `POST /api/v1/nutrition/recalculate` sin guardar nada (`CU-05`) (#207, #208, #210).
+- **Latencia de los *endpoints* deterministas en producción**: *script* de medición y resultados en el doc 08 §7.8 (#204).
+
+### Documentación
+
+- **Auditoría de honestidad** del `README.md` y de la documentación frente al código, la CI y el despliegue.
+
 ## [0.4.0] - 2026-12-13
 
 ### Añadido
@@ -15,6 +24,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **Medición del respaldo de las citas**: comprobación léxica determinista (sin LLM) en `eval-rag`, publicada sin umbral (6 de 13 casos respaldados con el modelo real) (#180).
 - **Medición de HNSW a escala**: *recall@10* y latencia con vectores sintéticos de 47 a 50 000 filas (`apps/api/scripts/benchmark_hnsw.py`) (#189).
 - **Prueba E2E del flujo principal conectado** de la vista móvil con Playwright (#199).
+- **Configuración de entrenamiento (`CU-11`)**: de solo lectura en los perfiles Demo y revalidada con `POST /api/v1/plans/preview` en el escenario de alta; también el resumen de la actividad alternativa y el estado del Día 1 (#182).
 
 ### Corregido
 
