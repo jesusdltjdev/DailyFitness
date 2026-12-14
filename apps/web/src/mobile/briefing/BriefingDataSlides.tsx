@@ -174,13 +174,17 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
             </span>
           </div>
           <div className="space-y-1">
-            <ScoreSubBar label="Descanso · 30%" value={profile.fitness.rest} color="#5856D6" />
+            <ScoreSubBar label="Descanso · 30 %" value={profile.fitness.rest} color="#5856D6" />
             <ScoreSubBar
-              label="Nutrición · 30%"
+              label="Nutrición · 30 %"
               value={profile.fitness.nutrition}
               color="#24A148"
             />
-            <ScoreSubBar label="Actividad · 40%" value={profile.fitness.activity} color="#E06500" />
+            <ScoreSubBar
+              label="Actividad · 40 %"
+              value={profile.fitness.activity}
+              color="#E06500"
+            />
           </div>
         </div>
       </section>
@@ -1207,21 +1211,21 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
         <div className="space-y-1">
           <LoadFocusSlider
             label="Aeróbico bajo"
-            valueText="52% · 45–60%"
+            valueText="52 % · 45–60 %"
             bandClass="bg-domain-running/18"
             dotColor="#007AFF"
             dotPercent={48}
           />
           <LoadFocusSlider
             label="Aeróbico alto"
-            valueText="34% · 25–40%"
+            valueText="34 % · 25–40 %"
             bandClass="bg-domain-strength/18"
             dotColor="#E06500"
             dotPercent={54}
           />
           <LoadFocusSlider
             label="Anaeróbico"
-            valueText="14% · 10–20%"
+            valueText="14 % · 10–20 %"
             bandClass="bg-domain-sleep/18"
             dotColor="#5856D6"
             dotPercent={45}

@@ -158,7 +158,7 @@ export function ActivityHistoryDetail() {
         <div className="px-2.5">
           <p className="text-[11px] font-medium text-[#6C6C72]">Running</p>
           <p className="tabular-nums mt-0.5 text-[16px] font-extrabold text-[#005EC4]">142 km</p>
-          <p className="tabular-nums text-[10.5px] font-bold text-[#157A34]">+14% vs oct</p>
+          <p className="tabular-nums text-[10.5px] font-bold text-[#157A34]">+14 % vs oct</p>
         </div>
         <div className="px-2.5">
           <p className="text-[11px] font-medium text-[#6C6C72]">Tiempo</p>
