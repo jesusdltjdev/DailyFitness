@@ -2,6 +2,7 @@ import {
   advancePlan,
   decideDaily as decideDailyApi,
   getDashboard as getDashboardApi,
+  type PlanAdvanceRequest,
   prescribeDemo,
   previewPlan,
   recalculateNutrition as recalculateNutritionApi,
@@ -236,7 +237,12 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
     },
 
     async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
-      const body = buildPlanAdvanceRequest(input.profile, input.requestOverride);
+      const historyLoads = (input.weeklyHistory ?? []).map((week) => week.loadAu);
+      const override: Partial<PlanAdvanceRequest> | undefined =
+        historyLoads.length > 0
+          ? { weekly_load_au: historyLoads, ...input.requestOverride }
+          : input.requestOverride;
+      const body = buildPlanAdvanceRequest(input.profile, override);
 
       let result: Awaited<ReturnType<typeof advancePlan>>;
       try {
