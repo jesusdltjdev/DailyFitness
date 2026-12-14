@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Captura de la demo móvil: vídeo, WebP y stills reproducibles
+
+- `e2e/record-demo.spec.ts` (solo con `RECORD_DEMO=1`, CI lo omite) graba 390×844 el escenario Carlos (demo-optimo), el Evidence Drawer y la sesión no realizada de Elena, con movimiento reducido para que dos grabaciones den el mismo flujo; `scripts/encode-demo.mjs` genera `docs/assets/demo/` (WebP animado, MP4 y 3 stills) y `src/demoAssets.test.ts` vigila el presupuesto de tamaño. Solo datos demo inventados.
+
 ## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
 
 - Helper único `lastNDays(hoy, n)` (`mobile/data/chartDateAxis.ts`, zona Europe/Madrid, `as_of` de la API como «hoy») usado en Sueño, VHR, FC en reposo, Peso, Nutrición y Constancia semanal; hoy es siempre la columna derecha.
