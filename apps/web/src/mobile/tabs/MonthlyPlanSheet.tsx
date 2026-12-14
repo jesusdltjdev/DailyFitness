@@ -467,7 +467,7 @@ export function MonthlyPlanSheet({
                 type="button"
                 onClick={() => void onAdvanceWeek()}
                 disabled={isAdvancing}
-                className="rounded-full bg-macro-protein px-3.5 py-1.5 text-[11.5px] font-bold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="min-h-[44px] rounded-full bg-macro-protein px-3.5 py-1.5 text-[11.5px] font-bold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 Reintentar
               </button>

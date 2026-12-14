@@ -1,6 +1,7 @@
 export {
   type ApiDataSourceOptions,
   apiDataSource,
+  buildRateLimitMessage,
   createApiDataSource,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
   DAILY_DECISION_VALIDATION_ERROR_MESSAGE,
@@ -23,6 +24,7 @@ export {
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
   PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
   PrescriptionApiError,
+  RATE_LIMIT_ERROR_MESSAGE,
 } from "./apiDataSource";
 export {
   ALTERNATIVE_LABELS,

@@ -6,6 +6,7 @@
 ---
 ## [2026-12-14] — Fuzzing con Schemathesis (`tests/integration/test_api_fuzz.py`, `RUN_FUZZ=1`, doc `docs/backend/09-FUZZING_API.md`): 0 errores 5xx; el 400 de JSON mal formado pasa a estar documentado y `sleep_*_local` declara `local-date-time` (sin desfase de contrato).
 
+## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
 
 ## [2026-12-14] — Proveedor en vivo de la demo: `groq` (solo servidor, `LIVE_PROVIDER=groq|mistral`, por defecto `mistral`), `ENABLE_LIVE_DEMO` y `LIVE_DAILY_BUDGET[_PER_IP]` con los nombres Mistral como alias, respaldo al *snapshot* ante cualquier excepción, valores de entorno sin BOM ni espacios; docs 09, 12, ADR-003, README y `CHANGELOG.md` 0.5.1.

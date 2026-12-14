@@ -106,7 +106,7 @@ export function EvidenceSheet({
               <button
                 type="button"
                 onClick={onRetry}
-                className="w-full rounded-full bg-[#C41E16] py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
+                className="min-h-[44px] w-full rounded-full bg-[#C41E16] py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
               >
                 Reintentar
               </button>

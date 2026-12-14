@@ -40,7 +40,7 @@ from app.problems import (
 )
 from app.request_context import configure_access_log, request_context
 from app.schemas.health import HealthResponse, ReadyResponse
-from app.services.live_budget import DailyBudget
+from app.services.live_budget import DailyBudget, TpmGovernor
 
 # The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
 MAX_BODY_BYTES = 64 * 1024
@@ -109,7 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(
         title="DailyFitness API",
-        version="0.5.0",
+        version="0.5.1",
         lifespan=lifespan,
         # Without a schema URL, /docs and /redoc are not mounted either.
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
@@ -118,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.live_budget = DailyBudget(
         settings.live_daily_budget, settings.live_daily_budget_per_ip
     )
+    app.state.live_tpm = TpmGovernor(settings.live_tpm_limit)
     configure_access_log()
     # Last added runs first: CORS wraps the others so a 413 still reaches the web app,
     # and the request id wraps everything else so every response carries it.

@@ -37,14 +37,16 @@ class Settings(BaseSettings):
     mistral_model: str = "mistral-small-latest"
     groq_api_key: SecretStr = SecretStr("")
     groq_model: str = "openai/gpt-oss-20b"
-    # Daily request budget (UTC day), per API instance: global and per client IP.
+    # Daily budget in provider calls (UTC day), per API instance: global and per client IP.
     live_daily_budget: int = Field(
         default=200, validation_alias=AliasChoices("LIVE_DAILY_BUDGET", "MISTRAL_DAILY_BUDGET")
     )
     live_daily_budget_per_ip: int = Field(
-        default=5,
+        default=20,
         validation_alias=AliasChoices("LIVE_DAILY_BUDGET_PER_IP", "MISTRAL_DAILY_BUDGET_PER_IP"),
     )
+    # Tokens-per-minute cap of the live provider (Groq free tier: 8000). 0 = off (paid plans).
+    live_tpm_limit: int = 0
     # Tracing is off unless both Langfuse keys are set (RF-12).
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: str = ""
