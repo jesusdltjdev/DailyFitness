@@ -1,5 +1,5 @@
 # Local development image only; production is a static build on Vercel.
-FROM node:22-slim
+FROM node:26-slim
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
