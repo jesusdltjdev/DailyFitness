@@ -24,7 +24,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **Vista móvil conectada a más casos de uso**: Resumen, Salud y Nutrición leen `GET /api/v1/users/{id}/dashboard` y marcan como ilustrativo lo que la API no sirve (`CU-01`); el *briefing* muestra la prescripción guardada y la hoja «Evidencia utilizada» (`CU-04`); «Posponer / Descanso» y «Restaurar sesión» recalculan la nutrición con `POST /api/v1/nutrition/recalculate` sin guardar nada (`CU-05`) (#207, #208, #210).
 - **Historial semanal real (`CU-08`)**: la semilla Demo incluye el historial de planes semanales, el *dashboard* lo devuelve y el avance semanal de la vista móvil lo muestra (#225, #237).
 - **Entreno**: plan de la semana, vista de 30 días con arrastre y barra de estructura proporcional de la sesión (#253).
-- **Coach en vivo en la demo pública con Mistral (UE)**: `POST /api/v1/coach/prescribe-demo` genera la redacción en el servidor con solo cifras sin identificadores, apagado por defecto (`ENABLE_MISTRAL_LIVE=false`), con presupuesto diario global y por IP, *kill switch* y respaldo al *snapshot* ante cualquier error (#247).
+- **Coach en vivo en la demo pública, primera versión con Mistral (UE)**: `POST /api/v1/coach/prescribe-demo` genera la redacción en el servidor con solo cifras sin identificadores, apagado por defecto (`ENABLE_MISTRAL_LIVE=false`), con presupuesto diario global y por IP, *kill switch* y respaldo al *snapshot* ante cualquier error (#247). Mistral exige crédito de pago (su plan gratuito responde HTTP 402), por lo que la demo usa Groq desde `0.5.1`.
 - **Plataforma de la API**: errores `application/problem+json`, identificador de petición, *log* de acceso y *endpoint* de disponibilidad (*readiness*) (#216).
 - **Pruebas basadas en propiedades** (Hypothesis) del dominio puro (#212).
 - **Medición en producción** de la latencia de los *endpoints* deterministas (#204), grabación reproducible de la demo de 90 s (#220) y guía de estudio del propietario (#222).
@@ -44,7 +44,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Seguridad
 
-- El Coach en la nube solo recibe cifras sin identificadores y con presupuesto acotado; la clave de Mistral vive solo en el servidor (#247).
+- El Coach en la nube solo recibe cifras sin identificadores y con presupuesto acotado; la clave del proveedor en vivo vive solo en el servidor (#247; Mistral en `0.5.0`, Groq desde `0.5.1`).
 - Cadena de suministro endurecida: acciones fijadas por SHA, SBOM y auditorías de dependencias en CI (#214).
 - Auditoría de honestidad de `README.md` y documentación frente al código, la CI y el despliegue (#218); `CODE_OF_CONDUCT.md` (#229).
 
@@ -151,7 +151,9 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...HEAD
+[0.5.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.2.0...v0.3.0

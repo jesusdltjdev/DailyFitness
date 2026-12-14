@@ -20,7 +20,7 @@ La app final es para el usuario medio con reloj. Necesita leer Apple Salud y Hea
 | Back-end | El actual: **FastAPI + LangGraph + PostgreSQL/`pgvector` en la UE**. No se usa Supabase |
 | Cálculos | Solo en el servidor (`apps/api/app/domain/`). No se reescriben en TypeScript |
 | Salud | `@kingstinct/react-native-healthkit` (iOS) y `react-native-health-connect` (Android) tras una interfaz `HealthDataSource` |
-| IA | **Mistral**, punto de acceso UE, clave solo en el servidor. Sin Gemini y sin BYOK |
+| IA | Proveedor **solo de la UE** con clave solo en el servidor (candidato: **Mistral** UE; elección final abierta antes de `v1.0.0`). Sin Gemini y sin BYOK |
 | Garmin Personal API | Solo para el propietario y la demo |
 | Usuarios | Mayores de 18. Responsable del tratamiento: la empresa |
 
@@ -44,7 +44,7 @@ flowchart LR
         DOMAIN --> GRAPH["LangGraph: RAG + guardrails"]
         DB --> GRAPH
     end
-    GRAPH -->|"solo los campos permitidos"| LLM["Mistral (UE)"]
+    GRAPH -->|"solo los campos permitidos"| LLM["Proveedor UE (candidato: Mistral)"]
 ```
 
 ## 4. Qué se reutiliza

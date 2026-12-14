@@ -11,7 +11,7 @@ Registro de decisiones de arquitectura. Cada fila enlaza al ADR completo; la col
 | [005](ADR-005-demo-precomputed-local-llm-snapshots.md) | Demo con *snapshots* y modelo local | Aceptado | La demo sirve prescripciones precalculadas con `qwen3.5-9b-coach`; sin LLM en peticiones de producción |
 | [006](ADR-006-public-api-traffic-protection.md) | Protección de la API pública | Aceptado | Caché CDN de 5 min, 120 peticiones/60 s por IP y `/docs` oculto en producción |
 | [007](ADR-007-athlete-levels-per-discipline.md) | Niveles de atleta por disciplina | Aceptado | Tres niveles independientes para carrera y fuerza, cambio automático con aviso y deshacer |
-| [008](ADR-008-osm-tiles-demo-routes-only.md) | Teselas OSM solo en rutas Demo | Aceptado | Teselas de OpenStreetMap únicamente en perfiles Demo; el perfil personal dibuja solo SVG local |
+| [008](ADR-008-osm-tiles-demo-routes-only.md) | Teselas OSM solo en rutas Demo | Sustituido por 011 | Retirado con la vista de escritorio (`v0.5.0`); solo referencia histórica |
 | [009](ADR-009-auto-merge-and-shared-worker-postgres.md) | Auto-merge y PostgreSQL compartido para agentes | Aceptado | `main` exige cinco *checks* y los *workers* comparten un contenedor PostgreSQL |
 | [010](ADR-010-run-interval-detection-and-display-gap.md) | Intervalos y GAP informativo | Aceptado | Intervalos por vueltas FIT o velocidad con marca manual; el GAP solo se muestra |
 | [011](ADR-011-maqueta-movil-conectada.md) | Maqueta móvil conectada | Aceptado | La web es la maqueta del iPhone, conectada a la API; los *endpoints* de la demo son *stateless* |

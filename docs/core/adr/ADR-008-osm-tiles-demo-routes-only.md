@@ -1,6 +1,6 @@
 # ADR-008: Teselas de OpenStreetMap únicamente para rutas Demo (privacidad GPS)
 
-- **Estado:** Aceptado
+- **Estado:** Sustituido por `ADR-011`: la vista de escritorio y sus teselas OSM se retiraron en `v0.5.0`; la maqueta móvil no carga teselas de mapas. Se conserva como registro histórico.
 - **Fecha:** 2026-12-08
 - **Responsable:** `jesusdltjdev`
 - **Referencias:** PR #99 (`feat(web): render OpenStreetMap street tiles under demo run routes only`), `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`, `apps/web/src/features/run/osmTiles.ts`, `apps/web/vercel.json`, `README.md`.
