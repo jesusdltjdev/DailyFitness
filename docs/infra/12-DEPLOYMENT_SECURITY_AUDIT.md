@@ -193,11 +193,18 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    vercel env add GROQ_API_KEY production --sensitive      # pide el valor de forma interactiva
    vercel env add GROQ_MODEL production                    # openai/gpt-oss-20b (opcional: es el valor por defecto)
    vercel env add ENABLE_LIVE_DEMO production              # true (kill switch; sustituye a ENABLE_MISTRAL_LIVE)
-   vercel env add LIVE_DAILY_BUDGET production             # 90 llamadas al proveedor (global, en memoria por instancia)
-   vercel env add LIVE_DAILY_BUDGET_PER_IP production      # 12 llamadas por IP y día UTC (3 ejecuciones en el peor caso)
+   vercel env add LIVE_DAILY_BUDGET production             # 90 llamadas al proveedor (global y compartido entre instancias, no ejecuciones)
+   vercel env add LIVE_DAILY_BUDGET_PER_IP production      # 12 llamadas por IP y día UTC (3 ejecuciones en el peor caso); debe ser >= 4 (LIVE_MAX_CALLS)
    vercel env add LIVE_TPM_LIMIT production                # 8000 (Groq gratuito); 0 o ausente = apagado
    ```
    Si siguen definidas `ENABLE_MISTRAL_LIVE`, `MISTRAL_DAILY_BUDGET` y `MISTRAL_DAILY_BUDGET_PER_IP`, las variables nuevas tienen prioridad; conviene borrar las antiguas. `MISTRAL_API_KEY` ya no se usa con `LIVE_PROVIDER=groq`. Los cambios solo se aplican tras un nuevo despliegue (§6.2).
+   **Lecciones del despliegue (2026-12-14):**
+   * Los presupuestos cuentan **llamadas al proveedor**, no ejecuciones: `LIVE_DAILY_BUDGET_PER_IP` debe ser ≥ 4 (`LIVE_MAX_CALLS`); se recomienda 12 y 90 el global (el plan gratuito de Groq da 100 peticiones/día). Si es menor, todas las ejecuciones se rechazan con `live_fallback reason=budget_ip`.
+   * `LIVE_TPM_LIMIT=8000` para Groq gratuito. La ventana de *tokens* de Groq se comparte entre instancias y despliegues, así que justo tras desplegar la primera llamada puede recibir `provider_429`: esperar cerca de 1 minuto.
+   * `vercel env rm` exige la aprobación del propietario (puerta de la CLI): para cambiar un valor, `vercel env add NOMBRE production --force` (valor por la entrada estándar, sin BOM).
+   * Los motivos de vuelta al *snapshot* están en los registros: `vercel logs --deployment <URL de producción más reciente>` y buscar `live_fallback reason=`.
+   * **Dirección pública fija:** <https://dailyfitness-sigma.vercel.app> figura en el CV del propietario y no debe cambiar nunca. Pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
+
 5. **Pruebas de humo** (la clave solo en la sesión de la terminal):
    ```bash
    # Tras desplegar: esperar "live_server" y "groq"

@@ -4,39 +4,41 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
+Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.
+
 ### Añadido
 
-- Segunda pasada de pruebas de mutación del dominio puro (`training_load`, `hrv_recovery`, `progression`, `strength_progression`, `athlete_level`, `session_targets`, `health_trends`, `fitness_score`, `plan_skeleton`, `cold_start_plan`): 10 ficheros `test_mutation_*.py` suben la puntuación de 63-93 % a 96-100 % (vivos restantes equivalentes); solo pruebas y doc `docs/backend/10-PRUEBAS_DE_MUTACION.md`.
+- **Coach en vivo en la demo pública con Groq**: proveedor `groq` solo de servidor (clave nunca en la petición, URL fija `https://api.groq.com/openai/v1`), elegido con `LIVE_PROVIDER=groq|mistral` (por defecto `mistral`); un único *kill switch* (`ENABLE_LIVE_DEMO`) y presupuestos genéricos (`LIVE_DAILY_BUDGET`, `LIVE_DAILY_BUDGET_PER_IP`; los nombres `ENABLE_MISTRAL_LIVE` y `MISTRAL_DAILY_BUDGET[_PER_IP]` siguen funcionando). Groq está alojado en EE. UU. y solo es aceptable porque la demo envía datos inventados; la versión oficial usará un proveedor solo de la UE (ADR-013, propuesto) (#261, #285).
+- **Presupuesto diario de la demo en vivo compartido entre instancias**: tabla `live_budget_usage` (migración 017) con reserva atómica; el ámbito por IP es un HMAC diario, nunca la IP en claro; si la base no responde en 300 ms se usa el contador en memoria (#289).
+- **Gobernador de *tokens* por minuto** (`LIVE_TPM_LIMIT`, `0` = apagado): sirve el *snapshot* al instante cuando la ventana o un 429 (`retry-after`) no admiten otra ejecución; el presupuesto cuenta **llamadas al proveedor** (reserva el peor caso de 4 y devuelve las no usadas) (#277).
+- **Guarda de configuración**: la API falla en voz alta (una línea de registro y `/ready` con `live_demo: "misconfigured"`) cuando los topes de la demo en vivo no admiten ni una ejecución (#284).
+- **Monitorización sintética programada** de la demo pública (`tools/smoke-prod.sh`, flujo `synthetic-monitoring.yml`) (#287).
+- **Comprobación de la documentación en la CI**: enlaces, anclas y rutas citadas (#283).
+- **Pruebas de mutación del dominio puro**: primera pasada sobre los módulos críticos de seguridad (#281) y segunda sobre diez módulos más (`training_load`, `hrv_recovery`, `progression`, `strength_progression`, `athlete_level`, `session_targets`, `health_trends`, `fitness_score`, `plan_skeleton`, `cold_start_plan`: de 63-93 % a 96-100 %, vivos restantes equivalentes); guía `docs/backend/10-PRUEBAS_DE_MUTACION.md` (#290).
+- **Pruebas de la API**: *fuzz* con Schemathesis (#275), segunda tanda de pruebas de propiedades del dominio (#263) y ejecutor de `eval-rag` con límite de ritmo y reanudable para el plan gratuito de Groq (#286).
+- **Vista móvil**: pasada de accesibilidad con axe, teclado y objetivos táctiles (#266); mensaje de límite con tiempo de espera y pruebas de los estados de error (#276); carga diferida de pantallas con presupuesto de tamaño del *bundle* (#268); activos de la demo reproducibles con *script* de captura (#280).
+- **Dependency review** en las PR (#278) y comprobación de los correos de autor de los *commits* (`tools/check-commit-emails.sh`) (#269).
 
 ### Cambiado
 
-- Un solo sistema de captura de la demo: el README usa el WebP animado de `docs/assets/demo/` (~60 s) y la guía `docs/frontend/08-GRABAR_LA_DEMO.md` sustituye al sistema de captura y al GIF anteriores.
+- **Una sola fuente de versión**: `apps/api/pyproject.toml`, `apps/api/app/main.py`, `apps/api/uv.lock`, `apps/web/package.json` y `openapi.json` comparten el mismo número (#269).
+- **Un solo sistema de captura de la demo**: el README usa el WebP animado de `docs/assets/demo/` (~60 s) y la guía `docs/frontend/08-GRABAR_LA_DEMO.md` sustituye al sistema de captura y al GIF anteriores (#282).
+- **Textos es-ES de la vista móvil revisados** y un único aviso del art. 50 del Reglamento de IA, idéntico al `AI_DISCLAIMER` de la API (#273).
+- **Quickstart local verificado desde un clon limpio** y *healthcheck* de la API en `compose` (#274); verificación de las referencias del corpus (#272); auditoría final de honestidad del README, los documentos y el registro de cambios (#264).
+- **Gobernanza**: fusiones con correo *noreply* (#269) y sin `--author-email` en los comandos de fusión, que impedía la fusión automática (#279).
+- **CI**: flujos endurecidos (#262). **Dependencias**: `uvicorn[standard]` (#240) y `@types/node` (#260).
+- Por defecto `LIVE_DAILY_BUDGET_PER_IP` pasa de 5 a 20 llamadas (#277).
 
 ### Corregido
 
-- Contrato de la API alineado con los validadores: `openapi.json` publica `minimum`/`maximum` en cada carga semanal de `plans/advance` y `uniqueItems` en los días y *flags* repetibles de `plans/preview`, `replace-missed`, `daily/decision` y el objetivo; el *fuzz* de regresión ya incluye `positive_data_acceptance` (ST202).
-
-- Endurecimiento de los *endpoints* públicos (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB).
-
-## [0.5.2] - 2026-12-14
-
-### Corregido
-
-- Los errores del proveedor LLM ahora son diagnosticables: ante una respuesta no 200 el mensaje de `LLMError` (y el registro) añade un resumen corto y seguro del cuerpo de error estilo OpenAI (`type`, `code`, `message`; máx. 300 caracteres, sin caracteres de control, claves y `Bearer …` sustituidos por `[redacted]`), p. ej. `LLM_HTTP_429: rate_limit_exceeded: … tokens per minute (TPM): Limit 8000 …`. Se registran también `retry-after` y `x-ratelimit-limit-*`/`x-ratelimit-remaining-*` (solo números). Un cuerpo malformado deja solo el código de estado.
-- La demo en vivo respeta los límites del proveedor: el presupuesto diario cuenta **llamadas al proveedor** (reserva el peor caso de 4 y devuelve las no usadas); nuevo gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`, `0` = apagado) que sirve el *snapshot* al instante cuando la ventana o un 429 (`retry-after`) no admiten otra ejecución; un solo reintento tras un 429 de hasta 5 s, solo si cabe en el plazo de la ejecución; una línea de registro por vuelta al *snapshot* con solo el código de motivo. Por defecto `LIVE_DAILY_BUDGET_PER_IP` pasa de 5 a 20 llamadas. Los contadores siguen siendo en memoria y por instancia.
-
-## [0.5.1] - 2026-12-14
-
-### Añadido
-
-- **Groq como proveedor en vivo de la demo pública**: nuevo proveedor `groq` solo de servidor (clave nunca en la petición, URL fija `https://api.groq.com/openai/v1`), elegido con `LIVE_PROVIDER=groq|mistral` (por defecto `mistral`). Groq está alojado en EE. UU. y solo es aceptable porque la demo envía datos inventados; la versión oficial usará un proveedor solo de la UE (decisión abierta).
-- Un único *kill switch* (`ENABLE_LIVE_DEMO`) y presupuestos genéricos (`LIVE_DAILY_BUDGET`, `LIVE_DAILY_BUDGET_PER_IP`); los nombres `ENABLE_MISTRAL_LIVE` y `MISTRAL_DAILY_BUDGET[_PER_IP]` siguen funcionando.
-
-### Corregido
-
-- `prescribe-demo` devolvía 500 ante errores que no eran del proveedor (p. ej. `UnicodeEncodeError` por un carácter invisible en la clave): ahora cae al *snapshot* ante cualquier excepción y registra solo el tipo y el código seguro (`LLM_HTTP_402`).
-- Los valores de entorno (claves, URL, números) se limpian de espacios, saltos de línea y BOM (U+FEFF).
-- Documentación: se elimina la afirmación de que el plan gratuito de Mistral permite usar la API (responde 402; exige crédito de pago).
+- **Filtro no-MDR más amplio y guarda de privacidad**; los *endpoints* sin estado quedan documentados (#270).
+- **Endurecimiento de los *endpoints* públicos** (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB) (#271).
+- **Contrato de la API alineado con los validadores**: `openapi.json` publica `minimum`/`maximum` en cada carga semanal de `plans/advance` y `uniqueItems` en los días y *flags* repetibles; respuestas 400 y fecha y hora locales corregidas tras el *fuzz*; el *fuzz* de regresión ya incluye `positive_data_acceptance` (ST202) (#275, #288).
+- **Errores del proveedor LLM diagnosticables**: el mensaje de `LLMError` y el registro añaden un resumen corto y seguro del cuerpo de error (`type`, `code`, `message`; máx. 300 caracteres, claves y `Bearer …` sustituidos por `[redacted]`) y las cabeceras numéricas `retry-after` y `x-ratelimit-*` (#267).
+- **`prescribe-demo` devolvía 500** ante errores que no eran del proveedor: ahora cae al *snapshot* ante cualquier excepción y registra solo el tipo y el código seguro; los valores de entorno se limpian de espacios, saltos de línea y BOM (U+FEFF) (#261).
+- **Documentación**: se elimina la afirmación de que el plan gratuito de Mistral permite usar la API (responde 402; exige crédito de pago) (#261).
 
 ## [0.5.0] - 2026-12-14
 
@@ -172,8 +174,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...HEAD
-[0.5.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.0...v0.3.1

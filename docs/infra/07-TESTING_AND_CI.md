@@ -69,6 +69,10 @@ Se ejecuta en `pull_request` y `push` a `main`.
 
 ## 5. Notas
 
+### 5.0 Presupuesto de la demo en vivo en las pruebas
+
+El presupuesto de la demo en vivo cuenta **llamadas al proveedor**, no ejecuciones: cada ejecución reserva hasta `LIVE_MAX_CALLS` (4). Al configurar una prueba o un despliegue, `LIVE_DAILY_BUDGET_PER_IP` debe ser ≥ 4 (en producción 12, y 90 el global) o todas las ejecuciones caen al *snapshot* con `budget_ip`. Detalle y lecciones de despliegue en [`12-DEPLOYMENT_SECURITY_AUDIT.md`](12-DEPLOYMENT_SECURITY_AUDIT.md).
+
 ### 5.1 Integridad de la documentación (`tools/check-doc-links.mjs`)
 
 Script de Node sin dependencias (`node tools/check-doc-links.mjs`, menos de 1 s) que recorre los `*.md` versionados y comprueba: (a) que los enlaces e imágenes relativos apunten a ficheros existentes; (b) que los `#anchors` coincidan con los *slugs* de los encabezados al estilo GitHub (minúsculas, tildes conservadas, sin signos de puntuación); (c) que las rutas del repositorio citadas en código en línea (`apps/…`, `docs/…`, `tools/…`, `scripts/…`, `db/…`) existan. Los registros append-only de `docs/history/` quedan fuera de (c) porque citan ficheros ya retirados; las excepciones puntuales están en `IGNORED_CODE_PATHS`. Los enlaces `http(s)` se ignoran salvo con `--external` (HEAD con reintentos; uso manual, nunca en CI). Pruebas: `node --test tools/check-doc-links.test.mjs`. El *job* `docs` de `ci.yml` lo ejecuta, pero no figura entre los checks requeridos de `main`.
