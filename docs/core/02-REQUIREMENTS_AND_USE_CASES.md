@@ -233,7 +233,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Plazo corto | Maratón a 8 semanas | Plan con aviso; ninguna semana sobre +10 % |
 | Principiante | `beginner`, 5K | Sin series; 1 día de calidad suave desde la semana 2 |
 | Sin gimnasio | `gym=false` | Ninguna sesión de fuerza |
-| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | Ningún día de gimnasio: la carrera ocupa primero los días y el gimnasio solo toma los sobrantes (ADR-012); no es una reducción por fatiga |
+| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | 4 días de carrera y 1 día de gimnasio ligero (superior) cada semana: un día de rodaje cede su sitio para que quien tiene gimnasio conserve al menos 1 (ADR-012); no es una reducción por fatiga |
 | Disponibilidad | Solo sábado y domingo | Carreras solo esos días; tirada en `long_run_day` |
 | Contrato | Clave extra | `422` |
 

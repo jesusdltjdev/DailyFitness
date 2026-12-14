@@ -191,3 +191,10 @@ def test_worse_readiness_never_yields_a_harder_suggestion(saved, flags, extra):
     assert _rank(b.proposed_kind) <= _rank(a.proposed_kind)
     assert _rank(a.proposed_kind) <= _rank(saved) or a.proposed_kind == saved
     assert a == decide_daily(saved_kind=saved, safety=better, decision=Decision.ACCEPT)
+
+
+@given(answers_strategy(), st.integers(0, 2))
+def test_a_gym_user_with_two_or_more_days_keeps_a_gym_session_every_week(answers, quality):
+    if answers.gym and len(answers.available_days) >= 2:
+        slots = week_slots(answers, quality)
+        assert any(kind is DayKind.STRENGTH for kind, _ in slots.values())
