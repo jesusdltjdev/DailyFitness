@@ -629,6 +629,7 @@ export function EntrenoTab() {
             setMonthlyPlanOpen(false);
             setDetail("live_gym", { returnTo: "entreno" });
           }}
+          weeklyHistory={state.dashboard?.weeklyHistory.value}
           onAdvanceWeek={advanceWeeklyPlan}
           advanceStatus={state.weeklyAdvanceStatus ?? "idle"}
           advanceError={state.weeklyAdvanceError ?? null}
