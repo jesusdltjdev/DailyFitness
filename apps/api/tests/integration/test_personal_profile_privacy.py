@@ -256,7 +256,7 @@ def request_as(
         method,
         url,
         json=fill(BODIES[body], user_id) if body else None,
-        headers=LIVE_HEADERS,
+        headers={**LIVE_HEADERS, "X-Request-ID": "sweep"},  # same id, so bodies compare
     )
     return response.status_code, response.text.replace(user_id, "<user>")
 

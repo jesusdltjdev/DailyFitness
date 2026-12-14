@@ -2,7 +2,8 @@ import {
   advancePlan,
   decideDaily as decideDailyApi,
   getDashboard as getDashboardApi,
-  getPrescription as getPrescriptionApi,
+  type PlanAdvanceRequest,
+  prescribeDemo,
   previewPlan,
   recalculateNutrition as recalculateNutritionApi,
   replaceMissedRun,
@@ -236,7 +237,12 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
     },
 
     async advanceWeeklyPlan(input: WeeklyAdvanceInput): Promise<WeeklyAdvanceResult> {
-      const body = buildPlanAdvanceRequest(input.profile, input.requestOverride);
+      const historyLoads = (input.weeklyHistory ?? []).map((week) => week.loadAu);
+      const override: Partial<PlanAdvanceRequest> | undefined =
+        historyLoads.length > 0
+          ? { weekly_load_au: historyLoads, ...input.requestOverride }
+          : input.requestOverride;
+      const body = buildPlanAdvanceRequest(input.profile, override);
 
       let result: Awaited<ReturnType<typeof advancePlan>>;
       try {
@@ -258,11 +264,14 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
     },
 
     async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
-      let result: Awaited<ReturnType<typeof getPrescriptionApi>>;
+      // Live Mistral run when the server allows it; otherwise the server sends the snapshot.
+      let result: Awaited<ReturnType<typeof prescribeDemo>>;
       try {
-        result = await getPrescriptionApi({
-          path: { user_id: input.userId },
-          query: input.planVariant ? { plan_variant: input.planVariant } : undefined,
+        result = await prescribeDemo({
+          body: {
+            user_id: input.userId,
+            ...(input.planVariant ? { plan_variant: input.planVariant } : {}),
+          },
         });
       } catch {
         throw new PrescriptionApiError(PRESCRIPTION_NETWORK_ERROR_MESSAGE, null);

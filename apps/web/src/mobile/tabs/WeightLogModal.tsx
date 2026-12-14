@@ -43,43 +43,45 @@ export function WeightLogModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-2 sm:items-center"
+      className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40"
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Registrar peso"
-        className="w-full max-w-[366px] rounded-[28px] bg-[#F2F2F7] pb-4 shadow-[0_24px_60px_rgba(28,28,30,0.28)]"
+        className="flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-[32px] bg-surface-canvas pb-4 shadow-[0_-12px_36px_rgba(28,28,30,0.22)]"
       >
-        {/* Drag handle */}
-        <div className="flex justify-center pt-2.5" aria-hidden="true">
-          <div className="h-[5px] w-9 rounded-full bg-[#C7C7CC]" />
+        <div className="shrink-0">
+          {/* Drag handle */}
+          <div className="flex justify-center pt-2.5" aria-hidden="true">
+            <div className="h-[5px] w-9 rounded-full bg-text-tertiary/45" />
+          </div>
+
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-border-hairline px-4 py-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
+            >
+              Cancelar
+            </button>
+            <h2 className="text-[15.5px] font-bold text-text-primary">Registrar peso</h2>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
+            >
+              Guardar
+            </button>
+          </div>
         </div>
 
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border-hairline px-4 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[14.5px] font-medium text-[#005EC4] transition-opacity hover:opacity-75"
-          >
-            Cancelar
-          </button>
-          <h2 className="text-[15.5px] font-bold text-text-primary">Registrar peso</h2>
-          <button
-            type="button"
-            onClick={handleSave}
-            className="text-[14.5px] font-semibold text-[#005EC4] transition-opacity hover:opacity-75"
-          >
-            Guardar
-          </button>
-        </div>
-
-        <div className="space-y-3 px-4 pt-3.5">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-3.5">
           {/* Closed stepper weight card */}
-          <div className="rounded-[22px] bg-white p-4 text-center">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C6C72]">
+          <div className="rounded-[22px] bg-surface-card p-4 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
               PESO CORPORAL
             </p>
 
@@ -88,7 +90,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Restar 0,1 kg"
                 onClick={() => adjustWeight(-0.1)}
-                className="flex h-11 w-14 items-center justify-center rounded-[14px] bg-[#F5F5F9] text-[15px] font-bold text-text-primary transition-colors hover:bg-[#E5E5EA] active:scale-95"
+                className="flex h-11 w-14 items-center justify-center rounded-[14px] bg-surface-subtle text-[15px] font-bold text-text-primary transition-colors hover:bg-border-hairline active:scale-95"
               >
                 −0,1
               </button>
@@ -100,14 +102,14 @@ export function WeightLogModal({
                 >
                   {formatKgEs(weightKg)}
                 </span>
-                <span className="text-[16px] font-medium text-[#6C6C72]">kg</span>
+                <span className="text-[16px] font-medium text-text-muted">kg</span>
               </div>
 
               <button
                 type="button"
                 aria-label="Sumar 0,1 kg"
                 onClick={() => adjustWeight(0.1)}
-                className="flex h-11 w-14 items-center justify-center rounded-[14px] bg-[#F5F5F9] text-[15px] font-bold text-text-primary transition-colors hover:bg-[#E5E5EA] active:scale-95"
+                className="flex h-11 w-14 items-center justify-center rounded-[14px] bg-surface-subtle text-[15px] font-bold text-text-primary transition-colors hover:bg-border-hairline active:scale-95"
               >
                 +0,1
               </button>
@@ -118,7 +120,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Restar 0,5 kg"
                 onClick={() => adjustWeight(-0.5)}
-                className="rounded-full bg-[#F5F5F9] px-3 py-1 text-[11.5px] font-semibold text-[#5A5A60] hover:bg-[#E5E5EA]"
+                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 −0,5 kg
               </button>
@@ -126,7 +128,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Sumar 0,5 kg"
                 onClick={() => adjustWeight(0.5)}
-                className="rounded-full bg-[#F5F5F9] px-3 py-1 text-[11.5px] font-semibold text-[#5A5A60] hover:bg-[#E5E5EA]"
+                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 +0,5 kg
               </button>
@@ -134,10 +136,12 @@ export function WeightLogModal({
           </div>
 
           {/* Metadata & sync options card */}
-          <div className="divide-y divide-border-hairline rounded-[22px] bg-white px-4">
+          <div className="divide-y divide-border-hairline rounded-[22px] bg-surface-card px-4">
             <div className="flex items-center justify-between py-3">
               <span className="text-[13.5px] font-medium text-text-primary">Fecha</span>
-              <span className="text-[13px] font-semibold text-[#005EC4]">Hoy, 4 dic · 07:35</span>
+              <span className="text-[13px] font-semibold text-domain-running-ink">
+                Hoy, 4 dic · 07:35
+              </span>
             </div>
 
             <div className="flex items-center justify-between py-2.5">
@@ -147,7 +151,7 @@ export function WeightLogModal({
                   type="button"
                   aria-label="Restar 0,1 % grasa corporal"
                   onClick={() => adjustFat(-0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F5F5F9] text-[14px] font-bold text-text-primary hover:bg-[#E5E5EA]"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   −
                 </button>
@@ -158,7 +162,7 @@ export function WeightLogModal({
                   type="button"
                   aria-label="Sumar 0,1 % grasa corporal"
                   onClick={() => adjustFat(0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F5F5F9] text-[14px] font-bold text-text-primary hover:bg-[#E5E5EA]"
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   +
                 </button>
@@ -176,11 +180,11 @@ export function WeightLogModal({
                 aria-label="Sincronizar con Apple Salud"
                 onClick={() => setSyncAppleHealth((prev) => !prev)}
                 className={`relative h-[28px] w-[46px] rounded-full transition-colors ${
-                  syncAppleHealth ? "bg-[#34C759]" : "bg-[#D1D1D6]"
+                  syncAppleHealth ? "bg-domain-nutrition" : "bg-border-hairline"
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
+                  className={`absolute top-0.5 h-6 w-6 rounded-full bg-surface-card shadow-xs transition-transform ${
                     syncAppleHealth ? "left-[20px]" : "left-0.5"
                   }`}
                 />
@@ -191,7 +195,7 @@ export function WeightLogModal({
           <button
             type="button"
             onClick={handleSave}
-            className="w-full rounded-[16px] bg-[#0066DB] py-3.5 text-[15px] font-semibold text-white shadow-[0_6px_16px_rgba(0,102,219,0.28)] transition-opacity hover:opacity-95 active:scale-[0.99]"
+            className="w-full rounded-[16px] bg-domain-running-ink py-3.5 text-[15px] font-semibold text-surface-card shadow-[0_6px_16px_rgba(0,102,219,0.28)] transition-opacity hover:opacity-95 active:scale-[0.99]"
           >
             Guardar peso
           </button>

@@ -28,7 +28,7 @@
 * **Solo lectura Demo.** `PUT …/runner-level` y `POST …/strength-sessions` sobre un perfil Demo devuelven `403 DEMO_READ_ONLY`. `POST /coach/prescribe` y `POST /training-plan/generate` devuelven `403 LIVE_COACH_DISABLED`: en producción no se llama a ningún proveedor de IA ni se aceptan claves. `POST /nutrition/recalculate`, `POST …/strength-summary` (`CU-05`), `POST /plans/preview` (`CU-07`), `POST /plans/advance` (`CU-08`), `POST /daily/decision` (`CU-09`) y `POST /plans/replace-missed` (`CU-10`) son *stateless* por diseño: calculan y no escriben.
 * **Privacidad.** `personal-garmin` responde `404` y `POST /api/v1/garmin/sync` no está montado (`404`); el `openapi.json` publicado en la fecha de la auditoría no lo incluía. La lista de perfiles solo devuelve los perfiles Demo (tres en la fecha de la auditoría; cuatro desde `v0.4.0`, con `demo-inicio`).
 * **Configuración de Vercel.** La API solo tiene dos variables de entorno (orígenes CORS y la URL del rol de ejecución con RLS); sin claves de IA ni de Langfuse, `APP_ENV` queda en `production` y el Coach en vivo, apagado. Las *preview deployments* de ambos proyectos están protegidas por Vercel Authentication.
-* **Web estática.** Sin *source maps* públicos ni ficheros sensibles (`.env`, `.git/`, `package.json`). El *bundle* solo contacta con la API de producción y, únicamente en el detalle de carreras de los perfiles Demo, carga teselas raster de `https://tile.openstreetmap.org` (el perfil personal nunca pide teselas a terceros). HSTS con `preload` lo pone Vercel en ambos hosts.
+* **Web estática.** Sin *source maps* públicos ni ficheros sensibles (`.env`, `.git/`, `package.json`). El *bundle* solo contacta con la API de producción; ya no carga teselas ni ningún recurso de terceros. HSTS con `preload` lo pone Vercel en ambos hosts.
 * **CORS.** Un origen ajeno no recibe `Access-Control-Allow-Origin` y su *preflight* se rechaza.
 
 ## 3. Correcciones aplicadas
@@ -38,7 +38,7 @@
   * Todas las respuestas llevan `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`; las JSON, además, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. En local, `/docs` y `/redoc` quedan sin CSP para no romper Swagger UI y ReDoc.
   * CORS admite también `DELETE` (2026-12-08): la web lo usa para quitar la marca manual de series de una carrera; Demo sigue en `403`.
   * CORS admite `PUT`: la web lo usa para guardar el nivel como corredor y el *preflight* lo rechazaba (en local, con el perfil personal). Los perfiles Demo siguen devolviendo `403` en el servidor.
-* **Web (`apps/web/vercel.json`, nuevo):** CSP que solo permite scripts propios, conexiones a la propia web y a la API de producción, e imágenes propias o teselas de `https://tile.openstreetmap.org` (`img-src` únicamente, usadas solo en el detalle de carreras Demo; el perfil personal dibuja el trazado en local sin contactar con ningún tercero), sin *framing* (`frame-ancestors 'none'`, `X-Frame-Options: DENY`), `nosniff`, `Referrer-Policy` (`strict-origin-when-cross-origin`, compatible con la política de uso de OSM), `Permissions-Policy` sin cámara, micrófono ni ubicación, `Cross-Origin-Opener-Policy`, y caché de un año (`immutable`) para `/assets/*`, que llevan *hash* en el nombre.
+* **Web (`apps/web/vercel.json`, nuevo):** CSP que solo permite scripts propios, conexiones a la propia web y a la API de producción, e imágenes propias (`img-src`: `self`, `data:` y `blob:`; la retirada de la vista de escritorio eliminó las teselas de OpenStreetMap), sin *framing* (`frame-ancestors 'none'`, `X-Frame-Options: DENY`), `nosniff`, `Referrer-Policy` (`strict-origin-when-cross-origin`, compatible con la política de uso de OSM), `Permissions-Policy` sin cámara, micrófono ni ubicación, `Cross-Origin-Opener-Policy`, y caché de un año (`immutable`) para `/assets/*`, que llevan *hash* en el nombre.
 * **Pruebas:** `tests/unit/test_app.py` cubre cabeceras, límite de tamaño y CORS; `src/deploy/vercelHeaders.test.ts` protege la CSP y la caché de `vercel.json`. Antes de publicar, la CSP se probó sobre la web en producción en un navegador *headless* recorriendo las 11 vistas sin errores ni violaciones.
 
 ### 3.1 Segunda tanda: protección frente a tráfico intenso
@@ -47,6 +47,25 @@
 * **CORS con caché.** Todas las respuestas, también las pedidas sin `Origin`, llevan `Vary: Origin`, de modo que la CDN no sirve a la web una copia sin `Access-Control-Allow-Origin`.
 * **Documentación de la API.** Con `APP_ENV=production`, `/docs`, `/redoc` y `/openapi.json` responden `404`. En local siguen disponibles y `scripts/export_openapi.py` genera el contrato igual.
 * **Pruebas:** `tests/unit/test_cache_control.py`, `tests/integration/test_cdn_cache.py` (todas las lecturas Demo contra la base de datos), `tests/unit/test_app.py` y `tests/unit/test_firewall_rule.py`.
+
+### 3.2 Tercera tanda: plataforma de la API (modelo de errores, trazabilidad y disponibilidad)
+
+* **Errores `application/problem+json` (RFC 9457).** Todo `4xx`/`5xx` (incluidos `404` de ruta, `422` de validación, `413`, `503` y un `500` inesperado) responde con `type`, `title`, `status`, `detail` y `request_id`. `detail` conserva el código estable que ya usa la web (`DEMO_READ_ONLY`, `REQUEST_TOO_LARGE`…); en un `422` de validación es `VALIDATION_ERROR` y `errors` lista solo `loc` y `type` de cada campo, nunca el valor enviado. Un `500` responde `INTERNAL_ERROR` sin traza. Los errores quedan declarados en `openapi.json` (`403, 404, 409, 413, 422, 429, 500, 503`) y el cliente generado los tipa. Código: `apps/api/app/problems.py`.
+* **`X-Request-ID`.** Se acepta el de la petición si cumple `[A-Za-z0-9._-]{1,64}` (si no, se descarta) y, si falta, se genera un UUID; siempre se devuelve en la respuesta, en el cuerpo de los errores y en CORS (`Access-Control-Expose-Headers`, junto con `Retry-After`).
+* **Registro de acceso JSON** (`logger dailyfitness.access`, salida estándar, `apps/api/app/request_context.py`): una línea por petición con `request_id`, `method`, `route`, `status` y `duration_ms`. `route` es la plantilla (`/api/v1/users/{user_id}/dashboard`), no la ruta real.
+* **`/health` y `/ready`.** `/health` es la sonda de vida y no toca la base de datos. `/ready` hace `SELECT 1` con un máximo de 3 s y responde `503 DATABASE_UNAVAILABLE` si no hay base o no contesta; no devuelve cadenas de conexión ni versiones. Ambas quedan fuera de `/api/` y por tanto fuera de la regla de límite de frecuencia (que no cambia: 120 peticiones cada 60 s por IP).
+* **Cabeceras y CORS.** Las cabeceras de seguridad y `Cache-Control: no-store` también acompañan a los errores. Nuevas pruebas de la lista de orígenes: un origen ajeno o una cabecera no permitida (`Authorization`) fallan en el *preflight*, y sin orígenes configurados no se permite ninguno.
+* **Pruebas:** `tests/unit/test_platform.py`, `tests/integration/test_ready.py`.
+
+**Qué se verifica y qué no.**
+
+| Se verifica (con pruebas) | No se verifica |
+| :--- | :--- |
+| Forma `problem+json` en `404`, `413`, `422`, `429` (con `Retry-After`), `500` y `503` | El `429` real del *firewall* de Vercel: lo emite el borde, sin este cuerpo ni cabeceras CORS ni `X-Request-ID` (la aplicación no limita por sí misma) |
+| Ni el valor enviado ni la traza aparecen en un error | Ninguna garantía sobre los registros de la plataforma de Vercel, que tienen su propia retención |
+| El registro de acceso no contiene identificador de perfil, consulta, cuerpo, cabeceras ni IP | Que el texto de `detail` de las excepciones propias esté libre de datos: son códigos fijos revisados a mano |
+| `/ready` responde `200` con base de datos y `503` sin ella | Latencia ni *failover* de Neon (ver §7.6 del doc 08) |
+| El *preflight* CORS rechaza orígenes y cabeceras ajenos | Tráfico real de navegadores de terceros |
 
 ## 4. Recomendaciones abiertas
 
@@ -152,3 +171,31 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 * **Solo cambios aditivos e idempotentes:** toda migración en `apps/api/db/migrations/` debe ser aditiva (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, nuevos índices o restricciones compatibles) y re-ejecutable sin error, de modo que la versión anterior de la API siga funcionando durante un *rollback*.
 * **Prohibición de SQL destructivo sin ADR:** `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, borrados masivos o cambios de tipo incompatibles están bloqueados en publicaciones ordinarias y requieren un **ADR aprobado** en `docs/core/adr/` que documente una transición en dos fases (*expand and contract*) y copia de seguridad previa en Neon.
 * **Protección de datos y credenciales:** `setup_database.py` aborta si el *seed* no puede eliminar `personal-garmin`, y el despliegue nunca rota la contraseña del rol `dailyfitness_app` mientras `APP_DATABASE_URL` esté gestionada en Vercel.
+
+### 6.5 Activar Mistral en la demo pública (pasos del propietario)
+
+Nada de esto está hecho: el código está desplegable con `ENABLE_MISTRAL_LIVE=false` y la demo sigue sirviendo *snapshots*. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
+
+1. **Cuenta en el plan gratuito (*Experiment*):** en <https://console.mistral.ai>, crear la organización, elegir el plan gratuito y verificar el teléfono. No hace falta tarjeta ni límite de gasto: el plan no cobra.
+2. **Exclusión del entrenamiento:** en los ajustes de privacidad de la consola, desactivar el uso de los datos para entrenar. La demo solo envía cifras inventadas, pero se desactiva igualmente.
+3. **Comprobar el límite de peticiones** en la consola (unas 1 por segundo según guías de terceros). Si se supera, la demo sirve el *snapshot* sin error.
+4. **Clave:** en *API Keys*, crear una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
+5. **Variables en Vercel** (proyecto `dailyfitness-api`, entorno *Production*):
+   ```bash
+   vercel env add MISTRAL_API_KEY production --sensitive   # pide el valor de forma interactiva
+   vercel env add MISTRAL_MODEL production                 # id fijado, p. ej. la versión fechada de Mistral Small
+   vercel env add MISTRAL_DAILY_BUDGET production          # 200
+   vercel env add MISTRAL_DAILY_BUDGET_PER_IP production   # 5
+   vercel env add ENABLE_MISTRAL_LIVE production           # true (kill switch)
+   ```
+   Los cambios de variables solo se aplican tras un nuevo despliegue (§6.2).
+6. **Pruebas de humo** (la clave solo en la sesión de la terminal):
+   ```bash
+   cd apps/api
+   MISTRAL_API_KEY=... uv run pytest -m mistral_live tests/unit/test_mistral_provider.py   # 1-2 llamadas
+   MISTRAL_API_KEY=... EVAL_LLM_PROVIDER=mistral DATABASE_OWNER_URL=... uv run pytest tests/evals   # ~14-28 llamadas
+   # Tras desplegar: esperar "live_server" y "mistral"
+   curl -s -X POST https://dailyfitness-api.vercel.app/api/v1/coach/prescribe-demo -H "Content-Type: application/json" -d '{"user_id":"demo-fatiga"}' | jq '.source_mode, .llm_provider'
+   ```
+7. **Antes de usuarios reales (app final):** pasar al plan de pago (*Scale*), fijar un límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado de una instancia, doc 08 §5.1.1) y pedir por escrito la retención cero (doc 09). Nunca enviar datos reales con el plan gratuito.
+8. **Apagado de emergencia:** `ENABLE_MISTRAL_LIVE=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores.

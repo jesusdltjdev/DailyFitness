@@ -679,6 +679,40 @@ describe("apiDataSource (POST /api/v1/plans/advance)", () => {
     });
   });
 
+  it("feeds the real dashboard weekly history load into the advance request", async () => {
+    const capturedBodies: PlanAdvanceRequest[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      capturedBodies.push((await request.json()) as PlanAdvanceRequest);
+      return jsonResponse(200, SAMPLE_API_ADVANCE);
+    });
+    client.setConfig({ fetch: globalThis.fetch });
+
+    const weeklyHistory = [
+      {
+        weekStartIso: "2026-11-23",
+        rangeLabel: "23 nov – 29 nov",
+        sessionsPlanned: 4,
+        sessionsDone: 3,
+        sessionsMissed: 1,
+        loadAu: 410,
+      },
+      {
+        weekStartIso: "2026-11-30",
+        rangeLabel: "30 nov – 6 dic",
+        sessionsPlanned: 4,
+        sessionsDone: 4,
+        sessionsMissed: 0,
+        loadAu: 455,
+      },
+    ];
+    await createApiDataSource().advanceWeeklyPlan({
+      profile: createScenarioProfile("hybrid_optimal"),
+      weeklyHistory,
+    });
+
+    expect(capturedBodies[0]?.weekly_load_au).toEqual([410, 455]);
+  });
+
   it("maps every AdvanceReason code to neutral Spanish copy without mesociclo or emojis", () => {
     const allReasons: AdvanceReason[] = [
       "deload_after_load_weeks",
@@ -1346,10 +1380,12 @@ describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", ()
     ).toBeNull();
   });
 
-  it("calls GET /api/v1/users/{user_id}/prescription via generated client and maps the response", async () => {
+  it("calls POST /api/v1/coach/prescribe-demo via generated client and maps the response", async () => {
     const requestedUrls: string[] = [];
+    const requests: { method: string; body: unknown }[] = [];
     vi.stubGlobal("fetch", async (request: Request) => {
       requestedUrls.push(request.url);
+      requests.push({ method: request.method, body: await request.json() });
       return jsonResponse(200, SAMPLE_API_PRESCRIPTION);
     });
     client.setConfig({ fetch: globalThis.fetch });
@@ -1361,8 +1397,11 @@ describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", ()
     });
 
     expect(requestedUrls).toHaveLength(1);
-    expect(requestedUrls[0]).toContain("/api/v1/users/demo-fatiga/prescription");
-    expect(requestedUrls[0]).toContain("plan_variant=planned_workout");
+    expect(requestedUrls[0]).toContain("/api/v1/coach/prescribe-demo");
+    expect(requests[0]).toEqual({
+      method: "POST",
+      body: { user_id: "demo-fatiga", plan_variant: "planned_workout" },
+    });
     expect(result.sessionTitle).toBe("Descanso obligatorio por veto de seguridad");
     expect(result.citations).toHaveLength(2);
   });

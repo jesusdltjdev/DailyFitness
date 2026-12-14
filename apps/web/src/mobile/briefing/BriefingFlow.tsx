@@ -672,11 +672,16 @@ export function BriefingFlow() {
         onClose={() => setOverlay(null)}
       />
 
+<<<<<<< HEAD
       {/* Slide Content Viewport — reflowed to fit zero-scroll inside 390x844 and scaled frames */}
       <div
         data-testid="briefing-slide-viewport"
         className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pt-0.5 pb-1.5"
       >
+=======
+      {/* Scrollable Slide Content with smooth horizontal directional slide animation */}
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-3">
+>>>>>>> origin/main
         <div
           key={`${profile.id}-${currentSlide}`}
           className={direction === "forward" ? "briefing-slide-forward" : "briefing-slide-backward"}

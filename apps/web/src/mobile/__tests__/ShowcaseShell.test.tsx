@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDataSource } from "../data";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { MOBILE_AI_NOTICE, SESSION_ONLY_NOTICE } from "../types";
@@ -7,8 +7,44 @@ import { MOBILE_AI_NOTICE, SESSION_ONLY_NOTICE } from "../types";
 // Matches Unicode emoji presentation / pictographic code points.
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
 
+function setViewport(width: number, height: number, isTouchOnly = false) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    writable: true,
+    value: width,
+  });
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    writable: true,
+    value: height,
+  });
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("pointer: coarse") ? isTouchOnly : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+  act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
+beforeEach(() => {
+  setViewport(1440, 900, false);
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  document.documentElement.classList.remove("showcase-body-lock");
+  document.body.classList.remove("showcase-body-lock");
 });
 
 describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
@@ -167,5 +203,124 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
       expect(container.querySelectorAll('input[type="text"], input:not([type])').length).toBe(0);
       expect(EMOJI_PATTERN.test(document.body.textContent ?? "")).toBe(false);
     }
+  });
+
+  it("applies scroll-containment, phone-screen containing block, and body scroll lock on desktop", () => {
+    const { unmount } = render(<ShowcaseShell dataSource={mockDataSource} />);
+
+    const shell = screen.getByTestId("showcase-shell");
+    expect(shell.getAttribute("data-shell-mode")).toBe("desktop");
+    expect(document.body.classList.contains("showcase-body-lock")).toBe(true);
+
+    const phoneFrame = screen.getByTestId("phone-frame");
+    const phoneScreen = screen.getByTestId("phone-screen");
+    const scroller = screen.getByTestId("phone-scroll-container");
+    const scaleBox = screen.getByTestId("phone-scale-box");
+
+    expect(phoneFrame.getAttribute("data-phone-mode")).toBe("framed");
+    expect(phoneScreen.className).toContain("phone-screen-contain");
+    expect(phoneScreen.className).toContain("overflow-hidden");
+    expect(scroller.className).toContain("overscroll-contain");
+    expect(Number(scaleBox.getAttribute("data-phone-scale"))).toBeGreaterThan(0.5);
+    expect(screen.queryByRole("button", { name: "Menú" })).toBeNull();
+
+    unmount();
+    expect(document.body.classList.contains("showcase-body-lock")).toBe(false);
+  });
+
+  it("switches to tablet 2-column framed mode at 768×1024 with uniform phone scaling", () => {
+    setViewport(768, 1024, false);
+    render(<ShowcaseShell dataSource={mockDataSource} />);
+
+    expect(screen.getByTestId("showcase-shell").getAttribute("data-shell-mode")).toBe("tablet");
+    expect(screen.getByTestId("phone-frame").getAttribute("data-phone-mode")).toBe("framed");
+    expect(screen.getByLabelText("Selector de escenarios demo")).toBeDefined();
+    expect(screen.getByLabelText("Guía de prueba del escenario activo")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Menú" })).toBeNull();
+  });
+
+  it("renders native mobile shell with classic hamburger menu drawer, focus trap, and Escape close", async () => {
+    setViewport(390, 844, false);
+    render(<ShowcaseShell dataSource={mockDataSource} />);
+
+    expect(screen.getByTestId("showcase-shell").getAttribute("data-shell-mode")).toBe("mobile");
+    const phoneFrame = screen.getByTestId("phone-frame");
+    expect(phoneFrame.getAttribute("data-phone-mode")).toBe("native");
+    // No simulated iOS status bar time in native mobile mode
+    expect(within(phoneFrame).queryByText("9:41")).toBeNull();
+    // Desktop side panels are hidden until the menu drawer opens
+    expect(screen.queryByLabelText("Selector de escenarios demo")).toBeNull();
+
+    const menuButton = screen.getByRole("button", { name: "Menú" });
+    expect(menuButton.tagName).toBe("BUTTON");
+    expect(menuButton.textContent?.trim()).toBe("");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(menuButton.querySelector("svg")).not.toBeNull();
+
+    // Open mobile menu drawer
+    fireEvent.click(menuButton);
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    const drawer = screen.getByRole("dialog", { name: "Menú de escenarios demo" });
+    expect(drawer.getAttribute("aria-modal")).toBe("true");
+    expect(within(drawer).getByLabelText("Selector de escenarios demo")).toBeDefined();
+    expect(within(drawer).getByLabelText("Guía de prueba del escenario activo")).toBeDefined();
+    expect(within(drawer).getByRole("button", { name: "Reiniciar sesión" })).toBeDefined();
+
+    // Focus moves into the drawer and Tab wraps cleanly within the drawer (focus trap)
+    const closeBtn = within(drawer).getByRole("button", { name: "Cerrar menú" });
+    expect(document.activeElement).toBe(closeBtn);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(closeBtn);
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(closeBtn);
+
+    // Escape closes the drawer and restores focus to the Menú trigger
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Menú de escenarios demo" })).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(menuButton);
+    });
+
+    // Re-open, select a scenario inside the drawer -> switches profile and closes drawer
+    fireEvent.click(menuButton);
+    const reopened = screen.getByRole("dialog", { name: "Menú de escenarios demo" });
+    fireEvent.click(within(reopened).getByRole("button", { name: /Sofía · Veto de seguridad/i }));
+    expect(screen.queryByRole("dialog", { name: "Menú de escenarios demo" })).toBeNull();
+    await waitFor(() => {
+      expect(within(phoneFrame).getAllByText("Rodaje suave Z2 · 30 min").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("renders native mobile shell on touch-only devices even at wider viewports", () => {
+    setViewport(844, 390, true);
+    render(<ShowcaseShell dataSource={mockDataSource} />);
+
+    expect(screen.getByTestId("showcase-shell").getAttribute("data-shell-mode")).toBe("mobile");
+    expect(screen.getByTestId("phone-frame").getAttribute("data-phone-mode")).toBe("native");
+    expect(screen.getByRole("button", { name: "Menú" })).toBeDefined();
+  });
+
+  it("keeps NutritionGoalModal and WeightLogModal inside phone-screen without fixed positioning", async () => {
+    render(<ShowcaseShell dataSource={mockDataSource} />);
+
+    const phoneScreen = screen.getByTestId("phone-screen");
+    fireEvent.click(within(phoneScreen).getByRole("tab", { name: "Nutrición" }));
+
+    // Open NutritionGoalModal
+    fireEvent.click(within(phoneScreen).getByRole("button", { name: "Ajustar meta nutricional" }));
+    const goalDialog = within(phoneScreen).getByRole("dialog", { name: "Meta nutricional" });
+    expect(goalDialog.parentElement?.className).toContain("absolute");
+    expect(goalDialog.parentElement?.className).not.toContain("fixed");
+    fireEvent.click(within(goalDialog).getByRole("button", { name: "Cancelar" }));
+
+    // Open WeightLogModal once Nutrición dashboard data finishes loading
+    const registerWeightBtn = await within(phoneScreen).findByRole("button", {
+      name: /Registrar peso/i,
+    });
+    fireEvent.click(registerWeightBtn);
+    const weightDialog = within(phoneScreen).getByRole("dialog", { name: "Registrar peso" });
+    expect(weightDialog.parentElement?.className).toContain("absolute");
+    expect(weightDialog.parentElement?.className).not.toContain("fixed");
   });
 });

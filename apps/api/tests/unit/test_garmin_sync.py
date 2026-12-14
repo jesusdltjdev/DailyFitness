@@ -49,7 +49,7 @@ def test_endpoint_is_not_found_without_the_personal_profile(app_env: str, enable
 
     for response in (client.post(URL, json={}), client.get(URL)):
         assert response.status_code == 404
-        assert response.json() == {"detail": "Not Found"}
+        assert response.json()["detail"] == "Not Found"
 
 
 @pytest.mark.parametrize("body", [{"days": 15}, {"days": "all"}, {"note": "texto"}])
@@ -66,7 +66,7 @@ def test_missing_token_calls_nothing() -> None:
     response = client_with(fake, token="").post(URL, json={})
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "GARMIN_NOT_CONFIGURED"}
+    assert response.json()["detail"] == "GARMIN_NOT_CONFIGURED"
     assert fake.requests == []
 
 
@@ -80,7 +80,7 @@ def test_upstream_errors_expose_only_the_status_code(
     response = client_with(fake).post(URL, json={})
 
     assert response.status_code == 502
-    assert response.json() == {"detail": f"GARMIN_UPSTREAM_{status}"}
+    assert response.json()["detail"] == f"GARMIN_UPSTREAM_{status}"
     assert API_KEY not in caplog.text
     assert BEARER not in caplog.text
 

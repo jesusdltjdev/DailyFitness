@@ -87,7 +87,7 @@ export function EvidenceSheet({
         aria-label="Cerrar evidencia"
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-[#1C1C1E]/35 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-text-primary/40"
       />
       <div
         ref={dialogRef}
@@ -123,7 +123,7 @@ export function EvidenceSheet({
         </div>
 
         {/* Scrollable Sheet Body */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
           {status === "error" && (
             <section
               role="alert"

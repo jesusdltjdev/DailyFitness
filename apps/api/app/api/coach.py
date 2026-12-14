@@ -1,5 +1,6 @@
-"""Coach prescriptions (CU-03): stored snapshots and live BYOK runs of the graph."""
+"""Coach prescriptions (CU-03): stored snapshots, live BYOK runs and server-side demo runs."""
 
+import logging
 import time
 from typing import Annotated
 
@@ -13,9 +14,16 @@ from app.agent.contracts import (
     LLMProviderName,
     PlanVariant,
     RetrievedChunk,
+    SourceMode,
 )
 from app.agent.graph import CoachRun, NoEvidenceError, prescribe
-from app.agent.llm import LLMClient, LLMError, ProviderNotAllowedError, build_llm_client
+from app.agent.llm import (
+    LLMClient,
+    LLMError,
+    ProviderNotAllowedError,
+    build_llm_client,
+    build_mistral_client,
+)
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.api.users import AppSettings, Pool, UserId
 from app.db.history import fetch_history
@@ -24,7 +32,9 @@ from app.db.session import rls_transaction
 from app.observability import CoachTrace, LangfuseTracer
 from app.schemas.base import StrictModel
 from app.services.dashboard import build_coach_context
+from app.services.live_budget import DailyBudget
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["coach"])
 
 
@@ -57,12 +67,13 @@ def traced_run(
     retrieve: TemplateRetriever,
     llm: LLMClient,
     tracer: LangfuseTracer | None,
+    source_mode: SourceMode = "live_byok",
 ) -> CoachRun:
     """Runs the live graph and traces it, whether it succeeds or fails (RF-12)."""
     start_ns = time.time_ns()
     run: CoachRun | None = None
     try:
-        run = prescribe(context, retrieve=retrieve, llm=llm, source_mode="live_byok")
+        run = prescribe(context, retrieve=retrieve, llm=llm, source_mode=source_mode)
         return run
     finally:
         if tracer:
@@ -158,3 +169,65 @@ def get_prescription(
     if prescription is None:
         raise HTTPException(404, "PRESCRIPTION_NOT_FOUND")
     return prescription
+
+
+def get_live_budget(request: Request) -> DailyBudget:
+    return request.app.state.live_budget
+
+
+def client_ip(request: Request) -> str:
+    """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the local fallback."""
+    forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
+    if ip := forwarded.split(",")[0].strip():
+        return ip
+    return request.client.host if request.client else "unknown"
+
+
+def run_server_live(
+    context: CoachContext, pool: ConnectionPool, settings: AppSettings, tracer: Tracer
+) -> DailyPrescription | None:
+    """One Mistral run through the same graph and guardrails; None on any failure."""
+    try:
+        llm = build_mistral_client(settings)
+        run = traced_run(context, pooled_retriever(pool), llm, tracer, source_mode="live_server")
+    except (LLMError, NoEvidenceError, ProviderNotAllowedError) as error:
+        # Codes only: LLMError never carries the key, and nothing here names the athlete.
+        logger.warning("Live demo run fell back to the snapshot: %s", type(error).__name__)
+        return None
+    return run.prescription
+
+
+@router.post(
+    "/api/v1/coach/prescribe-demo",
+    operation_id="prescribeDemo",
+    responses={
+        404: {"description": "Not a demo profile, or no stored snapshot to fall back to"},
+    },
+)
+def prescribe_demo(
+    body: PrescribeRequest,
+    request: Request,
+    pool: Pool,
+    settings: AppSettings,
+    tracer: Tracer,
+    budget: Annotated[DailyBudget, Depends(get_live_budget)],
+) -> DailyPrescription:
+    """Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.
+
+    Nothing is written (demo rows stay read-only) and the provider key never leaves the server.
+    """
+    with rls_transaction(pool, user_id=body.user_id) as conn:
+        history = fetch_history(conn, body.user_id)
+    if history is None or not history.user.is_demo or not history.biometrics:
+        raise HTTPException(404, "PROFILE_NOT_FOUND")
+
+    if settings.mistral_live_enabled and budget.try_spend(client_ip(request)):
+        context = build_coach_context(history, body.plan_variant)
+        if live := run_server_live(context, pool, settings, tracer):
+            return live
+
+    with rls_transaction(pool, user_id=body.user_id) as conn:
+        snapshot = fetch_latest_prescription(conn, body.user_id, body.plan_variant)
+    if snapshot is None:
+        raise HTTPException(404, "PRESCRIPTION_NOT_FOUND")
+    return snapshot

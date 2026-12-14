@@ -1049,6 +1049,14 @@ export function MockStoreProvider({
   const nutritionRecalculateRequestIdRef = useRef(0);
   const [dashboardFetchTick, setDashboardFetchTick] = useState(0);
 
+  // A dashboard request still in flight when the provider unmounts must not dispatch.
+  useEffect(() => {
+    const requestIds = dashboardRequestIdRef;
+    return () => {
+      requestIds.current += 1;
+    };
+  }, []);
+
   const fetchDashboardForScenario = useCallback(
     async (scenarioId: ScenarioId): Promise<void> => {
       if (!isDemoScenarioId(scenarioId)) {
@@ -1330,6 +1338,7 @@ export function MockStoreProvider({
         const result = await dataSource.advanceWeeklyPlan({
           profile: profileRef.current,
           requestOverride,
+          weeklyHistory: stateRef.current.dashboard?.weeklyHistory.value,
         });
         if (requestId !== weeklyAdvanceRequestIdRef.current) return;
         dispatch({ type: "APPLY_WEEKLY_ADVANCE", result });

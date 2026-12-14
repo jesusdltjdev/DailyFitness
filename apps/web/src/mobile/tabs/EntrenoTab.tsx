@@ -2,14 +2,11 @@ import { useState } from "react";
 import { MuscleMapSvg } from "../briefing/briefingIcons";
 import { formatBlockCadenceLine, REACTIVE_REST_TITLE, resolveWeekChipData } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import {
-  CANONICAL_WEEK_RANGE,
-  type DayPlanItem,
-  type EquipmentTag,
-  type WeekdayKey,
-} from "../types";
+import { CANONICAL_WEEK_RANGE, type EquipmentTag, type WeekdayKey } from "../types";
 import { EntrenoProgresionView } from "./EntrenoProgresionView";
 import { MonthlyPlanSheet } from "./MonthlyPlanSheet";
+import { PlanWeekBar } from "./PlanCalendarCells";
+import { buildWeekPlanCells, resolveTodayDayKey } from "./planCalendar";
 import { RoutinePickerSheet } from "./RoutinePickerSheet";
 import {
   ChevronRightIcon,
@@ -20,24 +17,10 @@ import {
   RunnerIcon,
   SettingsSunIcon,
 } from "./tabShared";
+import { WorkoutStructureBar } from "./WorkoutStructureBar";
+import { buildGymRoutineSegments, resolveRunPrescription } from "./workoutStructure";
 
 type EntrenoSegment = "plan" | "progresion";
-
-function getDayDots(day: DayPlanItem): { run: boolean; strength: boolean; alert: boolean } {
-  if (day.status === "missed") {
-    return { run: false, strength: false, alert: true };
-  }
-  if (day.sessionType === "hybrid") {
-    return { run: true, strength: true, alert: false };
-  }
-  if (day.sessionType === "run") {
-    return { run: true, strength: false, alert: false };
-  }
-  if (day.sessionType === "strength") {
-    return { run: false, strength: true, alert: false };
-  }
-  return { run: false, strength: false, alert: false };
-}
 
 function getPreviewWeightLabel(equipment: EquipmentTag): string {
   switch (equipment) {
@@ -56,27 +39,9 @@ function getPreviewWeightLabel(equipment: EquipmentTag): string {
   }
 }
 
-function getRunZoneSummary(day: DayPlanItem, hasSafetyVeto: boolean) {
-  if (hasSafetyVeto) {
-    return {
-      zoneBarLabel: "20 min · Aeróbico suave Z2",
-      metricsLine: `${day.durationMin} min · 5,2 km · Carga +48 · Límite Z2`,
-      aiLine: "Ajuste con IA · Orientación deportiva, no consejo médico.",
-    };
-  }
-  const runMins = day.sessionType === "hybrid" ? 40 : day.durationMin;
-  const estKm = (runMins * 0.18 || 5.5).toFixed(1).replace(".", ",");
-  const estLoad = Math.max(30, Math.round(runMins * 1.45));
-  return {
-    zoneBarLabel: `${Math.max(15, runMins - 10)} min · Aeróbico suave Z2`,
-    metricsLine: `${runMins} min · ${estKm} km · Carga +${estLoad} · Zona aeróbica`,
-    aiLine: "Ajuste con IA · Orientación deportiva, no consejo médico.",
-  };
-}
-
 export function EntrenoTab() {
   const { state, selectRoutine, setOverlay, setDetail, advanceWeeklyPlan } = useMockStore();
-  const { profile, isRestMode } = state;
+  const { profile, isRestMode, prescription } = state;
 
   const [segment, setSegment] = useState<EntrenoSegment>("plan");
   const [selectedDayKey, setSelectedDayKey] = useState<WeekdayKey | null>(null);
@@ -91,14 +56,14 @@ export function EntrenoTab() {
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">
               Entrenamiento
             </h1>
-            <p className="text-[11px] font-medium text-[#6C6C72]">{CANONICAL_WEEK_RANGE}</p>
+            <p className="text-[11px] font-medium text-text-muted">{CANONICAL_WEEK_RANGE}</p>
           </div>
         </header>
-        <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+        <section className="rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
           <h2 className="text-[15px] font-bold text-text-primary">
             Plan pendiente de alta inicial
           </h2>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[#5A5A60]">
+          <p className="mt-1.5 text-[12px] leading-relaxed text-text-secondary">
             Tu plan móvil de 4 semanas se generará al completar el cuestionario cerrado de 8 pasos
             (enfoque, objetivo, disponibilidad y nivel).
           </p>
@@ -112,11 +77,12 @@ export function EntrenoTab() {
     profile.savedRoutines[0] ??
     null;
 
+  const weekCells = buildWeekPlanCells(profile);
+  const todayDayKey: WeekdayKey = resolveTodayDayKey(profile.week1Days);
   const todayDay =
-    profile.week1Days.find((day) => day.status === "today" || day.status === "reallocated") ??
+    profile.week1Days.find((day) => day.dayKey === todayDayKey) ??
     profile.week1Days[4] ??
     profile.week1Days[0];
-  const todayDayKey: WeekdayKey = todayDay?.dayKey ?? "V";
   const resolvedSelectedDayKey = selectedDayKey ?? todayDayKey;
   const selectedDay =
     profile.week1Days.find((day) => day.dayKey === resolvedSelectedDayKey) ?? todayDay;
@@ -137,17 +103,39 @@ export function EntrenoTab() {
     selectedDay?.adjustedBySafety || (isViewingToday && profile.briefing.hasSafetyVeto),
   );
   const storedPlanTitle = selectedDay?.storedPlanTitle ?? profile.briefing.storedPlanTitle;
-  const runSummary = selectedDay ? getRunZoneSummary(selectedDay, hasSafetyVeto) : null;
 
   const isReactiveRestToday = isRestMode && isViewingToday;
+  const isSelectedDayMissedOrRest =
+    selectedDay?.status === "missed" ||
+    selectedDay?.status === "rest" ||
+    selectedDay?.sessionType === "rest";
+
+  const canOpenRunningPreview =
+    !isReactiveRestToday &&
+    selectedDay !== undefined &&
+    !isSelectedDayMissedOrRest &&
+    selectedDay.sessionType !== "strength";
+
+  const runPrescription =
+    canOpenRunningPreview && selectedDay
+      ? resolveRunPrescription({
+          day: selectedDay,
+          hasSafetyVeto,
+          storedPlanTitle,
+          prescription: isViewingToday ? prescription : null,
+        })
+      : null;
 
   const showGymCard =
     !isReactiveRestToday &&
+    !isSelectedDayMissedOrRest &&
     profile.hasGymAccess &&
     activeRoutine !== null &&
     (isViewingToday ||
       selectedDay?.sessionType === "strength" ||
       selectedDay?.sessionType === "hybrid");
+
+  const gymSegments = showGymCard && activeRoutine ? buildGymRoutineSegments(activeRoutine) : [];
 
   const lastGym = profile.lastGymSession;
   const lastActivityTitle = lastGym
@@ -162,12 +150,6 @@ export function EntrenoTab() {
       : `${activeRoutine?.durationMin ?? 42} min · ${activeRoutine?.totalSets ?? 14} series`;
   const lastActivitySrpe = lastGym ? `sRPE ${lastGym.srpe}` : "sRPE 7";
 
-  const canOpenRunningPreview =
-    !isReactiveRestToday &&
-    selectedDay !== undefined &&
-    selectedDay.sessionType !== "rest" &&
-    selectedDay.sessionType !== "strength";
-
   return (
     <div className="space-y-3 pb-2">
       {/* Header matching Tab_03_Entrenamiento_Plan.png */}
@@ -176,7 +158,7 @@ export function EntrenoTab() {
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">
             Entrenamiento
           </h1>
-          <p className="truncate text-[11px] font-medium text-[#6C6C72]">
+          <p className="truncate text-[11px] font-medium text-text-muted">
             Objetivo {profile.goalLabel}
             {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""} · {weekRangeLabel}
           </p>
@@ -189,7 +171,7 @@ export function EntrenoTab() {
               aria-label="Mis rutinas"
               title="Mis rutinas y catálogo"
               onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1C1C1E] shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-[#F7F7FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
             >
               <FolderIcon className="h-[17px] w-[17px]" />
             </button>
@@ -199,7 +181,7 @@ export function EntrenoTab() {
             aria-label="Configuración de entrenamiento"
             title="Configuración de entrenamiento"
             onClick={() => setOverlay("config_entrenamiento")}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#1C1C1E] shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-[#F7F7FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <SettingsSunIcon className="h-[17px] w-[17px]" />
           </button>
@@ -210,7 +192,7 @@ export function EntrenoTab() {
       <div
         role="tablist"
         aria-label="Vista de entrenamiento"
-        className="grid grid-cols-2 rounded-full bg-[#E5E5EA]/90 p-[3px]"
+        className="grid grid-cols-2 rounded-full bg-border-hairline/90 p-[3px]"
       >
         {(
           [
@@ -228,8 +210,8 @@ export function EntrenoTab() {
               onClick={() => setSegment(item.id)}
               className={`rounded-full py-1.5 text-[13px] font-semibold transition-all ${
                 active
-                  ? "bg-white text-text-primary shadow-[0_1px_4px_rgba(28,28,30,0.1)]"
-                  : "text-[#5A5A60] hover:text-text-primary"
+                  ? "bg-surface-card text-text-primary shadow-[0_1px_4px_rgba(28,28,30,0.1)]"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               {item.label}
@@ -245,72 +227,18 @@ export function EntrenoTab() {
         />
       ) : (
         <>
-          {/* 7-day interactive week strip */}
-          <section
-            aria-label={`Semana actual ${weekRangeLabel}`}
-            className="rounded-[24px] bg-white px-2.5 py-3 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
-          >
-            <div className="grid grid-cols-7 gap-1">
-              {profile.week1Days.map((day) => {
-                const isSelected = day.dayKey === selectedDay?.dayKey;
-                const isCanonicalToday = day.dayKey === todayDayKey;
-                const dots = getDayDots(day);
-                return (
-                  <button
-                    key={day.dayKey}
-                    type="button"
-                    aria-pressed={isSelected}
-                    aria-label={`${day.dateLabel}, ${day.title}`}
-                    onClick={() => setSelectedDayKey(day.dayKey)}
-                    className="flex flex-col items-center gap-1 rounded-[14px] py-1 transition-colors hover:bg-[#F2F2F7]/70 focus-visible:outline-2 focus-visible:outline-domain-running-ink"
-                  >
-                    <span
-                      className={`text-[10.5px] font-semibold ${
-                        isSelected ? "text-text-primary" : "text-[#6C6C72]"
-                      }`}
-                    >
-                      {day.dayKey}
-                    </span>
-                    <span
-                      className={`tabular-nums flex h-8 w-8 items-center justify-center rounded-full text-[14px] font-bold ${
-                        isSelected
-                          ? "bg-[#1C1C1E] text-white"
-                          : isCanonicalToday
-                            ? "border border-[#005EC4] text-[#005EC4]"
-                            : "text-text-primary"
-                      }`}
-                    >
-                      {day.dayNumber}
-                    </span>
-                    <span className="flex h-2 items-center justify-center gap-1">
-                      {dots.run && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-[#007AFF]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      {dots.strength && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-[#E06500]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      {dots.alert && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-[#E0244D]"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mx-auto mt-1.5 h-1 w-8 rounded-full bg-[#D1D1D6]" aria-hidden="true" />
-          </section>
+          {/* 7-day interactive week strip — drag down or press handle to open 30-day view */}
+          <PlanWeekBar
+            weekRangeLabel={weekRangeLabel}
+            cells={weekCells}
+            selectedDayKey={resolvedSelectedDayKey}
+            isThirtyDayOpen={monthlyPlanOpen}
+            onSelectDay={(cell) => setSelectedDayKey(cell.dayKey)}
+            onOpenThirtyDayView={() => setMonthlyPlanOpen(true)}
+          />
 
           {/* 4-week block outline card matching Tab_03_Entrenamiento_Plan */}
-          <section className="rounded-[24px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+          <section className="rounded-[22px] bg-surface-card p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[14px] font-bold text-text-primary">
                 Bloque {profile.planBlocks.currentBlock} de {profile.planBlocks.totalBlocks} ·{" "}
@@ -319,7 +247,7 @@ export function EntrenoTab() {
               <button
                 type="button"
                 onClick={() => setMonthlyPlanOpen(true)}
-                className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-[#005EC4] hover:underline"
+                className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
               >
                 <span>Ver 4 sem</span>
                 <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -330,15 +258,15 @@ export function EntrenoTab() {
               {profile.fourWeekOutline.map((week) => {
                 const chip = resolveWeekChipData(week);
                 const chipToneClass = week.isDetailed
-                  ? "border-[1.5px] border-[#0066DB] bg-[#EAF3FF] text-[#005EC4]"
+                  ? "border-[1.5px] border-domain-running-ink bg-domain-running/10 text-domain-running-ink"
                   : chip.isTaperWeek
-                    ? "border-[1.2px] border-[#24A148] bg-[#E9F8EE] text-[#157A34]"
-                    : "bg-[#F2F2F7] text-text-primary hover:bg-[#E5E5EA]";
+                    ? "border-[1.2px] border-domain-nutrition bg-domain-nutrition/10 text-domain-nutrition-ink"
+                    : "bg-surface-canvas text-text-primary hover:bg-border-hairline";
                 const subtitleToneClass = week.isDetailed
-                  ? "text-[#005EC4]"
+                  ? "text-domain-running-ink"
                   : chip.isTaperWeek
-                    ? "text-[#157A34]"
-                    : "text-[#6C6C72]";
+                    ? "text-domain-nutrition-ink"
+                    : "text-text-muted";
 
                 return (
                   <button
@@ -357,19 +285,19 @@ export function EntrenoTab() {
               })}
             </div>
 
-            <p className="mt-2 text-[10.5px] font-medium text-[#6C6C72]">
+            <p className="mt-2 text-[10.5px] font-medium text-text-muted">
               {formatBlockCadenceLine(profile.planBlocks)}
             </p>
 
             {(profile.planFlags?.shortNotice || profile.planFlags?.fewDays) && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {profile.planFlags.shortNotice && (
-                  <span className="rounded-full border border-domain-strength/40 bg-[#FFF8EB] px-2.5 py-0.5 text-[10px] font-semibold text-domain-strength-ink">
+                  <span className="rounded-full border border-domain-strength/40 bg-domain-strength/10 px-2.5 py-0.5 text-[10px] font-semibold text-domain-strength-ink">
                     Plazo corto · Tope +10 % semanal
                   </span>
                 )}
                 {profile.planFlags.fewDays && (
-                  <span className="rounded-full border border-domain-running-ink/25 bg-[#EAF3FF] px-2.5 py-0.5 text-[10px] font-semibold text-domain-running-ink">
+                  <span className="rounded-full border border-domain-running-ink/25 bg-domain-running/10 px-2.5 py-0.5 text-[10px] font-semibold text-domain-running-ink">
                     Pocos días · Prioridad a constancia
                   </span>
                 )}
@@ -380,14 +308,14 @@ export function EntrenoTab() {
           {/* Sesiones de hoy / selected day preview */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-[13.5px] font-semibold text-[#5A5A60]">
+              <h2 className="text-[13.5px] font-semibold text-text-secondary">
                 {isViewingToday ? "Sesiones de hoy" : `Sesión del ${selectedDay?.dateLabel ?? ""}`}
               </h2>
               {!isViewingToday && (
                 <button
                   type="button"
                   onClick={() => setSelectedDayKey(null)}
-                  className="text-[11.5px] font-semibold text-[#005EC4] hover:underline"
+                  className="text-[11.5px] font-semibold text-domain-running-ink hover:underline"
                 >
                   Volver a hoy
                 </button>
@@ -396,20 +324,20 @@ export function EntrenoTab() {
 
             {/* Running / Day primary session card -> opens Detail_Entreno_Running_Previo */}
             {selectedDay &&
-              (canOpenRunningPreview ? (
+              (canOpenRunningPreview && runPrescription ? (
                 <button
                   type="button"
                   data-testid="entreno-running-today-card"
                   onClick={() =>
                     setDetail("running_pre_session", {
                       returnTo: "entreno",
-                      runningPreviewId: null,
+                      runningPreviewId: isViewingToday ? null : `day:${selectedDay.dayKey}`,
                     })
                   }
-                  className="w-full space-y-2.5 rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+                  className="w-full space-y-2.5 rounded-[22px] bg-surface-card p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[#005EC4]">
+                    <div className="flex items-center gap-1.5 text-domain-running-ink">
                       <RunnerIcon className="h-4 w-4" />
                       <span className="text-[13px] font-bold">
                         Running · {isViewingToday ? "Hoy" : selectedDay.dateLabel}
@@ -418,21 +346,21 @@ export function EntrenoTab() {
 
                     <div className="flex items-center gap-1.5">
                       {hasSafetyVeto && (
-                        <span className="rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-bold text-[#C41E16]">
+                        <span className="rounded-full bg-macro-protein/10 px-2.5 py-0.5 text-[10.5px] font-bold text-macro-protein">
                           Ajustado por seguridad
                         </span>
                       )}
                       {!hasSafetyVeto && selectedDay.reallocatedFrom && (
-                        <span className="rounded-full bg-[#E9F8EE] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#157A34]">
+                        <span className="rounded-full bg-domain-nutrition/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
                           Reubicada
                         </span>
                       )}
                       {!hasSafetyVeto && selectedDay.status === "completed" && (
-                        <span className="rounded-full bg-[#E9F8EE] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#157A34]">
+                        <span className="rounded-full bg-domain-nutrition/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
                           Completada
                         </span>
                       )}
-                      <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+                      <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
                     </div>
                   </div>
 
@@ -441,96 +369,102 @@ export function EntrenoTab() {
                       {selectedDay.title}
                     </h3>
                     {hasSafetyVeto ? (
-                      <p className="mt-0.5 text-[11.5px] font-medium text-[#5A5A60]">
+                      <p className="mt-0.5 text-[11.5px] font-medium text-text-secondary">
                         Plan guardado sin cambios: {storedPlanTitle}
                       </p>
                     ) : (
-                      <p className="mt-0.5 text-[11.5px] font-medium text-[#5A5A60]">
+                      <p className="mt-0.5 text-[11.5px] font-medium text-text-secondary">
                         {selectedDay.subtitle}
                       </p>
                     )}
                   </div>
 
-                  {runSummary && (
-                    <>
-                      <div
-                        className="flex items-center gap-1 rounded-[12px] bg-[#F2F2F7] p-1.5"
-                        role="img"
-                        aria-label={`Bloques de intensidad: ${runSummary.zoneBarLabel}`}
-                      >
-                        <span className="h-6 w-10 shrink-0 rounded-[8px] bg-[#C4C4CA]" />
-                        <span className="flex h-6 flex-1 items-center justify-center rounded-[8px] bg-[#007AFF] px-2 text-[10.5px] font-bold text-white">
-                          {runSummary.zoneBarLabel}
-                        </span>
-                        <span className="h-6 w-9 shrink-0 rounded-[8px] bg-[#C4C4CA]" />
-                      </div>
+                  <div className="space-y-1.5">
+                    <WorkoutStructureBar
+                      segments={runPrescription.segments}
+                      ariaLabel={`Estructura de ${runPrescription.title}: ${runPrescription.breakdownSummary}`}
+                      testId="entreno-running-structure-bar"
+                    />
+                    <p
+                      data-testid="entreno-running-breakdown"
+                      className="tabular-nums text-[11px] font-semibold text-text-secondary"
+                    >
+                      {runPrescription.breakdownSummary}
+                    </p>
+                  </div>
 
-                      <p className="text-[10.5px] text-[#6C6C72]">{runSummary.aiLine}</p>
-                      <p className="tabular-nums text-[12px] font-medium text-text-primary">
-                        {runSummary.metricsLine}
-                      </p>
-                    </>
-                  )}
+                  <p className="text-[10.5px] text-text-muted">{runPrescription.aiLine}</p>
+                  <p className="tabular-nums text-[12px] font-medium text-text-primary">
+                    {runPrescription.metricsLine}
+                  </p>
                 </button>
               ) : (
-                <section className="space-y-2 rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+                <section className="space-y-2 rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[#005EC4]">
-                      {selectedDay.sessionType === "strength" ? (
-                        <DumbbellIcon className="h-4 w-4 text-[#E06500]" />
+                    <div className="flex items-center gap-1.5 text-domain-running-ink">
+                      {selectedDay.sessionType === "strength" && !isSelectedDayMissedOrRest ? (
+                        <DumbbellIcon className="h-4 w-4 text-domain-strength" />
                       ) : (
                         <RunnerIcon className="h-4 w-4" />
                       )}
                       <span
                         className={`text-[13px] font-bold ${
                           isReactiveRestToday
-                            ? "text-[#157A34]"
-                            : selectedDay.sessionType === "strength"
-                              ? "text-[#B54708]"
-                              : "text-[#005EC4]"
+                            ? "text-domain-nutrition-ink"
+                            : selectedDay.sessionType === "strength" && !isSelectedDayMissedOrRest
+                              ? "text-domain-strength-ink"
+                              : "text-domain-running-ink"
                         }`}
                       >
                         {isReactiveRestToday
                           ? "Descanso · Hoy"
-                          : selectedDay.sessionType === "rest"
+                          : isSelectedDayMissedOrRest
                             ? `Descanso · ${selectedDay.dateLabel}`
                             : `Fuerza · ${isViewingToday ? "Hoy" : selectedDay.dateLabel}`}
                       </span>
                     </div>
-                    {!isReactiveRestToday && selectedDay.status === "completed" && (
-                      <span className="rounded-full bg-[#E9F8EE] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#157A34]">
-                        Completada
-                      </span>
-                    )}
+                    {!isReactiveRestToday &&
+                      !isSelectedDayMissedOrRest &&
+                      selectedDay.status === "completed" && (
+                        <span className="rounded-full bg-domain-nutrition/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
+                          Completada
+                        </span>
+                      )}
                   </div>
                   <h3 className="text-[17px] font-bold leading-snug text-text-primary">
-                    {isReactiveRestToday ? REACTIVE_REST_TITLE : selectedDay.title}
+                    {isReactiveRestToday
+                      ? REACTIVE_REST_TITLE
+                      : selectedDay.status === "missed"
+                        ? "Descanso"
+                        : selectedDay.title}
                   </h3>
-                  <p className="text-[11.5px] text-[#5A5A60]">
+                  <p className="text-[11.5px] text-text-secondary">
                     {isReactiveRestToday
                       ? "Descanso reactivo · Sin sesiones planificadas hoy"
-                      : selectedDay.subtitle}
+                      : selectedDay.status === "missed"
+                        ? "Sin sesión registrada · Día libre en la vista del plan"
+                        : selectedDay.subtitle}
                   </p>
                 </section>
               ))}
 
             {/* Gym card (Gimnasio · Rutina recomendada) with Frontal + Posterior SVG MuscleMap */}
             {showGymCard && activeRoutine && (
-              <section className="space-y-3 rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+              <section className="space-y-3 rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[#B54708]">
-                    <DumbbellIcon className="h-4 w-4 text-[#E06500]" />
+                  <div className="flex items-center gap-1.5 text-domain-strength-ink">
+                    <DumbbellIcon className="h-4 w-4 text-domain-strength" />
                     <span className="text-[13px] font-bold">Gimnasio · Rutina recomendada</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums text-[12px] font-medium text-[#6C6C72]">
+                    <span className="tabular-nums text-[12px] font-medium text-text-muted">
                       {activeRoutine.durationMin} min
                     </span>
                     <button
                       type="button"
                       aria-label="Opciones de rutina"
                       onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F2F2F7] text-[#5A5A60] hover:bg-[#E5E5EA]"
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-canvas text-text-secondary hover:bg-border-hairline"
                     >
                       <svg
                         width="12"
@@ -552,11 +486,26 @@ export function EntrenoTab() {
                     {activeRoutine.name}
                   </h3>
                   {activeRoutine.isCustom && (
-                    <span className="rounded-full bg-[#FFF2E6] px-2 py-0.5 text-[10px] font-semibold text-[#B54708]">
+                    <span className="rounded-full bg-domain-strength/10 px-2 py-0.5 text-[10px] font-semibold text-domain-strength-ink">
                       Rutina propia
                     </span>
                   )}
                 </div>
+
+                {/* Proportional gym workout structure bar */}
+                {gymSegments.length > 0 && (
+                  <div className="space-y-1">
+                    <WorkoutStructureBar
+                      segments={gymSegments}
+                      ariaLabel={`Estructura de fuerza para ${activeRoutine.name}: activación, ${activeRoutine.exercises.length} ejercicios y movilidad final`}
+                      testId="entreno-gym-structure-bar"
+                    />
+                    <p className="tabular-nums text-[10.5px] font-medium text-text-muted">
+                      Activación Z1 · {activeRoutine.exercises.length} ejercicios (
+                      {activeRoutine.totalSets} series) · Movilidad final Z1
+                    </p>
+                  </div>
+                )}
 
                 {/* Penpot Frontal + Posterior SVG Muscle Map */}
                 <div className="py-0.5" data-testid="entreno-gym-muscle-map">
@@ -573,7 +522,7 @@ export function EntrenoTab() {
                       <span className="truncate font-semibold text-text-primary">
                         {exercise.name}
                       </span>
-                      <span className="tabular-nums shrink-0 font-bold text-[#C45500]">
+                      <span className="tabular-nums shrink-0 font-bold text-domain-strength-ink">
                         {exercise.sets}×{exercise.reps} ·{" "}
                         {getPreviewWeightLabel(exercise.equipment)}
                       </span>
@@ -585,14 +534,14 @@ export function EntrenoTab() {
                   <button
                     type="button"
                     onClick={() => setDetail("live_gym", { returnTo: "entreno" })}
-                    className="w-full rounded-[16px] bg-[#0066DB] py-3 text-[14px] font-bold text-white shadow-[0_2px_8px_rgba(0,102,219,0.22)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+                    className="w-full rounded-[14px] bg-domain-running-ink py-3 text-[14px] font-bold text-surface-card shadow-[0_2px_8px_rgba(0,102,219,0.22)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
                   >
                     Empezar entrenamiento
                   </button>
                   <button
                     type="button"
                     onClick={() => setRoutinePickerOpen(true)}
-                    className="w-full rounded-[16px] bg-[#F2F2F7] py-2.5 text-[13.5px] font-semibold text-[#005EC4] transition-colors hover:bg-[#E5E5EA]"
+                    className="w-full rounded-[14px] bg-surface-canvas py-2.5 text-[13.5px] font-semibold text-domain-running-ink transition-colors hover:bg-border-hairline"
                   >
                     Elegir otra rutina
                   </button>
@@ -602,16 +551,16 @@ export function EntrenoTab() {
           </div>
 
           {/* Última actividad card matching Tab_03_Entrenamiento_Plan.png */}
-          <section className="space-y-2.5 rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
+          <section className="space-y-2.5 rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[#B54708]">
-                <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
+              <div className="flex items-center gap-1.5 text-domain-strength-ink">
+                <DumbbellIcon className="h-3.5 w-3.5 text-domain-strength" />
                 <h2 className="text-[13px] font-bold">Última actividad</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setDetail("activity_history", { returnTo: "entreno" })}
-                className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#005EC4] hover:underline"
+                className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
               >
                 <span>Ver historial</span>
                 <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -634,7 +583,7 @@ export function EntrenoTab() {
                   <p className="truncate text-[14.5px] font-bold text-text-primary">
                     {lastActivityTitle}
                   </p>
-                  <p className="truncate text-[11.5px] font-medium text-[#6C6C72]">
+                  <p className="truncate text-[11.5px] font-medium text-text-muted">
                     {profile.lastActivityLabel}
                   </p>
                   <p className="tabular-nums mt-0.5 text-[12px] font-semibold text-text-primary">
@@ -643,7 +592,7 @@ export function EntrenoTab() {
                 </div>
               </div>
 
-              <span className="tabular-nums shrink-0 rounded-full bg-[#FFF2E6] px-2.5 py-1 text-[11px] font-bold text-[#B54708]">
+              <span className="tabular-nums shrink-0 rounded-full bg-domain-strength/10 px-2.5 py-1 text-[11px] font-bold text-domain-strength-ink">
                 {lastActivitySrpe}
               </span>
             </button>
@@ -653,20 +602,20 @@ export function EntrenoTab() {
           <button
             type="button"
             onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-            className="flex w-full items-center justify-between rounded-[20px] bg-white px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-colors hover:bg-[#F7F7FA]"
+            className="flex w-full items-center justify-between rounded-[22px] bg-surface-card px-4 py-3.5 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-colors hover:bg-surface-subtle"
           >
             <div className="flex items-center gap-2.5">
-              <FolderIcon className="h-[18px] w-[18px] text-[#005EC4]" />
+              <FolderIcon className="h-[18px] w-[18px] text-domain-running-ink" />
               <span className="text-[14px] font-bold text-text-primary">
                 Mis rutinas y catálogo
               </span>
             </div>
-            <ChevronRightIcon className="h-4 w-4 text-[#8E8E93]" />
+            <ChevronRightIcon className="h-4 w-4 text-text-tertiary" />
           </button>
         </>
       )}
 
-      {/* Tab_03d Monthly 4-Week Plan Modal */}
+      {/* Tab_03d Monthly 30-day & 4-Week Plan Modal */}
       {monthlyPlanOpen && (
         <MonthlyPlanSheet
           profile={profile}
@@ -680,6 +629,7 @@ export function EntrenoTab() {
             setMonthlyPlanOpen(false);
             setDetail("live_gym", { returnTo: "entreno" });
           }}
+          weeklyHistory={state.dashboard?.weeklyHistory.value}
           onAdvanceWeek={advanceWeeklyPlan}
           advanceStatus={state.weeklyAdvanceStatus ?? "idle"}
           advanceError={state.weeklyAdvanceError ?? null}

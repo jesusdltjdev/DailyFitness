@@ -20,9 +20,9 @@ export function RoutinePickerSheet({
       role="dialog"
       aria-modal="true"
       aria-label="Elegir otra rutina"
-      className="absolute inset-0 z-30 flex items-end bg-[#1C1C1E]/35 p-2.5 backdrop-blur-[1px]"
+      className="absolute inset-0 z-40 flex items-end bg-text-primary/40 p-2.5"
     >
-      <div className="max-h-[82%] w-full overflow-y-auto rounded-[28px] border border-border-hairline bg-surface-card p-4 shadow-[0_16px_40px_rgba(28,28,30,0.22)]">
+      <div className="max-h-[82%] w-full overflow-y-auto overscroll-contain rounded-[28px] border border-border-hairline bg-surface-card p-4 shadow-[0_16px_40px_rgba(28,28,30,0.22)]">
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-border-hairline" aria-hidden="true" />
 
         <div className="flex items-center justify-between gap-2">
