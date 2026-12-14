@@ -1722,6 +1722,118 @@
         }
       }
     },
+    "/api/v1/coach/prescribe-demo": {
+      "post": {
+        "tags": [
+          "coach"
+        ],
+        "summary": "Prescribe Demo",
+        "description": "Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.\n\nNothing is written (demo rows stay read-only) and the provider key never leaves the server.",
+        "operationId": "prescribeDemo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPrescription"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a demo profile, or no stored snapshot to fall back to"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/nutrition/recalculate": {
       "post": {
         "tags": [
@@ -6911,7 +7023,8 @@
         "enum": [
           "gemini",
           "openai",
-          "local_openai_compatible"
+          "local_openai_compatible",
+          "mistral"
         ]
       },
       "LevelOrigin": {
@@ -10058,7 +10171,8 @@
         "type": "string",
         "enum": [
           "precalculated",
-          "live_byok"
+          "live_byok",
+          "live_server"
         ]
       },
       "StoredSet": {

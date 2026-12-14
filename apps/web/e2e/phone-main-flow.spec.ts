@@ -343,8 +343,8 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     // --- Path A: Accept with safety veto + open Evidence Sheet (CU-04, RF-10) ---
     const prescriptionPromise = page.waitForResponse(
       (response) =>
-        response.url().includes("/api/v1/users/demo-fatiga/prescription") &&
-        response.request().method() === "GET",
+        response.url().includes("/api/v1/coach/prescribe-demo") &&
+        response.request().method() === "POST",
     );
     await advanceBriefingToDecisionSlide(phone, 6);
     const prescriptionRes = await prescriptionPromise;

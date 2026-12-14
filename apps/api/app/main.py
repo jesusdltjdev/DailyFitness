@@ -40,6 +40,7 @@ from app.problems import (
 )
 from app.request_context import configure_access_log, request_context
 from app.schemas.health import HealthResponse, ReadyResponse
+from app.services.live_budget import DailyBudget
 
 # The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
 MAX_BODY_BYTES = 64 * 1024
@@ -114,6 +115,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
     )
     app.state.settings = settings
+    app.state.live_budget = DailyBudget(
+        settings.mistral_daily_budget, settings.mistral_daily_budget_per_ip
+    )
     configure_access_log()
     # Last added runs first: CORS wraps the others so a 413 still reaches the web app,
     # and the request id wraps everything else so every response carries it.

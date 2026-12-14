@@ -5,7 +5,7 @@ Citation support (tests/evals/citation_support.py) is measured and reported, not
 Retrieval runs on the real schema. CI ingests the corpus with a hash embedder inside a
 rolled-back transaction (it never downloads the model); EVAL_REAL_EMBEDDINGS=1 uses the
 vectors already ingested by scripts/ingest_knowledge.py instead. The LLM is the naive
-fake unless EVAL_LLM_PROVIDER and EVAL_LLM_API_KEY are set.
+fake unless EVAL_LLM_PROVIDER and EVAL_LLM_API_KEY are set (mistral uses MISTRAL_API_KEY).
 """
 
 import json
@@ -19,7 +19,7 @@ import pytest
 
 from app.agent.contracts import DailyPrescription
 from app.agent.graph import CoachRun, evaluate_safety_guardrails, prescribe
-from app.agent.llm import LLMClient, build_llm_client
+from app.agent.llm import LLMClient, build_llm_client, build_mistral_client
 from app.agent.output_guardrails import MEDICAL_TERMS
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling, peak_zone
@@ -45,6 +45,9 @@ def eval_llm() -> LLMClient:
     provider = os.environ.get("EVAL_LLM_PROVIDER")
     if not provider:
         return FakeLLM()
+    if provider == "mistral":
+        # Server key from MISTRAL_API_KEY, as in the deployed demo (doc 12).
+        return build_mistral_client(Settings(enable_mistral_live=True))
     return build_llm_client(provider, os.environ["EVAL_LLM_API_KEY"], Settings(app_env="local"))
 
 
