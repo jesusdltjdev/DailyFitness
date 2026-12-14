@@ -423,6 +423,31 @@ Fallos que quedan: `EVAL-05` y `EVAL-11` vuelven a describir la sesión («carre
 
 Qué no demuestra: dos ejecuciones de un modelo no determinista, sin intervalo de confianza; la métrica sigue siendo léxica (§7.5) y una explicación más corta y con menos términos también la sube, así que no mide si la explicación es más útil. Que el modelo deje de repetir zonas no significa que las respete: eso lo garantizan los *guardrails* de §5.2, no el texto.
 
+### 7.10 Ejecución con Groq (plan gratuito): limitada y reanudable
+
+`apps/api/tests/evals/groq_runner.py` ejecuta los 14 perfiles contra Groq (`openai/gpt-oss-20b`, `json_schema` estricto) con el mismo cliente de producción (`OpenAICompatibleClient`, URL base fija) y las mismas comprobaciones que el *eval* de `pytest`. La ejecución normal de `pytest tests/evals` no cambia.
+
+```bash
+cd apps/api
+export DATABASE_OWNER_URL=... GROQ_API_KEY=...        # la clave solo vive en este proceso
+uv run python -m tests.evals.groq_runner --provider groq --tpm 8000 --max-requests 90
+uv run python -m tests.evals.groq_runner --report     # tabla y totales
+```
+
+En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave oculta, la pone solo en ese proceso y lanza el *eval*.
+
+**Límites que respeta.** El plan gratuito permite unas 100 peticiones al día y 8000 *tokens* por minuto; una ejecución del coach gasta unos 4000-5500. El *runner* usa el mismo `TpmGovernor` que la demo en vivo y espera a que la ventana de un minuto se despeje antes de cada perfil: unos 70 s por perfil, es decir, **14 perfiles ≈ 16-17 min**. Ante un 429 espera el `retry-after` y reintenta el perfil una vez; si vuelve a fallar lo anota como `provider_429` y lo repite en la siguiente ejecución. `--max-requests` (90 por defecto) corta la ejecución con un mensaje claro y deja intactos los perfiles terminados; el contador suma las peticiones ya hechas ese día (UTC) según el fichero de resultados.
+
+**Reanudable.** Cada perfil terminado se añade a `apps/api/tests/evals/results/groq.jsonl` (ignorado por Git). Al relanzar se omiten los terminados. El fichero guarda identificador, fecha, proveedor, modelo, métricas, *tokens* y peticiones; nunca la clave ni cabeceras.
+
+**Qué significan las cifras.** La tabla da, por perfil, si pasa los *guardrails* de seguridad, si sus citas están respaldadas por el texto de los fragmentos (§7.5), la latencia y los *tokens*; los totales repiten las métricas ya existentes (seguridad, citas en el corpus, *Hit Rate@5*, respaldo de citas, p95 de latencia).
+
+**Qué NO demuestran.** Son 14 perfiles sintéticos con datos inventados y un solo modelo en una sola tanda; no miden calidad real de coaching, no generalizan a otros modelos ni a atletas reales, y la latencia incluye las esperas ante límites de uso solo si ocurrieron dentro del perfil. Con *embeddings* de prueba (por defecto) la recuperación no equivale a la de producción: `EVAL_REAL_EMBEDDINGS=1` usa los de la ingesta real.
+
+**Párrafo para el README («Estado del proyecto»)**, a pegar tras la ejecución real (sustituir los corchetes):
+
+> La evaluación del RAG se ha ejecutado también con un modelo en la nube (Groq, `openai/gpt-oss-20b`, [fecha]) sobre los 14 perfiles sintéticos: [X]/14 superan los *guardrails* de seguridad, [Y]/14 citan solo fragmentos del corpus, [Z] casos con términos clave tienen sus citas respaldadas y la latencia p95 fue de [P] s. Son datos inventados, un único modelo y una única tanda: indican que el pipeline funciona con un proveedor real, no miden la calidad de un entrenador.
+
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.

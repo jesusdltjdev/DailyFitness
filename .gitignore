@@ -184,3 +184,6 @@ apps/web/playwright-report/
 # Real personal profile figures (never in the public repository)
 apps/api/db/local/*.local.sql
 apps/api/.schemathesis/
+
+# eval-rag against Groq: local results (never committed)
+apps/api/tests/evals/results/

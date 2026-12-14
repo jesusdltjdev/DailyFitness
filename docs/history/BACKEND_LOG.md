@@ -4,6 +4,7 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Ejecución de `eval-rag` contra Groq (`tests/evals/groq_runner.py`): mismo cliente de producción y `TpmGovernor`, limitada por *tokens* y peticiones, reanudable por JSONL y con informe; doc 08 §7.10. Sin cambios en el *eval* de `pytest`.
 ## [2026-12-14] — Comprobador de integridad de la documentación (`tools/check-doc-links.mjs`, sin dependencias, *job* `docs` de CI informativo): enlaces relativos, *anchors* con *slugs* de GitHub y rutas citadas en código en línea; 18 hallazgos reales corregidos (referencias a pruebas E2E y ficheros retirados en el doc 02, ADR-001/008, diseño y `learning/`). Los registros de `docs/history/` quedan exentos de la comprobación de rutas.
 
 ## [2026-12-14] — Presupuesto diario de la demo en vivo compartido entre instancias (migración 017 `live_budget_usage`, `UPSERT` atómico, solo HMAC diario de la IP, retención de 7 días, *fallback* a memoria con `budget_store_down` si la base de datos tarda más de 300 ms); el gobernador TPM sigue por instancia; doc 12.
