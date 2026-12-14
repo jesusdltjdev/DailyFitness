@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MuscleMapSvg } from "../briefing/briefingIcons";
-import { formatBlockCadenceLine, resolveWeekChipData } from "../data";
+import { formatBlockCadenceLine, REACTIVE_REST_TITLE, resolveWeekChipData } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import {
   CANONICAL_WEEK_RANGE,
@@ -76,7 +76,7 @@ function getRunZoneSummary(day: DayPlanItem, hasSafetyVeto: boolean) {
 
 export function EntrenoTab() {
   const { state, selectRoutine, setOverlay, setDetail, advanceWeeklyPlan } = useMockStore();
-  const { profile } = state;
+  const { profile, isRestMode } = state;
 
   const [segment, setSegment] = useState<EntrenoSegment>("plan");
   const [selectedDayKey, setSelectedDayKey] = useState<WeekdayKey | null>(null);
@@ -139,7 +139,10 @@ export function EntrenoTab() {
   const storedPlanTitle = selectedDay?.storedPlanTitle ?? profile.briefing.storedPlanTitle;
   const runSummary = selectedDay ? getRunZoneSummary(selectedDay, hasSafetyVeto) : null;
 
+  const isReactiveRestToday = isRestMode && isViewingToday;
+
   const showGymCard =
+    !isReactiveRestToday &&
     profile.hasGymAccess &&
     activeRoutine !== null &&
     (isViewingToday ||
@@ -160,6 +163,7 @@ export function EntrenoTab() {
   const lastActivitySrpe = lastGym ? `sRPE ${lastGym.srpe}` : "sRPE 7";
 
   const canOpenRunningPreview =
+    !isReactiveRestToday &&
     selectedDay !== undefined &&
     selectedDay.sessionType !== "rest" &&
     selectedDay.sessionType !== "strength";
@@ -479,26 +483,34 @@ export function EntrenoTab() {
                       )}
                       <span
                         className={`text-[13px] font-bold ${
-                          selectedDay.sessionType === "strength"
-                            ? "text-[#B54708]"
-                            : "text-[#005EC4]"
+                          isReactiveRestToday
+                            ? "text-[#157A34]"
+                            : selectedDay.sessionType === "strength"
+                              ? "text-[#B54708]"
+                              : "text-[#005EC4]"
                         }`}
                       >
-                        {selectedDay.sessionType === "rest"
-                          ? `Descanso · ${selectedDay.dateLabel}`
-                          : `Fuerza · ${isViewingToday ? "Hoy" : selectedDay.dateLabel}`}
+                        {isReactiveRestToday
+                          ? "Descanso · Hoy"
+                          : selectedDay.sessionType === "rest"
+                            ? `Descanso · ${selectedDay.dateLabel}`
+                            : `Fuerza · ${isViewingToday ? "Hoy" : selectedDay.dateLabel}`}
                       </span>
                     </div>
-                    {selectedDay.status === "completed" && (
+                    {!isReactiveRestToday && selectedDay.status === "completed" && (
                       <span className="rounded-full bg-[#E9F8EE] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#157A34]">
                         Completada
                       </span>
                     )}
                   </div>
                   <h3 className="text-[17px] font-bold leading-snug text-text-primary">
-                    {selectedDay.title}
+                    {isReactiveRestToday ? REACTIVE_REST_TITLE : selectedDay.title}
                   </h3>
-                  <p className="text-[11.5px] text-[#5A5A60]">{selectedDay.subtitle}</p>
+                  <p className="text-[11.5px] text-[#5A5A60]">
+                    {isReactiveRestToday
+                      ? "Descanso reactivo · Sin sesiones planificadas hoy"
+                      : selectedDay.subtitle}
+                  </p>
                 </section>
               ))}
 

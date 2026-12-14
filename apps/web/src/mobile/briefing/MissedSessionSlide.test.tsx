@@ -329,6 +329,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
           advanceWeeklyPlan: vi.fn(),
           getPrescription: (input) => mockDataSource.getPrescription(input),
           getDashboard: mockDataSource.getDashboard,
+          recalculateNutrition: vi.fn(),
         }}
       >
         <BriefingFlow />

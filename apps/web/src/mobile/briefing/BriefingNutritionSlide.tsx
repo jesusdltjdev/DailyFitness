@@ -1,3 +1,4 @@
+import { formatChoRangeEs, REACTIVE_REST_TITLE } from "../data";
 import type { GymRoutine, ScenarioProfile, SessionLogEntry } from "../types";
 import { AppleIcon, BoltIcon } from "./briefingIcons";
 import {
@@ -55,6 +56,7 @@ interface BriefingNutritionSlideProps {
   profile: ScenarioProfile;
   gymRoutine: GymRoutine | null;
   alternativeLog: SessionLogEntry | null;
+  isRestMode?: boolean;
 }
 
 export function BriefingNutritionSlide({
@@ -62,23 +64,50 @@ export function BriefingNutritionSlide({
   profile,
   gymRoutine,
   alternativeLog,
+  isRestMode = false,
 }: BriefingNutritionSlideProps) {
   const { nutrition } = profile;
   const today = getTodayPlanItem(profile.week1Days);
-  const isGym = variant === "db06b";
+  const isGym = variant === "db06b" && !isRestMode;
 
-  const extraKcal = Math.max(120, nutrition.kcalTarget - nutrition.kcalRest);
-  const bankKcal = Math.min(220, Math.max(80, Math.round(extraKcal * 0.35)));
-  const workoutKcal = Math.max(40, extraKcal - bankKcal);
-  const totalBar = nutrition.kcalRest + workoutKcal + bankKcal;
-  const basePct = Math.round((nutrition.kcalRest / totalBar) * 100);
-  const workPct = Math.max(8, Math.round((workoutKcal / totalBar) * 100));
-  const bankPct = Math.max(6, 100 - basePct - workPct);
+  const extraKcal = isRestMode
+    ? 0
+    : (nutrition.trainingExtraKcal ?? Math.max(120, nutrition.kcalTarget - nutrition.kcalRest));
+  const bankKcal = isRestMode
+    ? 0
+    : nutrition.weeklyBankAdjKcal !== undefined
+      ? Math.max(0, nutrition.weeklyBankAdjKcal)
+      : Math.min(220, Math.max(80, Math.round(extraKcal * 0.35)));
+  const workoutKcal = isRestMode
+    ? 0
+    : nutrition.trainingExtraKcal !== undefined
+      ? nutrition.trainingExtraKcal
+      : Math.max(40, extraKcal - bankKcal);
+  const totalBar = Math.max(1, nutrition.kcalRest + workoutKcal + bankKcal);
+  const basePct = isRestMode ? 100 : Math.round((nutrition.kcalRest / totalBar) * 100);
+  const workPct = isRestMode ? 0 : Math.max(8, Math.round((workoutKcal / totalBar) * 100));
+  const bankPct = isRestMode ? 0 : Math.max(0, 100 - basePct - workPct);
 
-  const subtitle =
-    isGym && gymRoutine
+  const subtitle = isRestMode
+    ? `Ajustado a ${REACTIVE_REST_TITLE}`
+    : isGym && gymRoutine
       ? `Ajustado a ${gymRoutine.name} (${gymRoutine.durationMin} min · ${gymRoutine.totalSets} series)`
       : `Ajustado a ${today?.title ?? profile.briefing.proposedTitle}`;
+
+  const preChoLabel =
+    nutrition.preWorkoutChoRangeG && nutrition.preWorkoutChoRangeG[1] > 0
+      ? `${formatChoRangeEs(nutrition.preWorkoutChoRangeG)} g CH`
+      : isGym
+        ? "35 g CH"
+        : "45 g CH";
+  const postFuelLabel =
+    nutrition.postWorkoutProG !== undefined && nutrition.postWorkoutProG > 0
+      ? nutrition.postWorkoutChoRangeG && nutrition.postWorkoutChoRangeG[1] > 0
+        ? `${nutrition.postWorkoutProG} g P + ${formatChoRangeEs(nutrition.postWorkoutChoRangeG)} g CH`
+        : `${nutrition.postWorkoutProG} g P`
+      : isGym
+        ? "35 g P + 40 g CH"
+        : "30 g P + 50 g CH";
 
   return (
     <div
@@ -100,7 +129,7 @@ export function BriefingNutritionSlide({
             <span className="text-[16px] font-medium text-[#5A5A60]">kcal</span>
           </p>
           <span className="rounded-full bg-[#E6F7EC] px-3 py-1 text-[11px] font-semibold text-[#157A34]">
-            {isGym ? "Fuerza · +extra" : "Base + entreno"}
+            {isRestMode ? "Descanso total" : isGym ? "Fuerza · +extra" : "Base + entreno"}
           </span>
         </div>
         <p className="mt-1 text-[12.5px] font-medium text-[#5A5A60]">{subtitle}</p>
@@ -165,7 +194,7 @@ export function BriefingNutritionSlide({
               isGym ? "bg-[#FFF2E6] text-[#B54708]" : "bg-[#E6F7EC] text-[#157A34]"
             }`}
           >
-            {isGym ? "Foco proteína" : "Carga de carbos"}
+            {isRestMode ? "Base de descanso" : isGym ? "Foco proteína" : "Carga de carbos"}
           </span>
         </div>
 
@@ -192,8 +221,21 @@ export function BriefingNutritionSlide({
         </div>
       </section>
 
-      {/* Card 3: Combustible de entreno (DB_06a Running vs DB_06b Gym) */}
-      {isGym ? (
+      {/* Card 3: Combustible de entreno (Rest vs DB_06a Running vs DB_06b Gym) */}
+      {isRestMode ? (
+        <section className={`${CARD} space-y-1.5 py-3`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <BoltIcon color="#24A148" />
+              <h3 className="text-[14px] font-semibold text-[#157A34]">Combustible de entreno</h3>
+            </div>
+            <span className="text-[11.5px] font-medium text-[#5A5A60]">{REACTIVE_REST_TITLE}</span>
+          </div>
+          <p className="text-[12.5px] font-medium text-[#5A5A60]">
+            Día de descanso: sin combustible de entreno.
+          </p>
+        </section>
+      ) : isGym ? (
         <>
           <section className={`${CARD} space-y-2 py-3`}>
             <div className="flex items-center justify-between gap-2">
@@ -214,7 +256,7 @@ export function BriefingNutritionSlide({
                 </p>
               </div>
               <span className="shrink-0 text-[14.5px] font-bold tabular-nums text-[#157A34]">
-                35 g CH
+                {preChoLabel}
               </span>
             </div>
 
@@ -226,7 +268,7 @@ export function BriefingNutritionSlide({
                 </p>
               </div>
               <span className="shrink-0 text-[12.5px] font-bold tabular-nums text-[#1C1C1E]">
-                35 g P + 40 g CH
+                {postFuelLabel}
               </span>
             </div>
 
@@ -259,7 +301,7 @@ export function BriefingNutritionSlide({
               </p>
             </div>
             <span className="shrink-0 text-[14.5px] font-bold tabular-nums text-[#157A34]">
-              45 g CH
+              {preChoLabel}
             </span>
           </div>
 
@@ -283,7 +325,7 @@ export function BriefingNutritionSlide({
               </p>
             </div>
             <span className="shrink-0 text-[12.5px] font-bold tabular-nums text-[#1C1C1E]">
-              30 g P + 50 g CH
+              {postFuelLabel}
             </span>
           </div>
         </section>

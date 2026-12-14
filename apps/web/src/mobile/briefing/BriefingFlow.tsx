@@ -1,4 +1,5 @@
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import type { PlanVariant } from "../../api/client";
 import { useMockStore } from "../MockStoreContext";
 import { type AlternativeActivitySubmission, isDemoScenario } from "../types";
 import { AlternativeActivityModal } from "./AlternativeActivityModal";
@@ -23,6 +24,7 @@ import {
 } from "./briefingModel";
 import { CoachRecommendationCard } from "./CoachRecommendationCard";
 import { EvidenceSheet } from "./EvidenceSheet";
+import { ReactiveRestSlide } from "./ReactiveRestSlide";
 
 export const STORY_SLIDE_DURATION_MS = 6000;
 const SWIPE_THRESHOLD_PX = 45;
@@ -49,6 +51,8 @@ export function BriefingFlow() {
     decideBriefing,
     logAlternativeActivity,
     clearDailyDecisionError,
+    recalculateDayNutrition,
+    clearNutritionRecalculateError,
   } = useMockStore();
   const {
     activeScenarioId,
@@ -61,6 +65,10 @@ export function BriefingFlow() {
     prescription,
     prescriptionStatus,
     prescriptionError,
+    isRestMode,
+    nutritionRecalculateStatus,
+    nutritionRecalculateError,
+    nutritionRecalculateLastVariant,
   } = state;
   const slides = getBriefingSlides(profile);
   const gymRoutine = getDualGymRoutine(profile);
@@ -86,6 +94,8 @@ export function BriefingFlow() {
   const aurora = getAuroraStyle(currentSlide, profile);
   const isRestDay = today?.sessionType === "rest" && profile.briefing.kind !== "missed_session";
   const isDecisionSubmitting = dailyDecisionStatus === "submitting";
+  const isNutritionRecalculating = nutritionRecalculateStatus === "submitting";
+  const isBusy = isDecisionSubmitting || isNutritionRecalculating;
   const isDataSlide =
     currentSlide === "db01" ||
     currentSlide === "db02" ||
@@ -128,6 +138,7 @@ export function BriefingFlow() {
     (nextRaw: number) => {
       const clamped = Math.max(0, Math.min(slides.length - 1, nextRaw));
       clearDailyDecisionError();
+      clearNutritionRecalculateError();
       setPendingRetryDecision(null);
       setSlideIndex((prev) => {
         if (clamped !== prev) {
@@ -136,7 +147,7 @@ export function BriefingFlow() {
         return clamped;
       });
     },
-    [slides.length, clearDailyDecisionError],
+    [slides.length, clearDailyDecisionError, clearNutritionRecalculateError],
   );
 
   // Stories-style timed auto-advance for data slides (DB_01 -> DB_04), paused on hold/modal/decision slides
@@ -254,6 +265,18 @@ export function BriefingFlow() {
     }
   };
 
+  const handleToggleRest = async (planVariant: PlanVariant) => {
+    if (isBusy) return;
+    clearDailyDecisionError();
+    await recalculateDayNutrition(planVariant);
+  };
+
+  const handleRetryNutritionRecalculate = async () => {
+    const targetVariant: PlanVariant =
+      nutritionRecalculateLastVariant ?? (isRestMode ? "planned_workout" : "total_rest");
+    await recalculateDayNutrition(targetVariant);
+  };
+
   const renderSlideBody = () => {
     switch (currentSlide) {
       case "db01":
@@ -265,6 +288,9 @@ export function BriefingFlow() {
       case "db04":
         return <GeneralStatusSlide profile={profile} />;
       case "db05":
+        if (isRestMode) {
+          return <ReactiveRestSlide profile={profile} />;
+        }
         return (
           <div className="space-y-3">
             <DecisionSlide
@@ -294,6 +320,9 @@ export function BriefingFlow() {
           </div>
         );
       case "db05b":
+        if (isRestMode) {
+          return <ReactiveRestSlide profile={profile} />;
+        }
         return gymRoutine ? <GymSessionSlide routine={gymRoutine} /> : null;
       case "db06a":
       case "db06b":
@@ -303,6 +332,7 @@ export function BriefingFlow() {
             profile={profile}
             gymRoutine={gymRoutine}
             alternativeLog={getLatestAlternativeLog(sessionLogs)}
+            isRestMode={isRestMode}
           />
         );
     }
@@ -351,6 +381,31 @@ export function BriefingFlow() {
           </button>
         );
       case "db05": {
+        if (isRestMode) {
+          return (
+            <div className="grid grid-cols-[1.2fr_1fr] gap-3">
+              <button
+                type="button"
+                disabled={isBusy}
+                aria-busy={isNutritionRecalculating || undefined}
+                onClick={() => {
+                  void handleToggleRest("planned_workout");
+                }}
+                className={`${PRIMARY_BTN} disabled:opacity-50`}
+              >
+                {isNutritionRecalculating ? "Restaurando…" : "Restaurar sesión"}
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setActiveTab("resumen")}
+                className={`${SECONDARY_BTN} disabled:opacity-50`}
+              >
+                Ir a Resumen
+              </button>
+            </div>
+          );
+        }
         if (isRestDay) {
           return (
             <button
@@ -389,28 +444,41 @@ export function BriefingFlow() {
         }
         if (profile.briefing.kind === "moderate_change") {
           return (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  aria-busy={isDecisionSubmitting || undefined}
+                  onClick={() => {
+                    void handleKeepPlan();
+                  }}
+                  className={`${SECONDARY_BTN} disabled:opacity-50`}
+                >
+                  Mantener plan
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  aria-busy={isDecisionSubmitting || undefined}
+                  onClick={() => {
+                    void handleAccept();
+                  }}
+                  className={`${PRIMARY_BTN} disabled:opacity-50`}
+                >
+                  {isDecisionSubmitting ? "Guardando…" : "Aceptar cambio"}
+                </button>
+              </div>
               <button
                 type="button"
-                disabled={isDecisionSubmitting}
-                aria-busy={isDecisionSubmitting || undefined}
+                disabled={isBusy}
+                aria-busy={isNutritionRecalculating || undefined}
                 onClick={() => {
-                  void handleKeepPlan();
+                  void handleToggleRest("total_rest");
                 }}
-                className={`${SECONDARY_BTN} disabled:opacity-50`}
+                className="h-[42px] w-full rounded-full border border-[#3C3C43]/15 bg-white px-4 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:opacity-50"
               >
-                Mantener plan
-              </button>
-              <button
-                type="button"
-                disabled={isDecisionSubmitting}
-                aria-busy={isDecisionSubmitting || undefined}
-                onClick={() => {
-                  void handleAccept();
-                }}
-                className={`${PRIMARY_BTN} disabled:opacity-50`}
-              >
-                {isDecisionSubmitting ? "Guardando…" : "Aceptar cambio"}
+                {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
               </button>
             </div>
           );
@@ -453,13 +521,21 @@ export function BriefingFlow() {
           );
         }
         return (
-          <div className="grid grid-cols-[1fr_1.35fr] gap-3">
-            <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
-              Posponer
+          <div className="grid grid-cols-[1.15fr_1.2fr] gap-3">
+            <button
+              type="button"
+              disabled={isBusy}
+              aria-busy={isNutritionRecalculating || undefined}
+              onClick={() => {
+                void handleToggleRest("total_rest");
+              }}
+              className={`${SECONDARY_BTN} px-3 text-[14px] disabled:opacity-50`}
+            >
+              {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
             </button>
             <button
               type="button"
-              disabled={isDecisionSubmitting}
+              disabled={isBusy}
               aria-busy={isDecisionSubmitting || undefined}
               onClick={() => {
                 void handleAccept();
@@ -472,14 +548,47 @@ export function BriefingFlow() {
         );
       }
       case "db05b":
+        if (isRestMode) {
+          return (
+            <div className="grid grid-cols-[1.2fr_1fr] gap-3">
+              <button
+                type="button"
+                disabled={isBusy}
+                aria-busy={isNutritionRecalculating || undefined}
+                onClick={() => {
+                  void handleToggleRest("planned_workout");
+                }}
+                className={`${PRIMARY_BTN} disabled:opacity-50`}
+              >
+                {isNutritionRecalculating ? "Restaurando…" : "Restaurar sesión"}
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setActiveTab("resumen")}
+                className={`${SECONDARY_BTN} disabled:opacity-50`}
+              >
+                Ir a Resumen
+              </button>
+            </div>
+          );
+        }
         return (
-          <div className="grid grid-cols-[1fr_1.35fr] gap-3">
-            <button type="button" onClick={() => setOverlay(null)} className={SECONDARY_BTN}>
-              Posponer
+          <div className="grid grid-cols-[1.15fr_1.2fr] gap-3">
+            <button
+              type="button"
+              disabled={isBusy}
+              aria-busy={isNutritionRecalculating || undefined}
+              onClick={() => {
+                void handleToggleRest("total_rest");
+              }}
+              className={`${SECONDARY_BTN} px-3 text-[14px] disabled:opacity-50`}
+            >
+              {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
             </button>
             <button
               type="button"
-              disabled={isDecisionSubmitting}
+              disabled={isBusy}
               aria-busy={isDecisionSubmitting || undefined}
               onClick={() => {
                 void handleAccept();
@@ -548,6 +657,32 @@ export function BriefingFlow() {
 
       {/* Pinned Bottom CTA + Art. 50 EU AI Act Notice + iOS Home Indicator */}
       <div className="relative z-10 shrink-0 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/96 to-transparent px-4 pt-2 pb-2.5">
+        {nutritionRecalculateError && !isAlternativeOpen && (
+          <div
+            role="alert"
+            data-testid="nutrition-recalculate-error"
+            className="mb-2.5 space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3 text-left"
+          >
+            <p className="text-[12.5px] font-bold text-[#C41E16]">
+              No se pudo recalcular la nutrición
+            </p>
+            <p className="text-[12px] leading-snug text-[#1C1C1E]">{nutritionRecalculateError}</p>
+            <p className="text-[11px] leading-snug text-[#5A5A60]">
+              No se ha aplicado ningún cambio sin respuesta del servidor.
+            </p>
+            <button
+              type="button"
+              disabled={isNutritionRecalculating}
+              aria-busy={isNutritionRecalculating || undefined}
+              onClick={() => {
+                void handleRetryNutritionRecalculate();
+              }}
+              className="w-full rounded-full bg-[#C41E16] py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {isNutritionRecalculating ? "Reintentando…" : "Reintentar"}
+            </button>
+          </div>
+        )}
         {dailyDecisionError && !isAlternativeOpen && (
           <div
             role="alert"

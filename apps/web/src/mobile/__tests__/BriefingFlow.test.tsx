@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type DailyDecision as ApiDailyDecision,
   type DailyPrescription as ApiDailyPrescription,
+  type NutritionRecalculation as ApiNutritionRecalculation,
   client,
   type DailyDecisionRequest,
+  type RecalculateRequest,
   type ReplaceMissed,
 } from "../../api/client";
 import { STORY_SLIDE_DURATION_MS } from "../briefing/BriefingFlow";
@@ -12,6 +14,8 @@ import { BRIEFING_AI_NOTICE } from "../briefing/briefingModel";
 import {
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
   DEMO_DASHBOARD_FIXTURES,
+  NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
+  REACTIVE_REST_TITLE,
   SCENARIO_TO_DEMO_USER_ID,
 } from "../data";
 import { mockStoreReducer } from "../MockStoreContext";
@@ -121,8 +125,39 @@ const SAMPLE_PRESCRIPTION_RESPONSE: ApiDailyPrescription = {
   from_fallback: false,
 };
 
+function buildRecalculateResponse(body: RecalculateRequest): ApiNutritionRecalculation {
+  const isRest = body.plan_variant === "total_rest";
+  const isDoble = body.user_id === "demo-doble";
+  const kcalBase = isDoble ? 2040 : 1820;
+  const kcalToday = isRest ? kcalBase : isDoble ? 2610 : 2310;
+  const carbsG = isRest ? (isDoble ? 218 : 194) : isDoble ? 360 : 302;
+  return {
+    as_of: "2026-12-05",
+    plan_variant: body.plan_variant,
+    nutrition: {
+      bmr_kcal: isDoble ? 1420 : 1310,
+      kcal_base: kcalBase,
+      kcal_base_goal: kcalBase,
+      weekly_bank_adj_kcal: 0,
+      kcal_reds_floor: kcalBase - 220,
+      kcal_today: kcalToday,
+      reds_floor_triggered: false,
+      protein_g: isDoble ? 142 : 124,
+      carbs_g: carbsG,
+      fat_g: isDoble ? 68 : 60,
+      pre_workout_cho_g_range: isRest ? [0, 0] : [50, 75],
+      planned_intra_cho_g_per_h_range: [0, 0],
+      requires_glucose_fructose_mix: false,
+      post_workout_cho_g_range: isRest ? [0, 0] : [45, 65],
+      post_workout_pro_g: isRest ? 0 : 28,
+      delivery_mode: "pre_session_plan_only",
+    },
+  };
+}
+
 function stubBriefingApis(
   decisionHandler?: (body: DailyDecisionRequest) => Response | Promise<Response>,
+  recalculateHandler?: (body: RecalculateRequest) => Response | Promise<Response>,
 ) {
   const decisionRequests: DailyDecisionRequest[] = [];
   const dashboardByUserId = new Map(
@@ -130,6 +165,7 @@ function stubBriefingApis(
       (scenarioId) => [SCENARIO_TO_DEMO_USER_ID[scenarioId], DEMO_DASHBOARD_FIXTURES[scenarioId]],
     ),
   );
+  const recalculateRequests: RecalculateRequest[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     if (request.url.includes("/prescription")) {
       return jsonResponse(200, SAMPLE_PRESCRIPTION_RESPONSE);
@@ -144,6 +180,14 @@ function stubBriefingApis(
     }
     if (request.url.endsWith("/api/v1/plans/replace-missed")) {
       return jsonResponse(200, MOVED_MISSED_RESPONSE);
+    }
+    if (request.url.endsWith("/api/v1/nutrition/recalculate")) {
+      const body = (await request.json()) as RecalculateRequest;
+      recalculateRequests.push(body);
+      if (recalculateHandler) {
+        return recalculateHandler(body);
+      }
+      return jsonResponse(200, buildRecalculateResponse(body));
     }
     if (request.url.endsWith("/api/v1/daily/decision")) {
       const body = (await request.json()) as DailyDecisionRequest;
@@ -181,7 +225,7 @@ function stubBriefingApis(
     return jsonResponse(404, { detail: "NOT_FOUND" });
   });
   client.setConfig({ fetch: globalThis.fetch });
-  return { decisionRequests };
+  return { decisionRequests, recalculateRequests };
 }
 
 function assertGuardrails(container: HTMLElement) {
@@ -234,6 +278,10 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     prescription: null,
     prescriptionStatus: "idle",
     prescriptionError: null,
+    isRestMode: false,
+    nutritionRecalculateStatus: "idle",
+    nutritionRecalculateError: null,
+    nutritionRecalculateLastVariant: null,
   };
 }
 
@@ -297,7 +345,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     expect(phone.textContent).not.toContain("Puedes elegir otra en vivo");
     expect(phone.textContent?.toLowerCase()).not.toContain("mesociclo");
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
-    expect(within(phone).getByRole("button", { name: "Posponer" })).toBeDefined();
+    expect(within(phone).getByRole("button", { name: "Posponer / Descanso" })).toBeDefined();
     assertGuardrails(container);
 
     // Accepting session calls POST /api/v1/daily/decision and advances cleanly to Slide 7 (DB_06b)
@@ -667,6 +715,117 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     fireEvent.pointerDown(flow, { clientX: 120, clientY: 320 });
     fireEvent.pointerUp(flow, { clientX: 200, clientY: 322 });
     expect(progress(phone).getAttribute("aria-valuenow")).toBe("1");
+  });
+
+  it("CU-05 postponed state (hybrid_optimal / demo-optimo): Posponer / Descanso calls recalculate API and updates briefing, Resumen, and Nutrición", async () => {
+    const { recalculateRequests } = stubBriefingApis();
+    const { container, phone } = openBriefing("hybrid_optimal");
+    goToSlide(phone, 6);
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
+    await waitFor(() => {
+      expect(within(phone).getByTestId("reactive-rest-title").textContent).toBe(
+        REACTIVE_REST_TITLE,
+      );
+    });
+    expect(recalculateRequests).toEqual([{ user_id: "demo-optimo", plan_variant: "total_rest" }]);
+    expect(within(phone).getByTestId("reactive-rest-nutrition").textContent).toContain(
+      "1.820 kcal",
+    );
+    expect(within(phone).getByTestId("reactive-rest-nutrition").textContent).toContain("194 g CH");
+    expect(within(phone).getByRole("button", { name: "Restaurar sesión" })).toBeDefined();
+    assertGuardrails(container);
+
+    // Close to Resumen: day label and briefing status reflect Día de descanso total
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
+    expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
+      `Briefing de hoy · ${REACTIVE_REST_TITLE}`,
+    );
+    expect(within(phone).getByTestId("resumen-today-title").textContent).toBe(REACTIVE_REST_TITLE);
+
+    // Switch to Nutrición tab: budget kcal, Entreno +0, and removed workout fueling reflect API response
+    const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
+    fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));
+    const budget = within(phone).getByTestId("nutrition-budget-card");
+    expect(budget.textContent).toContain("1.820 kcal");
+    expect(budget.textContent).toContain("Entreno +0");
+    expect(budget.textContent).toContain("194 g");
+    const fueling = within(phone).getByTestId("nutrition-fueling-card");
+    expect(fueling.textContent).toContain(REACTIVE_REST_TITLE);
+    expect(fueling.textContent).toContain("Día de descanso: sin combustible de entreno.");
+    assertGuardrails(container);
+  });
+
+  it("CU-05 restored state (moderate_change / demo-doble): postpones then restores session via recalculate API", async () => {
+    const { recalculateRequests } = stubBriefingApis();
+    const { container, phone } = openBriefing("moderate_change");
+    goToSlide(phone, 5);
+
+    expect(within(phone).getByRole("heading", { name: "Hoy, algo más suave" })).toBeDefined();
+    fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
+    await waitFor(() => {
+      expect(within(phone).getByTestId("reactive-rest-title").textContent).toBe(
+        REACTIVE_REST_TITLE,
+      );
+    });
+    expect(recalculateRequests).toEqual([{ user_id: "demo-doble", plan_variant: "total_rest" }]);
+
+    // Restore directly from Briefing
+    fireEvent.click(within(phone).getByRole("button", { name: "Restaurar sesión" }));
+    await waitFor(() => {
+      expect(within(phone).getByRole("heading", { name: "Hoy, algo más suave" })).toBeDefined();
+    });
+    expect(recalculateRequests).toEqual([
+      { user_id: "demo-doble", plan_variant: "total_rest" },
+      { user_id: "demo-doble", plan_variant: "planned_workout" },
+    ]);
+    expect(within(phone).getByRole("button", { name: "Posponer / Descanso" })).toBeDefined();
+
+    // Verify Nutrición tab reflects restored API kcal/carbs and fueling
+    fireEvent.click(within(phone).getByRole("button", { name: "Cerrar briefing" }));
+    expect(within(phone).getByTestId("resumen-today-title").textContent).toBe(
+      "Rodaje aeróbico Z2–Z3 · 35 min",
+    );
+    const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
+    fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));
+    const budget = within(phone).getByTestId("nutrition-budget-card");
+    expect(budget.textContent).toContain("2.610 kcal");
+    expect(budget.textContent).toContain("360 g");
+    const fueling = within(phone).getByTestId("nutrition-fueling-card");
+    expect(fueling.textContent).toContain("50–75 g CH");
+    expect(fueling.textContent).toContain("28 g P + 45–65 g CH");
+    assertGuardrails(container);
+  });
+
+  it("CU-05 error state: shows honest Spanish error with Reintentar without mutating state when API fails", async () => {
+    let attempts = 0;
+    stubBriefingApis(undefined, (body) => {
+      attempts += 1;
+      if (attempts === 1) {
+        return jsonResponse(503, { detail: "SERVICE_UNAVAILABLE" });
+      }
+      return jsonResponse(200, buildRecalculateResponse(body));
+    });
+
+    const { container, phone } = openBriefing("hybrid_optimal");
+    goToSlide(phone, 6);
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
+    const alert = await within(phone).findByTestId("nutrition-recalculate-error");
+    expect(within(alert).getByText("No se pudo recalcular la nutrición")).toBeDefined();
+    expect(within(alert).getByText(NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE)).toBeDefined();
+    expect(within(phone).queryByTestId("reactive-rest-title")).toBeNull();
+    expect(within(phone).getByRole("heading", { name: "Tren Superior A" })).toBeDefined();
+    assertGuardrails(container);
+
+    // Retry succeeds and enters reactive rest
+    fireEvent.click(within(alert).getByRole("button", { name: "Reintentar" }));
+    await waitFor(() => {
+      expect(within(phone).getByTestId("reactive-rest-title").textContent).toBe(
+        REACTIVE_REST_TITLE,
+      );
+    });
+    expect(within(phone).queryByTestId("nutrition-recalculate-error")).toBeNull();
   });
 });
 

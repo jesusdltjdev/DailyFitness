@@ -19,6 +19,7 @@ import {
   isDemoScenarioId,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   mockDataSource,
+  NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
   type PhoneDataSource,
   PLAN_ADVANCE_NETWORK_ERROR_MESSAGE,
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
@@ -196,6 +197,10 @@ export function createInitialMockState(
     prescription: null,
     prescriptionStatus: "idle",
     prescriptionError: null,
+    isRestMode: false,
+    nutritionRecalculateStatus: "idle",
+    nutritionRecalculateError: null,
+    nutritionRecalculateLastVariant: null,
   };
 }
 
@@ -731,6 +736,10 @@ export function createMockStoreReducer(
           onboardingError: null,
           weeklyAdvanceStatus: "idle",
           weeklyAdvanceError: null,
+          isRestMode: false,
+          nutritionRecalculateStatus: "idle",
+          nutritionRecalculateError: null,
+          nutritionRecalculateLastVariant: null,
           profile: {
             ...state.profile,
             focus: payload.focus,
@@ -897,7 +906,7 @@ export function createMockStoreReducer(
           nutritionGoalMode: effectiveMode,
           profile: {
             ...state.profile,
-            nutrition: effectiveNutrition,
+            nutrition: state.isRestMode ? state.profile.nutrition : effectiveNutrition,
           },
         };
       }
@@ -909,6 +918,61 @@ export function createMockStoreReducer(
           dashboardStatus: "error",
           dashboardError: action.errorMessage,
         };
+
+      case "START_NUTRITION_RECALCULATION":
+        return {
+          ...state,
+          nutritionRecalculateStatus: "submitting",
+          nutritionRecalculateError: null,
+          nutritionRecalculateLastVariant: action.planVariant,
+        };
+
+      case "CLEAR_NUTRITION_RECALCULATION_ERROR":
+        return {
+          ...state,
+          nutritionRecalculateStatus:
+            state.nutritionRecalculateStatus === "error"
+              ? "idle"
+              : state.nutritionRecalculateStatus,
+          nutritionRecalculateError: null,
+        };
+
+      case "FAIL_NUTRITION_RECALCULATION":
+        return {
+          ...state,
+          nutritionRecalculateStatus: "error",
+          nutritionRecalculateError: action.errorMessage,
+        };
+
+      case "APPLY_NUTRITION_RECALCULATION": {
+        const formattedKcal = new Intl.NumberFormat("es-ES").format(action.nutrition.kcalTarget);
+        const nextDecision =
+          action.isRestMode && state.profile.briefing.decision === "accepted_change"
+            ? "pending"
+            : state.profile.briefing.decision;
+        const summary = action.isRestMode
+          ? `Día de descanso total activado: ${formattedKcal} kcal · ${action.nutrition.carbsG} g CH (sin escritura en BD).`
+          : `Sesión restaurada: ${formattedKcal} kcal · ${action.nutrition.carbsG} g CH.`;
+
+        return {
+          ...state,
+          isRestMode: action.isRestMode,
+          nutritionRecalculateStatus: "idle",
+          nutritionRecalculateError: null,
+          profile: {
+            ...state.profile,
+            nutrition: action.nutrition,
+            briefing: {
+              ...state.profile.briefing,
+              decision: nextDecision,
+            },
+          },
+          sessionLogs: appendLog(state.sessionLogs, {
+            category: "nutrition",
+            summary,
+          }),
+        };
+      }
     }
   };
 }
@@ -947,6 +1011,8 @@ export interface MockStoreContextValue {
   logWeight: (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => void;
   deleteWeightEntry: (id: string) => void;
   updateNutritionGoal: (mode: NutritionGoalMode) => void;
+  recalculateDayNutrition: (planVariant: ApiPlanVariant) => Promise<boolean>;
+  clearNutritionRecalculateError: () => void;
   updateSettingsPrefs: (patch: Partial<SettingsPrefs>) => void;
   reloadDashboard: () => Promise<void>;
 }
@@ -980,6 +1046,7 @@ export function MockStoreProvider({
   const dailyDecisionRequestIdRef = useRef(0);
   const prescriptionRequestIdRef = useRef(0);
   const dashboardRequestIdRef = useRef(0);
+  const nutritionRecalculateRequestIdRef = useRef(0);
   const [dashboardFetchTick, setDashboardFetchTick] = useState(0);
 
   const fetchDashboardForScenario = useCallback(
@@ -1024,7 +1091,9 @@ export function MockStoreProvider({
     dailyDecisionRequestIdRef.current += 1;
     prescriptionRequestIdRef.current += 1;
     dashboardRequestIdRef.current += 1;
+    nutritionRecalculateRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
+    setDashboardFetchTick((tick) => tick + 1);
   }, []);
 
   const resetScenario = useCallback(() => {
@@ -1034,6 +1103,7 @@ export function MockStoreProvider({
     dailyDecisionRequestIdRef.current += 1;
     prescriptionRequestIdRef.current += 1;
     dashboardRequestIdRef.current += 1;
+    nutritionRecalculateRequestIdRef.current += 1;
     dispatch({ type: "RESET_SCENARIO" });
     setDashboardFetchTick((tick) => tick + 1);
   }, []);
@@ -1294,6 +1364,43 @@ export function MockStoreProvider({
     dispatch({ type: "UPDATE_NUTRITION_GOAL", mode });
   }, []);
 
+  const recalculateDayNutrition = useCallback(
+    async (planVariant: ApiPlanVariant): Promise<boolean> => {
+      nutritionRecalculateRequestIdRef.current += 1;
+      const requestId = nutritionRecalculateRequestIdRef.current;
+      const current = stateRef.current;
+
+      dispatch({ type: "START_NUTRITION_RECALCULATION", planVariant });
+      try {
+        const result = await dataSource.recalculateNutrition({
+          scenarioId: current.activeScenarioId,
+          planVariant,
+          currentNutrition: current.profile.nutrition,
+        });
+        if (requestId !== nutritionRecalculateRequestIdRef.current) return false;
+        dispatch({
+          type: "APPLY_NUTRITION_RECALCULATION",
+          isRestMode: result.isRestMode,
+          nutrition: result.nutrition,
+        });
+        return true;
+      } catch (error) {
+        if (requestId !== nutritionRecalculateRequestIdRef.current) return false;
+        const errorMessage =
+          error instanceof Error && error.message.trim().length > 0
+            ? error.message
+            : NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE;
+        dispatch({ type: "FAIL_NUTRITION_RECALCULATION", errorMessage });
+        return false;
+      }
+    },
+    [dataSource],
+  );
+
+  const clearNutritionRecalculateError = useCallback(() => {
+    dispatch({ type: "CLEAR_NUTRITION_RECALCULATION_ERROR" });
+  }, []);
+
   const updateSettingsPrefs = useCallback((patch: Partial<SettingsPrefs>) => {
     dispatch({ type: "UPDATE_SETTINGS_PREFS", patch });
   }, []);
@@ -1322,6 +1429,8 @@ export function MockStoreProvider({
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
+      recalculateDayNutrition,
+      clearNutritionRecalculateError,
       updateSettingsPrefs,
       reloadDashboard,
     }),
@@ -1348,6 +1457,8 @@ export function MockStoreProvider({
       logWeight,
       deleteWeightEntry,
       updateNutritionGoal,
+      recalculateDayNutrition,
+      clearNutritionRecalculateError,
       updateSettingsPrefs,
       reloadDashboard,
     ],

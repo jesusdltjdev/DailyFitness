@@ -403,6 +403,13 @@ export interface NutritionSnapshot {
   hydrationL: string;
   preWorkoutNote: string;
   postWorkoutNote: string;
+  trainingExtraKcal?: number;
+  weeklyBankAdjKcal?: number;
+  preWorkoutChoRangeG?: [number, number];
+  intraWorkoutChoRangeGPerH?: [number, number];
+  postWorkoutChoRangeG?: [number, number];
+  postWorkoutProG?: number;
+  redsFloorTriggered?: boolean;
 }
 
 export interface DailyBriefingState {
@@ -549,6 +556,10 @@ export interface MockStoreState {
   prescription: CoachPrescription | null;
   prescriptionStatus: "idle" | "loading" | "ready" | "error";
   prescriptionError: string | null;
+  isRestMode: boolean;
+  nutritionRecalculateStatus: "idle" | "submitting" | "error";
+  nutritionRecalculateError: string | null;
+  nutritionRecalculateLastVariant: ApiPlanVariant | null;
 }
 
 export type MockStoreAction =
@@ -613,7 +624,15 @@ export type MockStoreAction =
   | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode }
   | { type: "START_DASHBOARD_LOAD" }
   | { type: "APPLY_DASHBOARD_LOAD"; dashboard: DashboardViewModel }
-  | { type: "FAIL_DASHBOARD_LOAD"; errorMessage: string };
+  | { type: "FAIL_DASHBOARD_LOAD"; errorMessage: string }
+  | { type: "START_NUTRITION_RECALCULATION"; planVariant: ApiPlanVariant }
+  | {
+      type: "APPLY_NUTRITION_RECALCULATION";
+      isRestMode: boolean;
+      nutrition: NutritionSnapshot;
+    }
+  | { type: "FAIL_NUTRITION_RECALCULATION"; errorMessage: string }
+  | { type: "CLEAR_NUTRITION_RECALCULATION_ERROR" };
 
 export const ALL_WEEKDAYS: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
 

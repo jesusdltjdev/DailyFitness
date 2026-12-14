@@ -4,6 +4,7 @@ import {
   getDashboard as getDashboardApi,
   getPrescription as getPrescriptionApi,
   previewPlan,
+  recalculateNutrition as recalculateNutritionApi,
   replaceMissedRun,
 } from "../../api/client";
 import { formatLocalIsoDate } from "../onboarding/dateUtils";
@@ -24,10 +25,16 @@ import {
 } from "./dashboardMapper";
 import { mapApiReplaceMissedToAdjustment } from "./missedSessionMapper";
 import { mockDataSource } from "./mockDataSource";
+import {
+  buildRecalculateNutritionRequest,
+  mapApiNutritionRecalculationToView,
+  type RecalculatedNutritionResult,
+} from "./nutritionRecalculationMapper";
 import type {
   DecideDailyInput,
   GetPrescriptionInput,
   PhoneDataSource,
+  RecalculateNutritionInput,
   ReplaceMissedSessionInput,
   WeeklyAdvanceInput,
 } from "./PhoneDataSource";
@@ -70,6 +77,12 @@ export const DASHBOARD_NETWORK_ERROR_MESSAGE =
 
 export const DASHBOARD_NOT_FOUND_ERROR_MESSAGE =
   "No encontramos datos de dashboard para este perfil demo en el servidor.";
+
+export const NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE =
+  "No pudimos recalcular el presupuesto de nutrición. Comprueba que la API esté disponible e inténtalo de nuevo.";
+
+export const NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE =
+  "No se pudo recalcular la nutrición para este perfil. Inténtalo de nuevo.";
 
 export class PlanPreviewApiError extends Error {
   readonly status: number | null;
@@ -127,6 +140,16 @@ export class DashboardApiError extends Error {
   constructor(message: string, status: number | null = null) {
     super(message);
     this.name = "DashboardApiError";
+    this.status = status;
+  }
+}
+
+export class NutritionRecalculateApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.name = "NutritionRecalculateApiError";
     this.status = status;
   }
 }
@@ -287,6 +310,30 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
       }
 
       return mapApiDashboardToView(result.data, scenarioId);
+    },
+
+    async recalculateNutrition(
+      input: RecalculateNutritionInput,
+    ): Promise<RecalculatedNutritionResult> {
+      const body = buildRecalculateNutritionRequest(input.scenarioId, input.planVariant);
+
+      let result: Awaited<ReturnType<typeof recalculateNutritionApi>>;
+      try {
+        result = await recalculateNutritionApi({ body });
+      } catch {
+        throw new NutritionRecalculateApiError(NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE, null);
+      }
+
+      if (result.error || !result.data) {
+        const status = result.response?.status ?? null;
+        const message =
+          status === 422 || status === 404
+            ? NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE
+            : NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE;
+        throw new NutritionRecalculateApiError(message, status);
+      }
+
+      return mapApiNutritionRecalculationToView(result.data, input.currentNutrition);
     },
   };
 }
