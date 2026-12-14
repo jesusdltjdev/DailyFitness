@@ -41,7 +41,7 @@ from app.problems import (
 )
 from app.request_context import configure_access_log, request_context
 from app.schemas.health import HealthResponse, ReadyResponse
-from app.services.live_budget import DailyBudget, TpmGovernor
+from app.services.live_budget import DailyBudget, PostgresBudgetStore, TpmGovernor
 from app.services.live_config import live_config_problems, live_demo_status
 from app.services.snapshot_cache import SnapshotCache
 
@@ -133,7 +133,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.snapshot_cache = SnapshotCache()
     app.state.live_budget = DailyBudget(
-        settings.live_daily_budget, settings.live_daily_budget_per_ip
+        settings.live_daily_budget,
+        settings.live_daily_budget_per_ip,
+        store=PostgresBudgetStore(lambda: app.state.pool)
+        if settings.runtime_database_url
+        else None,
+        secret=settings.live_demo_key.encode(),
     )
     app.state.live_tpm = TpmGovernor(settings.live_tpm_limit)
     configure_access_log()
