@@ -1,7 +1,7 @@
 # Local development stack. Credentials below are throwaway, localhost-only defaults.
 services:
   db:
-    image: pgvector/pgvector:0.8.7-pg17
+    image: pgvector/pgvector:1.0.0-pg17
     environment:
       POSTGRES_USER: dailyfitness_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-local_owner_only}
@@ -39,7 +39,7 @@ services:
 
   # Applies migrations 004+ and the demo snapshots to volumes created before them.
   migrate:
-    image: pgvector/pgvector:0.8.7-pg17
+    image: pgvector/pgvector:1.0.0-pg17
     entrypoint: ["sh", "/db/local/migrate.sh"]
     environment:
       PGHOST: db
