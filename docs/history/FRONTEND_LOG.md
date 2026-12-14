@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
+
+- Todas las pantallas salvo Resumen (pestañas, detalles, briefing, onboarding, perfil) se cargan con `React.lazy`: el bundle de entrada baja de 954 kB (225 kB gzip) a 462 kB (129 kB gzip); Lighthouse móvil sube a Rendimiento 100 / Accesibilidad 100 (LCP 2,3 s → 0,8 s).
+- `pnpm size` (`scripts/check-bundle-size.mjs`) falla si el chunk de entrada, un chunk perezoso, el total JS o el CSS superan el presupuesto gzip; corre en el job `web`.
+- Tests unitarios: `src/test/setup.ts` resuelve los `lazy` de forma anticipada para que las aserciones síncronas sigan valiendo. Sin dependencias sin usar; tipografía del sistema, nada que precargar.
+
 ## [2026-12-14] — Accesibilidad del móvil: axe sin críticos, teclado en hojas y objetivos táctiles de 44 px
 
 - Contraste de chips/avatares corregido sin tocar los tokens (fondo sólido en el selector de escenarios, tinte 8 %); nombres accesibles que contienen el texto visible; `<main>` y paneles etiquetados.
