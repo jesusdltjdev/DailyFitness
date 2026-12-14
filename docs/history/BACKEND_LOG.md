@@ -5,6 +5,7 @@
 
 ---
 ## [2026-12-14] — Verificación de las 53 referencias de `knowledge/` contra PubMed y Crossref: metadatos correctos, sin retractaciones, sin cambios en el corpus (no hace falta reingestar); dudas de nivel de evidencia por documento en el informe del bus privado.
+## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
 
 ## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
