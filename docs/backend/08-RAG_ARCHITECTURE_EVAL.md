@@ -216,7 +216,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 Lo que sigue sin demostrarse:
 
 - Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
-- Con 47 filas (63 desde el corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
+- Con 63 filas (47 antes del corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
@@ -405,7 +405,7 @@ Qué no demuestra: dos ejecuciones de un modelo no determinista, sin intervalo d
 
 ## 9. Pendiente
 
-Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos). No consta una ingesta posterior de los 16 fragmentos de objetivos de carrera en Neon.
+Hecho: Neon tiene las migraciones 004 a 016, las semillas Demo y el corpus completo de 63 fragmentos (`scripts/ingest_knowledge.py`; los 47 iniciales el 2026-12-07 y los 16 de objetivos de carrera después, hasta `v0.4.0`).
 
 | Tarea | Necesita |
 | :--- | :--- |

@@ -106,7 +106,7 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 | ePrivacy y LSSI | Consentimiento para cookies o SDK no necesarios; aviso legal. |
 | Consumo | Condiciones de servicio, desistimiento y precios si hay suscripción. |
 | Espacio Europeo de Datos de Salud (2025/327) | Reglas para apps de bienestar que declaren interoperar con historiales; calendario sin verificar. |
-| RGPD, *Digital Omnibus* | Propuesta aún no aprobada; seguirla. |
+| RGPD, *Digital Omnibus* | Propuesta aún no aprobada; seguirla (revisar en cada release). |
 
 ## 9. Decisiones y huecos antes de lanzar
 

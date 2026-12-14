@@ -141,7 +141,7 @@ flowchart LR
   * Desactivado y oculto en producción mediante *feature flag* de entorno (`ENABLE_PERSONAL_PROFILE=false`).
   * En entorno local (`APP_ENV=local`), el propietario puede usar un proveedor externo o el local (`LLM_LOCAL_BASE_URL`) con sus datos sincronizados desde la **Garmin Personal API** (decisión del 2026-12-07). Siguen **excluidos de Langfuse Cloud**.
 * **Blindaje BYOK:** `X-LLM-API-Key` reside solo en memoria efímera de la pestaña del navegador (prohibido persistir en `localStorage`, `sessionStorage`, cookies o BD). En `apps/api`, un middleware dedicado y la configuración de CORS/Cloud Run restringen los orígenes permitidos y garantizan que `X-LLM-API-Key` jamás se escriba en Cloud Logging, trazas de error ni eventos de Langfuse.
-* **Transparencia (Art. 50 EU AI Act) y límite no-MDR:** Toda tarjeta de prescripción muestra de forma persistente el aviso: *«Generado por IA · Orientación deportiva, no consejo médico»*. El *system prompt* y el *guardrail* prohíben de manera absoluta diagnósticos clínicos, interpretación patológica o recomendaciones terapéuticas, manteniendo el producto fuera del alcance del Reglamento de Productos Sanitarios (MDR).
+* **Transparencia (Art. 50 EU AI Act) y límite no-MDR:** Toda tarjeta de prescripción muestra de forma persistente el aviso: *«Generado por IA · Orientación deportiva, no consejo médico»*. El *system prompt* y el *guardrail* prohíben de manera absoluta diagnósticos clínicos, interpretación patológica o recomendaciones terapéuticas, con la intención de mantener el producto fuera del alcance del Reglamento de Productos Sanitarios (MDR); es una finalidad declarada, no una conclusión jurídica (véase el doc 09).
 
 ---
 
