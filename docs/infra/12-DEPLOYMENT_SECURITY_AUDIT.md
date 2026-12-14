@@ -48,6 +48,25 @@
 * **Documentación de la API.** Con `APP_ENV=production`, `/docs`, `/redoc` y `/openapi.json` responden `404`. En local siguen disponibles y `scripts/export_openapi.py` genera el contrato igual.
 * **Pruebas:** `tests/unit/test_cache_control.py`, `tests/integration/test_cdn_cache.py` (todas las lecturas Demo contra la base de datos), `tests/unit/test_app.py` y `tests/unit/test_firewall_rule.py`.
 
+### 3.2 Tercera tanda: plataforma de la API (modelo de errores, trazabilidad y disponibilidad)
+
+* **Errores `application/problem+json` (RFC 9457).** Todo `4xx`/`5xx` (incluidos `404` de ruta, `422` de validación, `413`, `503` y un `500` inesperado) responde con `type`, `title`, `status`, `detail` y `request_id`. `detail` conserva el código estable que ya usa la web (`DEMO_READ_ONLY`, `REQUEST_TOO_LARGE`…); en un `422` de validación es `VALIDATION_ERROR` y `errors` lista solo `loc` y `type` de cada campo, nunca el valor enviado. Un `500` responde `INTERNAL_ERROR` sin traza. Los errores quedan declarados en `openapi.json` (`403, 404, 409, 413, 422, 429, 500, 503`) y el cliente generado los tipa. Código: `apps/api/app/problems.py`.
+* **`X-Request-ID`.** Se acepta el de la petición si cumple `[A-Za-z0-9._-]{1,64}` (si no, se descarta) y, si falta, se genera un UUID; siempre se devuelve en la respuesta, en el cuerpo de los errores y en CORS (`Access-Control-Expose-Headers`, junto con `Retry-After`).
+* **Registro de acceso JSON** (`logger dailyfitness.access`, salida estándar, `apps/api/app/request_context.py`): una línea por petición con `request_id`, `method`, `route`, `status` y `duration_ms`. `route` es la plantilla (`/api/v1/users/{user_id}/dashboard`), no la ruta real.
+* **`/health` y `/ready`.** `/health` es la sonda de vida y no toca la base de datos. `/ready` hace `SELECT 1` con un máximo de 3 s y responde `503 DATABASE_UNAVAILABLE` si no hay base o no contesta; no devuelve cadenas de conexión ni versiones. Ambas quedan fuera de `/api/` y por tanto fuera de la regla de límite de frecuencia (que no cambia: 120 peticiones cada 60 s por IP).
+* **Cabeceras y CORS.** Las cabeceras de seguridad y `Cache-Control: no-store` también acompañan a los errores. Nuevas pruebas de la lista de orígenes: un origen ajeno o una cabecera no permitida (`Authorization`) fallan en el *preflight*, y sin orígenes configurados no se permite ninguno.
+* **Pruebas:** `tests/unit/test_platform.py`, `tests/integration/test_ready.py`.
+
+**Qué se verifica y qué no.**
+
+| Se verifica (con pruebas) | No se verifica |
+| :--- | :--- |
+| Forma `problem+json` en `404`, `413`, `422`, `429` (con `Retry-After`), `500` y `503` | El `429` real del *firewall* de Vercel: lo emite el borde, sin este cuerpo ni cabeceras CORS ni `X-Request-ID` (la aplicación no limita por sí misma) |
+| Ni el valor enviado ni la traza aparecen en un error | Ninguna garantía sobre los registros de la plataforma de Vercel, que tienen su propia retención |
+| El registro de acceso no contiene identificador de perfil, consulta, cuerpo, cabeceras ni IP | Que el texto de `detail` de las excepciones propias esté libre de datos: son códigos fijos revisados a mano |
+| `/ready` responde `200` con base de datos y `503` sin ella | Latencia ni *failover* de Neon (ver §7.6 del doc 08) |
+| El *preflight* CORS rechaza orígenes y cabeceras ajenos | Tráfico real de navegadores de terceros |
+
 ## 4. Recomendaciones abiertas
 
 1. **Aplicar el límite de frecuencia (prioritaria, ver 4.1).** No hay coste de IA, porque el Coach en vivo está apagado.
