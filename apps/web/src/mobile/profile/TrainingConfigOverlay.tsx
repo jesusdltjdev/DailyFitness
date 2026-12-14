@@ -357,7 +357,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           <h2 className="whitespace-nowrap text-[14px] font-bold text-text-primary">
             Zonas de frecuencia cardíaca
           </h2>
-          <span className="shrink-0 rounded-full bg-[#FDEBF0] px-2 py-0.5 text-[10.5px] font-semibold text-[#E0244D]">
+          <span className="shrink-0 rounded-full bg-[#FDEBF0] px-2 py-0.5 text-[10.5px] font-semibold text-macro-protein">
             FC máx. 190 lpm
           </span>
         </div>
