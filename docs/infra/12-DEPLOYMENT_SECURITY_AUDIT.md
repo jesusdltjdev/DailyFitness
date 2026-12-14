@@ -166,7 +166,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    * *(a)* Checkout de `refs/tags/vX.Y.Z`.
    * *(b)* Migraciones y *seed* Demo en Neon (`cd apps/api && uv run --locked python scripts/setup_database.py`, excluyendo siempre `personal-garmin`).
    * *(c)* Despliegue a producción en Vercel de la API y después de la web (`vercel deploy --prod --yes --token "$VERCEL_TOKEN"`).
-   * *(d)* *Smoke checks* automáticos con `curl`: `/health` (`200`), `/api/v1/users` y el `dashboard` de 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`; `demo-inicio` aún no se comprueba), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`), web (`200`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
+   * *(d)* *Smoke checks* automáticos con `curl`: `tools/smoke-prod.sh` (web, `/health`, los 4 perfiles Demo y una sola llamada a `prescribe-demo`, ver §7) y, además, el `dashboard` de 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
 
 ### 6.3 Rollback
 
@@ -186,7 +186,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 1. **Cuenta de Groq** (plan gratuito, sin tarjeta) en <https://console.groq.com> y una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
 2. **Modelo:** `openai/gpt-oss-20b`, que la documentación de Groq lista con `response_format: json_schema` y `strict: true` (decodificación restringida). Se envía `seed`, pero Groq lo trata como mejor esfuerzo. El grafo de *guardrails* valida siempre la salida, con o sin modo estricto.
 3. **Límites gratuitos** (página *Rate Limits* de Groq, **sin confirmar en la consola**): 30 peticiones/min, 1000/día, 8000 *tokens*/min y 200 000/día para `gpt-oss-20b`. Un tercero informa de que desde el 2026-12-14 el plan gratuito baja a 10/min y 100/día. Una petición de la demo ronda los 4500 *tokens*, así que 8000 *tokens*/min permiten poco más de una por minuto: lo que exceda devuelve 429 y se sirve el *snapshot*. Comprobar los límites reales en *Settings → Limits*.
-   **Observado en producción (2026-12-14, `openai/gpt-oss-20b`):** 100 peticiones/día y 8000 *tokens*/min. Una ejecución en vivo cuesta unos 4000-5500 *tokens*, así que la demo sirve **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* **por diseño**, no un fallo. Para no malgastar llamadas, la API lleva un gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT=8000` para Groq gratuito; `0` = apagado, valor por defecto): si la ventana de 60 s no admite otra ejecución, o un 429 pidió esperar (`retry-after`), sirve el *snapshot* al instante y sin llamar al proveedor. Tras un 429 con espera de hasta 5 s hay un único reintento (solo si cabe en el plazo de 50 s de la ejecución); con una espera mayor no se reintenta. El presupuesto diario cuenta **llamadas al proveedor**: cada ejecución reserva el peor caso (4: dos borradores × (1 + 1 reintento)) y devuelve las no usadas. Los contadores son **en memoria y por instancia** de Vercel (no compartidos). Cada vuelta al *snapshot* deja una línea de registro con solo el código de motivo (`budget_ip`, `budget_global`, `tpm_wait`, `provider_429`, `provider_error`, `disabled`).
+   **Observado en producción (2026-12-14, `openai/gpt-oss-20b`):** 100 peticiones/día y 8000 *tokens*/min. Una ejecución en vivo cuesta unos 4000-5500 *tokens*, así que la demo sirve **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* **por diseño**, no un fallo. Para no malgastar llamadas, la API lleva un gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT=8000` para Groq gratuito; `0` = apagado, valor por defecto): si la ventana de 60 s no admite otra ejecución, o un 429 pidió esperar (`retry-after`), sirve el *snapshot* al instante y sin llamar al proveedor. Tras un 429 con espera de hasta 5 s hay un único reintento (solo si cabe en el plazo de 50 s de la ejecución); con una espera mayor no se reintenta. El presupuesto diario cuenta **llamadas al proveedor**: cada ejecución reserva el peor caso (4: dos borradores × (1 + 1 reintento)) y devuelve las no usadas. Los contadores son **en memoria y por instancia** de Vercel (no compartidos). **Guarda de configuración:** con la demo en vivo activa, `LIVE_DAILY_BUDGET` y `LIVE_DAILY_BUDGET_PER_IP` deben ser ≥ 4; si no, ninguna ejecución cabría nunca (todas caerían a `budget_ip`/`budget_global`). La API lo comprueba al arrancar, registra **una** línea de error solo con códigos (sin valores ni secretos) y `/ready` informa `live_demo: "misconfigured"`; `/health` no falla y la demo sigue sirviendo *snapshots*. Cada vuelta al *snapshot* deja una línea de registro con solo el código de motivo (`budget_ip`, `budget_global`, `tpm_wait`, `provider_429`, `provider_error`, `disabled`).
 4. **Variables en Vercel** (proyecto `dailyfitness-api`, *Production*):
    ```bash
    vercel env add LIVE_PROVIDER production                 # groq
@@ -205,6 +205,28 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    ```
 6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq. **Regla:** la versión oficial usa un proveedor de la UE con límites de pago y `LIVE_TPM_LIMIT` apagado (`0`).
 7. **Apagado de emergencia:** `ENABLE_LIVE_DEMO=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores. Ante cualquier fallo (402, 429, tiempo agotado o error inesperado) la API sirve el *snapshot* y registra solo el tipo de error y su código seguro.
+
+## 7. Vigilancia
+
+`.github/workflows/synthetic-monitoring.yml` ejecuta `tools/smoke-prod.sh` contra la demo pública cada 6 horas (cron `17 */6 * * *`) y a demanda (`workflow_dispatch`). El mismo guion lo usa el paso de *smoke checks* de `deploy.yml`.
+
+**Qué se comprueba**
+
+* Web (`/`): `200`, título `DailyFitness` y cabeceras de seguridad (`nosniff`, `X-Frame-Options`, HSTS, CSP).
+* API `GET /health`: `ok`, con las mismas cabeceras y `Cache-Control: no-store`.
+* API `GET /api/v1/users`: los 4 perfiles Demo y `Cache-Control: public…`.
+* API `POST /api/v1/coach/prescribe-demo` (`demo-optimo`): `200`, `source_mode` en `live_server` o `precalculated` y `ai_disclaimer` idéntico al aviso del Art. 50. **Una sola llamada por ejecución**, sin reintentos ni bucles, porque puede consumir el presupuesto del proveedor en vivo (≈ 4 llamadas al día).
+
+Cada petición tiene un tiempo máximo de 20 s y las lecturas reintentan con espera creciente hasta 60 s por el arranque en frío de Neon (escala a cero).
+
+**Avisos.** Si una ejecución falla, el trabajo `report` abre una única incidencia con la etiqueta `monitoring` (paso fallido y enlace a la ejecución); los fallos siguientes comentan en ella y, al recuperarse, se cierra con un comentario. No hay secretos: solo peticiones públicas.
+
+**Límites honestos**
+
+* El *cron* de GitHub Actions puede retrasarse (a veces decenas de minutos) o saltarse ejecuciones en horas de mucha carga; con 6 h de cadencia una caída puede pasar hasta ese tiempo sin detectarse.
+* No es un SLA ni una sonda de disponibilidad continua: es una comprobación de humo de un portfolio que corre en capas gratuitas (Vercel Hobby, Neon Free).
+* Verifica que la demo responde y respeta sus garantías básicas, no la calidad de la prescripción ni el rendimiento bajo carga.
+* GitHub desactiva los flujos programados tras 60 días sin actividad en el repositorio.
 
 ## Pasos pendientes del propietario (ajustes de GitHub)
 

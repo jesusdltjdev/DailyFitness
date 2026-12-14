@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Cambiado
+
+- Un solo sistema de captura de la demo: el README usa el WebP animado de `docs/assets/demo/` (~60 s) y la guía `docs/frontend/08-GRABAR_LA_DEMO.md` sustituye al sistema de captura y al GIF anteriores.
+
 ### Corregido
 
 - Contrato de la API alineado con los validadores: `openapi.json` publica `minimum`/`maximum` en cada carga semanal de `plans/advance` y `uniqueItems` en los días y *flags* repetibles de `plans/preview`, `replace-missed`, `daily/decision` y el objetivo; el *fuzz* de regresión ya incluye `positive_data_acceptance` (ST202).

@@ -9264,12 +9264,22 @@
             "type": "string",
             "const": "ready",
             "title": "Status"
+          },
+          "live_demo": {
+            "type": "string",
+            "enum": [
+              "off",
+              "ok",
+              "misconfigured"
+            ],
+            "title": "Live Demo"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "status"
+          "status",
+          "live_demo"
         ],
         "title": "ReadyResponse"
       },

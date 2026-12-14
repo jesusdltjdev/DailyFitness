@@ -83,6 +83,10 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Web shell, /health, the 4 demo profiles and one prescribe-demo call (shared with
+          # the scheduled monitoring workflow); the checks below are specific to a release.
+          sh tools/smoke-prod.sh
+
           expect_status() {
             local url="$1"
             local expected="$2"
@@ -100,15 +104,12 @@ jobs:
             return 1
           }
 
-          expect_status "$API_URL/health" 200
-          expect_status "$API_URL/api/v1/users" 200
           expect_status "$API_URL/api/v1/users/demo-optimo/dashboard" 200
           expect_status "$API_URL/api/v1/users/demo-fatiga/dashboard" 200
           expect_status "$API_URL/api/v1/users/demo-doble/dashboard" 200
           expect_status "$API_URL/docs" 404
           expect_status "$API_URL/openapi.json" 404
           expect_status "$API_URL/api/v1/users/personal-garmin/dashboard" 404
-          expect_status "$WEB_URL" 200
 
           allowed_headers=$(curl --silent --show-error --dump-header - --output /dev/null \
             -H "Origin: $WEB_URL" \
