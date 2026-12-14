@@ -208,6 +208,7 @@ test("Tab_03b Live Gym logs a session with a closed sRPE", async ({ page }) => {
   const phone = await openShowcase(page);
   await selectTab(phone, "Entreno");
 
+  await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
   await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();
   const live = phone.getByTestId("live-gym-view");
   await expect(live.getByRole("heading", { name: "Tren Superior A" })).toBeVisible();

@@ -535,6 +535,8 @@ export interface MockStoreState {
   selectedRunHistoryId?: string | null;
   selectedGymHistoryId?: string | null;
   selectedRunningPreviewId?: string | null;
+  selectedRoutineDetailId?: string | null;
+  entrenoSessionPage?: number;
   profile: ScenarioProfile;
   baseNutrition: NutritionSnapshot;
   nutritionGoalMode: NutritionGoalMode;
@@ -574,7 +576,9 @@ export type MockStoreAction =
       runHistoryId?: string | null;
       gymHistoryId?: string | null;
       runningPreviewId?: string | null;
+      routineDetailId?: string | null;
     }
+  | { type: "SET_ENTRENO_SESSION_PAGE"; page: number }
   | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
   | { type: "START_DAILY_DECISION" }
   | {

@@ -5,9 +5,9 @@
 
 ---
 
-## [2026-12-14] — Paneles laterales alcanzables en ventanas bajas (1024×600)
+## [2026-12-14] — Entreno: «Sesiones de hoy» es un pager con puntos
 
-- Los paneles de escenarios y pruebas ya hacían scroll interno pero cortaban el contenido sin pista ni acceso por teclado: ahora muestran sombra de scroll arriba/abajo, son enfocables (flechas/RePág) y compactan el relleno con `max-height: 700px`. Teléfono sin cambios; test `e2e/phone-shell-clipping.spec.ts`.
+- Con running y gimnasio el mismo día, las dos tarjetas se deslizan en horizontal (scroll-snap, arrastre con ratón, flechas, puntos de 44 × 44 px); la segunda es una vista breve del gimnasio (rutina, músculos, primer ejercicio, «Empezar entrenamiento»). Con una sola sesión, sin puntos. La tarjeta abre el detalle de la rutina (`RoutinesCatalogDetail` con `routineDetailId`) y «...» abre «Elegir otra rutina». La tarjeta activa se conserva al volver (`entrenoSessionPage` en el store). Tests: `SessionsPager.test.tsx`, `e2e/phone-sessions-pager.spec.ts`.
 
 ## [2026-12-14] — «Empezar sesión» del Día 1 abre la sesión de hoy
 
