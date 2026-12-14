@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ALL_WEEKDAYS, CANONICAL_RACE_DATE_ISO, GOAL_LABELS, type TrainingGoal } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import {
   calculateWeeksUntilRace,
   formatFullRaceDate,
@@ -49,6 +50,7 @@ export function RaceDateModal({
   onClose,
   onSave,
 }: RaceDateModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose, isOpen);
   const [mode, setMode] = useState<"date" | "none">("date");
   const [selectedIso, setSelectedIso] = useState<string>(
     initialRaceDate ?? CANONICAL_RACE_DATE_ISO,
@@ -123,6 +125,7 @@ export function RaceDateModal({
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Fecha de la carrera"

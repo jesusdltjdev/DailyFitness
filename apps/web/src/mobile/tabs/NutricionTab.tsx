@@ -219,7 +219,7 @@ export function NutricionTab() {
           <section
             aria-label="Modo descanso activo"
             data-testid="nutrition-rest-banner"
-            className="space-y-2 rounded-[20px] border border-domain-nutrition/30 bg-domain-nutrition/12 p-3.5"
+            className="space-y-2 rounded-[20px] border border-domain-nutrition/30 bg-domain-nutrition/8 p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -282,7 +282,7 @@ export function NutricionTab() {
             <button
               type="button"
               onClick={() => setShowGoalModal(true)}
-              className="rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[11px] font-semibold text-domain-nutrition-ink transition-opacity hover:opacity-80"
+              className="relative rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[11px] font-semibold text-domain-nutrition-ink transition-opacity after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:opacity-80"
             >
               {isRestMode ? REACTIVE_REST_TITLE : `${goalCfg.label} · ${goalCfg.shortDelta}`}
             </button>
@@ -579,7 +579,7 @@ export function NutricionTab() {
           <button
             type="button"
             onClick={() => setDetail("weight_detail")}
-            className="flex w-full items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="flex min-h-11 w-full items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <div className="flex items-center gap-1.5 text-domain-running-ink">
               <ScaleIcon className="h-4 w-4" />
@@ -605,7 +605,7 @@ export function NutricionTab() {
                 {weightMeta.weeklyRateLabel}
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-domain-nutrition/12 px-2.5 py-1 text-[11px] font-semibold text-domain-nutrition-ink">
+            <span className="shrink-0 rounded-full bg-domain-nutrition/8 px-2.5 py-1 text-[11px] font-semibold text-domain-nutrition-ink">
               ~5 sem restantes
             </span>
           </div>
@@ -757,7 +757,7 @@ export function NutricionTab() {
           <button
             type="button"
             onClick={() => setShowWeightModal(true)}
-            className="mt-3 w-full rounded-[14px] bg-surface-subtle py-2.5 text-[13.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/10"
+            className="mt-3 min-h-11 w-full rounded-[14px] bg-surface-subtle py-2.5 text-[13.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/10"
           >
             + Registrar peso
           </button>
@@ -786,7 +786,7 @@ export function NutricionTab() {
           type="button"
           aria-label="Ajustar meta nutricional"
           onClick={() => setShowGoalModal(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-border-hairline/70 bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-border-hairline/70 bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
         >
           <SettingsSunIcon className="h-[18px] w-[18px]" />
         </button>

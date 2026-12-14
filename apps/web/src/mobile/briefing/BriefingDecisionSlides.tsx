@@ -166,7 +166,7 @@ function SessionProposalSlide({ profile }: { profile: ScenarioProfile }) {
       </section>
 
       {/* Context Banner */}
-      <div className="rounded-[14px] border border-domain-running/20 bg-domain-running/10 px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
+      <div className="rounded-[14px] border border-domain-running/20 bg-surface-card px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
         {profile.isColdStart
           ? "Primera sesión calibrada a tu nivel inicial. Ajustaremos el ritmo tras registrarla."
           : `Tu VHR (${health.hrvMs} ms) y sueño (${health.sleepScore}) respaldan la sesión prevista hoy.`}
@@ -182,7 +182,7 @@ export function GymSessionSlide({ routine }: { routine: GymRoutine }) {
   return (
     <div className="space-y-2">
       <div>
-        <span className="inline-block rounded-full bg-domain-strength/12 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-strength-ink">
+        <span className="inline-block rounded-full bg-domain-strength/8 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-strength-ink">
           FUERZA · GIMNASIO
         </span>
         <h2 className="mt-1 text-[24px] font-bold leading-[1.12] tracking-[-0.02em] text-text-primary">
@@ -255,7 +255,7 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
   return (
     <div className="space-y-2.5">
       <div>
-        <span className="inline-block rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-nutrition-ink">
+        <span className="inline-block rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-nutrition-ink">
           RECUPERACIÓN · DESCANSO
         </span>
         <h2 className="mt-1 text-[24px] font-bold leading-[1.12] tracking-[-0.02em] text-text-primary">
@@ -292,7 +292,7 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
             <p className="text-[20px] font-bold tabular-nums text-text-primary">
               {formatKcal(nutrition.kcalRest)} kcal
             </p>
-            <span className="rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
+            <span className="rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
               Base de descanso
             </span>
           </div>
@@ -329,7 +329,7 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
         </div>
       </section>
 
-      <div className="rounded-[14px] border border-domain-nutrition/30 bg-domain-nutrition/12 px-3.5 py-2 text-center text-[11.5px] font-semibold text-domain-nutrition-ink">
+      <div className="rounded-[14px] border border-domain-nutrition/30 bg-domain-nutrition/8 px-3.5 py-2 text-center text-[11.5px] font-semibold text-domain-nutrition-ink">
         Descansar hoy consolida adaptaciones para tu tirada larga.
       </div>
     </div>
@@ -405,7 +405,7 @@ function SafetyVetoSlide({ profile }: { profile: ScenarioProfile }) {
       </section>
 
       {/* Blue Info Banner */}
-      <div className="rounded-[14px] border border-domain-running/20 bg-domain-running/10 px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
+      <div className="rounded-[14px] border border-domain-running/20 bg-surface-card px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
         Hoy no se propone nada por encima de Z2. Puedes hacer otra cosa y registrarla.
       </div>
     </div>
@@ -478,7 +478,7 @@ function ModerateChangeSlide({ profile }: { profile: ScenarioProfile }) {
       </section>
 
       {/* Blue Info Banner */}
-      <div className="rounded-[14px] border border-domain-running/20 bg-domain-running/10 px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
+      <div className="rounded-[14px] border border-domain-running/20 bg-surface-card px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
         Sugerencia opcional para controlar la fatiga. Puedes mantener tu plan de hoy.
       </div>
     </div>
@@ -579,7 +579,7 @@ export function MissedSessionSlide({
     return (
       <div className="space-y-2" data-testid="missed-session-discarded">
         <div>
-          <span className="inline-block rounded-full bg-domain-strength/12 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-strength-ink">
+          <span className="inline-block rounded-full bg-domain-strength/8 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-strength-ink">
             Ajuste semanal · Sesión descartada
           </span>
           <h2 className="mt-1 text-[23px] font-bold leading-[1.15] tracking-[-0.02em] text-text-primary">
@@ -642,7 +642,7 @@ export function MissedSessionSlide({
         </section>
 
         {/* Blue Info Banner (reworded per decision B6: manual move comes later) */}
-        <div className="rounded-[14px] border border-domain-running/20 bg-domain-running/10 px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
+        <div className="rounded-[14px] border border-domain-running/20 bg-surface-card px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
           {adjustment.manualMoveLaterNote}
         </div>
       </div>
@@ -719,7 +719,7 @@ export function MissedSessionSlide({
       </section>
 
       {/* Blue Info Banner (reworded per decision B6: manual move comes later) */}
-      <div className="rounded-[14px] border border-domain-running/20 bg-domain-running/10 px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
+      <div className="rounded-[14px] border border-domain-running/20 bg-surface-card px-3.5 py-2 text-[11.5px] font-semibold leading-snug text-domain-running-ink">
         {adjustment.manualMoveLaterNote}
       </div>
     </div>

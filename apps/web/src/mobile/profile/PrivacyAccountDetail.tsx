@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMockStore } from "../MockStoreContext";
 import { ChevronRightIcon } from "../tabs/tabShared";
 import { SESSION_ONLY_NOTICE } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import {
   CheckGlyph,
   IconTile,
@@ -54,6 +55,7 @@ interface DeleteSheetProps {
 
 /** Modal_Confirmar_Borrado adapted to RF-05: closed confirmations only, no typed keyword. */
 function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onCancel);
   const [acknowledged, setAcknowledged] = useState(false);
   const [reauthenticated, setReauthenticated] = useState(false);
   const canDelete = acknowledged && reauthenticated;
@@ -64,6 +66,7 @@ function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Confirmar eliminación"

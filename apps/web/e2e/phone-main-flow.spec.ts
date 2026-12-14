@@ -21,7 +21,7 @@ async function advanceBriefingToSlide(
   targetSlide: number,
   expectedMaxSlides: number,
 ) {
-  await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
   await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
   await expect(progress).toHaveAttribute("aria-valuemax", String(expectedMaxSlides));
@@ -608,7 +608,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     for (const sc of demoScenarios) {
       await selector.getByRole("button", { name: sc.label }).click();
       await expect(phone.getByTestId("fitness-score-ring")).toBeVisible();
-      await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+      await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
 
       const progress = phone.getByRole("progressbar");
       await expect(progress).toHaveAttribute("aria-valuemax", String(sc.expectedSlides));

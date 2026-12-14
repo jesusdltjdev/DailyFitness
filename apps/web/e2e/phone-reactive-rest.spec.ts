@@ -19,7 +19,7 @@ function formatKcalEs(value: number): string {
 }
 
 async function advanceBriefingToSlide(phone: Locator, targetSlide: number) {
-  await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+  await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
   await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
   for (let slide = 2; slide <= targetSlide; slide += 1) {

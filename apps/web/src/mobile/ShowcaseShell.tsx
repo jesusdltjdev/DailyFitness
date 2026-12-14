@@ -68,29 +68,29 @@ function getToneClasses(tone: AccentTone, isSelected: boolean) {
     case "hr":
       return {
         card: "border-transparent bg-surface-subtle/80 hover:border-border-hairline hover:bg-surface-subtle",
-        avatar: "bg-macro-protein/12 text-macro-protein",
-        badge: "bg-macro-protein/12 text-macro-protein",
+        avatar: "bg-surface-card text-macro-protein",
+        badge: "bg-surface-card text-macro-protein",
         subtitle: "text-macro-protein",
       };
     case "strength":
       return {
         card: "border-transparent bg-surface-subtle/80 hover:border-border-hairline hover:bg-surface-subtle",
-        avatar: "bg-domain-strength/12 text-domain-strength-ink",
-        badge: "bg-domain-strength/12 text-domain-strength-ink",
+        avatar: "bg-surface-card text-domain-strength-ink",
+        badge: "bg-surface-card text-domain-strength-ink",
         subtitle: "text-domain-strength-ink",
       };
     case "nutrition":
       return {
         card: "border-transparent bg-surface-subtle/80 hover:border-border-hairline hover:bg-surface-subtle",
-        avatar: "bg-domain-nutrition/12 text-domain-nutrition-ink",
-        badge: "bg-domain-nutrition/12 text-domain-nutrition-ink",
+        avatar: "bg-surface-card text-domain-nutrition-ink",
+        badge: "bg-surface-card text-domain-nutrition-ink",
         subtitle: "text-domain-nutrition-ink",
       };
     default:
       return {
         card: "border-transparent bg-surface-subtle/80 hover:border-border-hairline hover:bg-surface-subtle",
-        avatar: "bg-domain-running/12 text-domain-running-ink",
-        badge: "bg-domain-running/12 text-domain-running-ink",
+        avatar: "bg-surface-card text-domain-running-ink",
+        badge: "bg-surface-card text-domain-running-ink",
         subtitle: "text-domain-running-ink",
       };
   }
@@ -271,12 +271,12 @@ function ScenarioSelectorSection({
             compact ? "p-2.5" : "p-3"
           } ${
             isOnboardingSelected
-              ? "border-domain-running-ink bg-domain-running/12 ring-1 ring-domain-running-ink/30"
+              ? "border-domain-running-ink bg-domain-running/8 ring-1 ring-domain-running-ink/30"
               : "border-domain-running-ink/70 bg-surface-card hover:bg-domain-running/8"
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-domain-running/12 text-domain-running-ink">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-domain-running/8 text-domain-running-ink">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                 <path d="M4.5 2.8L10.8 7L4.5 11.2V2.8Z" fill="currentColor" />
               </svg>
@@ -307,7 +307,7 @@ function ScenarioSelectorSection({
             </svg>
           </div>
           {!compact && (
-            <p className="mt-1.5 text-[10.5px] leading-snug text-text-muted">
+            <p className="mt-1.5 text-[10.5px] leading-snug text-text-secondary">
               Enfoque · Objetivo · Disponibilidad · Datos · Nivel · Volumen · Permisos
             </p>
           )}
@@ -337,7 +337,7 @@ function ActiveProfileGuideSection({
   return (
     <section aria-label="Guía de prueba del escenario activo" className="space-y-3.5">
       <div>
-        <span className="inline-block rounded-full bg-domain-running/12 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wide text-domain-running-ink">
+        <span className="inline-block rounded-full bg-domain-running/8 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wide text-domain-running-ink">
           Perfil activo
         </span>
         <h2 className="mt-2 text-[17px] font-bold leading-snug text-text-primary">{displayName}</h2>
@@ -649,7 +649,7 @@ function ShowcaseShellInner() {
     );
 
     return (
-      <div
+      <main
         data-testid="showcase-shell"
         data-shell-mode="mobile"
         data-phone-focused={isPhoneFocused ? "true" : "false"}
@@ -667,7 +667,7 @@ function ShowcaseShellInner() {
         >
           <PhoneScreenContent />
         </PhoneFrame>
-      </div>
+      </main>
     );
   }
 
@@ -693,7 +693,7 @@ function ShowcaseShellInner() {
             <span className="text-[16px] font-bold tracking-tight text-text-primary">
               DailyFitness
             </span>
-            <span className="rounded-full bg-domain-running/12 px-2.5 py-0.5 text-[11px] font-semibold text-domain-running-ink">
+            <span className="rounded-full bg-domain-running/8 px-2.5 py-0.5 text-[11px] font-semibold text-domain-running-ink">
               Demo móvil · iPhone
             </span>
           </div>
@@ -717,7 +717,10 @@ function ShowcaseShellInner() {
       {layoutMode === "desktop" ? (
         <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 items-stretch gap-5 px-5 py-4 xl:gap-7 xl:px-6">
           {/* Left panel: Demo scenario selector */}
-          <aside className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]">
+          <aside
+            aria-label="Panel de escenarios"
+            className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]"
+          >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
               <ScenarioSelectorSection
                 activeScenarioId={activeScenarioId}
@@ -761,7 +764,10 @@ function ShowcaseShellInner() {
           </main>
 
           {/* Right panel: Active scenario test checklist + Art. 50 EU AI Act notice */}
-          <aside className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]">
+          <aside
+            aria-label="Panel de pruebas"
+            className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]"
+          >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
               <ActiveProfileGuideSection
                 displayName={profile.displayName}
@@ -776,7 +782,10 @@ function ShowcaseShellInner() {
       ) : (
         /* Tablet 2-column layout: Combined scrollable side panel + uniformly scaled centered phone */
         <div className="mx-auto flex min-h-0 w-full flex-1 items-stretch gap-4 px-4 py-4">
-          <aside className="flex min-h-0 w-[clamp(216px,35vw,296px)] shrink-0 flex-col">
+          <aside
+            aria-label="Panel lateral de demo"
+            className="flex min-h-0 w-[clamp(216px,35vw,296px)] shrink-0 flex-col"
+          >
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-3.5 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
               <ScenarioSelectorSection
                 activeScenarioId={activeScenarioId}

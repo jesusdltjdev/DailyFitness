@@ -25,8 +25,8 @@ import {
 
 function toneBadgeClass(tone: MetricTone): string {
   if (tone === "alert") return "bg-macro-protein/10 text-macro-protein";
-  if (tone === "caution") return "bg-domain-strength/12 text-domain-strength-ink";
-  return "bg-domain-nutrition/12 text-domain-nutrition-ink";
+  if (tone === "caution") return "bg-domain-strength/8 text-domain-strength-ink";
+  return "bg-domain-nutrition/8 text-domain-nutrition-ink";
 }
 
 function IllustrativeBadge({ label = "Ilustrativo" }: { label?: string }) {
@@ -334,7 +334,7 @@ export function SaludTab() {
                 className="flex w-full items-center justify-between gap-3 rounded-[20px] bg-surface-card px-3.5 py-3 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="tabular-nums flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-domain-sleep/12 text-[15px] font-extrabold text-domain-sleep">
+                  <span className="tabular-nums flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-domain-sleep/8 text-[15px] font-extrabold text-domain-sleep">
                     {restScore != null ? restScore : "—"}
                   </span>
                   <div className="min-w-0">
@@ -377,7 +377,7 @@ export function SaludTab() {
                   <p className="tabular-nums text-[28px] font-extrabold leading-none tracking-tight text-text-primary">
                     {dashboard.sleep.durationLabel.value}
                   </p>
-                  <span className="rounded-full bg-domain-sleep/12 px-3 py-1 text-[11.5px] font-semibold text-domain-sleep">
+                  <span className="rounded-full bg-domain-sleep/8 px-3 py-1 text-[11.5px] font-semibold text-domain-sleep">
                     {dashboard.sleep.efficiencyLabel.value}
                   </span>
                 </div>
@@ -468,7 +468,7 @@ export function SaludTab() {
                       className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         isAlert
                           ? "bg-macro-protein/10 text-macro-protein"
-                          : "bg-domain-nutrition/12 text-domain-nutrition-ink"
+                          : "bg-domain-nutrition/8 text-domain-nutrition-ink"
                       }`}
                     >
                       {isAlert ? "Fatigado" : "Recuperado"}
@@ -541,7 +541,7 @@ export function SaludTab() {
                     {formatNumberEs(extras.stepsCount.value)}{" "}
                     <span className="text-[13px] font-medium text-text-muted">pasos</span>
                   </p>
-                  <span className="rounded-full bg-domain-strength/12 px-2.5 py-0.5 text-[11.5px] font-bold text-domain-strength-ink">
+                  <span className="rounded-full bg-domain-strength/8 px-2.5 py-0.5 text-[11.5px] font-bold text-domain-strength-ink">
                     {stepsPct}%
                   </span>
                 </div>
