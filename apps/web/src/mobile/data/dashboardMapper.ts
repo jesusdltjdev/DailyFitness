@@ -5,6 +5,29 @@ import type {
   WorkoutEntry as ApiWorkoutEntry,
 } from "../../api/client";
 import type { ScenarioId, WeekdayKey } from "../types";
+import {
+  type AxisDaySlot,
+  formatCompactWorkoutDateEs,
+  formatDayMonthShortEs,
+  formatLongDateEs,
+  formatWeekdayDayShortEs,
+  lastNDays,
+} from "./chartDateAxis";
+
+export {
+  type AxisDaySlot,
+  columnCenterPct,
+  EUROPE_MADRID_TIMEZONE,
+  formatCompactWorkoutDateEs,
+  formatDayMonthShortEs,
+  formatLongDateEs,
+  formatWeekdayDayShortEs,
+  getTodayIsoMadrid,
+  getWeekdayKeyFromIso,
+  lastNDays,
+  parseIsoDateUtcNoon,
+  shiftIsoDate,
+} from "./chartDateAxis";
 
 export type DemoScenarioId = Exclude<ScenarioId, "onboarding">;
 export type DemoApiUserId = "demo-optimo" | "demo-fatiga" | "demo-doble" | "demo-inicio";
@@ -43,6 +66,7 @@ export interface DashboardConsistencyDay {
   dayNumber: number;
   dateLabel: string;
   status: "completed" | "today" | "planned" | "rest";
+  isToday: boolean;
   summary: string;
 }
 
@@ -57,13 +81,16 @@ export interface DashboardLatestActivity {
 export interface DashboardSleepBar {
   day: WeekdayKey;
   isoDate: string;
+  shortDateLabel: string;
   hours: number | null;
   metGoal: boolean;
   isToday: boolean;
 }
 
 export interface DashboardHrvPoint {
+  day: WeekdayKey;
   label: string;
+  shortDateLabel: string;
   isoDate: string;
   valueMs: number | null;
   isOutOfRange: boolean;
@@ -71,7 +98,9 @@ export interface DashboardHrvPoint {
 }
 
 export interface DashboardRhrPoint {
+  day: WeekdayKey;
   label: string;
+  shortDateLabel: string;
   isoDate: string;
   bpm: number | null;
   isToday: boolean;
@@ -80,13 +109,15 @@ export interface DashboardRhrPoint {
 export interface DashboardDailyLoadPoint {
   day: WeekdayKey;
   isoDate: string;
-  loadAu: number;
+  shortDateLabel: string;
+  loadAu: number | null;
   isToday: boolean;
 }
 
 export interface DashboardWeekBalanceDay {
   day: WeekdayKey;
   isoDate: string;
+  shortDateLabel: string;
   balanceKcal: number | null;
   label: string;
   kind: "save" | "reserve" | "target" | "today" | "empty";
@@ -152,6 +183,7 @@ export interface DashboardViewModel {
     readonly lowConfidence: SourcedValue<boolean, "api">;
     readonly series7d: SourcedValue<readonly DashboardHrvPoint[], "api">;
     readonly series14d: SourcedValue<readonly DashboardHrvPoint[], "api">;
+    readonly series30d: SourcedValue<readonly DashboardHrvPoint[], "api">;
     readonly illustrativeNightWindow: SourcedValue<string, "illustrative">;
   };
   readonly restingHr: {
@@ -163,6 +195,7 @@ export interface DashboardViewModel {
     readonly avg14dBpm: SourcedValue<number | null, "api">;
     readonly series7d: SourcedValue<readonly DashboardRhrPoint[], "api">;
     readonly series14d: SourcedValue<readonly DashboardRhrPoint[], "api">;
+    readonly series30d: SourcedValue<readonly DashboardRhrPoint[], "api">;
     readonly illustrativeNocturnalAvgBpm: SourcedValue<number, "illustrative">;
     readonly illustrativeHrr1Min: SourcedValue<number, "illustrative">;
   };
@@ -234,50 +267,6 @@ export interface DashboardViewModel {
   };
 }
 
-const WEEKDAY_KEYS_MON_FIRST: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
-
-const SHORT_MONTHS_ES = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-] as const;
-
-const LONG_MONTHS_ES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-] as const;
-
-const LONG_WEEKDAYS_SUN_FIRST = [
-  "Domingo",
-  "Lunes",
-  "Martes",
-  "Miércoles",
-  "Jueves",
-  "Viernes",
-  "Sábado",
-] as const;
-
-const SHORT_WEEKDAYS_SUN_FIRST = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
-
 export const HRV_STATUS_META: Record<
   ApiDashboard["hrv"]["hrv_status"],
   { label: string; tone: MetricTone }
@@ -306,59 +295,6 @@ export const WORKOUT_DISCIPLINE_LABELS: Record<ApiWorkoutEntry["discipline"], st
   mobility: "Movilidad",
   other_cardio: "Cardio",
 };
-
-function parseIsoUtc(isoDate: string): Date {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(y ?? 2026, (m ?? 12) - 1, d ?? 5, 12, 0, 0));
-}
-
-function formatIsoUtc(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-export function getWeekdayKeyFromIso(isoDate: string): WeekdayKey {
-  const utcDay = parseIsoUtc(isoDate).getUTCDay();
-  const monFirstIdx = (utcDay + 6) % 7;
-  return WEEKDAY_KEYS_MON_FIRST[monFirstIdx] ?? "L";
-}
-
-/** ISO dates of the Monday–Sunday week containing `isoDate`. */
-export function getWeekDatesOf(isoDate: string): string[] {
-  const base = parseIsoUtc(isoDate);
-  const mondayOffset = (base.getUTCDay() + 6) % 7;
-  return Array.from({ length: 7 }, (_, index) => {
-    const current = new Date(base);
-    current.setUTCDate(base.getUTCDate() - mondayOffset + index);
-    return formatIsoUtc(current);
-  });
-}
-
-export function formatLongDateEs(isoDate: string): string {
-  const d = parseIsoUtc(isoDate);
-  const weekday = LONG_WEEKDAYS_SUN_FIRST[d.getUTCDay()] ?? "Sábado";
-  const month = LONG_MONTHS_ES[d.getUTCMonth()] ?? "diciembre";
-  return `${weekday}, ${d.getUTCDate()} de ${month} de ${d.getUTCFullYear()}`;
-}
-
-export function formatDayMonthShortEs(isoDate: string): string {
-  const d = parseIsoUtc(isoDate);
-  const month = SHORT_MONTHS_ES[d.getUTCMonth()] ?? "dic";
-  return `${d.getUTCDate()} ${month}`;
-}
-
-export function formatWeekdayDayShortEs(isoDate: string): string {
-  const d = parseIsoUtc(isoDate);
-  const weekday = LONG_WEEKDAYS_SUN_FIRST[d.getUTCDay()] ?? "Sábado";
-  const month = SHORT_MONTHS_ES[d.getUTCMonth()] ?? "dic";
-  return `${weekday}, ${d.getUTCDate()} ${month}`;
-}
-
-export function formatCompactWorkoutDateEs(isoDate: string): string {
-  const d = parseIsoUtc(isoDate);
-  const weekday = SHORT_WEEKDAYS_SUN_FIRST[d.getUTCDay()] ?? "Sáb";
-  const month = SHORT_MONTHS_ES[d.getUTCMonth()] ?? "dic";
-  return `${weekday}, ${d.getUTCDate()} ${month}`;
-}
 
 export function formatSleepDurationEs(hours: number | null, compact = false): string {
   if (hours == null || !Number.isFinite(hours)) return "Sin datos";
@@ -508,48 +444,44 @@ function buildRestingHrStatus(deltaBpm: number | null): { label: string; tone: M
 }
 
 function mapHrvSeries(
-  days: readonly ApiDayEntry[],
-  asOf: string,
+  slots: readonly AxisDaySlot[],
+  daysByDate: ReadonlyMap<string, ApiDayEntry>,
   basalRangeMs: [number, number] | null,
   useShortDateLabel: boolean,
 ): DashboardHrvPoint[] {
-  return days.map((day) => {
-    const isToday = day.date === asOf;
-    const rounded = day.hrv_ms != null ? Math.round(day.hrv_ms) : null;
+  return slots.map((slot) => {
+    const day = daysByDate.get(slot.isoDate);
+    const rounded = day?.hrv_ms != null ? Math.round(day.hrv_ms) : null;
     const isOutOfRange =
       rounded != null && basalRangeMs != null
         ? rounded < basalRangeMs[0] || rounded > basalRangeMs[1]
         : false;
     return {
-      label: isToday
-        ? "Hoy"
-        : useShortDateLabel
-          ? formatDayMonthShortEs(day.date)
-          : getWeekdayKeyFromIso(day.date),
-      isoDate: day.date,
+      day: slot.weekdayKey,
+      label: useShortDateLabel ? slot.shortDateLabel : slot.weekdayKey,
+      shortDateLabel: slot.shortDateLabel,
+      isoDate: slot.isoDate,
       valueMs: rounded,
       isOutOfRange,
-      isToday,
+      isToday: slot.isToday,
     };
   });
 }
 
 function mapRhrSeries(
-  days: readonly ApiDayEntry[],
-  asOf: string,
+  slots: readonly AxisDaySlot[],
+  daysByDate: ReadonlyMap<string, ApiDayEntry>,
   useShortDateLabel: boolean,
 ): DashboardRhrPoint[] {
-  return days.map((day) => {
-    const isToday = day.date === asOf;
+  return slots.map((slot) => {
+    const day = daysByDate.get(slot.isoDate);
     return {
-      label: isToday
-        ? "Hoy"
-        : useShortDateLabel
-          ? formatDayMonthShortEs(day.date)
-          : getWeekdayKeyFromIso(day.date),
-      isoDate: day.date,
-      bpm: day.hr_rest_bpm != null ? Math.round(day.hr_rest_bpm) : null,
-      isToday,
+      day: slot.weekdayKey,
+      label: useShortDateLabel ? slot.shortDateLabel : slot.weekdayKey,
+      shortDateLabel: slot.shortDateLabel,
+      isoDate: slot.isoDate,
+      bpm: day?.hr_rest_bpm != null ? Math.round(day.hr_rest_bpm) : null,
+      isToday: slot.isToday,
     };
   });
 }
@@ -563,8 +495,12 @@ export function mapApiDashboardToView(
   scenarioId: DemoScenarioId,
 ): DashboardViewModel {
   const { as_of: asOf, days, workouts, fitness, hrv, load, safety, nutrition, profile } = dashboard;
-  const todayDay = days.find((d) => d.date === asOf) ?? days.at(-1);
-  const last7Days = days.slice(-7);
+  const daysByDate = new Map<string, ApiDayEntry>(days.map((d) => [d.date, d]));
+  const todayDay = daysByDate.get(asOf) ?? days.at(-1);
+
+  const slots7d = lastNDays(asOf, 7);
+  const slots14d = lastNDays(asOf, 14);
+  const slots30d = lastNDays(asOf, 30);
 
   // Fitness
   const fitnessStatus = buildFitnessStatus(fitness, safety);
@@ -572,8 +508,7 @@ export function mapApiDashboardToView(
   const nutritionWeight = fitness.active_weights.nutrition ?? 0.3;
   const activityWeight = fitness.active_weights.activity ?? 0.4;
 
-  // Weekly consistency from workouts in weekOf(as_of)
-  const weekIsoDates = getWeekDatesOf(asOf);
+  // Rolling 7-day consistency ending today (asOf is always the rightmost column)
   const workoutsByDate = new Map<string, ApiWorkoutEntry[]>();
   for (const w of workouts) {
     const existing = workoutsByDate.get(w.date);
@@ -583,39 +518,47 @@ export function mapApiDashboardToView(
       workoutsByDate.set(w.date, [w]);
     }
   }
-  const weekDays: DashboardConsistencyDay[] = weekIsoDates.map((isoDate) => {
-    const dayWorkouts = workoutsByDate.get(isoDate) ?? [];
-    const dayNumber = Number(isoDate.slice(8, 10));
-    const isToday = isoDate === asOf;
-    const isFuture = isoDate > asOf;
+  const weekDays: DashboardConsistencyDay[] = slots7d.map((slot) => {
+    const dayWorkouts = workoutsByDate.get(slot.isoDate) ?? [];
     const status: DashboardConsistencyDay["status"] =
-      dayWorkouts.length > 0 ? "completed" : isToday ? "today" : isFuture ? "planned" : "rest";
+      dayWorkouts.length > 0 ? "completed" : slot.isToday ? "today" : "rest";
     const summary =
       dayWorkouts.length > 0
         ? dayWorkouts.map((w) => WORKOUT_DISCIPLINE_LABELS[w.discipline]).join(" + ")
-        : isToday
+        : slot.isToday
           ? "Sesión de hoy"
-          : isFuture
-            ? "Planificada"
-            : "Descanso";
+          : "Descanso";
     return {
-      dayKey: getWeekdayKeyFromIso(isoDate),
-      isoDate,
-      dayNumber,
-      dateLabel: formatCompactWorkoutDateEs(isoDate),
+      dayKey: slot.weekdayKey,
+      isoDate: slot.isoDate,
+      dayNumber: slot.dayNumber,
+      dateLabel: formatCompactWorkoutDateEs(slot.isoDate),
       status,
+      isToday: slot.isToday,
       summary,
     };
   });
-  const completedCount = weekIsoDates.reduce(
-    (sum, iso) => sum + (workoutsByDate.get(iso)?.length ?? 0),
+  const completedCount = slots7d.reduce(
+    (sum, slot) => sum + (workoutsByDate.get(slot.isoDate)?.length ?? 0),
     0,
   );
 
-  // Sleep
+  // Sleep (exact date lookup on last 7 calendar days ending asOf)
   const sleepTargetHours = 7.5;
-  const sleepValues7d = last7Days
-    .map((d) => d.sleep_hours)
+  const sleepBars: DashboardSleepBar[] = slots7d.map((slot) => {
+    const day = daysByDate.get(slot.isoDate);
+    const hours = day?.sleep_hours ?? null;
+    return {
+      day: slot.weekdayKey,
+      isoDate: slot.isoDate,
+      shortDateLabel: slot.shortDateLabel,
+      hours,
+      metGoal: hours != null && hours >= sleepTargetHours,
+      isToday: slot.isToday,
+    };
+  });
+  const sleepValues7d = sleepBars
+    .map((bar) => bar.hours)
     .filter((v): v is number => v != null && Number.isFinite(v));
   const avg7dSleepHours =
     sleepValues7d.length > 0
@@ -624,13 +567,6 @@ export function mapApiDashboardToView(
   const todaySleepHours = todayDay?.sleep_hours ?? null;
   const todaySleepEff =
     todayDay?.sleep_efficiency_pct != null ? Math.round(todayDay.sleep_efficiency_pct) : null;
-  const sleepBars: DashboardSleepBar[] = last7Days.map((d) => ({
-    day: getWeekdayKeyFromIso(d.date),
-    isoDate: d.date,
-    hours: d.sleep_hours,
-    metGoal: d.sleep_hours != null && d.sleep_hours >= sleepTargetHours,
-    isToday: d.date === asOf,
-  }));
 
   // HRV
   const hrvMeta = HRV_STATUS_META[hrv.hrv_status];
@@ -638,8 +574,11 @@ export function mapApiDashboardToView(
     ? [Math.round(Math.exp(hrv.swc1_range[0])), Math.round(Math.exp(hrv.swc1_range[1]))]
     : null;
   const todayHrvMs = todayDay?.hrv_ms != null ? Math.round(todayDay.hrv_ms) : null;
-  const hrvValues7d = last7Days
-    .map((d) => d.hrv_ms)
+  const hrvSeries7d = mapHrvSeries(slots7d, daysByDate, basalRangeMs, false);
+  const hrvSeries14d = mapHrvSeries(slots14d, daysByDate, basalRangeMs, true);
+  const hrvSeries30d = mapHrvSeries(slots30d, daysByDate, basalRangeMs, true);
+  const hrvValues7d = hrvSeries7d
+    .map((pt) => pt.valueMs)
     .filter((v): v is number => v != null && Number.isFinite(v));
   const mean7dMs =
     hrv.ln_hrv_7d_mean != null
@@ -682,18 +621,22 @@ export function mapApiDashboardToView(
       : null;
   const rhrStatus = buildRestingHrStatus(hrv.rhr_delta_bpm);
 
-  // Load & ACWR
+  // Load & ACWR (exact date lookup on last 7 calendar days ending asOf)
   const acwrMeta = ACWR_STATUS_META[load.acwr_status];
   const acwrLabel =
     load.acwr != null ? `${formatFixedEs(load.acwr, 2)} · ${acwrMeta.label}` : acwrMeta.label;
-  const dailyLoad7d: DashboardDailyLoadPoint[] = last7Days.map((d) => ({
-    day: getWeekdayKeyFromIso(d.date),
-    isoDate: d.date,
-    loadAu: Math.round(d.training_load_au),
-    isToday: d.date === asOf,
-  }));
+  const dailyLoad7d: DashboardDailyLoadPoint[] = slots7d.map((slot) => {
+    const day = daysByDate.get(slot.isoDate);
+    return {
+      day: slot.weekdayKey,
+      isoDate: slot.isoDate,
+      shortDateLabel: slot.shortDateLabel,
+      loadAu: day != null ? Math.round(day.training_load_au) : null,
+      isToday: slot.isToday,
+    };
+  });
 
-  // Nutrition
+  // Nutrition (rolling last 7 days ending today so today is always the rightmost column)
   const planned = nutrition.planned;
   const rest = nutrition.rest;
   const todayIntake = todayDay?.nutrition
@@ -707,13 +650,13 @@ export function mapApiDashboardToView(
   const balanceByDate = new Map(
     nutrition.week_balance.map((item) => [item.date, Math.round(item.balance_kcal)]),
   );
-  const weekBalanceDays: DashboardWeekBalanceDay[] = weekIsoDates.map((isoDate) => {
-    const isToday = isoDate === asOf;
-    const rawBalance = balanceByDate.get(isoDate);
-    if (isToday) {
+  const weekBalanceDays: DashboardWeekBalanceDay[] = slots7d.map((slot) => {
+    const rawBalance = balanceByDate.get(slot.isoDate);
+    if (slot.isToday) {
       return {
-        day: getWeekdayKeyFromIso(isoDate),
-        isoDate,
+        day: slot.weekdayKey,
+        isoDate: slot.isoDate,
+        shortDateLabel: slot.shortDateLabel,
         balanceKcal: rawBalance ?? null,
         label: rawBalance != null && rawBalance !== 0 ? formatSignedIntegerEs(rawBalance) : "",
         kind: "today",
@@ -722,18 +665,20 @@ export function mapApiDashboardToView(
     }
     if (rawBalance == null) {
       return {
-        day: getWeekdayKeyFromIso(isoDate),
-        isoDate,
+        day: slot.weekdayKey,
+        isoDate: slot.isoDate,
+        shortDateLabel: slot.shortDateLabel,
         balanceKcal: null,
         label: "",
-        kind: isoDate > asOf ? "empty" : "target",
+        kind: "empty",
         isToday: false,
       };
     }
     if (rawBalance < -15) {
       return {
-        day: getWeekdayKeyFromIso(isoDate),
-        isoDate,
+        day: slot.weekdayKey,
+        isoDate: slot.isoDate,
+        shortDateLabel: slot.shortDateLabel,
         balanceKcal: rawBalance,
         label: formatSignedIntegerEs(rawBalance),
         kind: "save",
@@ -742,8 +687,9 @@ export function mapApiDashboardToView(
     }
     if (rawBalance > 15) {
       return {
-        day: getWeekdayKeyFromIso(isoDate),
-        isoDate,
+        day: slot.weekdayKey,
+        isoDate: slot.isoDate,
+        shortDateLabel: slot.shortDateLabel,
         balanceKcal: rawBalance,
         label: formatSignedIntegerEs(rawBalance),
         kind: "reserve",
@@ -751,8 +697,9 @@ export function mapApiDashboardToView(
       };
     }
     return {
-      day: getWeekdayKeyFromIso(isoDate),
-      isoDate,
+      day: slot.weekdayKey,
+      isoDate: slot.isoDate,
+      shortDateLabel: slot.shortDateLabel,
       balanceKcal: rawBalance,
       label: "",
       kind: "target",
@@ -836,8 +783,9 @@ export function mapApiDashboardToView(
       zScoreToday: apiValue(hrv.z_score_today),
       positionPct: apiValue(computeHrvPositionPct(hrv)),
       lowConfidence: apiValue(hrv.low_confidence),
-      series7d: apiValue(mapHrvSeries(last7Days, asOf, basalRangeMs, false)),
-      series14d: apiValue(mapHrvSeries(days, asOf, basalRangeMs, true)),
+      series7d: apiValue(hrvSeries7d),
+      series14d: apiValue(hrvSeries14d),
+      series30d: apiValue(hrvSeries30d),
       illustrativeNightWindow: illustrativeValue("23:24–07:12"),
     },
     restingHr: {
@@ -847,8 +795,9 @@ export function mapApiDashboardToView(
       tone: apiValue(rhrStatus.tone),
       typicalRangeBpm: apiValue(typicalRangeBpm),
       avg14dBpm: apiValue(avg14dBpm),
-      series7d: apiValue(mapRhrSeries(last7Days, asOf, false)),
-      series14d: apiValue(mapRhrSeries(days, asOf, true)),
+      series7d: apiValue(mapRhrSeries(slots7d, daysByDate, false)),
+      series14d: apiValue(mapRhrSeries(slots14d, daysByDate, true)),
+      series30d: apiValue(mapRhrSeries(slots30d, daysByDate, true)),
       illustrativeNocturnalAvgBpm: illustrativeValue((todayRhrBpm ?? 54) + 2),
       illustrativeHrr1Min: illustrativeValue(-34),
     },

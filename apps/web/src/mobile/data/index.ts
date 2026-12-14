@@ -36,7 +36,9 @@ export {
 export { DEMO_DASHBOARD_FIXTURES } from "./dashboardFixtures";
 export {
   ACWR_STATUS_META,
+  type AxisDaySlot,
   apiValue,
+  columnCenterPct,
   type DashboardConsistencyDay,
   type DashboardDailyLoadPoint,
   type DashboardHrvPoint,
@@ -47,6 +49,7 @@ export {
   type DashboardWeekBalanceDay,
   type DemoApiUserId,
   type DemoScenarioId,
+  EUROPE_MADRID_TIMEZONE,
   type FieldSource,
   formatChoRangeEs,
   formatCompactWorkoutDateEs,
@@ -58,15 +61,18 @@ export {
   formatSignedIntegerEs,
   formatSleepDurationEs,
   formatWeekdayDayShortEs,
-  getWeekDatesOf,
+  getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   HRV_STATUS_META,
   illustrativeValue,
   isDemoScenarioId,
+  lastNDays,
   type MetricTone,
   mapApiDashboardToView,
+  parseIsoDateUtcNoon,
   SCENARIO_TO_DEMO_USER_ID,
   type SourcedValue,
+  shiftIsoDate,
   WORKOUT_DISCIPLINE_LABELS,
 } from "./dashboardMapper";
 export {
