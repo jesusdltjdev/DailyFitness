@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import config from "../../vercel.json";
 
 const PRODUCTION_API = "https://dailyfitness-api.vercel.app";
-const OSM_TILES = "https://tile.openstreetmap.org";
 
 function headersFor(source: string): Record<string, string> {
   const rule = config.headers.find((entry) => entry.source === source);
@@ -26,13 +25,8 @@ describe("vercel.json security headers", () => {
     expect(csp.get("connect-src")).toEqual(["'self'", PRODUCTION_API]);
   });
 
-  it("allows OpenStreetMap tiles in img-src only", () => {
-    expect(csp.get("img-src")).toEqual(["'self'", "data:", "blob:", OSM_TILES]);
-    for (const [directive, values] of csp.entries()) {
-      if (directive !== "img-src") {
-        expect(values, `${directive} must not include OSM tiles`).not.toContain(OSM_TILES);
-      }
-    }
+  it("loads images only from itself, data and blob URLs", () => {
+    expect(csp.get("img-src")).toEqual(["'self'", "data:", "blob:"]);
   });
 
   it("allows no third-party or inline scripts and no framing", () => {
