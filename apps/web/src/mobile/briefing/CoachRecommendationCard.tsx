@@ -29,7 +29,7 @@ function BookIcon() {
 }
 
 const CARD =
-  "rounded-[22px] border border-[#3C3C43]/[0.09] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.045),0_1px_2px_rgba(28,28,30,0.03)]";
+  "rounded-[22px] border border-border-hairline bg-surface-card p-3 shadow-[0_2px_10px_rgba(28,28,30,0.045),0_1px_2px_rgba(28,28,30,0.03)]";
 
 function formatCitationCountLabel(count: number): string {
   if (count === 0) return "Sin citas";
@@ -49,29 +49,29 @@ export function CoachRecommendationCard({
       <section
         role="alert"
         data-testid="coach-prescription-error"
-        className="space-y-2.5 rounded-[22px] border border-[#F3B6BE] bg-[#FDECEC] p-4 shadow-[0_2px_10px_rgba(28,28,30,0.045)]"
+        className="space-y-2 rounded-[22px] border border-macro-protein/30 bg-macro-protein/10 p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.045)]"
       >
-        <p className="text-[13.5px] font-bold text-[#C41E16]">
+        <p className="text-[13.5px] font-bold text-macro-protein">
           No se pudo cargar la recomendación del Coach
         </p>
-        <p className="text-[12.5px] leading-snug text-[#1C1C1E]">
+        <p className="text-[12.5px] leading-snug text-text-primary">
           {errorMessage ?? PRESCRIPTION_NETWORK_ERROR_MESSAGE}
         </p>
-        <p className="text-[11.5px] leading-snug text-[#5A5A60]">
+        <p className="text-[11.5px] leading-snug text-text-secondary">
           No se ha mostrado evidencia ni recomendación inventada sin respuesta del servidor.
         </p>
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-full bg-[#C41E16] px-3 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
+            className="rounded-full bg-macro-protein px-3 py-2 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 active:scale-[0.99]"
           >
             Reintentar
           </button>
           <button
             type="button"
             onClick={onOpenEvidence}
-            className="rounded-full bg-white px-3 py-2 text-[13px] font-semibold text-[#1C1C1E] shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-[#F5F5F9]"
+            className="rounded-full bg-surface-card px-3 py-2 text-[12.5px] font-semibold text-text-primary shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle"
           >
             Ver evidencia utilizada
           </button>
@@ -85,21 +85,23 @@ export function CoachRecommendationCard({
       <section
         data-testid="coach-recommendation-loading"
         aria-busy="true"
-        className={`${CARD} space-y-2.5`}
+        className={`${CARD} space-y-2`}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <BookIcon />
-            <h3 className="text-[14px] font-semibold text-[#005EC4]">Recomendación del Coach</h3>
+            <h3 className="text-[14px] font-semibold text-domain-running-ink">
+              Recomendación del Coach
+            </h3>
           </div>
-          <span className="text-[11.5px] font-medium text-[#6C6C72]">Cargando…</span>
+          <span className="text-[11.5px] font-medium text-text-muted">Cargando…</span>
         </div>
-        <p className="text-[12.5px] text-[#5A5A60]">
+        <p className="text-[12.5px] text-text-secondary">
           Consultando recomendación y evidencia científica…
         </p>
         <div className="space-y-1.5" aria-hidden="true">
-          <div className="h-3.5 w-full animate-pulse rounded-full bg-[#EFEFF4]" />
-          <div className="h-3.5 w-4/5 animate-pulse rounded-full bg-[#EFEFF4]" />
+          <div className="h-3.5 w-full animate-pulse rounded-full bg-surface-subtle" />
+          <div className="h-3.5 w-4/5 animate-pulse rounded-full bg-surface-subtle" />
         </div>
       </section>
     );
@@ -112,30 +114,34 @@ export function CoachRecommendationCard({
       : prescription.targetIntensity;
 
   return (
-    <section data-testid="coach-recommendation-card" className={`${CARD} space-y-2.5`}>
+    <section data-testid="coach-recommendation-card" className={`${CARD} space-y-2`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <BookIcon />
-          <h3 className="text-[14px] font-semibold text-[#005EC4]">Recomendación del Coach</h3>
+          <h3 className="text-[13.5px] font-semibold text-domain-running-ink">
+            Recomendación del Coach
+          </h3>
         </div>
-        <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#005EC4]">
+        <span className="shrink-0 rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
           {formatCitationCountLabel(citationCount)}
         </span>
       </div>
 
       <div>
-        <p className="text-[14px] font-bold leading-snug text-[#1C1C1E]">
+        <p className="text-[13.5px] font-bold leading-snug text-text-primary">
           {prescription.sessionTitle}
         </p>
-        {metaLine && <p className="mt-0.5 text-[12px] font-medium text-[#6C6C72]">{metaLine}</p>}
+        {metaLine && <p className="mt-0.5 text-[11px] font-medium text-text-muted">{metaLine}</p>}
       </div>
 
-      <p className="text-[12.5px] leading-relaxed text-[#3A3A3C]">{prescription.coachRationale}</p>
+      <p className="text-[12px] leading-[1.38] text-text-secondary">
+        {prescription.coachRationale}
+      </p>
 
       <button
         type="button"
         onClick={onOpenEvidence}
-        className="w-full rounded-full bg-[#EAF3FF] px-4 py-2.5 text-[13.5px] font-semibold text-[#005EC4] transition-colors hover:bg-[#DCEBFF] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         Ver evidencia utilizada
       </button>

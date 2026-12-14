@@ -30,9 +30,9 @@ export const STORY_SLIDE_DURATION_MS = 6000;
 const SWIPE_THRESHOLD_PX = 45;
 
 const PRIMARY_BTN =
-  "h-[50px] rounded-full bg-[#0066DB] px-4 text-[16px] font-semibold text-white transition-opacity hover:opacity-92 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
+  "h-[44px] rounded-full bg-domain-running-ink px-3 text-[14px] font-semibold leading-tight text-surface-card transition-opacity hover:opacity-92 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
 const SECONDARY_BTN =
-  "h-[50px] rounded-full bg-[#E5E5EA] px-4 text-[15.5px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#D1D1D6] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
+  "h-[44px] rounded-full bg-border-hairline px-3 text-[13.5px] font-semibold leading-tight text-text-primary transition-colors hover:bg-surface-subtle active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink";
 
 function getPrefersReducedMotion(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -102,6 +102,7 @@ export function BriefingFlow() {
     currentSlide === "db03" ||
     currentSlide === "db04";
   const isAiSlide =
+    currentSlide === "db04b" ||
     currentSlide === "db05" ||
     currentSlide === "db05b" ||
     currentSlide === "db06a" ||
@@ -129,7 +130,11 @@ export function BriefingFlow() {
   }, [currentSlide, profile.briefing.kind, missedSessionStatus, loadMissedSessionAdjustment]);
 
   useEffect(() => {
-    if (currentSlide === "db05" && isDemoProfile && prescriptionStatus === "idle") {
+    if (
+      (currentSlide === "db04b" || currentSlide === "db05") &&
+      isDemoProfile &&
+      prescriptionStatus === "idle"
+    ) {
       void loadPrescription();
     }
   }, [currentSlide, isDemoProfile, prescriptionStatus, loadPrescription]);
@@ -287,37 +292,49 @@ export function BriefingFlow() {
         return <RecoverySlide profile={profile} />;
       case "db04":
         return <GeneralStatusSlide profile={profile} />;
+      case "db04b":
+        return (
+          <div className="space-y-2" data-testid="briefing-coach-slide">
+            <div>
+              <span className="inline-block rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.03em] text-domain-running-ink">
+                Criterio del Coach · Evidencia
+              </span>
+              <h2 className="mt-1 text-[22px] font-bold leading-[1.15] tracking-[-0.02em] text-text-primary">
+                Por qué este enfoque hoy
+              </h2>
+              <p className="mt-0.5 text-[12px] font-medium leading-snug text-text-secondary">
+                Síntesis de tu descanso, VHR y carga reciente antes de decidir tu sesión.
+              </p>
+            </div>
+            <CoachRecommendationCard
+              prescription={prescription}
+              status={prescriptionStatus}
+              errorMessage={prescriptionError}
+              onOpenEvidence={() => {
+                setIsEvidenceOpen(true);
+                if (prescriptionStatus === "idle") {
+                  void loadPrescription();
+                }
+              }}
+              onRetry={() => {
+                void loadPrescription();
+              }}
+            />
+          </div>
+        );
       case "db05":
         if (isRestMode) {
           return <ReactiveRestSlide profile={profile} />;
         }
         return (
-          <div className="space-y-3">
-            <DecisionSlide
-              profile={profile}
-              missedSessionStatus={missedSessionStatus}
-              missedSessionError={missedSessionError}
-              onRetryMissedSession={() => {
-                void loadMissedSessionAdjustment();
-              }}
-            />
-            {isDemoProfile && (
-              <CoachRecommendationCard
-                prescription={prescription}
-                status={prescriptionStatus}
-                errorMessage={prescriptionError}
-                onOpenEvidence={() => {
-                  setIsEvidenceOpen(true);
-                  if (prescriptionStatus === "idle") {
-                    void loadPrescription();
-                  }
-                }}
-                onRetry={() => {
-                  void loadPrescription();
-                }}
-              />
-            )}
-          </div>
+          <DecisionSlide
+            profile={profile}
+            missedSessionStatus={missedSessionStatus}
+            missedSessionError={missedSessionError}
+            onRetryMissedSession={() => {
+              void loadMissedSessionAdjustment();
+            }}
+          />
         );
       case "db05b":
         if (isRestMode) {
@@ -371,6 +388,16 @@ export function BriefingFlow() {
           </button>
         );
       case "db04":
+        return (
+          <button
+            type="button"
+            onClick={() => goTo(currentIndex + 1)}
+            className={`w-full ${PRIMARY_BTN}`}
+          >
+            {isDemoProfile ? "Ver análisis del Coach" : "Ver entreno de hoy"}
+          </button>
+        );
+      case "db04b":
         return (
           <button
             type="button"
@@ -444,8 +471,8 @@ export function BriefingFlow() {
         }
         if (profile.briefing.kind === "moderate_change") {
           return (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   disabled={isBusy}
@@ -476,7 +503,7 @@ export function BriefingFlow() {
                 onClick={() => {
                   void handleToggleRest("total_rest");
                 }}
-                className="h-[42px] w-full rounded-full border border-[#3C3C43]/15 bg-white px-4 text-[14px] font-semibold text-[#1C1C1E] transition-colors hover:bg-[#E5E5EA] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:opacity-50"
+                className="h-[38px] w-full rounded-full border border-border-hairline bg-surface-card px-4 text-[13.5px] font-semibold text-text-primary transition-colors hover:bg-surface-subtle active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:opacity-50"
               >
                 {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
               </button>
@@ -521,7 +548,7 @@ export function BriefingFlow() {
           );
         }
         return (
-          <div className="grid grid-cols-[1.15fr_1.2fr] gap-3">
+          <div className="grid grid-cols-[1.15fr_1fr] gap-2">
             <button
               type="button"
               disabled={isBusy}
@@ -529,7 +556,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleToggleRest("total_rest");
               }}
-              className={`${SECONDARY_BTN} px-3 text-[14px] disabled:opacity-50`}
+              className={`${SECONDARY_BTN} px-2.5 text-[12.5px] disabled:opacity-50`}
             >
               {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
             </button>
@@ -540,7 +567,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleAccept();
               }}
-              className={`${PRIMARY_BTN} disabled:opacity-50`}
+              className={`${PRIMARY_BTN} px-2.5 text-[13.5px] disabled:opacity-50`}
             >
               {isDecisionSubmitting ? "Guardando…" : "Aceptar sesión"}
             </button>
@@ -550,7 +577,7 @@ export function BriefingFlow() {
       case "db05b":
         if (isRestMode) {
           return (
-            <div className="grid grid-cols-[1.2fr_1fr] gap-3">
+            <div className="grid grid-cols-[1.2fr_1fr] gap-2.5">
               <button
                 type="button"
                 disabled={isBusy}
@@ -574,7 +601,7 @@ export function BriefingFlow() {
           );
         }
         return (
-          <div className="grid grid-cols-[1.15fr_1.2fr] gap-3">
+          <div className="grid grid-cols-[1.15fr_1fr] gap-2">
             <button
               type="button"
               disabled={isBusy}
@@ -582,7 +609,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleToggleRest("total_rest");
               }}
-              className={`${SECONDARY_BTN} px-3 text-[14px] disabled:opacity-50`}
+              className={`${SECONDARY_BTN} px-2.5 text-[12.5px] disabled:opacity-50`}
             >
               {isNutritionRecalculating ? "Recalculando…" : "Posponer / Descanso"}
             </button>
@@ -593,7 +620,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleAccept();
               }}
-              className={`${PRIMARY_BTN} disabled:opacity-50`}
+              className={`${PRIMARY_BTN} px-2.5 text-[13.5px] disabled:opacity-50`}
             >
               {isDecisionSubmitting ? "Guardando…" : "Aceptar sesión"}
             </button>
@@ -622,7 +649,7 @@ export function BriefingFlow() {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
       onPointerLeave={handlePointerCancel}
-      className="absolute inset-0 z-20 flex touch-pan-y select-none flex-col overflow-hidden bg-[#F2F2F7]"
+      className="absolute inset-0 z-20 flex touch-pan-y select-none flex-col overflow-hidden bg-surface-canvas"
     >
       {/* Penpot Aurora_Top ambient gradient behind StatusBar & top header */}
       <div
@@ -645,8 +672,11 @@ export function BriefingFlow() {
         onClose={() => setOverlay(null)}
       />
 
-      {/* Scrollable Slide Content with smooth horizontal directional slide animation */}
-      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-3">
+      {/* Slide Content Viewport — reflowed to fit zero-scroll inside 390x844 and scaled frames */}
+      <div
+        data-testid="briefing-slide-viewport"
+        className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pt-0.5 pb-1.5"
+      >
         <div
           key={`${profile.id}-${currentSlide}`}
           className={direction === "forward" ? "briefing-slide-forward" : "briefing-slide-backward"}
@@ -656,18 +686,20 @@ export function BriefingFlow() {
       </div>
 
       {/* Pinned Bottom CTA + Art. 50 EU AI Act Notice + iOS Home Indicator */}
-      <div className="relative z-10 shrink-0 bg-gradient-to-t from-[#F2F2F7] via-[#F2F2F7]/96 to-transparent px-4 pt-2 pb-2.5">
+      <div className="relative z-10 shrink-0 bg-gradient-to-t from-surface-canvas via-surface-canvas/96 to-transparent px-4 pt-1.5 pb-2">
         {nutritionRecalculateError && !isAlternativeOpen && (
           <div
             role="alert"
             data-testid="nutrition-recalculate-error"
-            className="mb-2.5 space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3 text-left"
+            className="mb-2 space-y-1.5 rounded-[18px] border border-macro-protein/30 bg-macro-protein/10 p-2.5 text-left"
           >
-            <p className="text-[12.5px] font-bold text-[#C41E16]">
+            <p className="text-[12px] font-bold text-macro-protein">
               No se pudo recalcular la nutrición
             </p>
-            <p className="text-[12px] leading-snug text-[#1C1C1E]">{nutritionRecalculateError}</p>
-            <p className="text-[11px] leading-snug text-[#5A5A60]">
+            <p className="text-[11.5px] leading-snug text-text-primary">
+              {nutritionRecalculateError}
+            </p>
+            <p className="text-[10.5px] leading-snug text-text-secondary">
               No se ha aplicado ningún cambio sin respuesta del servidor.
             </p>
             <button
@@ -677,7 +709,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleRetryNutritionRecalculate();
               }}
-              className="w-full rounded-full bg-[#C41E16] py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isNutritionRecalculating ? "Reintentando…" : "Reintentar"}
             </button>
@@ -687,11 +719,13 @@ export function BriefingFlow() {
           <div
             role="alert"
             data-testid="daily-decision-error"
-            className="mb-2.5 space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3 text-left"
+            className="mb-2 space-y-1.5 rounded-[18px] border border-macro-protein/30 bg-macro-protein/10 p-2.5 text-left"
           >
-            <p className="text-[12.5px] font-bold text-[#C41E16]">No se pudo guardar tu decisión</p>
-            <p className="text-[12px] leading-snug text-[#1C1C1E]">{dailyDecisionError}</p>
-            <p className="text-[11px] leading-snug text-[#5A5A60]">
+            <p className="text-[12px] font-bold text-macro-protein">
+              No se pudo guardar tu decisión
+            </p>
+            <p className="text-[11.5px] leading-snug text-text-primary">{dailyDecisionError}</p>
+            <p className="text-[10.5px] leading-snug text-text-secondary">
               No se ha aplicado ningún cambio provisional sin respuesta del servidor.
             </p>
             <button
@@ -701,20 +735,20 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleRetryDecision();
               }}
-              className="w-full rounded-full bg-[#C41E16] py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isDecisionSubmitting ? "Reintentando…" : "Reintentar"}
             </button>
           </div>
         )}
         {isAiSlide && (
-          <p className="mb-2.5 px-2 text-center text-[11px] leading-[1.35] text-[#6C6C72]">
+          <p className="mb-1.5 px-2 text-center text-[10.5px] leading-[1.3] text-text-muted">
             {BRIEFING_AI_NOTICE}
           </p>
         )}
         {renderFooterActions()}
-        <div className="mt-3 flex justify-center" aria-hidden="true">
-          <div className="h-[4.5px] w-[134px] rounded-full bg-[#C7C7CC]" />
+        <div className="mt-2 flex justify-center" aria-hidden="true">
+          <div className="h-[4px] w-[134px] rounded-full bg-text-tertiary/45" />
         </div>
       </div>
 

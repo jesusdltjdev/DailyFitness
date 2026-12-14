@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Pulido del anillo de Resumen y Daily Briefing sin scroll (`G9b`)
+- Gemini / Antigravity (worker G9b), rama `feat/phone-resumen-briefing-polish`: elimina las etiquetas de estado («Óptimo», «Fatiga crítica», etc.) del interior del anillo de puntuación física en `ResumenTab` (`FitnessRingCard`) y centra exclusivamente el número mediante cuadrícula simétrica (`grid place-items-center`, sin *tracking* que desplace el glifo), conservando el estado accesible en el `aria-label` del anillo y en una insignia con color de los 32 tokens W3C junto al título «Estado físico». Refluye tipografía, márgenes, alturas de gráficos y tokens en todo `apps/web/src/mobile/briefing/` y separa la recomendación del Coach y el acceso a `EvidenceSheet` en su propia diapositiva `db04b` («Por qué este enfoque hoy») para que todas las diapositivas de los 4 escenarios demo (`optimo`, `fatiga`, `doble`, `inicio`) quepan con cero scroll interno (`scrollHeight <= clientHeight`) en `1440×900`, `1280×640`, `1024×600`, `768×1024`, `390×844` y `320×568`. Añade verificación de centrado por *bounding box* en varias fuentes/tamaños y de cero scroll en `apps/web/e2e/phone-main-flow.spec.ts` y actualiza las pruebas unitarias y E2E.
+
 ## [2026-12-14] — Retirada de la vista de escritorio heredada: E2E (#228)
 - Claude (worker Q4), rama `chore/legacy-e2e-cleanup`: elimina `cu05-reactive-rest.spec.ts` (ya portado a `phone-reactive-rest.spec.ts`) y la prueba de alcanzabilidad de `/?legacy=1`. Primer paso de la retirada; el archivo privado queda fuera del repositorio.
 

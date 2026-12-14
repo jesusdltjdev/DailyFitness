@@ -17,56 +17,56 @@ import {
 } from "./briefingModel";
 
 const CARD =
-  "rounded-[22px] border border-[#3C3C43]/[0.09] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.045),0_1px_2px_rgba(28,28,30,0.03)]";
+  "rounded-[22px] border border-border-hairline bg-surface-card p-3 shadow-[0_2px_10px_rgba(28,28,30,0.045),0_1px_2px_rgba(28,28,30,0.03)]";
 
 function getScoreTone(score: number) {
   if (score >= 80) {
     return {
-      text: "#157A34",
-      pillBg: "#E6F7EC",
-      pillText: "#157A34",
+      pillClass: "bg-domain-nutrition/12 text-domain-nutrition-ink",
       delta: "+2 vs ayer",
     };
   }
   if (score >= 65) {
     return {
-      text: "#B54708",
-      pillBg: "#FFF2E6",
-      pillText: "#B54708",
+      pillClass: "bg-domain-strength/12 text-domain-strength-ink",
       delta: "−4 vs ayer",
     };
   }
   return {
-    text: "#C41C16",
-    pillBg: "#FDECEC",
-    pillText: "#C41C16",
+    pillClass: "bg-macro-protein/10 text-macro-protein",
     delta: "−14 vs ayer",
   };
 }
 
-/** DB_01: Tri-Arco Fitness Score ring matching Penpot DB01_TriArco. */
-function TriArcoRing({
-  total,
-  statusLabel,
-  color,
-}: {
-  total: number;
-  statusLabel: string;
-  color: string;
-}) {
-  const r = 42;
-  const cx = 54;
-  const cy = 54;
+/** DB_01: Tri-Arco Fitness Score ring — number strictly centered, status conveyed via aria-label & badge. */
+function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: string }) {
+  const r = 40;
+  const cx = 50;
+  const cy = 50;
   const C = 2 * Math.PI * r;
-  // 3 balanced arcs with clean gaps matching Penpot (#5856D6 Descanso, #24A148 Nutrición, #E06500 Actividad)
+  // 3 balanced arcs with clean gaps (#5856D6 Descanso, #24A148 Nutrición, #E06500 Actividad)
   const seg1 = C * 0.27;
   const seg2 = C * 0.27;
   const seg3 = C * 0.34;
   const gap = C * 0.04;
+  const ringAriaLabel =
+    total > 0
+      ? `Fitness Score: ${total} sobre 100, ${statusLabel}`
+      : `Fitness Score: ${statusLabel}`;
 
   return (
-    <div className="relative flex h-[104px] w-[104px] shrink-0 items-center justify-center">
-      <svg width="104" height="104" viewBox="0 0 108 108" className="-rotate-90" aria-hidden="true">
+    <div
+      role="img"
+      aria-label={ringAriaLabel}
+      className="relative grid h-[88px] w-[88px] shrink-0 place-items-center"
+    >
+      <svg
+        width="88"
+        height="88"
+        viewBox="0 0 100 100"
+        className="col-start-1 row-start-1 block -rotate-90"
+        aria-hidden="true"
+      >
         <circle cx={cx} cy={cy} r={r} fill="none" stroke="#EFEFF4" strokeWidth="9" />
         <circle
           cx={cx}
@@ -102,29 +102,24 @@ function TriArcoRing({
           strokeDashoffset={-(seg1 + seg2 + gap * 2)}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[28px] font-bold leading-none tabular-nums text-[#1C1C1E]">
-          {total > 0 ? total : "—"}
-        </span>
-        <span
-          className="mt-0.5 max-w-[72px] truncate text-[10.5px] font-semibold leading-tight"
-          style={{ color }}
-        >
-          {statusLabel}
-        </span>
-      </div>
+      <span
+        aria-hidden="true"
+        className="col-start-1 row-start-1 flex items-center justify-center tabular-nums text-[26px] font-bold leading-none text-text-primary"
+      >
+        {total > 0 ? total : "—"}
+      </span>
     </div>
   );
 }
 
 function ScoreSubBar({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11.5px]">
-        <span className="font-medium text-[#5A5A60]">{label}</span>
-        <span className="font-bold tabular-nums text-[#1C1C1E]">{value > 0 ? value : "—"}</span>
+    <div className="space-y-0.5">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-medium text-text-secondary">{label}</span>
+        <span className="font-bold tabular-nums text-text-primary">{value > 0 ? value : "—"}</span>
       </div>
-      <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#EFEFF4]">
+      <div className="h-[4.5px] w-full overflow-hidden rounded-full bg-surface-subtle">
         <div
           className="h-full rounded-full"
           style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }}
@@ -141,44 +136,44 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
   const streakLabel = profile.isColdStart ? "Semana 1" : "8 semanas";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Date & Greeting */}
-      <div className="pt-0.5">
-        <p className="text-[13px] font-medium text-[#5A5A60]">{BRIEFING_DATE_LABEL}</p>
-        <h2 className="mt-0.5 text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-[#1C1C1E]">
+      <div>
+        <p className="text-[12px] font-medium text-text-secondary">{BRIEFING_DATE_LABEL}</p>
+        <h2 className="mt-0.5 text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-text-primary">
           Buenos días{greetingName}
         </h2>
       </div>
 
       {/* Weather & Sync context pills */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="flex h-[32px] items-center justify-center rounded-full bg-white px-3 text-[12px] font-medium text-[#1C1C1E] shadow-[0_2px_8px_rgba(28,28,30,0.04)]">
-          14° · Despejado · Madrid
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex h-[28px] items-center justify-center rounded-full bg-surface-card px-2.5 text-[11px] font-medium text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.04)]">
+          <span className="truncate">14° · Despejado · Madrid</span>
         </div>
-        <div className="flex h-[32px] items-center justify-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#5A5A60] shadow-[0_2px_8px_rgba(28,28,30,0.04)]">
-          <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#24A148]" aria-hidden="true" />
-          <span>{profile.isColdStart ? "Calibración · Día 1" : "Sincronizado · 07:14"}</span>
+        <div className="flex h-[28px] items-center justify-center gap-1.5 rounded-full bg-surface-card px-2.5 text-[11px] font-medium text-text-secondary shadow-[0_2px_8px_rgba(28,28,30,0.04)]">
+          <span
+            className="h-[6.5px] w-[6.5px] shrink-0 rounded-full bg-domain-nutrition"
+            aria-hidden="true"
+          />
+          <span className="truncate">
+            {profile.isColdStart ? "Calibración · Día 1" : "Sincronizado · 07:14"}
+          </span>
         </div>
       </div>
 
       {/* Fitness Score Tri-Arco Card */}
-      <section className={`${CARD} flex items-center gap-3.5 py-3.5`}>
-        <TriArcoRing
-          total={profile.fitness.total}
-          statusLabel={profile.fitness.statusLabel}
-          color={scoreTone.text}
-        />
-        <div className="min-w-0 flex-1 space-y-2">
+      <section className={`${CARD} flex items-center gap-3`}>
+        <TriArcoRing total={profile.fitness.total} statusLabel={profile.fitness.statusLabel} />
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <h3 className="text-[14px] font-semibold text-[#1C1C1E]">Fitness Score</h3>
+            <h3 className="text-[13.5px] font-semibold text-text-primary">Fitness Score</h3>
             <span
-              className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
-              style={{ backgroundColor: scoreTone.pillBg, color: scoreTone.pillText }}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${scoreTone.pillClass}`}
             >
-              {profile.isColdStart ? "Inicial" : scoreTone.delta}
+              {profile.isColdStart ? "Inicial" : profile.fitness.statusLabel}
             </span>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <ScoreSubBar label="Descanso · 30%" value={profile.fitness.rest} color="#5856D6" />
             <ScoreSubBar
               label="Nutrición · 30%"
@@ -191,18 +186,18 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
       </section>
 
       {/* Constancia semanal Card */}
-      <section className={`${CARD} space-y-3 py-3.5`}>
+      <section className={`${CARD} space-y-2`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <CheckCircleIcon color="#24A148" />
-            <h3 className="text-[14.5px] font-semibold text-[#1C1C1E]">Constancia semanal</h3>
+            <h3 className="text-[13.5px] font-semibold text-text-primary">Constancia semanal</h3>
           </div>
-          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#005EC4]">
+          <span className="rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
             {streakLabel}
           </span>
         </div>
 
-        <ol aria-label="Semana actual" className="grid grid-cols-7 gap-1.5">
+        <ol aria-label="Semana actual" className="grid grid-cols-7 gap-1">
           {profile.week1Days.map((day) => {
             const isToday = day.dayKey === "V";
             const isDone = day.status === "completed";
@@ -217,10 +212,10 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
               >
                 {isDone ? (
                   <span
-                    className="flex h-[32px] w-[32px] items-center justify-center rounded-full bg-[#24A148]"
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full bg-domain-nutrition"
                     aria-hidden="true"
                   >
-                    <svg width="13" height="10" viewBox="0 0 13 10" fill="none" aria-hidden="true">
+                    <svg width="12" height="9" viewBox="0 0 13 10" fill="none" aria-hidden="true">
                       <path
                         d="M1.5 5.2L4.9 8.4L11.5 1.8"
                         stroke="#FFFFFF"
@@ -232,38 +227,38 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
                   </span>
                 ) : isToday ? (
                   <span
-                    className="flex h-[32px] w-[32px] items-center justify-center rounded-full border-2 border-[#007AFF] bg-[#EAF3FF]"
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full border-2 border-domain-running bg-domain-running/10"
                     aria-hidden="true"
                   >
-                    <span className="h-[8px] w-[8px] rounded-full bg-[#007AFF]" />
+                    <span className="h-[7px] w-[7px] rounded-full bg-domain-running" />
                   </span>
                 ) : isPlanned ? (
                   <span
-                    className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-dashed border-[#C7C7CC] bg-white"
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full border border-dashed border-text-tertiary bg-surface-card"
                     aria-hidden="true"
                   />
                 ) : isMissed ? (
                   <span
-                    className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#F5C2C0] bg-[#FDECEC]"
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full border border-macro-protein/30 bg-macro-protein/10"
                     aria-hidden="true"
                   >
-                    <span className="h-[2px] w-[8px] rounded-full bg-[#C41C16]" />
+                    <span className="h-[2px] w-[8px] rounded-full bg-macro-protein" />
                   </span>
                 ) : (
                   <span
-                    className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-[#E5E5EA] bg-[#F2F2F7]"
+                    className="flex h-[28px] w-[28px] items-center justify-center rounded-full border border-border-hairline bg-surface-canvas"
                     aria-hidden="true"
                   >
-                    <span className="h-[1.8px] w-[9px] rounded-full bg-[#AEAEB2]" />
+                    <span className="h-[1.8px] w-[8px] rounded-full bg-text-tertiary" />
                   </span>
                 )}
                 <span
-                  className={`text-[11px] leading-none ${
+                  className={`text-[10.5px] leading-none ${
                     isToday
-                      ? "font-bold text-[#005EC4]"
+                      ? "font-bold text-domain-running-ink"
                       : isDone
-                        ? "font-semibold text-[#1C1C1E]"
-                        : "font-medium text-[#6C6C72]"
+                        ? "font-semibold text-text-primary"
+                        : "font-medium text-text-muted"
                   }`}
                 >
                   {day.dayKey}
@@ -276,45 +271,45 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
       </section>
 
       {/* Agenda de hoy */}
-      <div className="space-y-2">
-        <p className="text-[13px] font-semibold text-[#5A5A60]">Agenda de hoy</p>
-        <section className={`${CARD} divide-y divide-[#E5E5EA] py-1`}>
-          <div className="flex items-center gap-3 py-2.5">
-            <span className="w-[44px] shrink-0 text-[13px] font-semibold tabular-nums text-[#5A5A60]">
+      <div className="space-y-1">
+        <p className="text-[12px] font-semibold text-text-secondary">Agenda de hoy</p>
+        <section className={`${CARD} divide-y divide-border-hairline px-3.5 py-0.5`}>
+          <div className="flex items-center gap-2.5 py-2">
+            <span className="w-[40px] shrink-0 text-[12px] font-semibold tabular-nums text-text-secondary">
               10:30
             </span>
-            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#1C1C1E]">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-primary">
               Revisión producto
             </span>
-            <span className="shrink-0 text-[12px] font-medium text-[#6C6C72]">45 min</span>
+            <span className="shrink-0 text-[11.5px] font-medium text-text-muted">45 min</span>
           </div>
 
-          <div className="flex items-center gap-3 py-2.5">
-            <span className="w-[44px] shrink-0 text-[13px] font-semibold tabular-nums text-[#5A5A60]">
+          <div className="flex items-center gap-2.5 py-2">
+            <span className="w-[40px] shrink-0 text-[12px] font-semibold tabular-nums text-text-secondary">
               14:00
             </span>
-            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#1C1C1E]">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-primary">
               Comida equipo
             </span>
-            <span className="shrink-0 text-[12px] font-medium text-[#6C6C72]">1 h</span>
+            <span className="shrink-0 text-[11.5px] font-medium text-text-muted">1 h</span>
           </div>
 
-          <div className="flex items-center gap-2.5 py-2.5">
+          <div className="flex items-center gap-2 py-2">
             <span
-              className="h-[32px] w-[3px] shrink-0 rounded-full bg-[#007AFF]"
+              className="h-[28px] w-[3px] shrink-0 rounded-full bg-domain-running"
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-bold text-[#005EC4]">
+              <p className="truncate text-[13px] font-bold text-domain-running-ink">
                 {today?.title ?? profile.briefing.proposedTitle}
               </p>
               {today && (
-                <p className="truncate text-[11.5px] font-medium text-[#5A5A60]">
+                <p className="truncate text-[11px] font-medium text-text-secondary">
                   {today.subtitle}
                 </p>
               )}
             </div>
-            <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#005EC4]">
+            <span className="shrink-0 rounded-full bg-domain-running/10 px-2 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
               Hoy
             </span>
           </div>
@@ -324,7 +319,7 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
   );
 }
 
-/** DB_02: Ticked Sleep Score Ring matching Penpot DB02_BigRing86. */
+/** DB_02: Ticked Sleep Score Ring — number centered cleanly, status in aria-label. */
 function SleepScoreRing({ score }: { score: number }) {
   const cx = 44;
   const cy = 44;
@@ -332,8 +327,8 @@ function SleepScoreRing({ score }: { score: number }) {
   const C = 2 * Math.PI * r;
   const pct = Math.min(100, Math.max(0, score));
   const filled = (pct / 100) * C;
-  const label = score >= 80 ? "Alto" : score >= 60 ? "Medio" : score > 0 ? "Bajo" : "—";
-  const ringColor = score >= 75 ? "#5856D6" : score >= 55 ? "#D97706" : "#E02820";
+  const label = score >= 80 ? "Alto" : score >= 60 ? "Medio" : score > 0 ? "Bajo" : "Sin datos";
+  const ringColor = score >= 75 ? "#5856D6" : score >= 55 ? "#E06500" : "#E02820";
 
   const ticks = Array.from({ length: 24 }, (_, idx) => {
     const angle = (idx * 15 * Math.PI) / 180;
@@ -345,8 +340,20 @@ function SleepScoreRing({ score }: { score: number }) {
   });
 
   return (
-    <div className="relative flex h-[86px] w-[86px] shrink-0 items-center justify-center">
-      <svg width="86" height="86" viewBox="0 0 88 88" aria-hidden="true">
+    <div
+      role="img"
+      aria-label={
+        score > 0 ? `Puntuación de sueño: ${score}, ${label}` : "Puntuación de sueño: sin datos"
+      }
+      className="relative grid h-[74px] w-[74px] shrink-0 place-items-center"
+    >
+      <svg
+        width="74"
+        height="74"
+        viewBox="0 0 88 88"
+        className="col-start-1 row-start-1 block"
+        aria-hidden="true"
+      >
         {ticks.map((tick) => (
           <line
             key={tick.idx}
@@ -354,12 +361,12 @@ function SleepScoreRing({ score }: { score: number }) {
             y1={tick.y1}
             x2={tick.x2}
             y2={tick.y2}
-            stroke="#D1D1D6"
+            stroke="#E5E5EA"
             strokeWidth="0.9"
             strokeLinecap="round"
           />
         ))}
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#E5E5EA" strokeWidth="7" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#EFEFF4" strokeWidth="7" />
         <circle
           cx={cx}
           cy={cy}
@@ -372,12 +379,12 @@ function SleepScoreRing({ score }: { score: number }) {
           transform="rotate(-90 44 44)"
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[28px] font-bold leading-none tabular-nums text-[#1C1C1E]">
-          {score > 0 ? score : "—"}
-        </span>
-        <span className="mt-0.5 text-[10.5px] font-semibold text-[#4340B8]">{label}</span>
-      </div>
+      <span
+        aria-hidden="true"
+        className="col-start-1 row-start-1 flex items-center justify-center tabular-nums text-[24px] font-bold leading-none text-text-primary"
+      >
+        {score > 0 ? score : "—"}
+      </span>
     </div>
   );
 }
@@ -387,29 +394,29 @@ function SleepHypnogramSvg({ isShort }: { isShort: boolean }) {
   // Exact Penpot segments: row 0=Despierto(y=6), 1=REM(y=34), 2=Ligero(y=62), 3=Profundo(y=90)
   const blocks = isShort
     ? [
-        { x: 58, y: 6, w: 12, color: "#E8563A" },
+        { x: 58, y: 6, w: 12, color: "#E06500" },
         { x: 70, y: 62, w: 46, color: "#007AFF" },
-        { x: 116, y: 90, w: 28, color: "#4745C2" },
+        { x: 116, y: 90, w: 28, color: "#5856D6" },
         { x: 144, y: 62, w: 34, color: "#007AFF" },
-        { x: 178, y: 6, w: 18, color: "#E8563A" },
+        { x: 178, y: 6, w: 18, color: "#E06500" },
         { x: 196, y: 62, w: 42, color: "#007AFF" },
-        { x: 238, y: 34, w: 32, color: "#0A8FC7" },
+        { x: 238, y: 34, w: 32, color: "#0066DB" },
         { x: 270, y: 62, w: 36, color: "#007AFF" },
-        { x: 306, y: 6, w: 16, color: "#E8563A" },
+        { x: 306, y: 6, w: 16, color: "#E06500" },
       ]
     : [
-        { x: 58, y: 6, w: 8, color: "#E8563A" },
+        { x: 58, y: 6, w: 8, color: "#E06500" },
         { x: 66, y: 62, w: 30, color: "#007AFF" },
-        { x: 96, y: 90, w: 35, color: "#4745C2" },
+        { x: 96, y: 90, w: 35, color: "#5856D6" },
         { x: 130, y: 62, w: 24, color: "#007AFF" },
-        { x: 155, y: 34, w: 27, color: "#0A8FC7" },
-        { x: 181, y: 6, w: 8, color: "#E8563A" },
+        { x: 155, y: 34, w: 27, color: "#0066DB" },
+        { x: 181, y: 6, w: 8, color: "#E06500" },
         { x: 189, y: 62, w: 32, color: "#007AFF" },
-        { x: 222, y: 90, w: 30, color: "#4745C2" },
+        { x: 222, y: 90, w: 30, color: "#5856D6" },
         { x: 251, y: 62, w: 21, color: "#007AFF" },
-        { x: 272, y: 34, w: 32, color: "#0A8FC7" },
+        { x: 272, y: 34, w: 32, color: "#0066DB" },
         { x: 305, y: 62, w: 13, color: "#007AFF" },
-        { x: 318, y: 6, w: 8, color: "#E8563A" },
+        { x: 318, y: 6, w: 8, color: "#E06500" },
       ];
 
   const rows = [
@@ -435,10 +442,10 @@ function SleepHypnogramSvg({ isShort }: { isShort: boolean }) {
       ];
 
   return (
-    <svg viewBox="0 0 326 132" className="h-[132px] w-full" role="img" aria-label="Fases del sueño">
+    <svg viewBox="0 0 326 132" className="h-[104px] w-full" role="img" aria-label="Fases del sueño">
       {/* Vertical guide lines */}
       {[58, 125, 192, 259, 326].map((x) => (
-        <line key={x} x1={x} y1={0} x2={x} y2={112} stroke="#F0F0F5" strokeWidth="0.8" />
+        <line key={x} x1={x} y1={0} x2={x} y2={112} stroke="#EFEFF4" strokeWidth="0.8" />
       ))}
       {/* Horizontal row hairlines */}
       {[28, 56, 84].map((y) => (
@@ -514,33 +521,33 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
   const cyclesLabel = isShort ? "2 ciclos" : "4 ciclos";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Top Hero Row */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4340B8]">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-domain-sleep">
             Sueño de anoche
           </h2>
           {totalMins > 0 ? (
-            <p className="mt-1 flex items-baseline gap-0.5 tabular-nums leading-none text-[#1C1C1E]">
-              <span className="text-[42px] font-bold tracking-tight">{hours}</span>
-              <span className="mr-1 text-[20px] font-semibold text-[#5A5A60]">h</span>
-              <span className="text-[42px] font-bold tracking-tight">
+            <p className="mt-0.5 flex items-baseline gap-0.5 tabular-nums leading-none text-text-primary">
+              <span className="text-[34px] font-bold tracking-tight">{hours}</span>
+              <span className="mr-1 text-[17px] font-semibold text-text-secondary">h</span>
+              <span className="text-[34px] font-bold tracking-tight">
                 {String(mins).padStart(2, "0")}
               </span>
-              <span className="text-[20px] font-semibold text-[#5A5A60]">m</span>
+              <span className="text-[17px] font-semibold text-text-secondary">m</span>
             </p>
           ) : (
-            <p className="mt-1 text-[32px] font-bold leading-none text-[#1C1C1E]">Sin datos</p>
+            <p className="mt-0.5 text-[28px] font-bold leading-none text-text-primary">Sin datos</p>
           )}
-          <p className="mt-2 text-[12.5px] font-medium text-[#5A5A60]">
+          <p className="mt-1 truncate text-[11.5px] font-medium text-text-secondary">
             {totalMins > 0
               ? `${windowLabel} · Eficiencia ${efficiency}%`
               : "Sincroniza tu reloj para medir fases"}
           </p>
-          <p className="mt-0.5 text-[11.5px] font-medium text-[#6C6C72]">
+          <p className="truncate text-[10.5px] font-medium text-text-muted">
             {totalMins > 0
-              ? `Registrado: ${health.sleepDurationLabel} · Puntuación de sueño`
+              ? `Registrado: ${health.sleepDurationLabel}`
               : "Calibración de descanso pendiente"}
           </p>
         </div>
@@ -549,13 +556,13 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
       </div>
 
       {/* Card 1: Hypnogram */}
-      <section className={`${CARD} space-y-2.5`}>
+      <section className={`${CARD} space-y-1.5`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <MoonIcon color="#4340B8" />
-            <h3 className="text-[15px] font-semibold text-[#4340B8]">Fases de la noche</h3>
+            <MoonIcon color="#5856D6" />
+            <h3 className="text-[14px] font-semibold text-domain-sleep">Fases de la noche</h3>
           </div>
-          <span className="text-[12px] font-medium text-[#6C6C72]">
+          <span className="text-[11.5px] font-medium text-text-muted">
             {stages.length > 0 ? cyclesLabel : "Sin registros"}
           </span>
         </div>
@@ -563,7 +570,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
         {stages.length > 0 ? (
           <SleepHypnogramSvg isShort={isShort} />
         ) : (
-          <p className="py-6 text-center text-[12px] text-[#5A5A60]">
+          <p className="py-5 text-center text-[12px] text-text-secondary">
             Aún no hay noches suficientes para mostrar las fases del sueño.
           </p>
         )}
@@ -572,17 +579,17 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
       {/* Card 2: 2x2 Stage Breakdown Grid */}
       {stages.length > 0 && (
         <section className={`${CARD} p-0`}>
-          <div className="grid grid-cols-2 divide-x divide-[#3C3C43]/[0.12]">
+          <div className="grid grid-cols-2 divide-x divide-border-hairline">
             {stages.slice(0, 2).map((stage) => (
-              <div key={stage.key} className="space-y-1.5 p-3.5">
-                <div className="flex items-center justify-between text-[12px] font-semibold">
-                  <span className="text-[#5A5A60]">{stage.label}</span>
-                  <span className="tabular-nums text-[#6C6C72]">{stage.percent}%</span>
+              <div key={stage.key} className="space-y-1 p-2.5">
+                <div className="flex items-center justify-between text-[11.5px] font-semibold">
+                  <span className="text-text-secondary">{stage.label}</span>
+                  <span className="tabular-nums text-text-muted">{stage.percent}%</span>
                 </div>
-                <p className="text-[18px] font-bold leading-tight tabular-nums text-[#1C1C1E]">
+                <p className="text-[16px] font-bold leading-tight tabular-nums text-text-primary">
                   {stage.durationLabel}
                 </p>
-                <div className="h-[3px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                <div className="h-[3px] w-full overflow-hidden rounded-full bg-border-hairline">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -594,18 +601,18 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
               </div>
             ))}
           </div>
-          <div className="h-px bg-[#3C3C43]/[0.12]" />
-          <div className="grid grid-cols-2 divide-x divide-[#3C3C43]/[0.12]">
+          <div className="h-px bg-border-hairline" />
+          <div className="grid grid-cols-2 divide-x divide-border-hairline">
             {stages.slice(2, 4).map((stage) => (
-              <div key={stage.key} className="space-y-1.5 p-3.5">
-                <div className="flex items-center justify-between text-[12px] font-semibold">
-                  <span className="text-[#5A5A60]">{stage.label}</span>
-                  <span className="tabular-nums text-[#6C6C72]">{stage.percent}%</span>
+              <div key={stage.key} className="space-y-1 p-2.5">
+                <div className="flex items-center justify-between text-[11.5px] font-semibold">
+                  <span className="text-text-secondary">{stage.label}</span>
+                  <span className="tabular-nums text-text-muted">{stage.percent}%</span>
                 </div>
-                <p className="text-[18px] font-bold leading-tight tabular-nums text-[#1C1C1E]">
+                <p className="text-[16px] font-bold leading-tight tabular-nums text-text-primary">
                   {stage.durationLabel}
                 </p>
-                <div className="h-[3px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                <div className="h-[3px] w-full overflow-hidden rounded-full bg-border-hairline">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -622,10 +629,10 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
 
       {/* Bottom Insight Pill */}
       <div
-        className={`rounded-[16px] border px-4 py-3 text-[12.5px] font-semibold ${
+        className={`rounded-[14px] border px-3.5 py-2 text-[12px] font-semibold ${
           isShort
-            ? "border-[#F5C2C0] bg-[#FDECEC] text-[#C41C16]"
-            : "border-[#3C3C43]/[0.08] bg-[#EFEFFE] text-[#4340B8]"
+            ? "border-macro-protein/30 bg-macro-protein/10 text-macro-protein"
+            : "border-domain-sleep/20 bg-domain-sleep/10 text-domain-sleep"
         }`}
       >
         {health.sleepDeltaLabel} ·{" "}
@@ -666,7 +673,7 @@ function HrvSevenDaySvg({
   return (
     <svg
       viewBox="0 0 326 130"
-      className="h-[130px] w-full"
+      className="h-[108px] w-full"
       role="img"
       aria-label="Evolución VHR 7 días"
     >
@@ -717,21 +724,21 @@ function HrvSevenDaySvg({
         strokeWidth="0.8"
         strokeDasharray="3 3"
       />
-      <text x={4} y={bandTop - 4} fill="#005FD6" fontSize="9.5" fontWeight="600">
+      <text x={4} y={bandTop - 4} fill="#0066DB" fontSize="9.5" fontWeight="600">
         Basal {low}–{high} ms
       </text>
 
       {/* Right Y-axis ticks */}
-      <text x={296} y={plotTop + 3} fill="#8E8E93" fontSize="10" fontWeight="500">
+      <text x={296} y={plotTop + 3} fill="#6C6C72" fontSize="10" fontWeight="500">
         {maxVal}
       </text>
-      <text x={296} y={bandTop + 3} fill="#005FD6" fontSize="10" fontWeight="600">
+      <text x={296} y={bandTop + 3} fill="#0066DB" fontSize="10" fontWeight="600">
         {high}
       </text>
-      <text x={296} y={bandBottom + 3} fill="#005FD6" fontSize="10" fontWeight="600">
+      <text x={296} y={bandBottom + 3} fill="#0066DB" fontSize="10" fontWeight="600">
         {low}
       </text>
-      <text x={296} y={plotBottom + 3} fill="#8E8E93" fontSize="10" fontWeight="500">
+      <text x={296} y={plotBottom + 3} fill="#6C6C72" fontSize="10" fontWeight="500">
         {minVal}
       </text>
 
@@ -766,7 +773,7 @@ function HrvSevenDaySvg({
               x={cx}
               y={126}
               textAnchor="middle"
-              fill={pt.isToday ? "#1C1C1E" : pt.isLow ? "#D7193C" : "#6C6C72"}
+              fill={pt.isToday ? "#1C1C1E" : pt.isLow ? "#C41E16" : "#6C6C72"}
               fontSize="10.5"
               fontWeight={pt.isToday || pt.isLow ? "700" : "500"}
             >
@@ -787,90 +794,92 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
   const isModerate = profile.briefing.kind === "moderate_change";
 
   const pillClasses = isCritical
-    ? "bg-[#FDECEC] text-[#C41C16]"
+    ? "bg-macro-protein/10 text-macro-protein"
     : isModerate
-      ? "bg-[#FFF2E6] text-[#B54708]"
-      : "bg-[#E9F8EE] text-[#157A34]";
+      ? "bg-domain-strength/12 text-domain-strength-ink"
+      : "bg-domain-nutrition/12 text-domain-nutrition-ink";
 
   const stressLevel =
     health.stressAvg === 0
-      ? { label: "—", bg: "#F2F2F7", color: "#6C6C72" }
+      ? { label: "—", cls: "bg-surface-canvas text-text-muted" }
       : health.stressAvg <= 30
-        ? { label: "Bajo", bg: "#E9F8EE", color: "#157A34" }
+        ? { label: "Bajo", cls: "bg-domain-nutrition/12 text-domain-nutrition-ink" }
         : health.stressAvg <= 45
-          ? { label: "Medio", bg: "#FFF2E6", color: "#B54708" }
-          : { label: "Alto", bg: "#FDECEC", color: "#C41C16" };
+          ? { label: "Medio", cls: "bg-domain-strength/12 text-domain-strength-ink" }
+          : { label: "Alto", cls: "bg-macro-protein/10 text-macro-protein" };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Hero Row */}
       <div>
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#005EC4]">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-domain-running-ink">
           Variabilidad cardíaca (VHR)
         </h2>
-        <div className="mt-1 flex items-center justify-between gap-2">
+        <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="flex items-baseline gap-1.5 leading-none tabular-nums">
-            <span className="text-[42px] font-bold tracking-tight text-[#1C1C1E]">
+            <span className="text-[34px] font-bold tracking-tight text-text-primary">
               {hasData ? health.hrvMs : "—"}
             </span>
-            <span className="text-[18px] font-semibold text-[#5A5A60]">
+            <span className="text-[16px] font-semibold text-text-secondary">
               {hasData ? "ms" : "Sin datos"}
             </span>
           </p>
-          <span className={`rounded-full px-3 py-1 text-[12px] font-semibold ${pillClasses}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${pillClasses}`}>
             {health.hrvStatusLabel}
           </span>
         </div>
       </div>
 
       {/* Card 1: Personal Baseline Range Gauge */}
-      <section className={`${CARD} space-y-3`}>
+      <section className={`${CARD} space-y-2`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <PulseIcon color="#005EC4" />
-            <h3 className="text-[14.5px] font-semibold text-[#005EC4]">Rango basal personal</h3>
+            <PulseIcon color="#0066DB" />
+            <h3 className="text-[14px] font-semibold text-domain-running-ink">
+              Rango basal personal
+            </h3>
           </div>
-          <span className="text-[12px] font-medium text-[#6C6C72]">
+          <span className="text-[11.5px] font-medium text-text-muted">
             {hasData ? `Media 7D: ${hrv.avg7d} ms` : "Sin base"}
           </span>
         </div>
 
-        <div className="space-y-2">
-          <div className="relative flex h-[22px] items-center">
-            <div className="flex h-[10px] w-full gap-[1.5px] overflow-hidden rounded-full">
+        <div className="space-y-1.5">
+          <div className="relative flex h-[20px] items-center">
+            <div className="flex h-[9px] w-full gap-[1.5px] overflow-hidden rounded-full">
               <div className="w-[23%] bg-[#E02820]" />
-              <div className="w-[14%] bg-[#D97706]" />
-              <div className="w-[39%] bg-[#24A148]" />
-              <div className="w-[24%] bg-[#D97706]" />
+              <div className="w-[14%] bg-domain-strength" />
+              <div className="w-[39%] bg-domain-nutrition" />
+              <div className="w-[24%] bg-domain-strength" />
             </div>
             {hasData && (
               <div
-                className="absolute top-1/2 flex h-[22px] w-[8px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-sm"
+                className="absolute top-1/2 flex h-[20px] w-[8px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card shadow-sm"
                 style={{ left: `${hrv.markerPercent}%` }}
                 aria-hidden="true"
               >
-                <span className="h-[18px] w-[4px] rounded-full bg-[#1C1C1E]" />
+                <span className="h-[16px] w-[4px] rounded-full bg-text-primary" />
               </div>
             )}
           </div>
-          <div className="flex items-center justify-between text-[11px] font-semibold">
-            <span className="text-[#C41C16]">Bajo</span>
-            <span className="text-[#157A34]">
+          <div className="flex items-center justify-between text-[10.5px] font-semibold">
+            <span className="text-macro-protein">Bajo</span>
+            <span className="text-domain-nutrition-ink">
               {hrv.low}–{hrv.high} ms · Equilibrado
             </span>
-            <span className="text-[#A15200]">Desequil.</span>
+            <span className="text-domain-strength-ink">Desequil.</span>
           </div>
         </div>
       </section>
 
       {/* Card 2: 7-day HRV Evolution */}
-      <section className={`${CARD} space-y-2`}>
+      <section className={`${CARD} space-y-1.5`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <PulseIcon color="#005EC4" />
-            <h3 className="text-[14.5px] font-semibold text-[#005EC4]">Evolución 7 días</h3>
+            <PulseIcon color="#0066DB" />
+            <h3 className="text-[14px] font-semibold text-domain-running-ink">Evolución 7 días</h3>
           </div>
-          <span className="text-[12px] font-medium text-[#6C6C72]">
+          <span className="text-[11.5px] font-medium text-text-muted">
             Basal {hrv.low}–{hrv.high}
           </span>
         </div>
@@ -878,55 +887,60 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
         {hasData ? (
           <HrvSevenDaySvg low={hrv.low} high={hrv.high} points={hrv.dailyPoints} />
         ) : (
-          <p className="py-5 text-center text-[12px] text-[#5A5A60]">
+          <p className="py-4 text-center text-[12px] text-text-secondary">
             Se calculará tu banda basal tras 4 noches de registro.
           </p>
         )}
       </section>
 
       {/* 3 Compact Metric Mini-Cards */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <section className={`${CARD} p-3`}>
+      <div className="grid grid-cols-3 gap-2">
+        <section className={`${CARD} p-2.5`}>
           <div className="flex items-center gap-1">
             <HeartIcon color="#E0244D" />
-            <span className="truncate text-[11.5px] font-semibold text-[#BE183D]">FC reposo</span>
+            <span className="truncate text-[11px] font-semibold text-domain-hr">FC reposo</span>
           </div>
-          <p className="mt-2 flex items-baseline gap-0.5 tabular-nums">
-            <span className="text-[21px] font-bold text-[#1C1C1E]">
+          <p className="mt-1 flex items-baseline gap-0.5 tabular-nums">
+            <span className="text-[19px] font-bold text-text-primary">
               {health.restingHrBpm > 0 ? health.restingHrBpm : "—"}
             </span>
             {health.restingHrBpm > 0 && (
-              <span className="text-[11px] font-medium text-[#5A5A60]">lpm</span>
+              <span className="text-[10.5px] font-medium text-text-secondary">lpm</span>
             )}
           </p>
-          <p className="mt-1.5 text-[10.5px] font-medium text-[#5A5A60]">Basal 47–52</p>
+          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">Basal 47–52</p>
         </section>
 
-        <section className={`${CARD} p-3`}>
+        <section className={`${CARD} p-2.5`}>
           <div className="flex items-center gap-1">
             <PulseIcon color="#007AFF" size={13} />
-            <span className="truncate text-[11.5px] font-semibold text-[#005EC4]">Pico VHR</span>
+            <span className="truncate text-[11px] font-semibold text-domain-running-ink">
+              Pico VHR
+            </span>
           </div>
-          <p className="mt-2 flex items-baseline gap-0.5 tabular-nums">
-            <span className="text-[21px] font-bold text-[#1C1C1E]">
+          <p className="mt-1 flex items-baseline gap-0.5 tabular-nums">
+            <span className="text-[19px] font-bold text-text-primary">
               {hrv.peakMs > 0 ? hrv.peakMs : "—"}
             </span>
-            {hrv.peakMs > 0 && <span className="text-[11px] font-medium text-[#5A5A60]">ms</span>}
+            {hrv.peakMs > 0 && (
+              <span className="text-[10.5px] font-medium text-text-secondary">ms</span>
+            )}
           </p>
-          <p className="mt-1.5 text-[10.5px] font-medium text-[#5A5A60]">03:40 h · +6</p>
+          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">03:40 h · +6</p>
         </section>
 
-        <section className={`${CARD} p-3`}>
+        <section className={`${CARD} p-2.5`}>
           <div className="flex items-center gap-1">
             <BoltIcon color="#24A148" size={13} />
-            <span className="truncate text-[11.5px] font-semibold text-[#157A34]">Estrés</span>
+            <span className="truncate text-[11px] font-semibold text-domain-nutrition-ink">
+              Estrés
+            </span>
           </div>
-          <p className="mt-2 text-[21px] font-bold leading-tight tabular-nums text-[#1C1C1E]">
+          <p className="mt-1 text-[19px] font-bold leading-tight tabular-nums text-text-primary">
             {health.stressAvg > 0 ? health.stressAvg : "—"}
           </p>
           <span
-            className="mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
-            style={{ backgroundColor: stressLevel.bg, color: stressLevel.color }}
+            className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${stressLevel.cls}`}
           >
             {stressLevel.label}
           </span>
@@ -935,8 +949,12 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
 
       {/* Bottom insight line */}
       <p
-        className={`pt-0.5 text-center text-[12.5px] font-semibold ${
-          isCritical ? "text-[#C41C16]" : isModerate ? "text-[#B54708]" : "text-[#005EC4]"
+        className={`text-center text-[12px] font-semibold ${
+          isCritical
+            ? "text-macro-protein"
+            : isModerate
+              ? "text-domain-strength-ink"
+              : "text-domain-running-ink"
         }`}
       >
         {isCritical
@@ -949,7 +967,7 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
   );
 }
 
-/** DB_04: ACWR Ratio Circular Ring matching Penpot DB04_RatioRing. */
+/** DB_04: ACWR Ratio Circular Ring — number centered cleanly, status in aria-label & card badge. */
 function AcwrRatioRing({
   ratioLabel,
   ratioValue,
@@ -961,19 +979,29 @@ function AcwrRatioRing({
   statusLabel: string;
   isAlert: boolean;
 }) {
-  const r = 41;
+  const r = 40;
   const C = 2 * Math.PI * r;
   const pct = ratioValue > 0 ? Math.min(92, Math.max(25, (ratioValue / 1.55) * 100)) : 0;
   const filled = (pct / 100) * C;
   const stroke = isAlert ? "#E02820" : "#24A148";
 
   return (
-    <div className="relative flex h-[92px] w-[92px] shrink-0 items-center justify-center">
-      <svg width="92" height="92" viewBox="0 0 104 104" className="-rotate-90" aria-hidden="true">
-        <circle cx="52" cy="52" r={r} fill="none" stroke="#EFEFF4" strokeWidth="9" />
+    <div
+      role="img"
+      aria-label={`Ratio ACWR: ${ratioLabel}, ${statusLabel}`}
+      className="relative grid h-[78px] w-[78px] shrink-0 place-items-center"
+    >
+      <svg
+        width="78"
+        height="78"
+        viewBox="0 0 100 100"
+        className="col-start-1 row-start-1 block -rotate-90"
+        aria-hidden="true"
+      >
+        <circle cx="50" cy="50" r={r} fill="none" stroke="#EFEFF4" strokeWidth="9" />
         <circle
-          cx="52"
-          cy="52"
+          cx="50"
+          cy="50"
           r={r}
           fill="none"
           stroke={stroke}
@@ -982,17 +1010,12 @@ function AcwrRatioRing({
           strokeDasharray={`${filled} ${C}`}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-[20px] font-bold leading-none tabular-nums text-[#1C1C1E]">
-          {ratioLabel}
-        </span>
-        <span
-          className="mt-0.5 text-[10.5px] font-semibold"
-          style={{ color: isAlert ? "#C41C16" : "#157A34" }}
-        >
-          {statusLabel}
-        </span>
-      </div>
+      <span
+        aria-hidden="true"
+        className="col-start-1 row-start-1 flex items-center justify-center tabular-nums text-[19px] font-bold leading-none text-text-primary"
+      >
+        {ratioLabel}
+      </span>
     </div>
   );
 }
@@ -1000,34 +1023,31 @@ function AcwrRatioRing({
 function LoadFocusSlider({
   label,
   valueText,
-  bandBg,
+  bandClass,
   dotColor,
   dotPercent,
 }: {
   label: string;
   valueText: string;
-  bandBg: string;
+  bandClass: string;
   dotColor: string;
   dotPercent: number;
 }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-[12.5px]">
-        <span className="font-medium text-[#1C1C1E]">{label}</span>
-        <span className="font-semibold tabular-nums text-[#1C1C1E]">{valueText}</span>
+    <div className="space-y-0.5">
+      <div className="flex items-center justify-between text-[11.5px]">
+        <span className="font-medium text-text-primary">{label}</span>
+        <span className="font-semibold tabular-nums text-text-primary">{valueText}</span>
       </div>
-      <div className="relative flex h-[16px] items-center">
-        <div className="h-[6px] w-full rounded-full bg-[#EFEFF4]" />
-        <div
-          className="absolute left-[32%] h-[11px] w-[36%] rounded-full"
-          style={{ backgroundColor: bandBg }}
-        />
+      <div className="relative flex h-[14px] items-center">
+        <div className="h-[5px] w-full rounded-full bg-surface-subtle" />
+        <div className={`absolute left-[32%] h-[9px] w-[36%] rounded-full ${bandClass}`} />
         <span
-          className="absolute flex h-[14px] w-[14px] -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-xs"
+          className="absolute flex h-[13px] w-[13px] -translate-x-1/2 items-center justify-center rounded-full bg-surface-card shadow-xs"
           style={{ left: `${dotPercent}%` }}
           aria-hidden="true"
         >
-          <span className="h-[9px] w-[9px] rounded-full" style={{ backgroundColor: dotColor }} />
+          <span className="h-[8px] w-[8px] rounded-full" style={{ backgroundColor: dotColor }} />
         </span>
       </div>
     </div>
@@ -1042,30 +1062,37 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
   const isMod = score >= 60 && score < 78;
 
   const statusPill = isLow
-    ? { text: "Baja · Solo suave Z2", bg: "#FDECEC", color: "#C41C16", level: "Baja" }
+    ? { text: "Baja · Solo suave Z2", cls: "bg-macro-protein/10 text-macro-protein", level: "Baja" }
     : isMod
-      ? { text: "Moderada · Controlar", bg: "#FFF2E6", color: "#B54708", level: "Moderada" }
-      : { text: "Alta · Apto intensidad", bg: "#EAF3FF", color: "#005EC4", level: "Alta" };
+      ? {
+          text: "Moderada · Controlar",
+          cls: "bg-domain-strength/12 text-domain-strength-ink",
+          level: "Moderada",
+        }
+      : {
+          text: "Alta · Apto intensidad",
+          cls: "bg-domain-running/10 text-domain-running-ink",
+          level: "Alta",
+        };
 
   const markerLeft = Math.max(6, Math.min(94, score > 0 ? score : 50));
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {/* Hero Row — strictly "Estado general", NEVER "(Readiness)" */}
       <div>
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#005EC4]">
+        <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-domain-running-ink">
           Estado general
         </h2>
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="flex items-baseline gap-1 leading-none tabular-nums">
-            <span className="text-[38px] font-bold tracking-tight text-[#1C1C1E]">
+            <span className="text-[32px] font-bold tracking-tight text-text-primary">
               {score > 0 ? score : "—"}
             </span>
-            <span className="text-[17px] font-semibold text-[#5A5A60]">/100</span>
+            <span className="text-[15px] font-semibold text-text-secondary">/100</span>
           </p>
           <span
-            className="rounded-full px-3 py-1 text-[11.5px] font-semibold"
-            style={{ backgroundColor: statusPill.bg, color: statusPill.color }}
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill.cls}`}
           >
             {profile.isColdStart ? "Calibración inicial" : statusPill.text}
           </span>
@@ -1073,122 +1100,130 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
       </div>
 
       {/* Card 1: 5-Zone Predisposición Bar */}
-      <section className={`${CARD} space-y-2 py-2.5`}>
+      <section className={`${CARD} space-y-1.5 py-2`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <BoltIcon color="#007AFF" />
-            <h3 className="text-[14px] font-semibold text-[#1C1C1E]">Predisposición</h3>
+            <h3 className="text-[13.5px] font-semibold text-text-primary">Predisposición</h3>
           </div>
-          <span className="text-[13px] font-semibold text-[#5A5A60]">
+          <span className="text-[12px] font-semibold text-text-secondary">
             {profile.isColdStart ? "Día 1" : statusPill.level}
           </span>
         </div>
 
         <div className="space-y-1">
-          <div className="relative flex h-[18px] items-center">
-            <div className="flex h-[9px] w-full gap-[2px] overflow-hidden rounded-full">
+          <div className="relative flex h-[16px] items-center">
+            <div className="flex h-[8px] w-full gap-[2px] overflow-hidden rounded-full">
               <div className="w-[22%] bg-[#E02820]" />
-              <div className="w-[24%] bg-[#D97706]" />
-              <div className="w-[24%] bg-[#24A148]" />
-              <div className="w-[20%] bg-[#007AFF]" />
-              <div className="w-[10%] bg-[#9333EA]" />
+              <div className="w-[24%] bg-domain-strength" />
+              <div className="w-[24%] bg-domain-nutrition" />
+              <div className="w-[20%] bg-domain-running" />
+              <div className="w-[10%] bg-domain-sleep" />
             </div>
             <div
-              className="absolute top-1/2 flex h-[18px] w-[8px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-sm"
+              className="absolute top-1/2 flex h-[16px] w-[8px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card shadow-sm"
               style={{ left: `${markerLeft}%` }}
               aria-hidden="true"
             >
-              <span className="h-[14px] w-[4px] rounded-full bg-[#1C1C1E]" />
+              <span className="h-[12px] w-[4px] rounded-full bg-text-primary" />
             </div>
           </div>
-          <div className="flex items-center justify-between text-[10.5px] font-semibold tabular-nums">
-            <span className="text-[#6C6C72]">0</span>
-            <span className="text-[#157A34]">50 · Mod.</span>
-            <span className="text-[#005EC4]">
+          <div className="flex items-center justify-between text-[10px] font-semibold tabular-nums">
+            <span className="text-text-muted">0</span>
+            <span className="text-domain-nutrition-ink">50 · Mod.</span>
+            <span className="text-domain-running-ink">
               {score > 0 ? `${score} · ${statusPill.level}` : "—"}
             </span>
-            <span className="text-[#7E22CE]">100</span>
+            <span className="text-domain-sleep">100</span>
           </div>
         </div>
       </section>
 
       {/* Card 2: Estado de entrenamiento (ACWR Ratio Ring + Acute/Chronic) */}
-      <section className={`${CARD} space-y-2 py-2.5`}>
+      <section className={`${CARD} space-y-1.5 py-2`}>
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[14.5px] font-semibold text-[#1C1C1E]">Estado de entrenamiento</h3>
+          <h3 className="text-[13.5px] font-semibold text-text-primary">Estado de entrenamiento</h3>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
-              acwr.isAlert ? "bg-[#FDECEC] text-[#C41C16]" : "bg-[#E6F7EC] text-[#157A34]"
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              acwr.isAlert
+                ? "bg-macro-protein/10 text-macro-protein"
+                : "bg-domain-nutrition/12 text-domain-nutrition-ink"
             }`}
           >
             {acwr.badgeLabel}
           </span>
         </div>
 
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3">
           <AcwrRatioRing
             ratioLabel={acwr.ratioLabel}
             ratioValue={acwr.ratioValue}
             statusLabel={acwr.statusLabel}
             isAlert={acwr.isAlert}
           />
-          <div className="min-w-0 flex-1 divide-y divide-[#E5E5EA]">
-            <div className="flex items-center justify-between py-1.5 first:pt-0">
-              <span className="text-[12px] font-medium text-[#5A5A60]">Carga aguda 7D</span>
-              <span className="text-[13.5px] font-bold tabular-nums text-[#1C1C1E]">
+          <div className="min-w-0 flex-1 divide-y divide-border-hairline">
+            <div className="flex items-center justify-between py-1 first:pt-0">
+              <span className="text-[11.5px] font-medium text-text-secondary">Carga aguda 7D</span>
+              <span className="text-[13px] font-bold tabular-nums text-text-primary">
                 {acwr.acuteLoad > 0 ? acwr.acuteLoad : "—"}
               </span>
             </div>
-            <div className="flex items-center justify-between py-1.5">
-              <span className="text-[12px] font-medium text-[#5A5A60]">Carga crónica 28D</span>
-              <span className="text-[13.5px] font-bold tabular-nums text-[#1C1C1E]">
+            <div className="flex items-center justify-between py-1">
+              <span className="text-[11.5px] font-medium text-text-secondary">
+                Carga crónica 28D
+              </span>
+              <span className="text-[13px] font-bold tabular-nums text-text-primary">
                 {acwr.chronicLoad > 0 ? acwr.chronicLoad : "—"}
               </span>
             </div>
-            <div className="flex items-center justify-between py-1.5 last:pb-0">
-              <span className="text-[12px] font-medium text-[#5A5A60]">Banda óptima</span>
-              <span className="text-[13px] font-bold tabular-nums text-[#157A34]">0,80 – 1,30</span>
+            <div className="flex items-center justify-between py-1 last:pb-0">
+              <span className="text-[11.5px] font-medium text-text-secondary">Banda óptima</span>
+              <span className="text-[12.5px] font-bold tabular-nums text-domain-nutrition-ink">
+                0,80 – 1,30
+              </span>
             </div>
           </div>
         </div>
       </section>
 
       {/* Card 3: Foco de carga · 4 semanas */}
-      <section className={`${CARD} space-y-2 py-2.5`}>
+      <section className={`${CARD} space-y-1.5 py-2`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <TrendUpIcon color="#1C1C1E" />
-            <h3 className="text-[14px] font-semibold text-[#1C1C1E]">Foco de carga · 4 semanas</h3>
+            <h3 className="text-[13.5px] font-semibold text-text-primary">
+              Foco de carga · 4 semanas
+            </h3>
           </div>
-          <span className="text-[12px] font-medium text-[#6C6C72]">Equilibrado</span>
+          <span className="text-[11.5px] font-medium text-text-muted">Equilibrado</span>
         </div>
 
-        <div className="flex items-center justify-between text-[10px] font-medium text-[#6C6C72]">
+        <div className="flex items-center justify-between text-[10px] font-medium text-text-muted">
           <span>Bajo</span>
-          <span className="text-[#5A5A60]">Zona óptima</span>
+          <span className="text-text-secondary">Zona óptima</span>
           <span>Alto</span>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <LoadFocusSlider
             label="Aeróbico bajo"
             valueText="52% · 45–60%"
-            bandBg="#DCEBFF"
+            bandClass="bg-domain-running/18"
             dotColor="#007AFF"
             dotPercent={48}
           />
           <LoadFocusSlider
             label="Aeróbico alto"
             valueText="34% · 25–40%"
-            bandBg="#FFE8D6"
+            bandClass="bg-domain-strength/18"
             dotColor="#E06500"
             dotPercent={54}
           />
           <LoadFocusSlider
             label="Anaeróbico"
             valueText="14% · 10–20%"
-            bandBg="#F1E4FF"
-            dotColor="#9333EA"
+            bandClass="bg-domain-sleep/18"
+            dotColor="#5856D6"
             dotPercent={45}
           />
         </div>
@@ -1196,10 +1231,10 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
 
       {/* Bottom Summary Banner */}
       <div
-        className={`rounded-[15px] border px-3 py-2 text-center text-[11.5px] font-semibold leading-snug ${
+        className={`rounded-[14px] border px-3 py-1.5 text-center text-[11px] font-semibold leading-snug ${
           acwr.isAlert
-            ? "border-[#F5C2C0] bg-[#FDECEC] text-[#C41C16]"
-            : "border-[#24A148]/35 bg-[#E6F7EC] text-[#157A34]"
+            ? "border-macro-protein/30 bg-macro-protein/10 text-macro-protein"
+            : "border-domain-nutrition/30 bg-domain-nutrition/12 text-domain-nutrition-ink"
         }`}
       >
         {health.recoverySummary}

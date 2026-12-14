@@ -143,7 +143,7 @@ const DEMO_INICIO_PRESCRIPTION_FIXTURE: ApiDailyPrescription = {
 
 function goToSlide5(scope: HTMLElement) {
   const progress = within(scope).getByRole("progressbar");
-  while (Number(progress.getAttribute("aria-valuenow")) < 5) {
+  while (Number(progress.getAttribute("aria-valuenow")) < 6) {
     fireEvent.click(within(scope).getByRole("button", { name: "Siguiente" }));
   }
 }

@@ -16,12 +16,16 @@ async function assertNoMesocicloJargon(page: Page) {
   expect(text).not.toMatch(/mesociclo/i);
 }
 
-async function advanceBriefingToDecisionSlide(phone: Locator, expectedMaxSlides: number) {
+async function advanceBriefingToSlide(
+  phone: Locator,
+  targetSlide: number,
+  expectedMaxSlides: number,
+) {
   await phone.getByRole("button", { name: "Briefing de hoy" }).click();
   await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
   await expect(progress).toHaveAttribute("aria-valuemax", String(expectedMaxSlides));
-  for (let slide = 2; slide <= 5; slide += 1) {
+  for (let slide = 2; slide <= targetSlide; slide += 1) {
     await phone.getByRole("button", { name: "Siguiente" }).click();
     await expect(progress).toHaveAttribute("aria-valuenow", String(slide));
   }
@@ -258,7 +262,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
         response.url().endsWith("/api/v1/plans/replace-missed") &&
         response.request().method() === "POST",
     );
-    await advanceBriefingToDecisionSlide(phone, 6);
+    await advanceBriefingToSlide(phone, 6, 7);
     const movedResponse = await movedResponsePromise;
     expect(movedResponse.status()).toBe(200);
     const movedBody = (await movedResponse.json()) as { action: string; new_day: string | null };
@@ -300,7 +304,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
         response.url().endsWith("/api/v1/plans/replace-missed") &&
         response.request().method() === "POST",
     );
-    await advanceBriefingToDecisionSlide(phone, 6);
+    await advanceBriefingToSlide(phone, 6, 7);
     const droppedResponse = await droppedResponsePromise;
     expect(droppedResponse.status()).toBe(200);
     const droppedBody = (await droppedResponse.json()) as { action: string; reason: string | null };
@@ -340,13 +344,13 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     const errors = trackErrors(page);
     const phone = await openShowcase(page, /Sofía · Veto de seguridad/);
 
-    // --- Path A: Accept with safety veto + open Evidence Sheet (CU-04, RF-10) ---
+    // --- Path A: Coach & Evidence Sheet on Slide 5 (db04b), then Accept with safety veto on Slide 6 (db05) ---
     const prescriptionPromise = page.waitForResponse(
       (response) =>
         response.url().includes("/api/v1/users/demo-fatiga/prescription") &&
         response.request().method() === "GET",
     );
-    await advanceBriefingToDecisionSlide(phone, 6);
+    await advanceBriefingToSlide(phone, 5, 7);
     const prescriptionRes = await prescriptionPromise;
     expect(prescriptionRes.status()).toBe(200);
     const prescriptionBody = (await prescriptionRes.json()) as {
@@ -373,8 +377,12 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     expect(sheetText).not.toContain("RRF");
     await assertClosedInputsAndNoEmojis(page);
 
-    await evidenceSheet.getByRole("button", { name: "Cerrar" }).click();
+    await evidenceSheet.getByRole("button", { name: "Cerrar", exact: true }).click();
     await expect(evidenceSheet).toHaveCount(0);
+
+    // Advance from Coach slide (5) to Decision slide (6)
+    await phone.getByRole("button", { name: "Ver entreno de hoy" }).click();
+    await expect(phone.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "6");
 
     await expect(phone.getByText("Cambio propuesto · Seguridad")).toBeVisible();
     await expect(phone.getByRole("heading", { name: "Hoy, mejor suave" })).toBeVisible();
@@ -408,7 +416,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
 
     // --- Path B: Decline + alternative with duration & effort ("Hecho contra la recomendación") ---
     await page.getByRole("button", { name: "Reiniciar sesión" }).click();
-    await advanceBriefingToDecisionSlide(phone, 6);
+    await advanceBriefingToSlide(phone, 6, 7);
     await phone.getByRole("button", { name: "Hacer otra cosa" }).click();
 
     const modal = phone.getByTestId("modal-registrar-alternativa");
@@ -546,5 +554,91 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     await assertClosedInputsAndNoEmojis(page);
     await assertNoMesocicloJargon(page);
     expect(pageErrors, "unexpected uncaught page errors").toEqual([]);
+  });
+
+  test("Resumen ring centers only the score number (bbox across fonts/sizes) and Daily Briefing fits zero-scroll at 390x844", async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const phone = await openShowcase(page);
+    await expect(phone.getByTestId("fitness-score-value")).toBeVisible();
+
+    // 1. Resumen ring: number only inside circle, state in aria-label & external badge, centered across fonts/sizes
+    const ring = phone.getByTestId("fitness-score-ring");
+    await expect(ring).toHaveText("88");
+    await expect(ring).toHaveAttribute("aria-label", "Estado físico: 88 sobre 100, Óptimo");
+    await expect(phone.getByTestId("fitness-status-badge")).toHaveText("Óptimo");
+
+    const fontCases = [
+      { family: "system-ui, sans-serif", size: "22px" },
+      { family: "Arial, sans-serif", size: "28px" },
+      { family: "Georgia, serif", size: "34px" },
+      { family: "monospace", size: "26px" },
+    ];
+    for (const fc of fontCases) {
+      const delta = await page.evaluate(({ family, size }) => {
+        const ringEl = document.querySelector<HTMLElement>('[data-testid="fitness-score-ring"]');
+        const valEl = document.querySelector<HTMLElement>('[data-testid="fitness-score-value"]');
+        if (!ringEl || !valEl) throw new Error("Missing fitness ring elements");
+        valEl.style.fontFamily = family;
+        valEl.style.fontSize = size;
+        const r = ringEl.getBoundingClientRect();
+        const v = valEl.getBoundingClientRect();
+        return {
+          dx: Math.abs(r.left + r.width / 2 - (v.left + v.width / 2)),
+          dy: Math.abs(r.top + r.height / 2 - (v.top + v.height / 2)),
+        };
+      }, fc);
+      expect(delta.dx, `horizontal centering for ${fc.family} ${fc.size}`).toBeLessThanOrEqual(1);
+      expect(delta.dy, `vertical centering for ${fc.family} ${fc.size}`).toBeLessThanOrEqual(1);
+    }
+
+    // 2. Daily Briefing: every slide across all 4 demo profiles fits with zero vertical scroll
+    const demoScenarios = [
+      { label: /Carlos · Atleta híbrido/, expectedSlides: 8 },
+      { label: /Sofía · Veto de seguridad/, expectedSlides: 7 },
+      { label: /Marcos · Cambio moderado/, expectedSlides: 7 },
+      { label: /Elena · Sesión no realizada/, expectedSlides: 7 },
+    ] as const;
+
+    const selector = page.getByLabel("Selector de escenarios demo");
+    for (const sc of demoScenarios) {
+      await selector.getByRole("button", { name: sc.label }).click();
+      await expect(phone.getByTestId("fitness-score-ring")).toBeVisible();
+      await phone.getByRole("button", { name: "Briefing de hoy" }).click();
+
+      const progress = phone.getByRole("progressbar");
+      await expect(progress).toHaveAttribute("aria-valuemax", String(sc.expectedSlides));
+
+      for (let slide = 1; slide <= sc.expectedSlides; slide += 1) {
+        await expect(progress).toHaveAttribute("aria-valuenow", String(slide));
+        const slideId = await phone.getByTestId("briefing-flow").getAttribute("data-slide");
+        if (slideId === "db04b") {
+          await expect(phone.getByTestId("coach-recommendation-card")).toBeVisible();
+        }
+        const overflow = await page.evaluate(() => {
+          const viewport = document.querySelector<HTMLElement>(
+            '[data-testid="briefing-slide-viewport"]',
+          );
+          if (!viewport) throw new Error("Missing briefing-slide-viewport");
+          return viewport.scrollHeight - viewport.clientHeight;
+        });
+        expect(
+          overflow,
+          `zero scroll required on ${sc.label.source} slide ${slide} (${slideId})`,
+        ).toBeLessThanOrEqual(0);
+        if (slide < sc.expectedSlides) {
+          await phone.getByRole("button", { name: "Siguiente" }).click();
+        }
+      }
+
+      await phone.getByRole("button", { name: "Cerrar briefing" }).click();
+      await expect(phone.getByRole("tablist")).toBeVisible();
+    }
+
+    errors.assertNoErrors();
   });
 });

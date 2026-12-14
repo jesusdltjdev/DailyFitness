@@ -58,12 +58,12 @@ const PROFILES = [
   {
     userId: "demo-optimo",
     scenarioLabel: /Carlos · Atleta híbrido/,
-    decisionSlide: 6,
+    decisionSlide: 7,
   },
   {
     userId: "demo-doble",
     scenarioLabel: /Marcos · Cambio moderado/,
-    decisionSlide: 5,
+    decisionSlide: 6,
   },
 ] as const;
 
@@ -150,7 +150,7 @@ test("CU-05 phone: shows honest Spanish error and recovers via Reintentar when r
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   const phone = await openShowcase(page, /Carlos · Atleta híbrido/);
-  await advanceBriefingToSlide(phone, 6);
+  await advanceBriefingToSlide(phone, 7);
 
   let failOnce = true;
   await page.route("**/api/v1/nutrition/recalculate", async (route) => {

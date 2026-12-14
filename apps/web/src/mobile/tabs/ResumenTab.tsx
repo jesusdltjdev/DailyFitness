@@ -32,16 +32,10 @@ import {
   RunnerIcon,
 } from "./tabShared";
 
-function toneTextClass(tone: MetricTone): string {
-  if (tone === "alert") return "text-[#C41E16]";
-  if (tone === "caution") return "text-[#B54708]";
-  return "text-[#157A34]";
-}
-
 function toneBadgeClass(tone: MetricTone): string {
-  if (tone === "alert") return "bg-[#FDECEC] text-[#C41E16]";
-  if (tone === "caution") return "bg-[#FFF2E6] text-[#B54708]";
-  return "bg-[#E9F8EE] text-[#157A34]";
+  if (tone === "alert") return "bg-macro-protein/10 text-macro-protein";
+  if (tone === "caution") return "bg-domain-strength/12 text-domain-strength-ink";
+  return "bg-domain-nutrition/12 text-domain-nutrition-ink";
 }
 
 function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
@@ -67,15 +61,30 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
   const nutritionArc = nutrition != null ? Math.max(8, (nutrition / 100) * nutritionMax) : 0;
   const activityArc = activity != null ? Math.max(8, (activity / 100) * activityMax) : 0;
 
+  const ringAriaLabel =
+    total != null
+      ? `Estado físico: ${total} sobre 100, ${fitness.statusLabel.value}`
+      : `Estado físico: ${fitness.statusLabel.value}`;
+
   return (
     <section
       aria-label="Estado físico"
-      className="rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
+      className="rounded-[22px] bg-surface-card p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
     >
-      <span className="sr-only">Estado físico</span>
       <div className="flex items-center gap-4">
-        <div className="relative flex h-[98px] w-[98px] shrink-0 items-center justify-center">
-          <svg width="98" height="98" viewBox="0 0 98 98" aria-hidden="true">
+        <div
+          data-testid="fitness-score-ring"
+          role="img"
+          aria-label={ringAriaLabel}
+          className="relative grid h-[98px] w-[98px] shrink-0 place-items-center"
+        >
+          <svg
+            width="98"
+            height="98"
+            viewBox="0 0 98 98"
+            className="col-start-1 row-start-1 block"
+            aria-hidden="true"
+          >
             {Array.from({ length: 24 }, (_, idx) => {
               const angle = (idx * 360) / 24;
               return (
@@ -85,7 +94,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
                   y1="16"
                   x2="49"
                   y2="19.5"
-                  stroke="#D1D1D6"
+                  stroke="#E5E5EA"
                   strokeWidth="1.2"
                   strokeLinecap="round"
                   transform={`rotate(${angle} 49 49)`}
@@ -93,7 +102,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
               );
             })}
             <g transform="rotate(-86 49 49)">
-              <circle cx="49" cy="49" r={r} fill="none" stroke="#F0F0F5" strokeWidth="8.5" />
+              <circle cx="49" cy="49" r={r} fill="none" stroke="#EFEFF4" strokeWidth="8.5" />
               <circle
                 cx="49"
                 cy="49"
@@ -129,74 +138,80 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
               />
             </g>
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span
+            data-testid="fitness-score-value"
+            aria-hidden="true"
+            className="col-start-1 row-start-1 flex items-center justify-center tabular-nums text-[28px] font-extrabold leading-none text-text-primary"
+          >
+            {total != null ? total : "—"}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-bold text-text-primary">Estado físico</span>
             <span
-              data-testid="fitness-score-value"
-              className="tabular-nums text-[27px] font-extrabold leading-none tracking-tight text-text-primary"
-            >
-              {total != null ? total : "—"}
-            </span>
-            <span
-              className={`mt-1 text-[10.5px] font-semibold ${toneTextClass(fitness.tone.value)}`}
+              data-testid="fitness-status-badge"
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${toneBadgeClass(fitness.tone.value)}`}
             >
               {fitness.statusLabel.value}
             </span>
           </div>
-        </div>
 
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">
-                Descanso ({Math.round(weights.rest * 100)}%)
-              </span>
-              <span className="tabular-nums font-bold text-text-primary">
-                {rest != null ? rest : "—"}
-              </span>
+          <div className="space-y-1.5">
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-medium text-text-secondary">
+                  Descanso ({Math.round(weights.rest * 100)}%)
+                </span>
+                <span className="tabular-nums font-bold text-text-primary">
+                  {rest != null ? rest : "—"}
+                </span>
+              </div>
+              <div className="h-[5px] w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-domain-sleep"
+                  style={{ width: `${rest != null ? Math.min(100, Math.max(4, rest)) : 0}%` }}
+                />
+              </div>
             </div>
-            <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-              <div
-                className="h-full rounded-full bg-[#5856D6]"
-                style={{ width: `${rest != null ? Math.min(100, Math.max(4, rest)) : 0}%` }}
-              />
-            </div>
-          </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">
-                Nutrición ({Math.round(weights.nutrition * 100)}%)
-              </span>
-              <span className="tabular-nums font-bold text-text-primary">
-                {nutrition != null ? nutrition : "—"}
-              </span>
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-medium text-text-secondary">
+                  Nutrición ({Math.round(weights.nutrition * 100)}%)
+                </span>
+                <span className="tabular-nums font-bold text-text-primary">
+                  {nutrition != null ? nutrition : "—"}
+                </span>
+              </div>
+              <div className="h-[5px] w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-domain-nutrition"
+                  style={{
+                    width: `${nutrition != null ? Math.min(100, Math.max(4, nutrition)) : 0}%`,
+                  }}
+                />
+              </div>
             </div>
-            <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-              <div
-                className="h-full rounded-full bg-[#24A148]"
-                style={{
-                  width: `${nutrition != null ? Math.min(100, Math.max(4, nutrition)) : 0}%`,
-                }}
-              />
-            </div>
-          </div>
 
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="font-medium text-[#5A5A60]">
-                Actividad ({Math.round(weights.activity * 100)}%)
-              </span>
-              <span className="tabular-nums font-bold text-text-primary">
-                {activity != null ? activity : "—"}
-              </span>
-            </div>
-            <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
-              <div
-                className="h-full rounded-full bg-[#E06500]"
-                style={{
-                  width: `${activity != null ? Math.min(100, Math.max(4, activity)) : 0}%`,
-                }}
-              />
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-medium text-text-secondary">
+                  Actividad ({Math.round(weights.activity * 100)}%)
+                </span>
+                <span className="tabular-nums font-bold text-text-primary">
+                  {activity != null ? activity : "—"}
+                </span>
+              </div>
+              <div className="h-[5px] w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-domain-strength"
+                  style={{
+                    width: `${activity != null ? Math.min(100, Math.max(4, activity)) : 0}%`,
+                  }}
+                />
+              </div>
             </div>
           </div>
         </div>

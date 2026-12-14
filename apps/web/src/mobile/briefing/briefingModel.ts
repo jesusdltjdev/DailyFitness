@@ -1,11 +1,12 @@
-import type {
-  BriefingDecision,
-  DailyBriefingState,
-  DayPlanItem,
-  GymRoutine,
-  MuscleGroupTag,
-  ScenarioProfile,
-  SessionLogEntry,
+import {
+  type BriefingDecision,
+  type DailyBriefingState,
+  type DayPlanItem,
+  type GymRoutine,
+  isDemoScenario,
+  type MuscleGroupTag,
+  type ScenarioProfile,
+  type SessionLogEntry,
 } from "../types";
 
 export const BRIEFING_AI_NOTICE =
@@ -20,6 +21,7 @@ export type BriefingSlideId =
   | "db02"
   | "db03"
   | "db04"
+  | "db04b"
   | "db05"
   | "db05b"
   | "db06a"
@@ -30,6 +32,7 @@ export const SLIDE_TITLES: Record<BriefingSlideId, string> = {
   db02: "Sueño de anoche",
   db03: "Variabilidad cardíaca",
   db04: "Estado general",
+  db04b: "Recomendación del Coach",
   db05: "Decisión de hoy",
   db05b: "Gimnasio",
   db06a: "Nutrición para hoy",
@@ -80,7 +83,13 @@ export function getAuroraStyle(slideId: BriefingSlideId, profile: ScenarioProfil
       return {
         height: 220,
         background:
-          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(195, 240, 211, 0.44), rgba(242, 242, 247, 0) 78%)",
+          "radial-gradient(ellipse 92% 92% at 50% -16%, rgba(36, 161, 72, 0.16), rgba(242, 242, 247, 0) 78%)",
+      };
+    case "db04b":
+      return {
+        height: 220,
+        background:
+          "radial-gradient(ellipse 88% 88% at 50% -10%, rgba(0, 122, 255, 0.16), rgba(242, 242, 247, 0) 78%)",
       };
     case "db05":
       if (today?.sessionType === "rest" && profile.briefing.kind !== "missed_session") {
@@ -127,7 +136,9 @@ export function getNutritionSlideId(profile: ScenarioProfile): "db06a" | "db06b"
 
 export function getBriefingSlides(profile: ScenarioProfile): BriefingSlideId[] {
   const today = getTodayPlanItem(profile.week1Days);
-  const base: BriefingSlideId[] = ["db01", "db02", "db03", "db04", "db05"];
+  const base: BriefingSlideId[] = isDemoScenario(profile.id)
+    ? ["db01", "db02", "db03", "db04", "db04b", "db05"]
+    : ["db01", "db02", "db03", "db04", "db05"];
   if (today?.sessionType === "rest" && profile.briefing.kind !== "missed_session") {
     return base;
   }
@@ -230,14 +241,14 @@ export function getSleepStages(
       label: "Profundo",
       percent: deep,
       durationLabel: formatCompactDuration((totalMinutes * deep) / 100),
-      color: "#4745C2",
+      color: "#5856D6",
     },
     {
       key: "rem",
       label: "REM",
       percent: rem,
       durationLabel: formatCompactDuration((totalMinutes * rem) / 100),
-      color: "#0A8FC7",
+      color: "#0066DB",
     },
     {
       key: "light",
@@ -251,7 +262,7 @@ export function getSleepStages(
       label: "Despierto",
       percent: awake,
       durationLabel: formatCompactDuration((totalMinutes * awake) / 100),
-      color: "#E8563A",
+      color: "#E06500",
     },
   ];
 }
