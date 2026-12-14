@@ -11,6 +11,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Documentación
 
+- Añadido `CODE_OF_CONDUCT.md` y enlazado desde `CONTRIBUTING.md` (#227).
 - **Auditoría de honestidad** del `README.md` y de la documentación frente al código, la CI y el despliegue.
 
 ## [0.4.0] - 2026-12-13

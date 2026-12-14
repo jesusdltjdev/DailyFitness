@@ -36,3 +36,4 @@ bash tools/privacy-guard.sh
 * Respeta las reglas fijas del proyecto: sin campos de texto libre (`extra="forbid"`), sin secretos ni claves BYOK persistidas, perfiles Demo de solo lectura y sin SQL destructivo.
 * La rama `main` exige que pasen las cinco comprobaciones obligatorias de CI (`api`, `web`, `contracts`, `compose`, `privacy`), además del análisis estático de CodeQL.
 * Para problemas de seguridad, no abras un *issue* ni una PR pública: sigue [`SECURITY.md`](SECURITY.md).
+* La convivencia en el repositorio se rige por el [código de conducta](CODE_OF_CONDUCT.md).
