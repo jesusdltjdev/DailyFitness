@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Añadido
+
+- Segunda pasada de pruebas de mutación del dominio puro (`training_load`, `hrv_recovery`, `progression`, `strength_progression`, `athlete_level`, `session_targets`, `health_trends`, `fitness_score`, `plan_skeleton`, `cold_start_plan`): 10 ficheros `test_mutation_*.py` suben la puntuación de 63-93 % a 96-100 % (vivos restantes equivalentes); solo pruebas y doc `docs/backend/10-PRUEBAS_DE_MUTACION.md`.
+
 ### Corregido
 
 - Endurecimiento de los *endpoints* públicos (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB).
