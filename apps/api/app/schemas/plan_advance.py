@@ -6,9 +6,9 @@ returns the detailed next week and the slid outline as codes. Stateless: nothing
 
 from datetime import date, timedelta
 from itertools import pairwise
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 
 from app.domain.models import AthleteLevel
 from app.domain.periodization import BLOCK_WEEKS, Goal, WeekKind
@@ -21,6 +21,8 @@ MAX_VOLUME_FACTOR = 2.0
 # Weekly systemic load ceiling (AU), far above any real week; rejects absurd numbers [P].
 MAX_WEEKLY_LOAD_AU = 20_000.0
 MAX_SESSIONS_PER_WEEK = 14
+
+WeeklyLoad = Annotated[float, Field(ge=0, le=MAX_WEEKLY_LOAD_AU)]
 
 
 class AdvanceOutlineWeek(StrictModel):
@@ -49,14 +51,7 @@ class PlanAdvanceRequest(StrictModel):
     # The coming weeks, next week first, one week apart.
     outline: list[AdvanceOutlineWeek] = Field(min_length=1, max_length=BLOCK_WEEKS)
     # Weekly load (AU) of the last weeks, oldest first; 0 for a week without data.
-    weekly_load_au: list[float] = Field(max_length=HISTORY_WEEKS)
-
-    @field_validator("weekly_load_au")
-    @classmethod
-    def _loads_in_range(cls, loads: list[float]) -> list[float]:
-        if any(not 0 <= load <= MAX_WEEKLY_LOAD_AU for load in loads):
-            raise ValueError("WEEKLY_LOAD_OUT_OF_RANGE")
-        return loads
+    weekly_load_au: list[WeeklyLoad] = Field(max_length=HISTORY_WEEKS)
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
