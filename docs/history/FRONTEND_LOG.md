@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Retirada de la vista heredada: `App` solo monta la maqueta móvil (#228)
+- Claude (worker Q4), rama `chore/legacy-unplug-app`: `App.tsx` queda en `<ShowcaseShell />`; se elimina `LegacyDesktopApp`, `isLegacyDesktopRoute` y sus pruebas (`/?legacy=1` ya no existe). Los módulos huérfanos se borran en los PR siguientes.
+
 ## [2026-12-14] — Retirada de la vista de escritorio heredada: E2E (#228)
 - Claude (worker Q4), rama `chore/legacy-e2e-cleanup`: elimina `cu05-reactive-rest.spec.ts` (ya portado a `phone-reactive-rest.spec.ts`) y la prueba de alcanzabilidad de `/?legacy=1`. Primer paso de la retirada; el archivo privado queda fuera del repositorio.
 
