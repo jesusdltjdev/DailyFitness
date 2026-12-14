@@ -1093,6 +1093,7 @@ export function MockStoreProvider({
     dashboardRequestIdRef.current += 1;
     nutritionRecalculateRequestIdRef.current += 1;
     dispatch({ type: "SWITCH_SCENARIO", scenarioId });
+    setDashboardFetchTick((tick) => tick + 1);
   }, []);
 
   const resetScenario = useCallback(() => {

@@ -1394,4 +1394,43 @@ describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", ()
       status: 404,
     });
   });
+
+  it("re-fetches dashboard when switchScenario is called with the already-active scenario", async () => {
+    const getDashboard = vi.fn((scenarioId: Parameters<PhoneDataSource["getDashboard"]>[0]) =>
+      mockDataSource.getDashboard(scenarioId),
+    );
+    const source: PhoneDataSource = {
+      ...mockDataSource,
+      getDashboard,
+    };
+
+    render(
+      <MockStoreProvider initialScenarioId="hybrid_optimal" dataSource={source}>
+        <ActiveScenarioProbe />
+      </MockStoreProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dash-status").textContent).toBe("ready");
+    });
+    expect(getDashboard).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reseleccionar activo" }));
+    await waitFor(() => {
+      expect(getDashboard).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId("dash-status").textContent).toBe("ready");
+    });
+  });
 });
+
+function ActiveScenarioProbe() {
+  const { state, switchScenario } = useMockStore();
+  return (
+    <div>
+      <span data-testid="dash-status">{state.dashboardStatus}</span>
+      <button type="button" onClick={() => switchScenario("hybrid_optimal")}>
+        Reseleccionar activo
+      </button>
+    </div>
+  );
+}
