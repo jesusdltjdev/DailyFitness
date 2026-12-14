@@ -50,11 +50,11 @@ El producto es una app de iPhone y el desarrollo va **primero por la interfaz**:
 
 La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
 
-### Recorrido en 90 segundos
+### Recorrido en 60 segundos
 
-<p align="center"><img src="docs/assets/demo-movil.gif" alt="Grabación de la maqueta móvil: alta con objetivo, fecha de carrera y días de la semana, plan de 4 semanas, sesión no realizada recolocada y hoja de evidencia del Coach" width="270"/></p>
+<p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno y nutrición de Carlos, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
 
-<sub>Grabación de la demo con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Se reproduce con [`tools/demo-capture`](tools/demo-capture/README.md), que incluye el guion de voz.</sub>
+<sub>Grabación de ~60 s con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Para volver a grabarla, consulta [«Grabar la demo»](docs/frontend/08-GRABAR_LA_DEMO.md), que incluye el guion de voz.</sub>
 
 ### Un mal día: el veto de seguridad
 
