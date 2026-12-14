@@ -237,3 +237,72 @@ def test_pasted_values_are_cleaned_and_old_names_still_work(
     assert settings.enable_live_demo is True
     # The header builds without a UnicodeEncodeError.
     httpx.Headers({"Authorization": f"Bearer {settings.groq_api_key.get_secret_value()}"})
+
+
+TPM_BODY = {
+    "error": {
+        "type": "rate_limit_exceeded",
+        "code": "rate_limit_exceeded",
+        "message": "Rate limit reached for model on tokens per minute (TPM): "
+        "Limit 8000, Used 7000, Requested 3000.",
+    }
+}
+
+
+def failing(response: httpx.Response) -> str:
+    with pytest.raises(LLMError) as raised:
+        Recorder(response).client().complete_json("s", "{}", {})
+    return str(raised.value)
+
+
+def test_error_message_carries_type_code_and_short_message() -> None:
+    message = failing(httpx.Response(400, json=TPM_BODY))
+    assert message.startswith("LLM_HTTP_400: rate_limit_exceeded: rate_limit_exceeded: Rate limit")
+    assert "tokens per minute (TPM): Limit 8000" in message
+
+
+def test_error_summary_redacts_the_key_and_key_shaped_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    leaky = {"error": {"type": "x", "message": f"bad {SECRET} gsk_abc123 sk-abc Bearer tok\x00en"}}
+    with caplog.at_level("WARNING", logger="app.agent.llm"):
+        message = failing(httpx.Response(401, json=leaky))
+    assert message == "LLM_HTTP_401: x: bad [redacted] [redacted] [redacted] [redacted] en"[:300]
+    assert SECRET not in caplog.text and "gsk_abc123" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(403, text="<html>bad gateway</html>"),
+        httpx.Response(401),
+        httpx.Response(401, json={"error": 7}),
+        httpx.Response(401, json=["error"]),
+    ],
+)
+def test_unusable_bodies_fall_back_to_the_status_code(response: httpx.Response) -> None:
+    assert failing(response) == f"LLM_HTTP_{response.status_code}"
+
+
+def test_huge_body_is_truncated() -> None:
+    body = {"error": {"message": "x" * 1_000_000}}
+    assert len(failing(httpx.Response(401, json=body))) <= 300
+
+
+def test_rate_limit_headers_are_logged_as_numbers_only(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    headers = {
+        "retry-after": "12",
+        "x-ratelimit-remaining-tokens": "0",
+        "x-ratelimit-limit-requests": "30",
+        "x-ratelimit-reset-tokens": "1m2s",
+        "x-ratelimit-remaining-requests": SECRET,
+        "set-cookie": "a=1",
+    }
+    with caplog.at_level("WARNING", logger="app.agent.llm"):
+        failing(httpx.Response(401, json=TPM_BODY, headers=headers))
+    assert "'retry-after': '12'" in caplog.text
+    assert "'x-ratelimit-remaining-tokens': '0'" in caplog.text
+    assert "'x-ratelimit-limit-requests': '30'" in caplog.text
+    assert "1m2s" not in caplog.text and SECRET not in caplog.text and "a=1" not in caplog.text
