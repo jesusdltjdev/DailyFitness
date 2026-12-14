@@ -5,6 +5,7 @@
 
 ---
 ## [2026-12-14] — Filtro no-MDR ampliado (raíces en inglés y españolas: fiebre, hipertensión, ansiedad, covid, `lesión cardiaca`…; `lesión` sola sigue permitida), `privacy-guard` con patrones `gsk_` y `vercel_` y listas blancas `.vercelignore` (API y web) en lugar de `.gcloudignore`, prueba del guard con clave falsa creada en ejecución, y nota en `plans.py`, `daily.py` y ADR-011: los *endpoints* *stateless* confían en `safety_flags` del cliente y no imponen seguridad.
+## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
 
 ## [2026-12-14] — Proveedor en vivo de la demo: `groq` (solo servidor, `LIVE_PROVIDER=groq|mistral`, por defecto `mistral`), `ENABLE_LIVE_DEMO` y `LIVE_DAILY_BUDGET[_PER_IP]` con los nombres Mistral como alias, respaldo al *snapshot* ante cualquier excepción, valores de entorno sin BOM ni espacios; docs 09, 12, ADR-003, README y `CHANGELOG.md` 0.5.1.

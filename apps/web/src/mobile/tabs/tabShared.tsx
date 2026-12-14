@@ -438,7 +438,7 @@ export function DashboardErrorCard({
       <button
         type="button"
         onClick={onRetry}
-        className="w-full rounded-[14px] bg-domain-running-ink px-4 py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="min-h-[44px] w-full rounded-[14px] bg-domain-running-ink px-4 py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         Reintentar
       </button>
