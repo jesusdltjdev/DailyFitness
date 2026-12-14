@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — «Empezar sesión» del Día 1 abre la sesión de hoy
+
+- La tarjeta de calibración del Día 1 abría el briefing; ahora abre el gimnasio en vivo o la sesión de running previa según el plan de hoy (vuelve a Resumen). En descanso o sesión perdida el botón pasa a «Ver briefing». Regla compartida en `resolveStartSessionTarget`.
+
 ## [2026-12-14] — Un solo sistema de captura de la demo
 
 - README embebe `docs/assets/demo/demo-movil.webp` (~60 s); nueva guía `docs/frontend/08-GRABAR_LA_DEMO.md` con comandos y guion de voz actualizado; eliminados el guion de captura y el GIF anteriores.

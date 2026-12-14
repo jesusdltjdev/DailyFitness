@@ -155,6 +155,31 @@ export function getTodayPlanItem(days: DayPlanItem[]): DayPlanItem | null {
   );
 }
 
+export type StartSessionTarget = "live_gym" | "running_pre_session";
+
+interface StartSessionContext {
+  isRestMode: boolean;
+  /** Strength sessions only start when the user has a gym and an active routine. */
+  hasGymRoutine: boolean;
+}
+
+/** Same rules the Entreno tab uses to decide which session today's card opens. */
+export function resolveStartSessionTarget(
+  todayItem: DayPlanItem | null,
+  { isRestMode, hasGymRoutine }: StartSessionContext,
+): StartSessionTarget | null {
+  if (isRestMode || todayItem === null) return null;
+  if (
+    todayItem.status === "missed" ||
+    todayItem.status === "rest" ||
+    todayItem.sessionType === "rest"
+  ) {
+    return null;
+  }
+  if (todayItem.sessionType === "strength") return hasGymRoutine ? "live_gym" : null;
+  return "running_pre_session";
+}
+
 export function getDecisionStatusLabel(briefing: DailyBriefingState): string {
   const labels: Record<BriefingDecision, string> = {
     pending: "Pendiente",

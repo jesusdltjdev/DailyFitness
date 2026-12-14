@@ -125,6 +125,10 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     await expect(phone.getByText(/Sin gimnasio/)).toBeVisible();
     await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
 
+    // Rest day today: no "Empezar sesión"; the briefing stays reachable from the same slot.
+    await expect(phone.getByRole("button", { name: "Empezar sesión" })).toHaveCount(0);
+    await expect(phone.getByRole("button", { name: "Ver briefing" })).toBeVisible();
+
     // --- Pass 2: Focus "Híbrido (Running + Fuerza)", 10K without "Plazo corto" ---
     await phone.getByRole("button", { name: "Repetir configuración inicial" }).click();
     await expectStep(phone, 1);
@@ -197,6 +201,14 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     await expect(
       testGuide(page).getByText(/Objetivo 10K \(18 abr 2027\) · 5 días\/sem · Gimnasio/),
     ).toBeVisible();
+
+    // Strength today with gym: "Empezar sesión" opens the live gym view (not the briefing)
+    // and Volver returns to the Resumen day-one card.
+    await phone.getByRole("button", { name: "Empezar sesión" }).click();
+    await expect(phone.getByTestId("live-gym-view")).toBeVisible();
+    await expect(phone.getByTestId("briefing-flow")).toHaveCount(0);
+    await phone.getByRole("button", { name: /Volver/ }).click();
+    await expect(phone.getByTestId("state-01-calibration")).toBeVisible();
 
     // --- Plan preview (4 weeks, 7 detailed days, blocks, no "mesociclo") ---
     await phone.getByRole("button", { name: "Ver plan" }).click();

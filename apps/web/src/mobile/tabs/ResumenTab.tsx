@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { getDecisionStatusLabel, getLatestAlternativeLog } from "../briefing/briefingModel";
+import {
+  getDecisionStatusLabel,
+  getLatestAlternativeLog,
+  getTodayPlanItem,
+  resolveStartSessionTarget,
+} from "../briefing/briefingModel";
 import {
   DASHBOARD_NETWORK_ERROR_MESSAGE,
   type DashboardConsistencyDay,
@@ -422,6 +427,10 @@ export function ResumenTab() {
     profile.week1Days[4];
 
   const { briefing, nutrition } = profile;
+  const startTarget = resolveStartSessionTarget(getTodayPlanItem(profile.week1Days), {
+    isRestMode,
+    hasGymRoutine: profile.hasGymAccess && activeRoutine !== undefined,
+  });
   const statusLabel = isRestMode ? REACTIVE_REST_TITLE : getDecisionStatusLabel(briefing);
   const againstRecommendation =
     !isRestMode &&
@@ -934,7 +943,17 @@ export function ResumenTab() {
       {isDayOneCalibration ? (
         <DayOneCalibrationCard
           profile={profile}
-          onStartSession={() => setOverlay("briefing")}
+          canStartSession={startTarget !== null}
+          onStartSession={() => {
+            if (startTarget === null) return;
+            setDetail(
+              startTarget,
+              startTarget === "running_pre_session"
+                ? { returnTo: "resumen", runningPreviewId: null }
+                : { returnTo: "resumen" },
+            );
+          }}
+          onOpenBriefing={() => setOverlay("briefing")}
           onViewPlan={() => setActiveTab("entreno")}
           onOpenHealthConnect={() => setOverlay("conexiones_salud")}
           onOpenSleep={() => setDetail("sleep_detail", { returnTo: "resumen" })}

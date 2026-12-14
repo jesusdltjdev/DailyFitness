@@ -40,7 +40,9 @@ describe("State_01 (State_01_Calibracion_Dia1 · CU-07)", () => {
     const { container } = render(
       <DayOneCalibrationCard
         profile={profile}
+        canStartSession
         onStartSession={onStartSession}
+        onOpenBriefing={vi.fn()}
         onViewPlan={onViewPlan}
         onOpenHealthConnect={onStartSession}
         onRestartOnboarding={onRestartOnboarding}
@@ -120,5 +122,26 @@ describe("State_01 (State_01_Calibracion_Dia1 · CU-07)", () => {
     const connectButtons = within(phone).getAllByRole("button", { name: "Conectar Salud" });
     fireEvent.click(connectButtons[0] as HTMLElement);
     expect(within(phone).getByTestId("health-connections-detail")).toBeDefined();
+  });
+
+  it("Empezar sesión opens today's session detail, not the briefing, and returns to Resumen", async () => {
+    render(<ShowcaseShell initialScenarioId="onboarding" dataSource={mockDataSource} />);
+    const phone = screen.getByTestId("phone-frame");
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Empezar configuración" }));
+    for (let step = 0; step < 6; step += 1) {
+      fireEvent.click(within(phone).getByRole("button", { name: "Continuar" }));
+    }
+    fireEvent.click(within(phone).getByRole("button", { name: "Crear plan inicial" }));
+    await waitFor(() => {
+      expect(within(phone).getByTestId("state-01-calibration")).toBeDefined();
+    });
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Empezar sesión" }));
+    expect(within(phone).getByTestId("running-pre-session-detail")).toBeDefined();
+    expect(within(phone).queryByTestId("briefing-flow")).toBeNull();
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Listo" }));
+    expect(within(phone).getByTestId("state-01-calibration")).toBeDefined();
   });
 });
