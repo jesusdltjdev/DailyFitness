@@ -100,6 +100,7 @@ Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings
 | `gemini` | `gemini-3.5-flash-lite` (`LLM_GEMINI_MODEL`) | No |
 | `openai` | `gpt-6-luna` (`LLM_OPENAI_MODEL`) | `7` |
 | `local_openai_compatible` | `local-model` (`LLM_LOCAL_MODEL`) | `7` |
+| `mistral` (clave de servidor, solo Demo) | `mistral-small-latest` (`MISTRAL_MODEL`) | `7` (`random_seed`) |
 
 Los modelos por defecto **no se han confirmado con una llamada real**. Las URL base de Gemini y OpenAI están fijadas en código; el proveedor local solo existe con `APP_ENV=local`.
 
@@ -131,6 +132,30 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 Hay un intento y una corrección. Si ambos fallan se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
 Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura (detalle en el documento 10, §3).
+
+### 5.1.1 Proveedor `mistral` en la demo pública (`ADR-003`)
+
+`POST /api/v1/coach/prescribe-demo` (`prescribeDemo`) responde a la demo en la nube con el RAG real (corpus en Neon, HNSW + RRF, fragmentos citados) y la redacción de Mistral. La web móvil lo usa para cargar la prescripción del Coach.
+
+* **Solo perfiles Demo** (`is_demo`): cualquier otro perfil responde `404` sin llamar al proveedor. No escribe nada.
+* **Solo campos sin identificadores:** el mismo *prompt* numérico de §5.1 (sesión prevista, decisión de seguridad, métricas, objetivos y evidencia). Un test de contrato comprueba la URL, las claves del cuerpo y que no viajan `user_id`, nombre ni IP.
+* **Mismo esquema y mismos *guardrails*:** `json_schema` estricto, validación Pydantic, *guardrails* de salida y anclaje de cifras, igual que el modelo local. `source_mode = live_server`, `llm_provider = mistral`.
+* **Clave solo en el servidor:** `MISTRAL_API_KEY` en Vercel. No es BYOK: `X-LLM-Provider: mistral` se rechaza en `/coach/prescribe`. La clave no llega a la base de datos, los *logs*, las respuestas ni la web.
+* **Punto de acceso UE** fijado en código: `https://api.eu.mistral.ai/v1`. *Timeout* de 20 s y un reintento ante *timeout*, `429` o `5xx`.
+* **Presupuesto diario** (día UTC): `MISTRAL_DAILY_BUDGET` (200) para toda la demo y `MISTRAL_DAILY_BUDGET_PER_IP` (5) por IP. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores son **por instancia** de Vercel: con el plan gratuito no hay gasto, y con el de pago el techo real es el límite de gasto de la consola de Mistral (doc 12 §6.5).
+* ***Kill switch*:** `ENABLE_MISTRAL_LIVE=false` (valor por defecto) apaga la llamada sin tocar código.
+* **Respaldo:** si está apagado, sin presupuesto, o ante cualquier error del proveedor o falta de evidencia, se sirve el *snapshot* guardado (`precalculated`) con el mismo aviso de IA del art. 50. El *log* solo registra el tipo de error.
+
+**Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto por defecto (200 al día) el peor caso es ≈ 0,26 $ al día por instancia, ≈ 8 $ al mes. Estas cifras son estimaciones: **no se ha hecho ninguna llamada real** (no hay clave todavía).
+
+**Plan para la demo: el gratuito (*Experiment*).** Según guías de terceros (sin comprobar en la consola), incluye la API tras verificar un teléfono, sin tarjeta, con un límite de unas **1 petición por segundo** y cupos de *tokens* muy por encima de lo que usa la demo (200 llamadas al día ≈ 1 M de *tokens*). Si dos visitantes coinciden en el mismo segundo, Mistral responde `429`: el cliente reintenta una vez y, si vuelve a fallar, se sirve el *snapshot*, así que el visitante no ve ningún error. Coste: cero.
+
+Límites del plan gratuito:
+
+* **Entrenamiento con los datos:** Mistral puede usar lo enviado para entrenar, salvo que se desactive en la consola. La demo solo envía cifras inventadas y sin identificadores, así que es aceptable (`ADR-003` §9), pero la exclusión debe activarse igualmente.
+* **Sin retención cero ni contrato de encargado:** el doc 09 los exige antes de tratar datos de usuarios reales. La app final necesita el plan de pago (*Scale*), que no entrena con los datos, con la retención cero pedida por escrito. Nunca enviar datos reales con el plan gratuito.
+
+El coste por llamada de arriba solo aplica al plan de pago.
 
 ### 5.3 Persistencia
 
@@ -216,7 +241,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 Lo que sigue sin demostrarse:
 
 - Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
-- Con 47 filas (63 desde el corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
+- Con 63 filas (47 antes del corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
@@ -405,9 +430,9 @@ Qué no demuestra: dos ejecuciones de un modelo no determinista, sin intervalo d
 
 ## 9. Pendiente
 
-Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos). No consta una ingesta posterior de los 16 fragmentos de objetivos de carrera en Neon.
+Hecho: Neon tiene las migraciones 004 a 016, las semillas Demo y el corpus completo de 63 fragmentos (`scripts/ingest_knowledge.py`; los 47 iniciales el 2026-12-07 y los 16 de objetivos de carrera después, hasta `v0.4.0`).
 
 | Tarea | Necesita |
 | :--- | :--- |
-| `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
+| `eval-rag` con Mistral (`EVAL_LLM_PROVIDER=mistral`), confirmar el modelo y medir `RNF-02` (p95 < 8 s) | Clave de Mistral (doc 12 §6.5) |
 | Verificar una traza real | Claves de Langfuse |

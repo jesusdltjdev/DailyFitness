@@ -8,6 +8,24 @@
 ## [2026-12-14] — Historial semanal real en el avance de semana del móvil (`CU-08`)
 - Claude (worker Q5), rama `feat/mobile-weekly-history` (Closes #234): `mapApiDashboardToView` expone `weeklyHistory` (`Dashboard.weekly_history`, tipos generados) y la hoja del plan mensual lista «Semanas anteriores» (hechas / perdidas / UA). En modo conectado, `apiDataSource.advanceWeeklyPlan` usa la carga real de esas semanas como `weekly_load_au`; el modo mock mantiene los fixtures. Vitest ampliado; sin cambios de selectores E2E (E2E no ejecutado en local: sin Docker).
 
+## [2026-12-14] — Pulido de plan semanal, vista de 30 días y barra proporcional en `Entreno` (Closes #252)
+- Gemini / Antigravity (worker G9d), rama `feat/phone-entreno-plan-polish`: extrae el componente único de celda `PlanDayCell` y la barra interactiva `PlanWeekBar` (`apps/web/src/mobile/tabs/planCalendar.ts` y `PlanCalendarCells.tsx`), reutilizados tanto en la barra semanal de `EntrenoTab` como en la nueva cuadrícula de 30 días de `MonthlyPlanSheet`. Los días no realizados (`status === "missed"`) conservan su estado en datos para `CU-05`/`CU-08`/`CU-10` pero se representan con el mismo lenguaje neutro de descanso (sin aspa ni punto de alerta, leyenda y `aria-label` neutros). Arrastrar hacia abajo la barra semanal (puntero y táctil, con respaldo para `prefers-reduced-motion`) o pulsar el tirador accesible por teclado abre la vista de 30 días con «Hoy» marcado y bloques legibles. Introduce `workoutStructure.ts` y `WorkoutStructureBar.tsx` para sustituir la barra decorativa en `EntrenoTab` y `RunningPreSessionDetail` por segmentos proporcionales que suman el `100 %` exacto según los bloques y zonas reales (tokens W3C de Garmin `Z1`–`Z5` y fuerza) en rodaje suave, intervalos, tirada larga y gimnasio/híbrido. Verificación visual Playwright en 6 resoluciones (`1440×900` a `320×568`), pruebas Vitest en `EntrenoPlanPolish.test.tsx` y `EntrenoDetails.test.tsx`, y 22/22 pruebas E2E en verde.
+
+## [2026-12-14] — Retirada de la vista heredada: documentación (#228)
+- Claude (worker Q4), rama `docs/legacy-retirement-cleanup`: el README pasa a una sola vista (maqueta móvil), sin enlaces a `/?legacy=1`, capturas de escritorio ni Recharts/OpenStreetMap; actualiza `RF-06` (superado), el test vinculado de `CU-04`, el aviso Art. 50, `06-COMPONENT_SPECS`, `ADR-011` (seguimiento), la auditoría de despliegue y los apuntes de aprendizaje. Se borran `calendario.webp`, `carrera.webp` y `coach-evidencia.webp`. El historial de ADR y `docs/core/legacy` (arquitectura Expo) se mantienen.
+
+## [2026-12-14] — Retirada de la vista heredada: dependencias y CSP (#228)
+- Claude (worker Q4), rama `chore/legacy-prune-deps`: elimina `recharts` (la maqueta móvil usa SVG propio), regenera `pnpm-lock.yaml` y quita `https://tile.openstreetmap.org` de `img-src` en `vercel.json` (ya nada carga teselas); la prueba de cabeceras exige ahora `img-src` solo con `self`, `data:` y `blob:`.
+
+## [2026-12-14] — Retirada de la vista heredada: módulos de escritorio eliminados (#228)
+- Claude (worker Q4), rama `chore/legacy-remove-features`: borra `features/*`, `components/`, `hooks/` y sus pruebas (incluidos el modal BYOK y los módulos de perfil personal, ya archivados en privado fuera del repositorio). Unen los pasos 3 y 5 del plan porque el perfil depende del resto. La maqueta móvil no importaba nada de ellos.
+
+## [2026-12-14] — Retirada de la vista heredada: `App` solo monta la maqueta móvil (#228)
+- Claude (worker Q4), rama `chore/legacy-unplug-app`: `App.tsx` queda en `<ShowcaseShell />`; se elimina `LegacyDesktopApp`, `isLegacyDesktopRoute` y sus pruebas (`/?legacy=1` ya no existe). Los módulos huérfanos se borran en los PR siguientes.
+
+## [2026-12-14] — Retirada de la vista de escritorio heredada: E2E (#228)
+- Claude (worker Q4), rama `chore/legacy-e2e-cleanup`: elimina `cu05-reactive-rest.spec.ts` (ya portado a `phone-reactive-rest.spec.ts`) y la prueba de alcanzabilidad de `/?legacy=1`. Primer paso de la retirada; el archivo privado queda fuera del repositorio.
+
 ## [2026-12-14] — Captura reproducible de la demo móvil (90 s)
 - Claude (worker P8), rama `docs/demo-capture`: añade `tools/demo-capture/` (guion Playwright con ritmo pausado en viewport iPhone, comandos y guion de voz en español) y el GIF `docs/assets/demo-movil.gif` en el README. Sin cambios en el código de la app; datos Demo inventados.
 

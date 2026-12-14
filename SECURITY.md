@@ -32,3 +32,8 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 
 * Auditoría del despliegue público (CORS, CSP, cabeceras, límites de tamaño, caché y *firewall*): [`docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md).
 * Requisitos de privacidad y cumplimiento UE para la app final (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
+
+## Cadena de suministro
+
+* Las acciones de GitHub se fijan por SHA de *commit*, los *workflows* usan permisos mínimos y Dependabot propone actualizaciones semanales (`npm`, `uv`, `github-actions`, `docker`).
+* Los *workflows* `security.yml` (`pip-audit`, `pnpm audit`, OpenSSF Scorecard) informan sin bloquear; cada *release* adjunta SBOM CycloneDX. Detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).

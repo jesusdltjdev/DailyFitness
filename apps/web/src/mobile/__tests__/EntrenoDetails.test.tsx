@@ -36,18 +36,28 @@ describe("EntrenoDetails (Polish Slice C)", () => {
     expect(within(phone).queryByRole("tablist", { name: "Navegación principal móvil" })).toBeNull();
     expect(within(runningDetail).getByText("Sesión planificada")).toBeDefined();
     expect(within(runningDetail).getByText("Edición rápida de bloques")).toBeDefined();
-    expect(within(runningDetail).getByText("5×800 m")).toBeDefined();
+    expect(within(runningDetail).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
+    expect(within(runningDetail).getByText("29 min Z2")).toBeDefined();
     expect(within(runningDetail).getByText(MOBILE_AI_NOTICE)).toBeDefined();
 
-    // Toggle unit display to FC and adjust reps stepper
+    // Toggle unit display to FC on today's easy run
     fireEvent.click(within(runningDetail).getByRole("button", { name: "FC" }));
-    expect(within(runningDetail).getAllByText("FC 172–180 lpm").length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(within(runningDetail).getByRole("button", { name: "Sumar serie" }));
-    expect(within(runningDetail).getByText("6×800 m")).toBeDefined();
+    expect(within(runningDetail).getAllByText("FC 136–148 lpm").length).toBeGreaterThanOrEqual(2);
+    assertGuardrails(container);
+
+    // Return to Entreno and open Thursday's interval session to verify interval bars + reps stepper
+    fireEvent.click(within(runningDetail).getByRole("button", { name: "Volver a Entreno" }));
+    expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
+    fireEvent.click(within(phone).getByRole("button", { name: /Jue 3 dic/i }));
+    fireEvent.click(within(phone).getByTestId("entreno-running-today-card"));
+    const intervalDetail = within(phone).getByTestId("running-pre-session-detail");
+    expect(within(intervalDetail).getByText("4×6 min")).toBeDefined();
+    fireEvent.click(within(intervalDetail).getByRole("button", { name: "Sumar serie" }));
+    expect(within(intervalDetail).getByText("5×6 min")).toBeDefined();
     assertGuardrails(container);
 
     // Return to Entreno
-    fireEvent.click(within(runningDetail).getByRole("button", { name: "Volver a Entreno" }));
+    fireEvent.click(within(intervalDetail).getByRole("button", { name: "Volver a Entreno" }));
     expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
 
     // Switch to fatigue_veto and verify honest Ajustado por seguridad comparison

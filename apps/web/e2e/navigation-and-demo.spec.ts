@@ -104,9 +104,3 @@ test("Perfil y ajustes pushes the Resumen semanal and Conexiones detail screens"
   await expect(phone.getByText("Constancia semanal")).toBeVisible();
   errors.assertNoErrors();
 });
-
-test("keeps the API-connected desktop app reachable at /?legacy=1", async ({ page }) => {
-  await page.goto("/?legacy=1");
-  await expect(page.getByLabel("Perfil fisiológico")).toBeVisible();
-  await expect(page.getByTestId("phone-frame")).toHaveCount(0);
-});

@@ -60,7 +60,7 @@ Este diseño cierra por arquitectura el vector de *prompt injection* directo del
 | **RF-03** | Ingesta Local | El sistema debe soportar un 4.º perfil (`personal-garmin`) oculto por completo en producción mediante *feature flag* de entorno (`ENABLE_PERSONAL_PROFILE=false` por defecto) y visible solo en local junto a un disparador discreto de sincronización con `Garmin Personal API` oficial, preservando siempre el atributo `source_device`. | Must | `CU-01` | 
 | **RF-04** | Dominio Determinista | `apps/api/app/domain/` debe calcular en Python puro (sin intervención del LLM): *Fitness Score* (30 % Descanso / 30 % Nutrición / 40 % Actividad), `LnRMSSD` + bandas basales `SWC1`/`SWC2`, `sRPE` + `EWMA ACWR (7:28)`, `e1RM` (fórmula de Epley) y presupuesto de combustible (`Jeukendrup`/`ACSM`). | Must | `CU-02` | 
 | **RF-05** | Aislamiento de Entradas | Todos los contratos de entrada hacia la API y el grafo `LangGraph` deben rechazar texto libre (`extra="forbid"` en `Pydantic v2`). Nutrición acepta únicamente valores numéricos de calorías, macronutrientes y micronutrientes (sin nombres de alimentos), y el feedback subjetivo se restringe a escalares acotados mediante *sliders* (`sRPE` 1–10 y sensación post-sesión 1–5). | Must | `CU-02`, `CU-03` | 
-| **RF-06** | Dashboard Web | La aplicación debe ofrecer las 3 vistas del MVP (`Dashboard + Coach`, `Salud y Biometría`, `Entrenamiento y Nutrición`) con selector superior de perfiles Demo y consumo exclusivo del cliente tipado autogenerado desde `openapi.json` (`@hey-api/openapi-ts`). | Must | `CU-01`, `CU-02` | 
+| **RF-06** | Dashboard Web *(superseded por `ADR-011`: la vista de escritorio se retiró y la maqueta móvil la sustituye)* | La aplicación debe ofrecer las 3 vistas del MVP (`Dashboard + Coach`, `Salud y Biometría`, `Entrenamiento y Nutrición`) con selector superior de perfiles Demo y consumo exclusivo del cliente tipado autogenerado desde `openapi.json` (`@hey-api/openapi-ts`). | Must | `CU-01`, `CU-02` | 
 | **RF-07** | RAG / LangGraph | El motor del Coach debe ejecutarse como un grafo `LangGraph` de 4 nodos: 1) Fisiología determinista $\rightarrow$ 2) *Query Synthesizer* determinista por plantillas $\rightarrow$ 3) *Hybrid Retriever* (`pgvector` HNSW + `tsvector` RRF) $\rightarrow$ 4) Coach + *Guardrail* de seguridad con salida estructurada validada por `Pydantic v2`. | Must | `CU-03` | 
 | **RF-08** | Guardrail Clínico/Deportivo | El nodo *Guardrail* debe aplicar un veto determinista duro: queda prohibido prescribir alta intensidad (`Z4`/`Z5` o fuerza máxima $> 85 \%$ 1RM) cuando exista VHR crítica (`< SWC2`), sueño `< 5 h`, `ACWR > 1,5`, `sRPE >= 9`, anomalía extrema de FC reposo o valoración escalar mínima (`1/5`). Ante anomalías biométricas severas debe recomendar descanso y valoración por profesional sanitario sin emitir jamás diagnósticos médicos ni pautas farmacológicas (límite MDR). | Must | `CU-03` | 
 | **RF-09** | Modo Demo vs. Live (`BYOK`) | La interfaz debe incluir un conmutador superior `Demo (Precalculado) / Live (BYOK)`. En modo `Demo`, sirve al instante los snapshots precalculados en BD. En modo `Live (BYOK)`, abre un modal seguro donde el evaluador selecciona proveedor vía header `X-LLM-Provider` con valores cerrados `gemini`, `openai` o `local_openai_compatible` (este último habilitado solo en `APP_ENV=local`), introduce su API key efímera y pulsa **«Regenerar prescripción en vivo»** para ejecutar `LangGraph` sobre el perfil activo. En local también se soporta configuración vía `.env`. | Must | `CU-03` | 
@@ -165,7 +165,7 @@ Los 3 perfiles Demo son **tres atletas híbridos inventados y distintos** (sexo,
 
   * **Then** se despliega el *Evidence Drawer* mostrando cada `chunk_id` citado, el extracto textual recuperado de `pgvector`, el título de la fuente científica y su puntuación de relevancia, manejando limpiamente los estados de carga y error.
 
-* **Test Automatizado Vinculado (CI):** `apps/web/src/features/coach/__tests__/EvidenceDrawer.test.tsx` (`Vitest` + `React Testing Library`).
+* **Test Automatizado Vinculado (CI):** `apps/web/src/mobile/briefing/EvidenceSheet.test.tsx` (`Vitest` + `React Testing Library`).
 
 ### `CU-05` — Decisión Diaria Reactiva (*Stateless*)
 
@@ -233,7 +233,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Plazo corto | Maratón a 8 semanas | Plan con aviso; ninguna semana sobre +10 % |
 | Principiante | `beginner`, 5K | Sin series; 1 día de calidad suave desde la semana 2 |
 | Sin gimnasio | `gym=false` | Ninguna sesión de fuerza |
-| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | Ningún día de gimnasio: la carrera ocupa primero los días y el gimnasio solo toma los sobrantes (ADR-012); no es una reducción por fatiga |
+| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | 4 días de carrera y 1 día de gimnasio ligero (superior) cada semana: un día de rodaje cede su sitio para que quien tiene gimnasio conserve al menos 1 (ADR-012); no es una reducción por fatiga |
 | Disponibilidad | Solo sábado y domingo | Carreras solo esos días; tirada en `long_run_day` |
 | Contrato | Clave extra | `422` |
 
@@ -361,7 +361,7 @@ Esta matriz alimenta la suite automatizada `apps/api/tests/evals/test_cu03_eval_
 
 ## 7. Checklist de Aceptación Global (Definition of Done del MVP)
 
-* \[ \] Los 4 usuarios de `seed.sql` cargan correctamente en `Neon Free UE`, los snapshots Demo provienen del RAG real y las filas Demo son inmutables.
+* \[x\] Los 4 usuarios de `seed.sql` cargan correctamente en `Neon Free UE` (migraciones 004 a 016 y corpus de 63 fragmentos, `v0.4.0`), los snapshots Demo provienen del RAG real y las filas Demo son inmutables.
 
 * \[ \] Ningún endpoint ni nodo RAG acepta texto libre (`extra="forbid"` verificado en tests; nutrición solo numérica y feedback solo escalar).
 

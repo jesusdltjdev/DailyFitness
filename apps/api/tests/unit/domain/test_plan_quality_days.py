@@ -14,7 +14,7 @@
 | every goal x 4-40 weeks | hybrid and run athletes | same rules over the 28 days, 2 gym days |
 | light_gym_days | kinds, recorded hardness | strength next to a hard day or after a heavy one |
 | determinism | same answers twice | identical skeleton |
-| demo-fatiga gym days | run focus, 5 days, 5 run days, gym=yes | 0 gym days in every week |
+| demo-fatiga gym days | run focus, 5 days, gym=yes | 1 light gym day every week, 4 runs |
 | fewer run days | same 5 days, volume band 10-25 km | 4 run days + 1 gym day |
 """
 
@@ -107,7 +107,7 @@ DEMOS = {
 }
 EXPECTED_QUALITY = {
     "demo-optimo": [1, 1, 1, 1],
-    "demo-fatiga": [2, 2, 2, 1],
+    "demo-fatiga": [1, 1, 1, 1],
     "demo-doble": [1, 1, 1, 1],
     "demo-inicio": [0, 1, 1, 1],
 }
@@ -197,18 +197,21 @@ def test_the_same_answers_give_the_same_skeleton() -> None:
     assert first == build_plan_skeleton(DEMOS["demo-doble"], MONDAY, SATURDAY, ceiling=1.1)
 
 
-def test_a_runner_whose_run_days_fill_every_available_day_has_no_gym_day() -> None:
-    """Why demo-fatiga has no gym day after week 1 (its week 1 is its recorded history): a run
-    focus places its run days first and gym only takes the days left over. Not a fatigue
-    rule: its safety veto changes today's session, never the plan's structure."""
+def test_a_runner_whose_run_days_fill_every_available_day_keeps_a_light_gym_day() -> None:
+    """demo-fatiga (run focus, 5 days, volume cap of 5 run days, gym=yes): the week keeps one
+    light upper-body gym day in place of an easy run (owner rule); not a fatigue rule: its
+    safety veto changes today's session, never the plan's structure."""
     fatiga = DEMOS["demo-fatiga"]
     skeleton = build_plan_skeleton(fatiga, MONDAY, SATURDAY, ceiling=1.1)
 
-    assert run_days_per_week(fatiga) == len(fatiga.available_days) == 5
-    assert [week.kinds.count("strength") for week in skeleton.weeks] == [0, 0, 0, 0]
-    lighter = replace(fatiga, weekly_volume=WeeklyVolume.FROM_10_TO_25)
-    kinds = list(week_pattern(lighter, 1).values())
-    assert (run_days_per_week(lighter), kinds.count(DayKind.STRENGTH)) == (4, 1)
+    assert len(fatiga.available_days) == 5
+    assert run_days_per_week(fatiga) == 4
+    assert [week.kinds.count("strength") for week in skeleton.weeks] == [1, 1, 1, 1]
+    assert _routines(week_slots(fatiga, 1)) == [LIGHT_ROUTINE]
+    assert all(_hard_pairs(week.kinds) == [] for week in skeleton.weeks)
+    no_gym = replace(fatiga, gym=False)
+    assert run_days_per_week(no_gym) == 5
+    assert "strength" not in build_plan_skeleton(no_gym, MONDAY, SATURDAY, ceiling=1.1).day_kinds
 
 
 ALL_DAYS = list(Weekday)
@@ -245,7 +248,9 @@ def test_no_pattern_has_two_hard_days_in_a_row(
             assert _hard_pairs(kinds) == [], case
             assert kinds.count("strength") == gym_days, case
             light = {day for day, (_, routine) in slots.items() if routine is LIGHT_ROUTINE}
-            assert light == _week_light(kinds), case
+            # A run focus whose run days fill the week keeps one light gym day wherever it fits.
+            forced = focus is Focus.RUN and gym_days == 1 and light
+            assert forced or light == _week_light(kinds), case
             assert not any(slots[day][1] in HEAVY_ROUTINES for day in light), case
             if quality and len(days) >= 4:
                 assert "quality_run" in kinds, case

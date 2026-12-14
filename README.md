@@ -20,6 +20,16 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 </div>
 
+## English summary
+
+**DailyFitness** is a hybrid running, strength, recovery and nutrition coach. It builds a rolling 4-week plan toward a race date, gives a safety-aware suggestion for each day, and re-places a missed session instead of dropping it.
+
+- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM. If a draft breaks a safety rule twice, a deterministic session is served instead.
+- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login, invented data, and no model is called while you use it (Coach output is pre-generated snapshots). The older API-connected desktop view is at [`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1).
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Current run: 1,279 API tests pass (362 more need a database and are skipped in a plain local run), 244 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
+- **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
+
 > [!NOTE]
 > Aviso de transparencia (art. 50 del Reglamento de IA de la UE): las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
@@ -32,18 +42,13 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 | 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: la sesión de series se rebaja a rodaje suave y el plan guardado no cambia |
 | 2 | Elige **Carlos · Atleta híbrido**, pestaña **Entreno** → **Empezar entrenamiento** | Gimnasio en vivo: series, pesos y descanso |
 | 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
-| 4 | Abre **[la versión conectada a la API](https://dailyfitness-sigma.vercel.app/?legacy=1)** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
+| 4 | Elige **Atleta Óptimo**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
 
-## Dos vistas, un proyecto
+## Una vista, un proyecto
 
-El producto es una app de iPhone y el desarrollo va **primero por la interfaz**, así que la web tiene hoy dos vistas:
+El producto es una app de iPhone y el desarrollo va **primero por la interfaz**: la web es hoy una [**maqueta interactiva**](https://dailyfitness-sigma.vercel.app), diseñada en Penpot y conectada a la API desde `v0.4.0` ([`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)). Usa perfiles Demo inventados, de solo lectura: el alta, el plan, la decisión diaria y el descanso reactivo pasan por la API sin guardar nada. La versión de escritorio anterior (`/?legacy=1`) se retiró; su código se conserva fuera del repositorio.
 
-| Vista | Qué es | Datos |
-| :--- | :--- | :--- |
-| [**Móvil** (portada)](https://dailyfitness-sigma.vercel.app) | Maqueta interactiva de la app, diseñada en Penpot y conectada a la API desde `v0.4.0` ([`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)) | Perfiles Demo inventados: el alta, el plan y la decisión diaria pasan por la API sin guardar nada; parte de las pantallas aún usa datos de ejemplo del *frontend*. No llama a ningún modelo y los cambios se pierden al recargar |
-| [**Conectada a la API** (`/?legacy=1`)](https://dailyfitness-sigma.vercel.app/?legacy=1) | Versión de escritorio sobre FastAPI, el motor determinista, PostgreSQL y el grafo RAG | Perfiles Demo sintéticos de solo lectura, servidos por la API |
-
-La vista móvil se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
+La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
 
 ### Recorrido en 90 segundos
 
@@ -65,21 +70,6 @@ La vista móvil se conecta al *back-end* caso de uso a caso de uso ([estado](#es
 <img src="docs/assets/screenshots/movil-demo.webp" alt="Demo móvil: selector de escenarios a la izquierda, iPhone simulado en el centro y guía de prueba a la derecha" width="100%"/>
 </details>
 
-### Versión conectada a la API
-
-<table>
-  <tr>
-    <td width="33%"><img src="docs/assets/screenshots/calendario.webp" alt="Calendario del plan de 4 semanas con días de fuerza, series, rodaje, calidad y descanso"/></td>
-    <td width="33%"><img src="docs/assets/screenshots/carrera.webp" alt="Detalle de una carrera de 10,59 km con mapa OpenStreetMap, ritmo, frecuencia cardíaca, desnivel y parciales"/></td>
-    <td width="33%"><img src="docs/assets/screenshots/coach-evidencia.webp" alt="Cajón Evidencia utilizada del Coach IA con dos fragmentos citados y su puntuación RRF"/></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Plan de 4 semanas</sub></td>
-    <td align="center"><sub>Detalle de carrera</sub></td>
-    <td align="center"><sub>Evidencia del Coach</sub></td>
-  </tr>
-</table>
-
 Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026 (`demo-inicio` se añadió en `v0.4.0`):
 
 | Perfil | Situación | Sesión precalculada |
@@ -91,18 +81,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
 
-<sub>Capturas de la demo pública con perfiles inventados (vista móvil: 10 de diciembre de 2026; vista conectada: 8 de diciembre). Recorridos, parciales y series también son sintéticos.</sub>
-
-## English summary
-
-**DailyFitness** is a hybrid training app covering running, strength, recovery and nutrition. **[Try the live demo](https://dailyfitness-sigma.vercel.app)** (no sign-up).
-
-- **Back end:** a deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits; a 4-node **LangGraph** RAG workflow drafts the daily session and cites its evidence. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
-- **Two views:** the home page is an interactive **iPhone mock-up** with invented, session-only data; since v0.4.0 onboarding, the plan and the daily decision go through the stateless API, while some screens still use front-end sample data. The older API-connected desktop version is at **[`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1)**.
-- **Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW), full-text search fused with RRF, and Row Level Security.
-- **Hosting:** Vercel (web + Python Functions in Frankfurt) and Neon Postgres (EU).
-- **Run locally:** `docker compose up --build` → web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`.
-- **How it is built:** the author defines product, design, constraints and acceptance criteria; AI agents (Claude Code and Gemini) implement behind mandatory CI gates.
+<sub>Capturas de la demo pública con perfiles inventados (10 de diciembre de 2026). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Índice
 
@@ -139,7 +118,7 @@ Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo gra
 
 ## Funcionalidades
 
-Pantallas de la versión conectada a la API:
+Pantallas de la maqueta móvil:
 
 | Pantalla | Contenido |
 | :--- | :--- |
@@ -147,10 +126,10 @@ Pantallas de la versión conectada a la API:
 | Coach IA | Sesión del día, aviso de IA y cajón con los fragmentos de evidencia citados |
 | Salud | Sueño, VHR, FC en reposo y otras constantes con sus bandas de referencia |
 | Entreno y Calendario | Sesión estructurada (pasos, ejercicios, series y cargas), progresión y plan de 4 semanas |
-| Carreras e Historial | Actividades, resumen semanal, eficiencia aeróbica (`Pa:Hr`), detección de intervalos y GAP |
+| Carreras e Historial | Actividades, resumen semanal y detalle de carrera con parciales |
 | Gimnasio en vivo | Rutinas, series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
 | Nutrición | Presupuesto de energía y macronutrientes del día y balance semanal |
-| Perfil y conexiones | Nivel por disciplina y, solo en local, sincronización con Garmin |
+| Perfil y conexiones | Ajustes, niveles por disciplina y conexiones de salud (maqueta) |
 
 La vista móvil recorre además el alta de 8 pasos, el *Daily Briefing* con aceptación o rechazo del cambio propuesto, las pestañas Resumen, Salud, Entreno y Nutrición con sus pantallas de detalle, el gimnasio en vivo y los ajustes (código en [`apps/web/src/mobile`](apps/web/src/mobile)).
 
@@ -162,7 +141,7 @@ La vista móvil recorre además el alta de 8 pasos, el *Daily Briefing* con acep
 | `CU-01` | Demo inmutable y sincronización biométrica local | [`app/api/users.py`](apps/api/app/api/users.py), [`app/garmin/`](apps/api/app/garmin) |
 | `CU-02` | Cálculo fisiológico determinista | [`app/domain/`](apps/api/app/domain) |
 | `CU-03` | Prescripción diaria con RAG | [`app/agent/`](apps/api/app/agent) |
-| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceDrawer.tsx`](apps/web/src/components/EvidenceDrawer.tsx); en la vista móvil, [`EvidenceSheet.tsx`](apps/web/src/mobile/briefing/EvidenceSheet.tsx) (en `main`, aún sin publicar) |
+| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceSheet.tsx`](apps/web/src/mobile/briefing/EvidenceSheet.tsx) (en `main`, aún sin publicar) |
 | `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` (vista móvil: en `main`, aún sin publicar) |
 | `CU-06`–`CU-11` | Alta, plan inicial, avance semanal, decisión diaria, sesión no realizada y configuración (vista móvil) | [`app/api/plans.py`](apps/api/app/api/plans.py), [`app/api/daily.py`](apps/api/app/api/daily.py), [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts) |
 
@@ -397,7 +376,7 @@ El esquema completo, los roles y las funciones de búsqueda están en [`docs/bac
 
 | Capa | Tecnología |
 | :--- | :--- |
-| **Web** | React 19, Vite 8, TypeScript 7 (estricto), Tailwind CSS 4 con 32 *design tokens* W3C, Recharts, Biome, Vitest, Playwright |
+| **Web** | React 19, Vite 8, TypeScript 7 (estricto), Tailwind CSS 4 con 32 *design tokens* W3C, Biome, Vitest, Playwright |
 | **API** | Python 3.14, uv, FastAPI, Pydantic 2, LangGraph, Psycopg 3, Ruff, Pytest |
 | **Datos** | PostgreSQL 17, `pgvector` (HNSW), búsqueda de texto completo en español, *Row Level Security* |
 | **IA** | `intfloat/multilingual-e5-small` (384d, offline) · LLM local por Ollama o BYOK (Gemini, OpenAI) solo en Modo Live · trazas en Langfuse |
@@ -488,7 +467,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 - Con el LLM falso, 6 de los 10 borradores se rechazaron y se sirvió la sesión determinista: la seguridad mide en buena parte los *guardrails*.
 - Las citas existen, pero no siempre respaldan el texto. Una comprobación léxica sin umbral (cifras, zonas y tipos de sesión de la explicación frente al texto de los fragmentos citados) daba con el modelo real 5-6 de 13 casos respaldados, casi siempre porque la explicación describía la sesión con zonas que el fragmento no nombra. Tras pedir al modelo que no repita la sesión y comprobar sus cifras (doc 08 §7.9) da 10 de 13 en dos ejecuciones; siguen fallando `EVAL-05`, `EVAL-08` y `EVAL-11`. No entiende negaciones ni frases sin cifras.
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
-- Con 47 filas (63 con los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- Con 63 filas (47 antes de los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
 </details>
 
@@ -515,8 +494,7 @@ docker compose up --build
 
 | Servicio | URL |
 | :--- | :--- |
-| Web (vista móvil) | <http://localhost:5173> |
-| Web (conectada a la API) | <http://localhost:5173/?legacy=1> |
+| Web | <http://localhost:5173> |
 | API (documentación interactiva) | <http://localhost:8000/docs> |
 | PostgreSQL | `localhost:5432` |
 
@@ -583,9 +561,8 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 - **Sin claves en reposo.** La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
 - **Minimización.** El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
 - **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
-- **Mapas.** El recorrido del perfil personal se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas; solo los perfiles Demo cargan teselas de OpenStreetMap ([`ADR-008`](docs/core/adr/ADR-008-osm-tiles-demo-routes-only.md)).
 - **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).
-- **Almacenamiento del navegador.** `localStorage` solo guarda que se cerró el aviso de la demo y el borrador del gimnasio de la vista de escritorio; la vista móvil no guarda nada.
+- **Almacenamiento del navegador.** la maqueta móvil no guarda nada en el navegador.
 
 Política de divulgación responsable: [`SECURITY.md`](SECURITY.md). Análisis de cumplimiento en la UE (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
 
@@ -620,7 +597,7 @@ Los controles críticos se imponen por código y verificación automática, no p
 ```text
 DailyFitness/
 ├── apps/
-│   ├── web/                 # SPA React: mobile/ (prototipo), features/ y components/ (versión con API),
+│   ├── web/                 # SPA React: mobile/ (maqueta del iPhone),
 │   │                        # cliente generado en src/api/generated
 │   └── api/
 │       ├── app/
