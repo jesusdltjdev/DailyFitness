@@ -45,6 +45,12 @@ El producto es una app de iPhone y el desarrollo va **primero por la interfaz**,
 
 El siguiente paso es conectar la vista móvil al *back-end*, caso de uso a caso de uso ([hoja de ruta](#hoja-de-ruta)).
 
+### Recorrido en 90 segundos
+
+<p align="center"><img src="docs/assets/demo-movil.gif" alt="Grabación de la maqueta móvil: alta con objetivo, fecha de carrera y días de la semana, plan de 4 semanas, sesión no realizada recolocada y hoja de evidencia del Coach" width="270"/></p>
+
+<sub>Grabación de la demo con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Se reproduce con [`tools/demo-capture`](tools/demo-capture/README.md), que incluye el guion de voz.</sub>
+
 ### Un mal día: el veto de seguridad
 
 <img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 45 minutos, variabilidad cardíaca crítica, sobrecarga de entrenamiento y propuesta de rodaje suave en lugar de series" width="100%"/>
