@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Paneles laterales alcanzables en ventanas bajas (1024×600)
+
+- Los paneles de escenarios y pruebas ya hacían scroll interno pero cortaban el contenido sin pista ni acceso por teclado: ahora muestran sombra de scroll arriba/abajo, son enfocables (flechas/RePág) y compactan el relleno con `max-height: 700px`. Teléfono sin cambios; test `e2e/phone-shell-clipping.spec.ts`.
+
 ## [2026-12-14] — «Empezar sesión» del Día 1 abre la sesión de hoy
 
 - La tarjeta de calibración del Día 1 abría el briefing; ahora abre el gimnasio en vivo o la sesión de running previa según el plan de hoy (vuelve a Resumen). En descanso o sesión perdida el botón pasa a «Ver briefing». Regla compartida en `resolveStartSessionTarget`.
