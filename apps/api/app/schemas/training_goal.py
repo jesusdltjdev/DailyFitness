@@ -5,7 +5,7 @@ from typing import Literal, Self, get_args
 
 from pydantic import Field, field_validator, model_validator
 
-from app.schemas.base import StrictModel
+from app.schemas.base import UNIQUE_ITEMS, StrictModel
 
 type Goal = Literal["5k", "10k", "half", "marathon", "hyrox", "general_fitness"]
 type Weekday = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -20,7 +20,7 @@ class TrainingGoal(StrictModel):
     # Only for race goals.
     race_date: date | None = None
     # Days the athlete can train, in week order. At least one.
-    weekdays: list[Weekday] = Field(min_length=1, max_length=7)
+    weekdays: list[Weekday] = Field(min_length=1, max_length=7, json_schema_extra=UNIQUE_ITEMS)
     # One of the weekdays; None when there is no long run (no running goal).
     long_run_day: Weekday | None = None
     gym: bool

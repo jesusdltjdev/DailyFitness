@@ -5750,6 +5750,7 @@
             },
             "type": "array",
             "maxItems": 7,
+            "uniqueItems": true,
             "title": "Safety Flags"
           },
           "decision": {
@@ -8385,7 +8386,9 @@
           },
           "weekly_load_au": {
             "items": {
-              "type": "number"
+              "type": "number",
+              "maximum": 20000.0,
+              "minimum": 0.0
             },
             "type": "array",
             "maxItems": 12,
@@ -8582,6 +8585,7 @@
             "type": "array",
             "maxItems": 7,
             "minItems": 1,
+            "uniqueItems": true,
             "title": "Available Days"
           },
           "long_run_day": {
@@ -8610,6 +8614,7 @@
             },
             "type": "array",
             "maxItems": 7,
+            "uniqueItems": true,
             "title": "Safety Flags"
           }
         },
@@ -9427,6 +9432,7 @@
             },
             "type": "array",
             "maxItems": 7,
+            "uniqueItems": true,
             "title": "Available Days"
           },
           "vetoed_days": {
@@ -9435,6 +9441,7 @@
             },
             "type": "array",
             "maxItems": 7,
+            "uniqueItems": true,
             "title": "Vetoed Days"
           },
           "volume_cap_minutes": {
@@ -10996,6 +11003,7 @@
             "type": "array",
             "maxItems": 7,
             "minItems": 1,
+            "uniqueItems": true,
             "title": "Weekdays"
           },
           "long_run_day": {
@@ -11047,6 +11055,7 @@
             "type": "array",
             "maxItems": 7,
             "minItems": 1,
+            "uniqueItems": true,
             "title": "Weekdays"
           },
           "long_run_day": {

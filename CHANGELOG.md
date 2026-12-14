@@ -6,6 +6,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Corregido
 
+- Contrato de la API alineado con los validadores: `openapi.json` publica `minimum`/`maximum` en cada carga semanal de `plans/advance` y `uniqueItems` en los días y *flags* repetibles de `plans/preview`, `replace-missed`, `daily/decision` y el objetivo; el *fuzz* de regresión ya incluye `positive_data_acceptance` (ST202).
+
 - Endurecimiento de los *endpoints* públicos (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB).
 
 ## [0.5.2] - 2026-12-14
