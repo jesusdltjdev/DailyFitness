@@ -967,7 +967,7 @@ export type IntervalSet = {
     rep_duration_s?: number | null;
 };
 
-export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible';
+export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible' | 'mistral';
 
 export type LevelOrigin = 'manual' | 'auto';
 
@@ -2513,7 +2513,7 @@ export type SkippedWorkouts = {
     incomplete_data?: number;
 };
 
-export type SourceMode = 'precalculated' | 'live_byok';
+export type SourceMode = 'precalculated' | 'live_byok' | 'live_server';
 
 /**
  * StoredSet
@@ -3662,6 +3662,35 @@ export type GetPrescriptionResponses = {
 };
 
 export type GetPrescriptionResponse = GetPrescriptionResponses[keyof GetPrescriptionResponses];
+
+export type PrescribeDemoData = {
+    body: PrescribeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/coach/prescribe-demo';
+};
+
+export type PrescribeDemoErrors = {
+    /**
+     * Not a demo profile, or no stored snapshot to fall back to
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PrescribeDemoError = PrescribeDemoErrors[keyof PrescribeDemoErrors];
+
+export type PrescribeDemoResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyPrescription;
+};
+
+export type PrescribeDemoResponse = PrescribeDemoResponses[keyof PrescribeDemoResponses];
 
 export type RecalculateNutritionData = {
     body: RecalculateRequest;

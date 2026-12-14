@@ -795,6 +795,51 @@
         }
       }
     },
+    "/api/v1/coach/prescribe-demo": {
+      "post": {
+        "tags": [
+          "coach"
+        ],
+        "summary": "Prescribe Demo",
+        "description": "Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.\n\nNothing is written (demo rows stay read-only) and the provider key never leaves the server.",
+        "operationId": "prescribeDemo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyPrescription"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a demo profile, or no stored snapshot to fall back to"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/nutrition/recalculate": {
       "post": {
         "tags": [
@@ -4237,7 +4282,8 @@
         "enum": [
           "gemini",
           "openai",
-          "local_openai_compatible"
+          "local_openai_compatible",
+          "mistral"
         ]
       },
       "LevelOrigin": {
@@ -7286,7 +7332,8 @@
         "type": "string",
         "enum": [
           "precalculated",
-          "live_byok"
+          "live_byok",
+          "live_server"
         ]
       },
       "StoredSet": {

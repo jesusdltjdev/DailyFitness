@@ -1,7 +1,8 @@
-"""BYOK LLM access over the OpenAI-compatible Chat Completions API.
+"""LLM access over the OpenAI-compatible Chat Completions API.
 
-Base URLs are fixed in code (anti-SSRF); the client never sees them. The API key lives only
-in this object for one request and never appears in errors, logs or traces.
+BYOK providers get the key from the request; Mistral (EU) uses a server-side key and serves
+only the public demo. Base URLs are fixed in code (anti-SSRF); the client never sees them.
+The API key lives only in this object and never appears in errors, logs or traces.
 """
 
 from dataclasses import dataclass, field
@@ -15,8 +16,13 @@ from app.config import Settings
 BASE_URLS: dict[str, str] = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
     "openai": "https://api.openai.com/v1",
+    # EU endpoint only (ADR-003, doc 09): data stays in the EU.
+    "mistral": "https://api.eu.mistral.ai/v1",
 }
 TIMEOUT_S = 25.0
+MISTRAL_TIMEOUT_S = 20.0
+MISTRAL_RETRIES = 1  # one more try on a timeout, a 429 or a 5xx
+RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
 SEED = 7  # RNF-07: sent where the provider accepts it
 
@@ -50,6 +56,9 @@ class OpenAICompatibleClient:
     timeout_s: float = TIMEOUT_S
     # Reasoning models served locally spend the whole timeout thinking before the JSON.
     reasoning_effort: str | None = None
+    # Mistral calls the seed `random_seed`.
+    seed_field: str = "seed"
+    retries: int = 0
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
         body: dict[str, Any] = {
@@ -66,25 +75,35 @@ class OpenAICompatibleClient:
             },
         }
         if self.send_seed:
-            body["seed"] = SEED
+            body[self.seed_field] = SEED
         if self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
-        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        try:
-            with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
-                response = client.post(
-                    f"{self.base_url}/chat/completions", json=body, headers=headers
-                )
-        except httpx.HTTPError as error:
-            raise LLMError(f"LLM_UNREACHABLE: {type(error).__name__}") from None
-        if response.status_code != 200:
-            raise LLMError(f"LLM_HTTP_{response.status_code}")
+        response = self._post_with_retries(body)
         try:
             payload = response.json()
             self._count_tokens(payload.get("usage"))
             return payload["choices"][0]["message"]["content"]
         except ValueError, KeyError, IndexError, TypeError, AttributeError:
             raise LLMError("LLM_MALFORMED_RESPONSE") from None
+
+    def _post_with_retries(self, body: dict[str, Any]) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        error = LLMError("LLM_UNREACHABLE")
+        with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
+            for _ in range(self.retries + 1):
+                try:
+                    response = client.post(
+                        f"{self.base_url}/chat/completions", json=body, headers=headers
+                    )
+                except httpx.HTTPError as failure:
+                    error = LLMError(f"LLM_UNREACHABLE: {type(failure).__name__}")
+                    continue
+                if response.status_code == 200:
+                    return response
+                error = LLMError(f"LLM_HTTP_{response.status_code}")
+                if response.status_code not in RETRYABLE_STATUS:
+                    break
+        raise error
 
     def _count_tokens(self, reported: Any) -> None:
         if not isinstance(reported, dict):
@@ -98,6 +117,9 @@ def build_llm_client(
     provider: LLMProviderName, api_key: str, settings: Settings
 ) -> OpenAICompatibleClient:
     """Resolves the closed provider allowlist. The local provider exists only in local."""
+    if provider == "mistral":
+        # Server key only (ADR-003): never reachable with a key from the request.
+        raise ProviderNotAllowedError(provider)
     if provider == "local_openai_compatible":
         if settings.app_env != "local" or not settings.llm_local_base_url:
             raise ProviderNotAllowedError(provider)
@@ -113,4 +135,22 @@ def build_llm_client(
     # Gemini's OpenAI-compatible endpoint does not document `seed`.
     return OpenAICompatibleClient(
         provider, model, BASE_URLS[provider], api_key, send_seed=provider == "openai"
+    )
+
+
+def build_mistral_client(
+    settings: Settings, transport: httpx.BaseTransport | None = None
+) -> OpenAICompatibleClient:
+    """The server-side Mistral client, or ProviderNotAllowedError when switched off."""
+    if not settings.mistral_live_enabled:
+        raise ProviderNotAllowedError("mistral")
+    return OpenAICompatibleClient(
+        "mistral",
+        settings.mistral_model,
+        BASE_URLS["mistral"],
+        settings.mistral_api_key.get_secret_value(),
+        seed_field="random_seed",
+        transport=transport,
+        timeout_s=MISTRAL_TIMEOUT_S,
+        retries=MISTRAL_RETRIES,
     )

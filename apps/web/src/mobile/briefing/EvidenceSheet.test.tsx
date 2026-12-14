@@ -235,13 +235,13 @@ describe("EvidenceSheet (CU-04, RF-10)", () => {
 });
 
 describe("BriefingFlow + EvidenceSheet API integration (CU-04)", () => {
-  it("loads the demo coach prescription from GET .../prescription, opens the sheet, and recovers from 503 on Reintentar", async () => {
+  it("loads the demo coach prescription from POST .../prescribe-demo, opens the sheet, and recovers from 503 on Reintentar", async () => {
     let attempts = 0;
     const requestedUrls: string[] = [];
 
     vi.stubGlobal("fetch", async (request: Request) => {
       requestedUrls.push(request.url);
-      if (request.url.includes("/api/v1/users/demo-fatiga/prescription")) {
+      if (request.url.includes("/api/v1/coach/prescribe-demo")) {
         attempts += 1;
         if (attempts === 1) {
           return jsonResponse(503, { detail: "SERVICE_UNAVAILABLE" });
@@ -276,7 +276,7 @@ describe("BriefingFlow + EvidenceSheet API integration (CU-04)", () => {
       expect(within(phone).getAllByTestId("evidence-citation-card")).toHaveLength(2);
     });
     expect(
-      requestedUrls.filter((url) => url.includes("/api/v1/users/demo-fatiga/prescription")),
+      requestedUrls.filter((url) => url.includes("/api/v1/coach/prescribe-demo")),
     ).toHaveLength(2);
 
     // Close sheet and verify the API-backed recommendation card is visible

@@ -2,7 +2,7 @@ import {
   advancePlan,
   decideDaily as decideDailyApi,
   getDashboard as getDashboardApi,
-  getPrescription as getPrescriptionApi,
+  prescribeDemo,
   previewPlan,
   recalculateNutrition as recalculateNutritionApi,
   replaceMissedRun,
@@ -258,11 +258,14 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
     },
 
     async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
-      let result: Awaited<ReturnType<typeof getPrescriptionApi>>;
+      // Live Mistral run when the server allows it; otherwise the server sends the snapshot.
+      let result: Awaited<ReturnType<typeof prescribeDemo>>;
       try {
-        result = await getPrescriptionApi({
-          path: { user_id: input.userId },
-          query: input.planVariant ? { plan_variant: input.planVariant } : undefined,
+        result = await prescribeDemo({
+          body: {
+            user_id: input.userId,
+            ...(input.planVariant ? { plan_variant: input.planVariant } : {}),
+          },
         });
       } catch {
         throw new PrescriptionApiError(PRESCRIPTION_NETWORK_ERROR_MESSAGE, null);

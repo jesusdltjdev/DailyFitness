@@ -152,7 +152,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
   it("maps demo-inicio (beginner 5K, no race date) and renders the moved variant from POST /api/v1/plans/replace-missed", async () => {
     const capturedRequests: ReplaceMissedRequest[] = [];
     vi.stubGlobal("fetch", async (request: Request) => {
-      if (request.url.includes("/prescription")) {
+      if (request.url.includes("/prescribe-demo")) {
         return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
       }
       if (request.url.endsWith("/api/v1/plans/replace-missed")) {
@@ -191,7 +191,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
     "renders the Descartada variant with distinct Spanish copy for reason=%s",
     async (reason) => {
       vi.stubGlobal("fetch", async (request: Request) => {
-        if (request.url.includes("/prescription")) {
+        if (request.url.includes("/prescribe-demo")) {
           return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
         }
         if (request.url.endsWith("/api/v1/plans/replace-missed")) {
@@ -227,7 +227,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
   it("shows an honest Spanish error with Reintentar when replaceMissedRun fails and never fabricates an adjustment", async () => {
     let attempts = 0;
     vi.stubGlobal("fetch", async (request: Request) => {
-      if (request.url.includes("/prescription")) {
+      if (request.url.includes("/prescribe-demo")) {
         return jsonResponse(200, DEMO_INICIO_PRESCRIPTION_FIXTURE);
       }
       if (request.url.endsWith("/api/v1/plans/replace-missed")) {

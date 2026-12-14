@@ -35,6 +35,12 @@ interface CoachCardProps {
   onOpenEvidence: () => void;
 }
 
+const SOURCE_LABELS: Record<DailyPrescription["source_mode"], string> = {
+  precalculated: "Demo RAG",
+  live_byok: "Live (BYOK)",
+  live_server: "Live (Mistral UE)",
+};
+
 const DECISION_LABELS: Record<DailyPrescription["decision_status"], string> = {
   maintain_plan: "Plan mantenido",
   modify_intensity: "Intensidad modulada",
@@ -76,7 +82,7 @@ export function CoachCard({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-semibold text-domain-running-ink">
-            Coach IA · {prescription.source_mode === "live_byok" ? "Live (BYOK)" : "Demo RAG"}
+            Coach IA · {SOURCE_LABELS[prescription.source_mode]}
           </span>
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${

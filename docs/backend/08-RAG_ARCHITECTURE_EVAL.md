@@ -100,6 +100,7 @@ Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings
 | `gemini` | `gemini-3.5-flash-lite` (`LLM_GEMINI_MODEL`) | No |
 | `openai` | `gpt-6-luna` (`LLM_OPENAI_MODEL`) | `7` |
 | `local_openai_compatible` | `local-model` (`LLM_LOCAL_MODEL`) | `7` |
+| `mistral` (clave de servidor, solo Demo) | `mistral-small-latest` (`MISTRAL_MODEL`) | `7` (`random_seed`) |
 
 Los modelos por defecto **no se han confirmado con una llamada real**. Las URL base de Gemini y OpenAI están fijadas en código; el proveedor local solo existe con `APP_ENV=local`.
 
@@ -131,6 +132,23 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 Hay un intento y una corrección. Si ambos fallan se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
 Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura (detalle en el documento 10, §3).
+
+### 5.1.1 Proveedor `mistral` en la demo pública (`ADR-003`)
+
+`POST /api/v1/coach/prescribe-demo` (`prescribeDemo`) responde a la demo en la nube con el RAG real (corpus en Neon, HNSW + RRF, fragmentos citados) y la redacción de Mistral. La web móvil lo usa para cargar la prescripción del Coach.
+
+* **Solo perfiles Demo** (`is_demo`): cualquier otro perfil responde `404` sin llamar al proveedor. No escribe nada.
+* **Solo campos sin identificadores:** el mismo *prompt* numérico de §5.1 (sesión prevista, decisión de seguridad, métricas, objetivos y evidencia). Un test de contrato comprueba la URL, las claves del cuerpo y que no viajan `user_id`, nombre ni IP.
+* **Mismo esquema y mismos *guardrails*:** `json_schema` estricto, validación Pydantic, *guardrails* de salida y anclaje de cifras, igual que el modelo local. `source_mode = live_server`, `llm_provider = mistral`.
+* **Clave solo en el servidor:** `MISTRAL_API_KEY` en Vercel. No es BYOK: `X-LLM-Provider: mistral` se rechaza en `/coach/prescribe`. La clave no llega a la base de datos, los *logs*, las respuestas ni la web.
+* **Punto de acceso UE** fijado en código: `https://api.eu.mistral.ai/v1`. *Timeout* de 20 s y un reintento ante *timeout*, `429` o `5xx`.
+* **Presupuesto diario** (día UTC): `MISTRAL_DAILY_BUDGET` (200) para toda la demo y `MISTRAL_DAILY_BUDGET_PER_IP` (5) por IP. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores son **por instancia** de Vercel: el techo de gasto real es el límite de la consola de Mistral (doc 12 §6.5).
+* ***Kill switch*:** `ENABLE_MISTRAL_LIVE=false` (valor por defecto) apaga la llamada sin tocar código.
+* **Respaldo:** si está apagado, sin presupuesto, o ante cualquier error del proveedor o falta de evidencia, se sirve el *snapshot* guardado (`precalculated`) con el mismo aviso de IA del art. 50. El *log* solo registra el tipo de error.
+
+**Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto por defecto (200 al día) el peor caso es ≈ 0,26 $ al día por instancia, ≈ 8 $ al mes. Estas cifras son estimaciones: **no se ha hecho ninguna llamada real** (no hay clave todavía).
+
+El plan gratuito de Mistral no cubre el uso de la API en esta demo: hace falta activar la facturación, que además excluye el entrenamiento con los datos. La retención cero se pide por escrito (doc 09).
 
 ### 5.3 Persistencia
 
@@ -409,5 +427,5 @@ Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge
 
 | Tarea | Necesita |
 | :--- | :--- |
-| `eval-rag` con proveedor real, confirmar modelos y medir `RNF-02` (p95 < 8 s) | Elegir proveedor y clave |
+| `eval-rag` con Mistral (`EVAL_LLM_PROVIDER=mistral`), confirmar el modelo y medir `RNF-02` (p95 < 8 s) | Clave de Mistral (doc 12 §6.5) |
 | Verificar una traza real | Claves de Langfuse |
