@@ -4,6 +4,8 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Pruebas de mutación del dominio puro (solo pruebas y `apps/api/scripts/mutation_domain.py`, herramienta de desarrollo bajo demanda, no en CI): ocho módulos críticos pasan de 64-84 % a 90-100 % de mutantes muertos con 8 ficheros `test_mutation_*.py`; los mutantes vivos restantes son equivalentes.
+
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
 
 ## [2026-12-14] — Proveedor en vivo de la demo: `groq` (solo servidor, `LIVE_PROVIDER=groq|mistral`, por defecto `mistral`), `ENABLE_LIVE_DEMO` y `LIVE_DAILY_BUDGET[_PER_IP]` con los nombres Mistral como alias, respaldo al *snapshot* ante cualquier excepción, valores de entorno sin BOM ni espacios; docs 09, 12, ADR-003, README y `CHANGELOG.md` 0.5.1.
