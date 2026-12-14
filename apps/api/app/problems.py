@@ -36,7 +36,7 @@ class Problem(BaseModel):
 
 
 # Declared on every router so the generated client has typed errors.
-PROBLEM_STATUSES = (403, 404, 409, 413, 422, 429, 500, 503)
+PROBLEM_STATUSES = (400, 403, 404, 409, 413, 422, 429, 500, 503)
 PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem, "content": {PROBLEM_MEDIA_TYPE: {}}} for status in PROBLEM_STATUSES
 }
