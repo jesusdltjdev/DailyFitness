@@ -15,7 +15,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
 - `docs/core/00-RECORRIDO-DE-ARQUITECTURA.md` — recorrido de 10 minutos: diagrama, *guardrails* con su prueba, flujo, verificación y lo no construido — para orientarse antes de tocar nada
 - `docs/learning/00-mapa.md` — guía de estudio del propietario: mapa y ciclo de una petición, una guía por capa, 40 preguntas de entrevista, glosario y 10 ejercicios — para aprender o defender el proyecto (no para agentes)
-- `docs/core/adr/README.md` — índice de los ADR 001-012 con estado y decisión en una línea — al buscar o añadir un ADR
+- `docs/core/adr/README.md` — índice de los ADR 001-013 con estado y decisión en una línea — al buscar o añadir un ADR
 - `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` — arquitectura del Web MVP — decisiones de arquitectura, infra, CORS/BYOK o RAG
 - `docs/core/adr/ADR-004..012` — decisiones posteriores del Web MVP (alojamiento Vercel/Neon, *snapshots* Demo, protección API, niveles, mapas OSM (ADR-008, sustituido), *auto-merge*/Postgres compartido, intervalos y GAP, maqueta móvil conectada, objetivo y cadencia del plan) — antes de cambiar despliegue, seguridad, niveles, mapas, CI, análisis de carrera, la maqueta o el plan
 - `docs/core/02-DOMAIN_MATH_ENGINE.md` — motor matemático y nivel del atleta — al tocar `app/domain/` o sus tests
@@ -24,6 +24,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `docs/core/11-ATHLETE_LEVELS_RESEARCH.md` — niveles del atleta — al tocar niveles o adaptar sesiones por nivel
 - `docs/core/13-RUN_ANALYSIS_RESEARCH.md` — intervalos y GAP (propuesta) — antes de GAP, `is_interval` o vueltas FIT
 - `docs/core/adr/ADR-003-mobile-react-native-final-app.md` — app móvil final (sin implementar) — trabajo móvil, cuentas o proveedor de IA
+- `docs/core/adr/ADR-013-proveedor-ue-version-oficial.md` — propuesta (sin decidir) del proveedor de IA solo UE de la versión oficial, con fuentes y *checklist* de cambio — antes de elegir o cambiar el proveedor en vivo
 - `docs/backend/03-DATABASE_SCHEMA_RLS.md` — esquema, RLS y búsqueda vectorial — antes de migraciones, repositorios o *retriever*
 - `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` — contrato de sincronización Garmin — al tocar `app/garmin/`
 - `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` — RAG, LangGraph y evaluación — ingesta, `app/agent/`, trazas o métricas
