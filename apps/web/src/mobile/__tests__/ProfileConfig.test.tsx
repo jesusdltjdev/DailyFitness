@@ -288,7 +288,7 @@ describe("Training config (Detail_Config_Entrenamiento · CU-11)", () => {
     expect(runFocus.getAttribute("aria-pressed")).toBe("false");
 
     const goalRow = within(config).getByRole("button", {
-      name: "Meta del plan: 10K",
+      name: "Meta del plan 10K",
     }) as HTMLButtonElement;
     expect(goalRow.disabled).toBe(true);
     fireEvent.click(goalRow);
@@ -333,11 +333,11 @@ describe("Training config (Detail_Config_Entrenamiento · CU-11)", () => {
     expect(within(config).getByText("5 días/sem")).toBeDefined();
 
     // Goal via closed option sheet: 10K -> Media maratón
-    fireEvent.click(within(config).getByRole("button", { name: "Meta del plan: 10K" }));
+    fireEvent.click(within(config).getByRole("button", { name: "Meta del plan 10K" }));
     const goalSheet = within(phone).getByRole("dialog", { name: "Meta del plan" });
     fireEvent.click(within(goalSheet).getByRole("button", { name: "Media maratón" }));
     expect(
-      within(config).getByRole("button", { name: "Meta del plan: Media maratón" }),
+      within(config).getByRole("button", { name: "Meta del plan Media maratón" }),
     ).toBeDefined();
 
     // Race date via the shared RaceDateModal
@@ -388,7 +388,7 @@ describe("Training config (Detail_Config_Entrenamiento · CU-11)", () => {
     fireEvent.click(friday);
     expect(friday.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(within(config).getByRole("button", { name: "Día de tirada larga: Viernes" }));
+    fireEvent.click(within(config).getByRole("button", { name: "Día de tirada larga Viernes" }));
     const sheet = within(phone).getByRole("dialog", { name: "Día de tirada larga" });
     const options = within(sheet).getAllByRole("button", { pressed: true });
     expect(options).toHaveLength(1);

@@ -311,12 +311,12 @@ export function ProfileAvatarButton({
   return (
     <button
       type="button"
-      aria-label="Perfil y ajustes"
       title="Perfil y ajustes"
       onClick={onClick}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E5E5EA] text-[12px] font-bold text-[#1C1C1E] transition-colors hover:bg-[#D8D8E0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5E5EA] text-[12px] font-bold text-[#1C1C1E] transition-colors hover:bg-[#D8D8E0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
     >
-      {initials}
+      <span aria-hidden="true">{initials}</span>
+      <span className="sr-only">Perfil y ajustes</span>
     </button>
   );
 }

@@ -6,6 +6,8 @@ client never sees them.
 The API key lives only in this object and never appears in errors, logs or traces.
 """
 
+import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -29,6 +31,13 @@ RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
 SERVER_KEY_PROVIDERS = frozenset({"mistral", "groq"})
 SEED = 7  # RNF-07: sent where the provider accepts it
+MAX_DETAIL_CHARS = 300
+RATE_HEADER_PREFIXES = ("x-ratelimit-remaining-", "x-ratelimit-limit-")
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+_KEY_LIKE = re.compile(r"(?:gsk_|sk-)[A-Za-z0-9_\-]+|Bearer\s+\S+", re.IGNORECASE)
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(RuntimeError):
@@ -42,6 +51,41 @@ class LLMClient(Protocol):
     usage: dict[str, int]
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str: ...
+
+
+def _safe_text(value: Any, api_key: str) -> str:
+    text = _CONTROL_CHARS.sub(" ", value if isinstance(value, str) else "").strip()
+    if api_key:
+        text = text.replace(api_key, "[redacted]")
+    return _KEY_LIKE.sub("[redacted]", text)
+
+
+def describe_http_error(response: httpx.Response, api_key: str) -> str:
+    """`LLM_HTTP_<code>` plus a short, scrubbed summary of an OpenAI-style error body.
+
+    Never raises: a body that is not the expected JSON leaves the status code alone.
+    """
+    code = f"LLM_HTTP_{response.status_code}"
+    try:
+        error = response.json()["error"]
+        names = ("type", "code", "message") if isinstance(error, dict) else ()
+        parts = (_safe_text(error.get(name), api_key) for name in names)
+        detail = ": ".join(part for part in parts if part)
+    except ValueError, KeyError, TypeError, AttributeError:
+        return code
+    return f"{code}: {detail}"[:MAX_DETAIL_CHARS] if detail else code
+
+
+def rate_limit_numbers(response: httpx.Response) -> dict[str, str]:
+    """`retry-after` and `x-ratelimit-*` values, only where they are plain numbers."""
+    found: dict[str, str] = {}
+    for name, value in response.headers.items():
+        lowered = name.lower()
+        if (lowered == "retry-after" or lowered.startswith(RATE_HEADER_PREFIXES)) and (
+            _NUMBER.fullmatch(value.strip())
+        ):
+            found[lowered] = value.strip()
+    return found
 
 
 class ProviderNotAllowedError(ValueError):
@@ -104,7 +148,8 @@ class OpenAICompatibleClient:
                     continue
                 if response.status_code == 200:
                     return response
-                error = LLMError(f"LLM_HTTP_{response.status_code}")
+                error = LLMError(describe_http_error(response, self.api_key))
+                logger.warning("%s rate_limit_headers=%s", error, rate_limit_numbers(response))
                 if response.status_code not in RETRYABLE_STATUS:
                     break
         raise error

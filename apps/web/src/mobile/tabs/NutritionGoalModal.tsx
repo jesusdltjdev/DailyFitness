@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { computeNutritionForGoal, NUTRITION_GOAL_CONFIG, useMockStore } from "../MockStoreContext";
 import { MOBILE_AI_NOTICE, type NutritionGoalMode } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { formatNumberEs } from "./tabShared";
 
 const GOAL_MODES: readonly NutritionGoalMode[] = ["cut", "maintain", "bulk"];
 
 export function NutritionGoalModal({ onClose }: { onClose: () => void }) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose);
   const { state, updateNutritionGoal } = useMockStore();
   const [selectedMode, setSelectedMode] = useState<NutritionGoalMode>(state.nutritionGoalMode);
 
@@ -22,6 +24,7 @@ export function NutritionGoalModal({ onClose }: { onClose: () => void }) {
       role="presentation"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Meta nutricional"

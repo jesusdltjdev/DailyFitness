@@ -119,7 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(
         title="DailyFitness API",
-        version="0.5.0",
+        version="0.5.1",
         lifespan=lifespan,
         # Without a schema URL, /docs and /redoc are not mounted either.
         openapi_url="/openapi.json" if settings.app_env == "local" else None,

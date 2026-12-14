@@ -171,7 +171,7 @@ export function EntrenoTab() {
               aria-label="Mis rutinas"
               title="Mis rutinas y catálogo"
               onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
             >
               <FolderIcon className="h-[17px] w-[17px]" />
             </button>
@@ -181,7 +181,7 @@ export function EntrenoTab() {
             aria-label="Configuración de entrenamiento"
             title="Configuración de entrenamiento"
             onClick={() => setOverlay("config_entrenamiento")}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-card text-text-primary shadow-[0_2px_8px_rgba(28,28,30,0.06)] transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <SettingsSunIcon className="h-[17px] w-[17px]" />
           </button>
@@ -208,7 +208,7 @@ export function EntrenoTab() {
               role="tab"
               aria-selected={active}
               onClick={() => setSegment(item.id)}
-              className={`rounded-full py-1.5 text-[13px] font-semibold transition-all ${
+              className={`min-h-11 rounded-full py-1.5 text-[13px] font-semibold transition-all ${
                 active
                   ? "bg-surface-card text-text-primary shadow-[0_1px_4px_rgba(28,28,30,0.1)]"
                   : "text-text-secondary hover:text-text-primary"
@@ -247,7 +247,7 @@ export function EntrenoTab() {
               <button
                 type="button"
                 onClick={() => setMonthlyPlanOpen(true)}
-                className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
+                className="relative inline-flex after:absolute after:-inset-y-3.5 after:inset-x-0 after:content-[''] shrink-0 items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
               >
                 <span>Ver 4 sem</span>
                 <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -464,7 +464,7 @@ export function EntrenoTab() {
                       type="button"
                       aria-label="Opciones de rutina"
                       onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-canvas text-text-secondary hover:bg-border-hairline"
+                      className="relative flex h-6 w-6 items-center justify-center rounded-full bg-surface-canvas text-text-secondary after:absolute after:-inset-3 after:content-[''] hover:bg-border-hairline"
                     >
                       <svg
                         width="12"
@@ -541,7 +541,7 @@ export function EntrenoTab() {
                   <button
                     type="button"
                     onClick={() => setRoutinePickerOpen(true)}
-                    className="w-full rounded-[14px] bg-surface-canvas py-2.5 text-[13.5px] font-semibold text-domain-running-ink transition-colors hover:bg-border-hairline"
+                    className="min-h-11 w-full rounded-[14px] bg-surface-canvas py-2.5 text-[13.5px] font-semibold text-domain-running-ink transition-colors hover:bg-border-hairline"
                   >
                     Elegir otra rutina
                   </button>
@@ -560,7 +560,7 @@ export function EntrenoTab() {
               <button
                 type="button"
                 onClick={() => setDetail("activity_history", { returnTo: "entreno" })}
-                className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
+                className="relative inline-flex after:absolute after:-inset-y-3.5 after:inset-x-0 after:content-[''] items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
               >
                 <span>Ver historial</span>
                 <ChevronRightIcon className="h-3.5 w-3.5" />

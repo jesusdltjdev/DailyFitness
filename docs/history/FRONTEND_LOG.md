@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
+
+- Todas las pantallas salvo Resumen (pestañas, detalles, briefing, onboarding, perfil) se cargan con `React.lazy`: el bundle de entrada baja de 954 kB (225 kB gzip) a 462 kB (129 kB gzip); Lighthouse móvil sube a Rendimiento 100 / Accesibilidad 100 (LCP 2,3 s → 0,8 s).
+- `pnpm size` (`scripts/check-bundle-size.mjs`) falla si el chunk de entrada, un chunk perezoso, el total JS o el CSS superan el presupuesto gzip; corre en el job `web`.
+- Tests unitarios: `src/test/setup.ts` resuelve los `lazy` de forma anticipada para que las aserciones síncronas sigan valiendo. Sin dependencias sin usar; tipografía del sistema, nada que precargar.
+
+## [2026-12-14] — Accesibilidad del móvil: axe sin críticos, teclado en hojas y objetivos táctiles de 44 px
+
+- Contraste de chips/avatares corregido sin tocar los tokens (fondo sólido en el selector de escenarios, tinte 8 %); nombres accesibles que contienen el texto visible; `<main>` y paneles etiquetados.
+- Hook `useModalA11y`: foco atrapado, Escape cierra solo el modal superior y el foco vuelve al origen en todas las hojas y modales; `prefers-reduced-motion` anula transiciones y animaciones; controles de 44 px mínimo.
+- Spec `e2e/phone-a11y.spec.ts` (axe serious/critical = 0, teclado, movimiento reducido, objetivos táctiles) corre en el job `compose`.
+
 ## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
 
 - Helper único `lastNDays(hoy, n)` (`mobile/data/chartDateAxis.ts`, zona Europe/Madrid, `as_of` de la API como «hoy») usado en Sueño, VHR, FC en reposo, Peso, Nutrición y Constancia semanal; hoy es siempre la columna derecha.

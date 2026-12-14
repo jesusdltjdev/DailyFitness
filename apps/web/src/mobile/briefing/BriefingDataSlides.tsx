@@ -22,13 +22,13 @@ const CARD =
 function getScoreTone(score: number) {
   if (score >= 80) {
     return {
-      pillClass: "bg-domain-nutrition/12 text-domain-nutrition-ink",
+      pillClass: "bg-domain-nutrition/8 text-domain-nutrition-ink",
       delta: "+2 vs ayer",
     };
   }
   if (score >= 65) {
     return {
-      pillClass: "bg-domain-strength/12 text-domain-strength-ink",
+      pillClass: "bg-domain-strength/8 text-domain-strength-ink",
       delta: "−4 vs ayer",
     };
   }
@@ -632,7 +632,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
         className={`rounded-[14px] border px-3.5 py-2 text-[12px] font-semibold ${
           isShort
             ? "border-macro-protein/30 bg-macro-protein/10 text-macro-protein"
-            : "border-domain-sleep/20 bg-domain-sleep/10 text-domain-sleep"
+            : "border-domain-sleep/20 bg-surface-card text-domain-sleep"
         }`}
       >
         {health.sleepDeltaLabel} ·{" "}
@@ -796,16 +796,16 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
   const pillClasses = isCritical
     ? "bg-macro-protein/10 text-macro-protein"
     : isModerate
-      ? "bg-domain-strength/12 text-domain-strength-ink"
-      : "bg-domain-nutrition/12 text-domain-nutrition-ink";
+      ? "bg-domain-strength/8 text-domain-strength-ink"
+      : "bg-domain-nutrition/8 text-domain-nutrition-ink";
 
   const stressLevel =
     health.stressAvg === 0
       ? { label: "—", cls: "bg-surface-canvas text-text-muted" }
       : health.stressAvg <= 30
-        ? { label: "Bajo", cls: "bg-domain-nutrition/12 text-domain-nutrition-ink" }
+        ? { label: "Bajo", cls: "bg-domain-nutrition/8 text-domain-nutrition-ink" }
         : health.stressAvg <= 45
-          ? { label: "Medio", cls: "bg-domain-strength/12 text-domain-strength-ink" }
+          ? { label: "Medio", cls: "bg-domain-strength/8 text-domain-strength-ink" }
           : { label: "Alto", cls: "bg-macro-protein/10 text-macro-protein" };
 
   return (
@@ -1066,7 +1066,7 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
     : isMod
       ? {
           text: "Moderada · Controlar",
-          cls: "bg-domain-strength/12 text-domain-strength-ink",
+          cls: "bg-domain-strength/8 text-domain-strength-ink",
           level: "Moderada",
         }
       : {
@@ -1147,7 +1147,7 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
               acwr.isAlert
                 ? "bg-macro-protein/10 text-macro-protein"
-                : "bg-domain-nutrition/12 text-domain-nutrition-ink"
+                : "bg-domain-nutrition/8 text-domain-nutrition-ink"
             }`}
           >
             {acwr.badgeLabel}
@@ -1234,7 +1234,7 @@ export function GeneralStatusSlide({ profile }: { profile: ScenarioProfile }) {
         className={`rounded-[14px] border px-3 py-1.5 text-center text-[11px] font-semibold leading-snug ${
           acwr.isAlert
             ? "border-macro-protein/30 bg-macro-protein/10 text-macro-protein"
-            : "border-domain-nutrition/30 bg-domain-nutrition/12 text-domain-nutrition-ink"
+            : "border-domain-nutrition/30 bg-domain-nutrition/8 text-domain-nutrition-ink"
         }`}
       >
         {health.recoverySummary}

@@ -214,7 +214,7 @@ export function WeightDetailView() {
             {formatEsOneDecimal(trendKg)}
             <span className="ml-1.5 text-[18px] font-medium text-text-muted">kg</span>
           </p>
-          <span className="rounded-full bg-domain-nutrition/12 px-3 py-1 text-[12px] font-semibold text-domain-nutrition-ink">
+          <span className="rounded-full bg-domain-nutrition/8 px-3 py-1 text-[12px] font-semibold text-domain-nutrition-ink">
             {weightIllustrative.weeklyRateLabel}
           </span>
         </div>

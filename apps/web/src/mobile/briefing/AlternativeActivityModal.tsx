@@ -6,6 +6,7 @@ import {
   type AlternativeEffortLevel,
   MOBILE_AI_NOTICE,
 } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { AGAINST_RECOMMENDATION_LABEL } from "./briefingModel";
 
 interface AlternativeActivityModalProps {
@@ -90,6 +91,7 @@ export function AlternativeActivityModal({
   onSave,
   onCancel,
 }: AlternativeActivityModalProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onCancel);
   const [selectedId, setSelectedId] = useState<AlternativeActivityId | null>(null);
   const [durationMin, setDurationMin] = useState<number>(30);
   const [distanceKm, setDistanceKm] = useState<number>(DEFAULT_RUN_DISTANCE_KM);
@@ -132,6 +134,7 @@ export function AlternativeActivityModal({
   return (
     <div className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="alternative-activity-title"

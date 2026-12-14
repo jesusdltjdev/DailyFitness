@@ -6,6 +6,8 @@
 ---
 ## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
 
+## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
+
 ## [2026-12-14] — Proveedor en vivo de la demo: `groq` (solo servidor, `LIVE_PROVIDER=groq|mistral`, por defecto `mistral`), `ENABLE_LIVE_DEMO` y `LIVE_DAILY_BUDGET[_PER_IP]` con los nombres Mistral como alias, respaldo al *snapshot* ante cualquier excepción, valores de entorno sin BOM ni espacios; docs 09, 12, ADR-003, README y `CHANGELOG.md` 0.5.1.
 
 ## [2026-12-14] — Pruebas de propiedades del dominio, segunda tanda (`tests/unit/domain_properties/`, solo pruebas): esqueleto y avance semanal, reglas de plan y recolocación, decisión diaria y *guardrails* (monotonía, P0 = descanso), zonas FC, ayudantes numéricos y nutrición, con Hypothesis determinista (100 ejemplos). Ninguna propiedad reveló un error del dominio.

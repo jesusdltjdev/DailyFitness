@@ -203,3 +203,12 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    ```
 6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq.
 7. **Apagado de emergencia:** `ENABLE_LIVE_DEMO=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores. Ante cualquier fallo (402, 429, tiempo agotado o error inesperado) la API sirve el *snapshot* y registra solo el tipo de error y su código seguro.
+
+## Pasos pendientes del propietario (ajustes de GitHub)
+
+Estos ajustes no se pueden hacer desde el repositorio. El flujo `dependency-review` (revisión de dependencias en cada PR) no se añade hasta que el primero esté activo.
+
+1. **Settings → Advanced Security → Dependency graph:** activar.
+2. **Dependabot alerts** y **Dependabot security updates:** activar.
+3. **Private vulnerability reporting:** activar, para que `SECURITY.md` tenga un canal privado.
+4. **Settings → Emails:** activar «Keep my email addresses private» y fijar la dirección `noreply` como predeterminada para operaciones web; sin ello las fusiones *squash* publican el correo personal (el *check* `tools/check-commit-emails.sh` avisa tras cada *push* a `main`).
