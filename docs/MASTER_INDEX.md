@@ -27,6 +27,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `docs/backend/03-DATABASE_SCHEMA_RLS.md` — esquema, RLS y búsqueda vectorial — antes de migraciones, repositorios o *retriever*
 - `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` — contrato de sincronización Garmin — al tocar `app/garmin/`
 - `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` — RAG, LangGraph y evaluación — ingesta, `app/agent/`, trazas o métricas
+- `docs/backend/09-FUZZING_API.md` — fuzzing con Schemathesis — al cambiar contratos o errores de la API
 - `docs/frontend/06-COMPONENT_SPECS.md` — tokens en Tailwind v4 y vistas — al maquetar en `apps/web`
 - `docs/infra/07-TESTING_AND_CI.md` — entorno local, DoD y CI; un *worker* prueba con `scripts/dev/worker-db.*` (§2) — antes de probar como *worker*, o al tocar CI, compose o E2E
 - `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` — auditoría de la demo pública y guía de publicación/*rollback* — antes de `vercel.json`, CORS, middleware, rutas nuevas o desplegar una *release*

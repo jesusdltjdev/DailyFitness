@@ -184,3 +184,4 @@ apps/web/playwright-report/
 # Real personal profile figures (never in the public repository)
 apps/api/db/local/*.local.sql
 tools/demo-capture/out/
+apps/api/.schemathesis/

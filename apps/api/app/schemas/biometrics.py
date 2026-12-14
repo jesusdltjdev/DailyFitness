@@ -1,11 +1,17 @@
 """Salud screen contract. Computed blocks reuse the domain result types as they are."""
 
 from datetime import date, datetime
+from typing import Annotated
+
+from pydantic import Field
 
 from app.domain.health_bands import HealthBand
 from app.domain.health_trends import HealthTrends, MonthConsistency
 from app.domain.models import HRVRecoveryResult
 from app.schemas.base import StrictModel
+
+# Wall-clock time as the watch reports it: no offset, so it is not an RFC 3339 date-time.
+LocalDateTime = Annotated[datetime, Field(json_schema_extra={"format": "local-date-time"})]
 
 
 class NightEntry(StrictModel):
@@ -22,8 +28,8 @@ class NightEntry(StrictModel):
     sleep_light_min: int | None = None
     sleep_rem_min: int | None = None
     sleep_awake_min: int | None = None
-    sleep_start_local: datetime | None = None
-    sleep_end_local: datetime | None = None
+    sleep_start_local: LocalDateTime | None = None
+    sleep_end_local: LocalDateTime | None = None
     sleep_hr_avg_bpm: float | None = None
     sleep_respiration: float | None = None
     sleep_spo2_pct: float | None = None

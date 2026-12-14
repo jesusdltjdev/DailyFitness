@@ -3142,6 +3142,10 @@ export type ListProfilesData = {
 
 export type ListProfilesErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -3197,6 +3201,10 @@ export type GetDashboardData = {
 };
 
 export type GetDashboardErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -3254,6 +3262,10 @@ export type GetBiometricsData = {
 
 export type GetBiometricsErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -3309,6 +3321,10 @@ export type GetAthleteLevelsData = {
 };
 
 export type GetAthleteLevelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -3370,6 +3386,10 @@ export type SetAthleteLevelData = {
 
 export type SetAthleteLevelErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -3430,6 +3450,10 @@ export type UndoLevelChangeData = {
 
 export type UndoLevelChangeErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -3485,6 +3509,10 @@ export type GetProfileData = {
 };
 
 export type GetProfileErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -3542,6 +3570,10 @@ export type UpdateProfileData = {
 
 export type UpdateProfileErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -3597,6 +3629,10 @@ export type SetGoalData = {
 };
 
 export type SetGoalErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -3654,6 +3690,10 @@ export type GetWeightLogData = {
 
 export type GetWeightLogErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -3709,6 +3749,10 @@ export type LogWeightData = {
 };
 
 export type LogWeightErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -3766,6 +3810,10 @@ export type GetTrainingGoalData = {
 
 export type GetTrainingGoalErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -3821,6 +3869,10 @@ export type SetTrainingGoalData = {
 };
 
 export type SetTrainingGoalErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -3946,6 +3998,10 @@ export type GetPrescriptionData = {
 
 export type GetPrescriptionErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -3996,6 +4052,10 @@ export type PrescribeDemoData = {
 };
 
 export type PrescribeDemoErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -4048,6 +4108,10 @@ export type RecalculateNutritionData = {
 
 export type RecalculateNutritionErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4098,6 +4162,10 @@ export type PreviewPlanData = {
 };
 
 export type PreviewPlanErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -4150,6 +4218,10 @@ export type AdvancePlanData = {
 
 export type AdvancePlanErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4200,6 +4272,10 @@ export type ReplaceMissedRunData = {
 };
 
 export type ReplaceMissedRunErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -4252,6 +4328,10 @@ export type DecideDailyData = {
 
 export type DecideDailyErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4302,6 +4382,10 @@ export type ListExercisesData = {
 };
 
 export type ListExercisesErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -4359,6 +4443,10 @@ export type ListStrengthSessionsData = {
 
 export type ListStrengthSessionsErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4414,6 +4502,10 @@ export type LogStrengthSessionData = {
 };
 
 export type LogStrengthSessionErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -4475,6 +4567,10 @@ export type RateStrengthSessionData = {
 
 export type RateStrengthSessionErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -4530,6 +4626,10 @@ export type ListExerciseHistoryData = {
 };
 
 export type ListExerciseHistoryErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -4587,6 +4687,10 @@ export type SummarizeStrengthSessionData = {
 
 export type SummarizeStrengthSessionErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4643,6 +4747,10 @@ export type ListRoutinesData = {
 
 export type ListRoutinesErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4698,6 +4806,10 @@ export type CreateRoutineData = {
 };
 
 export type CreateRoutineErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -4759,6 +4871,10 @@ export type DeleteRoutineData = {
 
 export type DeleteRoutineErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -4819,6 +4935,10 @@ export type UpdateRoutineData = {
 
 export type UpdateRoutineErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -4874,6 +4994,10 @@ export type ReorderRoutinesData = {
 };
 
 export type ReorderRoutinesErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -4935,6 +5059,10 @@ export type StartRoutineData = {
 
 export type StartRoutineErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -4991,6 +5119,10 @@ export type ListRoutineSuggestionsData = {
 
 export type ListRoutineSuggestionsErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -5046,6 +5178,10 @@ export type ListRunsData = {
 };
 
 export type ListRunsErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -5107,6 +5243,10 @@ export type GetRunData = {
 
 export type GetRunErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -5166,6 +5306,10 @@ export type ClearRunIntervalData = {
 };
 
 export type ClearRunIntervalErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Demo profiles are read-only
      */
@@ -5227,6 +5371,10 @@ export type SetRunIntervalData = {
 
 export type SetRunIntervalErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Demo profiles are read-only
      */
     403: unknown;
@@ -5282,6 +5430,10 @@ export type GetHistoryData = {
 };
 
 export type GetHistoryErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -5339,6 +5491,10 @@ export type GetProgressionData = {
 
 export type GetProgressionErrors = {
     /**
+     * Bad Request
+     */
+    400: unknown;
+    /**
      * Forbidden
      */
     403: unknown;
@@ -5394,6 +5550,10 @@ export type GetTrainingPlanData = {
 };
 
 export type GetTrainingPlanErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
@@ -5511,6 +5671,10 @@ export type SyncGarminData = {
 };
 
 export type SyncGarminErrors = {
+    /**
+     * Bad Request
+     */
+    400: unknown;
     /**
      * Forbidden
      */
