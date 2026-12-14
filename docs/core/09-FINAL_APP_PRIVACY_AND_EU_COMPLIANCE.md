@@ -82,7 +82,7 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 | ID | Requisito | Estado |
 | :--- | :--- | :--- |
-| `AI-01` | Art. 50: informar de que el contenido lo genera una IA. Aplicable desde el 2 de agosto de 2026; el *Digital Omnibus* de IA no lo aplazó. | Cubierto (aviso en la tarjeta) |
+| `AI-01` | Art. 50.1: informar a la persona de que interactúa con un sistema de IA, salvo que resulte evidente. Aplicable desde el 2 de agosto de 2026; según las fuentes de §10 (2026-12-07), el *Digital Omnibus* de IA no lo aplazó. | Cubierto en la web (aviso visible en cada salida del Coach, en ambas vistas, y en Privacidad de la vista móvil); sin revisión jurídica |
 | `AI-02` | Art. 50.2: marcado legible por máquina del contenido generado. Determinar si aplica como proveedor. | Pendiente de revisar |
 | `AI-03` | Documentar por qué el sistema no es de alto riesgo (Anexos I y III). | Pendiente |
 | `AI-04` | Alfabetización en IA de quien opera el sistema (art. 4). | Pendiente |

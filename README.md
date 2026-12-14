@@ -21,7 +21,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 </div>
 
 > [!NOTE]
-> En la versión conectada a la API, las sesiones y explicaciones del Coach las genera una inteligencia artificial (art. 50 del Reglamento de IA de la UE); los textos del prototipo móvil son ejemplos escritos de antemano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
+> Aviso de transparencia (art. 50 del Reglamento de IA de la UE): las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
 ## Pruébala en un minuto
 
@@ -40,10 +40,16 @@ El producto es una app de iPhone y el desarrollo va **primero por la interfaz**,
 
 | Vista | Qué es | Datos |
 | :--- | :--- | :--- |
-| [**Móvil** (portada)](https://dailyfitness-sigma.vercel.app) | Prototipo interactivo de la app, diseñado en Penpot. Es el diseño más reciente (`v0.3.0`) | Inventados y escritos en el propio *frontend*: no llama a la API ni a ningún modelo, y los cambios se pierden al recargar |
+| [**Móvil** (portada)](https://dailyfitness-sigma.vercel.app) | Maqueta interactiva de la app, diseñada en Penpot y conectada a la API desde `v0.4.0` ([`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)) | Perfiles Demo inventados: el alta, el plan y la decisión diaria pasan por la API sin guardar nada; parte de las pantallas aún usa datos de ejemplo del *frontend*. No llama a ningún modelo y los cambios se pierden al recargar |
 | [**Conectada a la API** (`/?legacy=1`)](https://dailyfitness-sigma.vercel.app/?legacy=1) | Versión de escritorio sobre FastAPI, el motor determinista, PostgreSQL y el grafo RAG | Perfiles Demo sintéticos de solo lectura, servidos por la API |
 
-El siguiente paso es conectar la vista móvil al *back-end*, caso de uso a caso de uso ([hoja de ruta](#hoja-de-ruta)).
+La vista móvil se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
+
+### Recorrido en 90 segundos
+
+<p align="center"><img src="docs/assets/demo-movil.gif" alt="Grabación de la maqueta móvil: alta con objetivo, fecha de carrera y días de la semana, plan de 4 semanas, sesión no realizada recolocada y hoja de evidencia del Coach" width="270"/></p>
+
+<sub>Grabación de la demo con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Se reproduce con [`tools/demo-capture`](tools/demo-capture/README.md), que incluye el guion de voz.</sub>
 
 ### Un mal día: el veto de seguridad
 
@@ -74,13 +80,14 @@ El siguiente paso es conectar la vista móvil al *back-end*, caso de uso a caso 
   </tr>
 </table>
 
-Incluye tres deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026:
+Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026 (`demo-inicio` se añadió en `v0.4.0`):
 
 | Perfil | Situación | Sesión precalculada |
 | :--- | :--- | :--- |
 | Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
 | Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
 | Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
+| Inicio 5K (`demo-inicio`) | Principiante con objetivo de 5K | Plan de 5K para principiante, con sus sesiones precalculadas |
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
 
@@ -91,7 +98,7 @@ Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo gra
 **DailyFitness** is a hybrid training app covering running, strength, recovery and nutrition. **[Try the live demo](https://dailyfitness-sigma.vercel.app)** (no sign-up).
 
 - **Back end:** a deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits; a 4-node **LangGraph** RAG workflow drafts the daily session and cites its evidence. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
-- **Two views:** the home page is an interactive **iPhone prototype** with invented, session-only data (no API calls yet). The API-connected desktop version is at **[`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1)**.
+- **Two views:** the home page is an interactive **iPhone mock-up** with invented, session-only data; since v0.4.0 onboarding, the plan and the daily decision go through the stateless API, while some screens still use front-end sample data. The older API-connected desktop version is at **[`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1)**.
 - **Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW), full-text search fused with RRF, and Row Level Security.
 - **Hosting:** Vercel (web + Python Functions in Frankfurt) and Neon Postgres (EU).
 - **Run locally:** `docker compose up --build` → web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`.
@@ -155,8 +162,9 @@ La vista móvil recorre además el alta de 8 pasos, el *Daily Briefing* con acep
 | `CU-01` | Demo inmutable y sincronización biométrica local | [`app/api/users.py`](apps/api/app/api/users.py), [`app/garmin/`](apps/api/app/garmin) |
 | `CU-02` | Cálculo fisiológico determinista | [`app/domain/`](apps/api/app/domain) |
 | `CU-03` | Prescripción diaria con RAG | [`app/agent/`](apps/api/app/agent) |
-| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceDrawer.tsx`](apps/web/src/components/EvidenceDrawer.tsx) |
-| `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` |
+| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceDrawer.tsx`](apps/web/src/components/EvidenceDrawer.tsx); en la vista móvil, [`EvidenceSheet.tsx`](apps/web/src/mobile/briefing/EvidenceSheet.tsx) (en `main`, aún sin publicar) |
+| `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` (vista móvil: en `main`, aún sin publicar) |
+| `CU-06`–`CU-11` | Alta, plan inicial, avance semanal, decisión diaria, sesión no realizada y configuración (vista móvil) | [`app/api/plans.py`](apps/api/app/api/plans.py), [`app/api/daily.py`](apps/api/app/api/daily.py), [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts) |
 
 Requisitos y criterios de aceptación: [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md).
 
@@ -209,7 +217,7 @@ flowchart LR
     INGEST -. "corpus y plantillas" .-> DB
 ```
 
-La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y todavía no usa la API; el diagrama describe la versión conectada.
+La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y usa la misma API a través de [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts); el diagrama describe la versión de escritorio.
 
 **Principios de diseño**
 
@@ -334,7 +342,7 @@ flowchart LR
 
 ### Modelo de datos y aislamiento (RLS)
 
-15 migraciones SQL versionadas en [`apps/api/db/migrations`](apps/api/db/migrations). Todas las tablas de usuario cuelgan de `users` y llevan políticas RLS.
+16 migraciones SQL versionadas en [`apps/api/db/migrations`](apps/api/db/migrations). Todas las tablas de usuario cuelgan de `users` y llevan políticas RLS.
 
 ```mermaid
 erDiagram
@@ -440,13 +448,15 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.4.0** ([notas](CHANGELOG.md)). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.4.0** ([notas](CHANGELOG.md)), la publicada en la demo (comprobado el 2026-12-14). Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 
 **Conectado a la API desde v0.4.0 (demo *stateless*, sin guardar nada):** el alta con objetivo, fecha y disponibilidad (`CU-06`, `CU-07`), el avance semanal del plan (`CU-08`), la decisión diaria de aceptar o rechazar (`CU-09`) y la recolocación de una sesión no realizada (`CU-10`), con 4 perfiles Demo de objetivo de carrera y periodización (bloques de 3 semanas más 1 de descarga, puesta a punto y día de gimnasio ligero).
 
-**Solo en el prototipo móvil (sin *back-end*):** la configuración de entrenamiento (`CU-11`, PR abierto).
+**Configuración de entrenamiento (`CU-11`, #182, en `v0.4.0`):** de solo lectura en los perfiles Demo; en el escenario de alta, confirmar un cambio rehace el plan con `POST /api/v1/plans/preview`.
+
+**En `main`, aún sin publicar en la demo (2026-12-14):** la vista móvil lee el resumen, la salud y la nutrición de `GET /api/v1/users/{id}/dashboard` (`CU-01`, #210), muestra la prescripción guardada con su evidencia (`CU-04`, #207) y recalcula la nutrición al posponer o descansar (`CU-05`, #208).
 
 <details>
 <summary><strong>Sin verificar</strong></summary>
@@ -486,7 +496,8 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 <summary><strong>Limitaciones conocidas</strong></summary>
 
 - El plan de 4 semanas del modelo local periodiza mal (repite el patrón de la primera semana). Las reglas del plan ya impiden que el día de hoy contradiga la decisión de seguridad; los planes guardados antes no se corrigen hasta generar otro.
-- La configuración de entrenamiento de la vista móvil (`CU-11`) aún no está conectada a la API.
+- En los perfiles Demo, la configuración de entrenamiento de la vista móvil (`CU-11`) es de solo lectura; solo el escenario de alta la recalcula.
+- Algunas cifras de la vista móvil (rachas, hipnograma, miniatura del recorrido) siguen siendo de ejemplo porque la API no las sirve.
 
 </details>
 
@@ -509,7 +520,7 @@ docker compose up --build
 | API (documentación interactiva) | <http://localhost:8000/docs> |
 | PostgreSQL | `localhost:5432` |
 
-La base se crea con los tres perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona). Si el puerto 5432 está ocupado, define `DB_PORT`.
+La base se crea con los cuatro perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona). Si el puerto 5432 está ocupado, define `DB_PORT`.
 
 En local, Compose activa además el **Modo Live**. Para verlo como la demo pública, arranca con `ENABLE_LIVE_COACH=false`.
 
@@ -574,7 +585,7 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 - **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
 - **Mapas.** El recorrido del perfil personal se dibuja en la propia web, sin enviar coordenadas a un servicio de mapas; solo los perfiles Demo cargan teselas de OpenStreetMap ([`ADR-008`](docs/core/adr/ADR-008-osm-tiles-demo-routes-only.md)).
 - **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).
-- **Almacenamiento del navegador.** `localStorage` solo guarda que se cerró el aviso de la demo y el borrador del gimnasio.
+- **Almacenamiento del navegador.** `localStorage` solo guarda que se cerró el aviso de la demo y el borrador del gimnasio de la vista de escritorio; la vista móvil no guarda nada.
 
 Política de divulgación responsable: [`SECURITY.md`](SECURITY.md). Análisis de cumplimiento en la UE (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
 
@@ -618,7 +629,7 @@ DailyFitness/
 │       │   ├── api/         # routers FastAPI /api/v1
 │       │   ├── db/          # acceso a datos y contexto RLS
 │       │   └── garmin/      # sincronización local
-│       ├── db/migrations/   # 001–015 SQL versionado
+│       ├── db/migrations/   # 001–016 SQL versionado
 │       └── scripts/         # export OpenAPI, ingesta del corpus
 ├── knowledge/               # corpus científico resumido y plantillas de consulta
 ├── tokens/                  # 32 design tokens (formato W3C)
@@ -629,7 +640,7 @@ DailyFitness/
 
 ## Hoja de ruta
 
-- **Siguiente:** conectar la configuración de entrenamiento (`CU-11`) y medir un proveedor de IA en la nube con llamadas reales.
+- **Siguiente:** publicar en la demo lo conectado tras `v0.4.0` (`CU-01`, `CU-04` y `CU-05` en la vista móvil) y medir un proveedor de IA en la nube con llamadas reales.
 - **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia del Modo Live y de la base en el hardware de Neon (la de los *endpoints* deterministas ya está medida, §7.8 del doc 08).
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 

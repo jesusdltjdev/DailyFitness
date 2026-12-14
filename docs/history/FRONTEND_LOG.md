@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Captura reproducible de la demo móvil (90 s)
+- Claude (worker P8), rama `docs/demo-capture`: añade `tools/demo-capture/` (guion Playwright con ritmo pausado en viewport iPhone, comandos y guion de voz en español) y el GIF `docs/assets/demo-movil.gif` en el README. Sin cambios en el código de la app; datos Demo inventados.
+
 ## [2026-12-13] — Descanso reactivo y restauración de sesión en el móvil (`CU-05`, `RF-11`)
 - Gemini / Antigravity (worker G8b), rama `feat/mobile-reactive-rest` (Closes #206): conecta «Posponer / Descanso» y «Restaurar sesión» en la maqueta móvil al *endpoint stateless* `POST /api/v1/nutrition/recalculate` mediante `PhoneDataSource.recalculateNutrition` (`apiDataSource.ts`, `mockDataSource.ts` y `nutritionRecalculationMapper.ts`, reutilizando exclusivamente tipos generados de `api/client.ts` y el mapeo `SCENARIO_DEMO_USER_ID` según `ADR-011`/D4). Añade el estado `isRestMode` en memoria del navegador en `MockStoreContext` (sin escritura en BD para perfiles demo), la vista `ReactiveRestSlide` en `BriefingFlow` (para `hybrid_optimal` y `moderate_change`) y la sincronización en `BriefingNutritionSlide`, `ResumenTab`, `NutricionTab` y `EntrenoTab` (etiqueta «Día de descanso total», kcal/macros recalculados, `Entreno +0`, retirada del bloque de combustible de entreno y estado de error honesto en español con «Reintentar»). Cobertura Vitest de estados pospuesto, restaurado y error/reintento en `BriefingFlow.test.tsx` y `PhoneDataSource.test.tsx` más E2E Playwright portado a `/` en `apps/web/e2e/phone-reactive-rest.spec.ts` (`demo-optimo`, `demo-doble` y error 503 con reintento) conservando `cu05-reactive-rest.spec.ts` en verde.
 
