@@ -33,6 +33,7 @@ from app.observability import CoachTrace, LangfuseTracer
 from app.schemas.base import StrictModel
 from app.services.dashboard import build_coach_context
 from app.services.live_budget import DailyBudget
+from app.services.snapshot_cache import SnapshotCache
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["coach"])
@@ -175,6 +176,10 @@ def get_live_budget(request: Request) -> DailyBudget:
     return request.app.state.live_budget
 
 
+def get_snapshot_cache(request: Request) -> SnapshotCache:
+    return request.app.state.snapshot_cache
+
+
 def client_ip(request: Request) -> str:
     """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the local fallback."""
     forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
@@ -212,6 +217,7 @@ def prescribe_demo(
     settings: AppSettings,
     tracer: Tracer,
     budget: Annotated[DailyBudget, Depends(get_live_budget)],
+    cache: Annotated[SnapshotCache, Depends(get_snapshot_cache)],
 ) -> DailyPrescription:
     """Demo profiles only: a live run when enabled and in budget, else the snapshot.
 
@@ -227,8 +233,12 @@ def prescribe_demo(
         if live := run_server_live(context, pool, settings, tracer):
             return live
 
+    key = (body.user_id, body.plan_variant)
+    if cached := cache.get(key):
+        return cached
     with rls_transaction(pool, user_id=body.user_id) as conn:
         snapshot = fetch_latest_prescription(conn, body.user_id, body.plan_variant)
     if snapshot is None:
         raise HTTPException(404, "PRESCRIPTION_NOT_FOUND")
+    cache.put(key, snapshot)
     return snapshot

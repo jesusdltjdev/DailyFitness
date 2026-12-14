@@ -41,6 +41,7 @@ from app.problems import (
 from app.request_context import configure_access_log, request_context
 from app.schemas.health import HealthResponse, ReadyResponse
 from app.services.live_budget import DailyBudget
+from app.services.snapshot_cache import SnapshotCache
 
 # The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
 MAX_BODY_BYTES = 64 * 1024
@@ -79,7 +80,16 @@ def invalid_domain_input(request: Request, _: Exception) -> JSONResponse:
     return problem_response(request, 422, "INVALID_PROFILE_DATA")
 
 
+BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
+
+
 async def limit_body_size(request: Request, call_next: CallNext) -> Response:
+    """Cap the declared body; refuse bodies whose size is not declared (chunked bypass)."""
+    if request.method in BODY_METHODS and (
+        "content-length" not in request.headers
+        or request.headers.get("transfer-encoding", "identity").lower() != "identity"
+    ):
+        return problem_response(request, 411, "LENGTH_REQUIRED")
     declared = request.headers.get("content-length", "0")
     if not declared.isdigit() or int(declared) > MAX_BODY_BYTES:
         return problem_response(request, 413, "REQUEST_TOO_LARGE")
@@ -115,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
     )
     app.state.settings = settings
+    app.state.snapshot_cache = SnapshotCache()
     app.state.live_budget = DailyBudget(
         settings.live_daily_budget, settings.live_daily_budget_per_ip
     )

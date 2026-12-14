@@ -93,6 +93,13 @@ Proyecto `dailyfitness-api`, que el 2026-12-08 no tenía configuración propia d
 
 **Por qué 120/min:** una vista de la web hace como mucho 5 llamadas, así que deja unas 24 vistas por minuto desde una misma IP (varias personas tras una misma red lo comparten). El `429` del *firewall* no lleva cabeceras CORS: la web lo verá como un error de red. Para volver atrás, desactivar la regla.
 
+### 4.2 Lo que añade la aplicación (2026-12-14)
+
+La regla de §4.1 sigue siendo el único límite de frecuencia de borde: cubre `/api/*` (no `/health` ni `/ready`, que quedan fuera) y Hobby solo admite una regla de este tipo, así que no se añade una más estricta para `/api/v1/coach/*`. En la aplicación:
+
+* **Caché del *snapshot*:** `prescribe-demo` guarda en memoria de la instancia el *snapshot* almacenado, 5 minutos y como máximo 16 entradas, con clave `(user_id, plan_variant)`. Una repetición sin ejecución en vivo no vuelve a leer el *snapshot* de la base (la comprobación del perfil demo sigue leyendo). No se guardan resultados en vivo ni respuestas `404`.
+* **Cuerpo sin tamaño declarado:** `POST`, `PUT` y `PATCH` sin `Content-Length`, o con `Transfer-Encoding` distinto de `identity`, devuelven `411 LENGTH_REQUIRED` (`problem+json`); antes pasaban sin el límite de 64 KiB. `GET` no cambia.
+
 ## 5. Verificación tras el despliegue
 
 Tras fusionar se comprobó en producción que la web y la API responden, que las nuevas cabeceras están presentes y que un cuerpo mayor de 64 KiB recibe `413`; el recorrido *headless* de las 11 vistas se repitió sin errores (ver PR).

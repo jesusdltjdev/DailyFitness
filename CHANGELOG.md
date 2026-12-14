@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Corregido
+
+- Endurecimiento de los *endpoints* públicos (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB).
+
 ## [0.5.1] - 2026-12-14
 
 ### Añadido
