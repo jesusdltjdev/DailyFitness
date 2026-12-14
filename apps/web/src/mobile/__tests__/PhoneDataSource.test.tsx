@@ -1346,10 +1346,12 @@ describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", ()
     ).toBeNull();
   });
 
-  it("calls GET /api/v1/users/{user_id}/prescription via generated client and maps the response", async () => {
+  it("calls POST /api/v1/coach/prescribe-demo via generated client and maps the response", async () => {
     const requestedUrls: string[] = [];
+    const requests: { method: string; body: unknown }[] = [];
     vi.stubGlobal("fetch", async (request: Request) => {
       requestedUrls.push(request.url);
+      requests.push({ method: request.method, body: await request.json() });
       return jsonResponse(200, SAMPLE_API_PRESCRIPTION);
     });
     client.setConfig({ fetch: globalThis.fetch });
@@ -1361,8 +1363,11 @@ describe("prescriptionMapper & apiDataSource.getPrescription (CU-04, RF-10)", ()
     });
 
     expect(requestedUrls).toHaveLength(1);
-    expect(requestedUrls[0]).toContain("/api/v1/users/demo-fatiga/prescription");
-    expect(requestedUrls[0]).toContain("plan_variant=planned_workout");
+    expect(requestedUrls[0]).toContain("/api/v1/coach/prescribe-demo");
+    expect(requests[0]).toEqual({
+      method: "POST",
+      body: { user_id: "demo-fatiga", plan_variant: "planned_workout" },
+    });
     expect(result.sessionTitle).toBe("Descanso obligatorio por veto de seguridad");
     expect(result.citations).toHaveLength(2);
   });

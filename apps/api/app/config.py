@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     llm_openai_model: str = "gpt-6-luna"
     llm_local_base_url: str = ""
     llm_local_model: str = "local-model"
+    # Server-side Mistral (EU) for live demo runs (ADR-003). Never BYOK: the key stays here.
+    # ENABLE_MISTRAL_LIVE is the kill switch; without MISTRAL_API_KEY it is off as well.
+    enable_mistral_live: bool = False
+    mistral_api_key: SecretStr = SecretStr("")
+    mistral_model: str = "mistral-small-latest"
+    # Daily request budget (UTC day), per API instance: global and per client IP.
+    mistral_daily_budget: int = 200
+    mistral_daily_budget_per_ip: int = 5
     # Tracing is off unless both Langfuse keys are set (RF-12).
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: str = ""
@@ -43,6 +51,10 @@ class Settings(BaseSettings):
         if self.enable_live_coach is None:
             return self.app_env == "local"
         return self.enable_live_coach
+
+    @property
+    def mistral_live_enabled(self) -> bool:
+        return self.enable_mistral_live and bool(self.mistral_api_key.get_secret_value())
 
     @property
     def personal_profile_enabled(self) -> bool:
