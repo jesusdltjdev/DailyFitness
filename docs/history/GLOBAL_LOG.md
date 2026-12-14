@@ -18,6 +18,9 @@
 
 ---
 
+## [2026-12-14] — Arranque local verificado desde un clon limpio y comprobación de salud de la API en Compose
+- **Qué se cambió:** `compose.yaml` con `healthcheck` en `api` (`/health`); `API_PORT` y `WEB_PORT` en `.env.example`; sección «Arranque local» del README con puertos, comprobación con `curl` y limpieza.
+- **Archivos afectados:** `compose.yaml`, `.env.example`, `README.md`.
 ## [2026-12-14] — Correos de autor `noreply`, versión única `0.5.1` y pasos del propietario en GitHub
 
 - **Qué se cambió:** `gh pr merge` lleva `--author-email` con la dirección `noreply` en `AGENTS.md`, la regla de gobernanza y ADR-009; `tools/check-commit-emails.sh` en el *job* `privacy` (solo en *push* a `main`); versión `0.5.1` en API, web, `uv.lock`, `openapi.json` y README (igual que el CHANGELOG, sin crear etiqueta); pasos del propietario en doc 12.
