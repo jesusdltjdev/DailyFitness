@@ -1,6 +1,6 @@
 # SPEC DE REDISEÑO — `Tab_03c_Entrenamiento_Progresion`, `DB_06_Trends_VO2_Readiness` y Variantes VO2 Dial (`00_Assets`)
 
-> **Destino en repo:** `docs/design/SPEC_REDESIGN_PROGRESION_Y_DB06.md`  
+> **Destino en repo:** `docs/design/REDESIGN_PROGRESSION_DB06.md` (este documento)  
 > **Consumidor:** Antigravity (Penpot MCP — `storage.dfSpec`, Apple Light Mode iOS 26)  
 > **Estado:** Aprobado para ejecución directa en Penpot  
 > **Dataset consistente:** `Carlos` · `Vie, 27 nov` · `390 px` ancho · `borderRadius: 44` · `clipContent: true` · `marginX: 16` (`contentW: 358`) · `iOS_HomeIndicator` (`#C7C7CC`, `134x5`, `r: 2.5`)

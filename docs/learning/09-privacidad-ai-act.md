@@ -1,6 +1,6 @@
 # 09. Privacidad y Art. 50 del Reglamento de IA
 
-Archivos: `tools/privacy-guard.sh`, `apps/api/app/agent/coach.py` (qué se envía al LLM), `apps/api/app/agent/output_guardrails.py`, `apps/api/app/domain/safety_guardrails.py`, `apps/web/src/components/CoachCard.tsx` y `apps/web/src/mobile/types.ts` (avisos), `apps/api/scripts/setup_database.py`. Análisis completo (borrador, no es asesoría legal): [doc 09](../core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md). Mapas: [ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md).
+Archivos: `tools/privacy-guard.sh`, `apps/api/app/agent/coach.py` (qué se envía al LLM), `apps/api/app/agent/output_guardrails.py`, `apps/api/app/domain/safety_guardrails.py`, `apps/web/src/mobile/briefing/CoachRecommendationCard.tsx` y `apps/web/src/mobile/types.ts` (avisos), `apps/api/scripts/setup_database.py`. Análisis completo (borrador, no es asesoría legal): [doc 09](../core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md). Mapas: [ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md).
 
 ## Qué hace
 
