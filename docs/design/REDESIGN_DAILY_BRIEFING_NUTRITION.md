@@ -1,6 +1,6 @@
 # SPEC DE REDISEÑO — `01_DailyBriefing` (Arquitectura Dinámica + Nutrición + Descanso), `Tab_04_Nutricion` y `00_Assets`
 
-> **Destino en repo:** `docs/design/SPEC_REDESIGN_DAILY_Y_NUTRICION.md`  
+> **Destino en repo:** `docs/design/REDESIGN_DAILY_BRIEFING_NUTRITION.md` (este documento)  
 > **Consumidor:** Antigravity (Penpot MCP — `storage.dfSpec`, Apple Light Mode iOS 26)  
 > **Estado:** Aprobado para ejecución directa en Penpot  
 > **Dataset consistente:** `Carlos` · `Vie, 27 nov` · `390 px` ancho · `borderRadius: 44` · `clipContent: true` · `marginX: 16` (`contentW: 358`) · `iOS_HomeIndicator` (`#C7C7CC`, `134x5`, `r: 2.5`)
