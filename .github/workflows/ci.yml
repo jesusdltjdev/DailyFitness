@@ -22,6 +22,8 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tools/privacy-guard.sh
+      - if: github.event_name == 'push'
+        run: bash tools/check-commit-emails.sh
 
   api:
     runs-on: ubuntu-latest
