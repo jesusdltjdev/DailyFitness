@@ -9,6 +9,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Corregido
 
 - Los errores del proveedor LLM ahora son diagnosticables: ante una respuesta no 200 el mensaje de `LLMError` (y el registro) añade un resumen corto y seguro del cuerpo de error estilo OpenAI (`type`, `code`, `message`; máx. 300 caracteres, sin caracteres de control, claves y `Bearer …` sustituidos por `[redacted]`), p. ej. `LLM_HTTP_429: rate_limit_exceeded: … tokens per minute (TPM): Limit 8000 …`. Se registran también `retry-after` y `x-ratelimit-limit-*`/`x-ratelimit-remaining-*` (solo números). Un cuerpo malformado deja solo el código de estado.
+- La demo en vivo respeta los límites del proveedor: el presupuesto diario cuenta **llamadas al proveedor** (reserva el peor caso de 4 y devuelve las no usadas); nuevo gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`, `0` = apagado) que sirve el *snapshot* al instante cuando la ventana o un 429 (`retry-after`) no admiten otra ejecución; un solo reintento tras un 429 de hasta 5 s, solo si cabe en el plazo de la ejecución; una línea de registro por vuelta al *snapshot* con solo el código de motivo. Por defecto `LIVE_DAILY_BUDGET_PER_IP` pasa de 5 a 20 llamadas. Los contadores siguen siendo en memoria y por instancia.
 
 ## [0.5.1] - 2026-12-14
 

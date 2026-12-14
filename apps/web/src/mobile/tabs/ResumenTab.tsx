@@ -650,7 +650,7 @@ export function ResumenTab() {
                       nutritionRecalculateLastVariant ?? "planned_workout",
                     );
                   }}
-                  className="rounded-full bg-[#C41E16] px-2.5 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] rounded-full bg-[#C41E16] px-2.5 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   Reintentar
                 </button>
