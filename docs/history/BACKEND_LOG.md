@@ -5,6 +5,7 @@
 
 ---
 ## [2026-12-14] — Pruebas de mutación del dominio puro (solo pruebas y `apps/api/scripts/mutation_domain.py`, herramienta de desarrollo bajo demanda, no en CI): ocho módulos críticos pasan de 64-84 % a 90-100 % de mutantes muertos con 8 ficheros `test_mutation_*.py`; los mutantes vivos restantes son equivalentes.
+## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
 
 ## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.

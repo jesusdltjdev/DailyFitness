@@ -145,7 +145,7 @@ export function RunningPreSessionDetail() {
 
   const intervalHeaderLabel = workout.repWorkDistanceM
     ? `Bloque ${Math.min(activeBlockIdx, reps)}/${reps} · ${workout.repWorkDistanceM} m @ ${workout.paceLabel}`
-    : `Bloque ${Math.min(activeBlockIdx, reps)}/${reps} · ${workout.repWorkMin} min @ ${workout.paceLabel}`;
+    : `Bloque ${Math.min(activeBlockIdx, reps)}/${reps} · ${workout.repWorkMin} min a ${workout.paceLabel}`;
 
   return (
     <div data-testid="running-pre-session-detail" className="space-y-3 pb-3">

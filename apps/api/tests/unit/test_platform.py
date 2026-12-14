@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Iterator
 
 import pytest
 from fastapi import HTTPException
@@ -166,3 +167,25 @@ def test_cors_without_configured_origins_allows_none() -> None:
     response = client.get("/health", headers={"Origin": ORIGIN})
 
     assert "access-control-allow-origin" not in response.headers
+
+
+def test_a_chunked_body_without_content_length_is_refused(client: TestClient) -> None:
+    def chunks() -> Iterator[bytes]:
+        yield b'{"secret_note": "x"}'
+
+    response = client.post("/__test/body", content=chunks())
+
+    assert (response.status_code, response.json()["detail"]) == (411, "LENGTH_REQUIRED")
+    assert response.headers["content-type"] == PROBLEM
+
+
+def test_a_declared_chunked_encoding_is_refused_even_with_content_length(
+    client: TestClient,
+) -> None:
+    response = client.post("/__test/body", content=b"{}", headers={"Transfer-Encoding": "chunked"})
+
+    assert response.status_code == 411
+
+
+def test_get_needs_no_content_length(client: TestClient) -> None:
+    assert client.get("/health").status_code == 200

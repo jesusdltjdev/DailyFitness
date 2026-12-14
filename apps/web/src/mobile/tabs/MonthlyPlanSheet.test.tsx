@@ -14,7 +14,7 @@ import {
 } from "../data";
 import { MockStoreProvider } from "../MockStoreContext";
 import { createScenarioProfile } from "../scenarios";
-import type { ScenarioProfile } from "../types";
+import { MOBILE_AI_NOTICE, type ScenarioProfile } from "../types";
 import { EntrenoTab } from "./EntrenoTab";
 import { MonthlyPlanSheet } from "./MonthlyPlanSheet";
 
@@ -70,9 +70,7 @@ describe("MonthlyPlanSheet and EntrenoTab block views (CU-08 / ADR-012)", () => 
     expect(within(taperBanner).getByText("Taper marcado · 12–18 abr (Bloque 4)")).toBeDefined();
     expect(within(taperBanner).getByText("1 sem · 10K")).toBeDefined();
 
-    expect(
-      within(dialog).getByText("Plan generado con IA · Orientación deportiva, no consejo médico."),
-    ).toBeDefined();
+    expect(within(dialog).getByText(MOBILE_AI_NOTICE)).toBeDefined();
     assertNoJargonOrEmojis(container);
   });
 
