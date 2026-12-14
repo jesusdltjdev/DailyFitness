@@ -10,7 +10,7 @@ from pydantic import Field, field_validator, model_validator
 
 from app.agent.contracts import PlannedSessionKind
 from app.domain.replacement import DropReason
-from app.schemas.base import StrictModel
+from app.schemas.base import UNIQUE_ITEMS, StrictModel
 from app.schemas.training_goal import WEEK, Weekday
 
 # Longest single session and weekly run volume the contract accepts [P].
@@ -30,8 +30,10 @@ class ReplaceMissedRequest(StrictModel):
 
     sessions: list[ReplacementSession] = Field(min_length=1, max_length=7)
     missed_day: Weekday
-    available_days: list[Weekday] = Field(max_length=7)
-    vetoed_days: list[Weekday] = Field(default_factory=list, max_length=7)
+    available_days: list[Weekday] = Field(max_length=7, json_schema_extra=UNIQUE_ITEMS)
+    vetoed_days: list[Weekday] = Field(
+        default_factory=list, max_length=7, json_schema_extra=UNIQUE_ITEMS
+    )
     volume_cap_minutes: float = Field(ge=0, le=MAX_WEEK_MINUTES)
 
     @field_validator("available_days", "vetoed_days")

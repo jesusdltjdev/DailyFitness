@@ -31,4 +31,15 @@ uv run schemathesis run ../../openapi.json --url http://127.0.0.1:18765 \
   --exclude-checks ignored_auth,positive_data_acceptance
 ```
 
-`positive_data_acceptance` se excluye a propósito: reglas semánticas (rangos de fechas, validación cruzada de campos) rechazan con 422 datos que cumplen el esquema JSON.
+`positive_data_acceptance` (ST202) solo se excluye en esta ejecución exploratoria. La regresión (`RUN_FUZZ=1`) sí lo comprueba.
+
+## Hallazgo ST202 «petición válida rechazada» (cerrado)
+
+El primer informe encontró 422 para cuerpos válidos según el esquema. Ahora `openapi.json` publica lo que aplican los validadores, con una sola constante por regla:
+
+| Campo | Antes | Ahora |
+|---|---|---|
+| `plans/advance` `weekly_load_au[]` | solo `number`; el validador rechazaba fuera de 0-20000 | `minimum: 0`, `maximum: 20000` (`MAX_WEEKLY_LOAD_AU`) |
+| Listas de días y *flags* (`available_days`, `vetoed_days`, `safety_flags`, `weekdays`) | el validador rechazaba repetidos | `uniqueItems: true` |
+
+Quedan fuera del esquema, y son los únicos 422 que tolera la regresión (`SEMANTIC_LOCS`, `SEMANTIC_DETAILS`), las reglas que JSON Schema no puede expresar: `today` a ±1 día del reloj del servidor, la validación cruzada de campos (día perdido con sesión, `accept` sin alternativa) y `INVALID_MISSED_SESSION`. Los errores siguen siendo `application/problem+json`.
