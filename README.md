@@ -20,6 +20,16 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 </div>
 
+## English summary
+
+**DailyFitness** is a hybrid running, strength, recovery and nutrition coach. It builds a rolling 4-week plan toward a race date, gives a safety-aware suggestion for each day, and re-places a missed session instead of dropping it.
+
+- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM. If a draft breaks a safety rule twice, a deterministic session is served instead.
+- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login, invented data, and no model is called while you use it (Coach output is pre-generated snapshots). The older API-connected desktop view is at [`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1).
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Current run: 1,279 API tests pass (362 more need a database and are skipped in a plain local run), 244 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
+- **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
+
 > [!NOTE]
 > Aviso de transparencia (art. 50 del Reglamento de IA de la UE): las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
@@ -92,17 +102,6 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
 
 <sub>Capturas de la demo pública con perfiles inventados (vista móvil: 10 de diciembre de 2026; vista conectada: 8 de diciembre). Recorridos, parciales y series también son sintéticos.</sub>
-
-## English summary
-
-**DailyFitness** is a hybrid training app covering running, strength, recovery and nutrition. **[Try the live demo](https://dailyfitness-sigma.vercel.app)** (no sign-up).
-
-- **Back end:** a deterministic Python domain engine (`>= 90 %` unit-test coverage enforced in CI) computes physiological metrics and binding safety limits; a 4-node **LangGraph** RAG workflow drafts the daily session and cites its evidence. If the model's draft breaks a safety rule twice, a deterministic session is served instead.
-- **Two views:** the home page is an interactive **iPhone mock-up** with invented, session-only data; since v0.4.0 onboarding, the plan and the daily decision go through the stateless API, while some screens still use front-end sample data. The older API-connected desktop version is at **[`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1)**.
-- **Stack:** React 19, Vite 8, TypeScript 7, Tailwind CSS 4 · Python 3.14, FastAPI, Pydantic 2, LangGraph · PostgreSQL 17 with `pgvector` (HNSW), full-text search fused with RRF, and Row Level Security.
-- **Hosting:** Vercel (web + Python Functions in Frankfurt) and Neon Postgres (EU).
-- **Run locally:** `docker compose up --build` → web at `http://localhost:5173`, API docs at `http://localhost:8000/docs`.
-- **How it is built:** the author defines product, design, constraints and acceptance criteria; AI agents (Claude Code and Gemini) implement behind mandatory CI gates.
 
 ## Índice
 
@@ -488,7 +487,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 - Con el LLM falso, 6 de los 10 borradores se rechazaron y se sirvió la sesión determinista: la seguridad mide en buena parte los *guardrails*.
 - Las citas existen, pero no siempre respaldan el texto. Una comprobación léxica sin umbral (cifras, zonas y tipos de sesión de la explicación frente al texto de los fragmentos citados) daba con el modelo real 5-6 de 13 casos respaldados, casi siempre porque la explicación describía la sesión con zonas que el fragmento no nombra. Tras pedir al modelo que no repita la sesión y comprobar sus cifras (doc 08 §7.9) da 10 de 13 en dos ejecuciones; siguen fallando `EVAL-05`, `EVAL-08` y `EVAL-11`. No entiende negaciones ni frases sin cifras.
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
-- Con 47 filas (63 con los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- Con 63 filas (47 antes de los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
 </details>
 

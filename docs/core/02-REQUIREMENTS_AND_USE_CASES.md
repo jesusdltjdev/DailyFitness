@@ -361,7 +361,7 @@ Esta matriz alimenta la suite automatizada `apps/api/tests/evals/test_cu03_eval_
 
 ## 7. Checklist de Aceptación Global (Definition of Done del MVP)
 
-* \[ \] Los 4 usuarios de `seed.sql` cargan correctamente en `Neon Free UE`, los snapshots Demo provienen del RAG real y las filas Demo son inmutables.
+* \[x\] Los 4 usuarios de `seed.sql` cargan correctamente en `Neon Free UE` (migraciones 004 a 016 y corpus de 63 fragmentos, `v0.4.0`), los snapshots Demo provienen del RAG real y las filas Demo son inmutables.
 
 * \[ \] Ningún endpoint ni nodo RAG acepta texto libre (`extra="forbid"` verificado en tests; nutrición solo numérica y feedback solo escalar).
 
