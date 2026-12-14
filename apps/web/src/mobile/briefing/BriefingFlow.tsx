@@ -646,7 +646,7 @@ export function BriefingFlow() {
       />
 
       {/* Scrollable Slide Content with smooth horizontal directional slide animation */}
-      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-3">
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-3">
         <div
           key={`${profile.id}-${currentSlide}`}
           className={direction === "forward" ? "briefing-slide-forward" : "briefing-slide-backward"}

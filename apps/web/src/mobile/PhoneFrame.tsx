@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { PHONE_FRAME_HEIGHT, PHONE_FRAME_WIDTH } from "./shellLayout";
 import type { MobileTab } from "./types";
 
 interface PhoneFrameProps {
@@ -6,6 +7,10 @@ interface PhoneFrameProps {
   onSelectTab: (tab: MobileTab) => void;
   hideTabBar?: boolean;
   scrollResetKey?: string;
+  mode?: "framed" | "native";
+  topBar?: ReactNode;
+  drawerOverlay?: ReactNode;
+  onFocusChange?: (focused: boolean) => void;
   children: ReactNode;
 }
 
@@ -17,7 +22,7 @@ const TAB_ITEMS: ReadonlyArray<{ id: MobileTab; label: string }> = [
 ];
 
 function TabIcon({ tab, active }: { tab: MobileTab; active: boolean }) {
-  const strokeColor = active ? "#0066DB" : "#5A5A60";
+  const strokeColor = active ? "var(--color-domain-running-ink)" : "var(--color-text-secondary)";
 
   switch (tab) {
     case "resumen":
@@ -108,36 +113,36 @@ function TabIcon({ tab, active }: { tab: MobileTab; active: boolean }) {
 function StatusBar() {
   return (
     <div
-      className="pointer-events-none relative z-30 flex h-12 shrink-0 items-center justify-between px-6 pt-2 text-[#1C1C1E]"
+      className="pointer-events-none relative z-30 flex h-12 shrink-0 items-center justify-between px-6 pt-2 text-text-primary"
       aria-hidden="true"
     >
       <span className="tabular-nums text-[13.5px] font-semibold tracking-tight">9:41</span>
 
       {/* Dynamic Island */}
-      <div className="absolute top-2.5 left-1/2 h-[28px] w-[112px] -translate-x-1/2 rounded-full bg-[#1C1C1E]" />
+      <div className="absolute top-2.5 left-1/2 h-[28px] w-[112px] -translate-x-1/2 rounded-full bg-text-primary" />
 
       {/* Signal, Wi-Fi, Battery SVG icons */}
       <div className="flex items-center gap-1.5">
         <svg width="16" height="11" viewBox="0 0 16 11" fill="none" aria-hidden="true">
-          <rect x="0.5" y="7" width="2.5" height="3.5" rx="0.8" fill="#1C1C1E" />
-          <rect x="4.5" y="5" width="2.5" height="5.5" rx="0.8" fill="#1C1C1E" />
-          <rect x="8.5" y="2.8" width="2.5" height="7.7" rx="0.8" fill="#1C1C1E" />
-          <rect x="12.5" y="0.5" width="2.5" height="10" rx="0.8" fill="#1C1C1E" />
+          <rect x="0.5" y="7" width="2.5" height="3.5" rx="0.8" fill="currentColor" />
+          <rect x="4.5" y="5" width="2.5" height="5.5" rx="0.8" fill="currentColor" />
+          <rect x="8.5" y="2.8" width="2.5" height="7.7" rx="0.8" fill="currentColor" />
+          <rect x="12.5" y="0.5" width="2.5" height="10" rx="0.8" fill="currentColor" />
         </svg>
         <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden="true">
           <path
             d="M1.2 3.5C4.8 0.3 10.2 0.3 13.8 3.5"
-            stroke="#1C1C1E"
+            stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
           <path
             d="M3.6 6.2C5.8 4.2 9.2 4.2 11.4 6.2"
-            stroke="#1C1C1E"
+            stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
-          <circle cx="7.5" cy="9.2" r="1.2" fill="#1C1C1E" />
+          <circle cx="7.5" cy="9.2" r="1.2" fill="currentColor" />
         </svg>
         <svg width="24" height="12" viewBox="0 0 24 12" fill="none" aria-hidden="true">
           <rect
@@ -146,14 +151,85 @@ function StatusBar() {
             width="19.5"
             height="10"
             rx="2.6"
-            stroke="#1C1C1E"
+            stroke="currentColor"
             strokeOpacity="0.45"
             strokeWidth="1.2"
           />
-          <rect x="2.6" y="2.8" width="14.5" height="6.4" rx="1.2" fill="#1C1C1E" />
-          <path d="M21.8 4.2V7.8" stroke="#1C1C1E" strokeOpacity="0.45" strokeWidth="1.5" />
+          <rect x="2.6" y="2.8" width="14.5" height="6.4" rx="1.2" fill="currentColor" />
+          <path d="M21.8 4.2V7.8" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
         </svg>
       </div>
+    </div>
+  );
+}
+
+function PhoneTabBar({
+  activeTab,
+  onSelectTab,
+  hideTabBar,
+  isNative,
+}: {
+  activeTab: MobileTab;
+  onSelectTab: (tab: MobileTab) => void;
+  hideTabBar: boolean;
+  isNative: boolean;
+}) {
+  if (hideTabBar) {
+    if (isNative) {
+      return (
+        <div className="phone-safe-bottom-only shrink-0 bg-surface-canvas" aria-hidden="true" />
+      );
+    }
+    return (
+      <div className="shrink-0 bg-surface-canvas px-4 pt-1 pb-2.5" aria-hidden="true">
+        <div className="flex justify-center">
+          <div className="h-[4.5px] w-[134px] rounded-full bg-text-tertiary/45" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`shrink-0 bg-gradient-to-t from-surface-canvas via-surface-canvas/95 to-transparent px-4 pt-1 ${
+        isNative ? "phone-safe-bottom" : "pb-2"
+      }`}
+    >
+      <nav aria-label="Navegación principal móvil">
+        <div
+          role="tablist"
+          aria-label="Navegación principal móvil"
+          className="grid grid-cols-4 gap-1 rounded-[28px] border border-border-hairline bg-surface-card/95 p-1.5 shadow-[0_6px_20px_rgba(28,28,30,0.06)] backdrop-blur-md"
+        >
+          {TAB_ITEMS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onSelectTab(tab.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
+                  isActive
+                    ? "bg-domain-running/12 font-semibold text-domain-running-ink"
+                    : "font-medium text-text-secondary hover:bg-surface-subtle"
+                }`}
+              >
+                <TabIcon tab={tab.id} active={isActive} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Home indicator only inside simulated iPhone bezel */}
+      {!isNative && (
+        <div className="mt-2.5 flex justify-center" aria-hidden="true">
+          <div className="h-[4.5px] w-[124px] rounded-full bg-text-tertiary/45" />
+        </div>
+      )}
     </div>
   );
 }
@@ -163,8 +239,13 @@ export function PhoneFrame({
   onSelectTab,
   hideTabBar = false,
   scrollResetKey,
+  mode = "framed",
+  topBar,
+  drawerOverlay,
+  onFocusChange,
   children,
 }: PhoneFrameProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -174,65 +255,108 @@ export function PhoneFrame({
     }
   }, [scrollResetKey]);
 
-  return (
-    <div
-      data-testid="phone-frame"
-      className="mx-auto w-full max-w-[390px] lg:h-[844px] lg:w-[390px] lg:shrink-0"
-    >
-      {/* Hardware outer bezel on desktop, subtle card frame on small screens */}
-      <div className="flex h-[760px] w-full flex-col rounded-[36px] bg-[#1C1C1E] p-[8px] shadow-[0_24px_60px_rgba(28,28,30,0.16)] ring-1 ring-[#2C2C2E] lg:h-[844px] lg:rounded-[52px] lg:p-[11px]">
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-surface-canvas lg:rounded-[42px]">
-          <StatusBar />
+  useEffect(() => {
+    const frameEl = frameRef.current;
+    if (!frameEl || !onFocusChange) return;
 
-          {/* Scrollable mobile viewport */}
-          <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
+    const handleEnter = () => onFocusChange(true);
+    const handleLeave = () => onFocusChange(false);
+    const handleFocusIn = () => onFocusChange(true);
+    const handleFocusOut = (event: FocusEvent) => {
+      if (!frameEl.contains(event.relatedTarget as Node | null)) {
+        onFocusChange(false);
+      }
+    };
+
+    frameEl.addEventListener("pointerenter", handleEnter);
+    frameEl.addEventListener("pointerleave", handleLeave);
+    frameEl.addEventListener("focusin", handleFocusIn);
+    frameEl.addEventListener("focusout", handleFocusOut);
+    return () => {
+      frameEl.removeEventListener("pointerenter", handleEnter);
+      frameEl.removeEventListener("pointerleave", handleLeave);
+      frameEl.removeEventListener("focusin", handleFocusIn);
+      frameEl.removeEventListener("focusout", handleFocusOut);
+    };
+  }, [onFocusChange]);
+
+  const isNative = mode === "native";
+  const screenStyle = {
+    "--phone-top-inset": isNative ? "12px" : "52px",
+  } as CSSProperties;
+
+  if (isNative) {
+    return (
+      <div
+        ref={frameRef}
+        data-testid="phone-frame"
+        data-phone-mode="native"
+        className="phone-screen-contain relative flex h-dvh w-full flex-col overflow-hidden bg-surface-canvas"
+      >
+        {topBar}
+
+        <div
+          data-testid="phone-screen"
+          style={screenStyle}
+          className="phone-screen-contain phone-safe-x relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-canvas"
+        >
+          {/* Scrollable native mobile viewport */}
+          <div
+            ref={scrollContainerRef}
+            data-testid="phone-scroll-container"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4"
+          >
             {children}
           </div>
 
-          {/* Floating iOS 26 glass bottom tab bar (hidden during immersive Briefing & Onboarding) */}
-          {hideTabBar ? (
-            <div className="shrink-0 bg-surface-canvas px-4 pt-1 pb-2.5" aria-hidden="true">
-              <div className="flex justify-center">
-                <div className="h-[4.5px] w-[134px] rounded-full bg-[#C7C7CC]" />
-              </div>
-            </div>
-          ) : (
-            <div className="shrink-0 bg-gradient-to-t from-surface-canvas via-surface-canvas/95 to-transparent px-4 pt-1 pb-2">
-              <nav aria-label="Navegación principal móvil">
-                <div
-                  role="tablist"
-                  aria-label="Navegación principal móvil"
-                  className="grid grid-cols-4 gap-1 rounded-[28px] border border-border-hairline bg-white/95 p-1.5 shadow-[0_6px_20px_rgba(28,28,30,0.06)] backdrop-blur-md"
-                >
-                  {TAB_ITEMS.map((tab) => {
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => onSelectTab(tab.id)}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
-                          isActive
-                            ? "bg-[#EAF3FF] font-semibold text-domain-running-ink"
-                            : "font-medium text-text-secondary hover:bg-surface-subtle"
-                        }`}
-                      >
-                        <TabIcon tab={tab.id} active={isActive} />
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
+          <PhoneTabBar
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            hideTabBar={hideTabBar}
+            isNative
+          />
+        </div>
 
-              {/* Home indicator */}
-              <div className="mt-2.5 flex justify-center" aria-hidden="true">
-                <div className="h-[4.5px] w-[124px] rounded-full bg-[#C7C7CC]" />
-              </div>
-            </div>
-          )}
+        {drawerOverlay}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={frameRef}
+      data-testid="phone-frame"
+      data-phone-mode="framed"
+      style={{
+        width: `${PHONE_FRAME_WIDTH}px`,
+        height: `${PHONE_FRAME_HEIGHT}px`,
+      }}
+      className="shrink-0"
+    >
+      {/* Hardware outer bezel preserving exact 390×844 screen aspect ratio */}
+      <div className="flex h-full w-full flex-col rounded-[50px] bg-text-primary p-[10px] shadow-[0_24px_60px_rgba(28,28,30,0.18)] ring-1 ring-text-primary/80">
+        <div
+          data-testid="phone-screen"
+          style={screenStyle}
+          className="phone-screen-contain relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[40px] bg-surface-canvas"
+        >
+          <StatusBar />
+
+          {/* Scrollable mobile viewport */}
+          <div
+            ref={scrollContainerRef}
+            data-testid="phone-scroll-container"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-4"
+          >
+            {children}
+          </div>
+
+          <PhoneTabBar
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            hideTabBar={hideTabBar}
+            isNative={false}
+          />
         </div>
       </div>
     </div>

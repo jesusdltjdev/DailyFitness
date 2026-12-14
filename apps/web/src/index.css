@@ -44,6 +44,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Containing block for phone overlays/modals: traps both absolute and fixed descendants inside the device screen */
+.phone-screen-contain {
+  contain: layout paint;
+}
+
+/* Lock outer document scroll while the mobile showcase shell is active to prevent scroll chaining */
+html.showcase-body-lock,
+body.showcase-body-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
+.phone-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.phone-safe-x {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.phone-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.phone-safe-bottom-only {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 @keyframes briefing-story-progress {
   from {
     transform: scaleX(0);
