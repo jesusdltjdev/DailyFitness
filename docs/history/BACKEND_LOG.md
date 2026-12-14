@@ -4,6 +4,8 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Endurecimiento de CI y cadena de suministro (solo `.github/` y docs): acciones fijadas por SHA, permisos mínimos, `timeout-minutes`, `concurrency` solo cancela en PR, Dependabot agrupado (`uv`, `npm`, `github-actions`, `docker`), `security.yml` informativo (`pip-audit`, `pnpm audit`, Scorecard) y SBOM CycloneDX en `release.yml`. Sin cambios en los cinco *checks* requeridos. Doc 07 §7.
+
 
 ## [2026-12-14] — Historial semanal Demo y días de gimnasio de `demo-fatiga`. (1) Investigación: `demo-fatiga` no tiene gimnasio en las semanas 2-4 porque con foco Carrera los 5 días de carrera llenan sus 5 días disponibles y el gimnasio solo toma los días sobrantes; no es una reducción por fatiga ni un fallo. Regla documentada en ADR-012 y doc 02 (`CU-07`), con prueba de regresión en `test_plan_quality_days.py`; queda como pregunta al propietario si un corredor con `gym=true` debe reservar 1 día de gimnasio. (2) `build_demo_seed.py` añade a los 4 perfiles Demo 4 semanas inventadas (2026-10-26 a 2026-11-22) de sesiones previstas, hechas y perdidas, sin noches; `past_scale` por perfil mantiene `ACWR`, *Fitness Score*, monotonía y *flags* del día 14 idénticos, así que los *snapshots* LLM siguen valiendo. Nuevo `compute_plan_weeks` (dominio puro) y campo aditivo `weekly_history` en `GET /api/v1/users/{id}/dashboard` (hasta 12 semanas terminadas); contrato y cliente web regenerados. Corrección: la lectura de actividad para los niveles pasaba las 156 semanas como días hacia delante y solo miraba 28 días atrás. Sin cambios de esquema. Neon necesita volver a aplicar `seed_base.sql`.
 
