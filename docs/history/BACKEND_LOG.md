@@ -4,6 +4,7 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Segunda pasada de pruebas de mutación del dominio (diez módulos más: carga, HRV, progresión, niveles, objetivos de sesión, tendencias, puntuación, esqueleto y plan de arranque en frío): solo pruebas y `docs/backend/10-PRUEBAS_DE_MUTACION.md`; vivos restantes equivalentes, sin fallos reales.
 ## [2026-12-14] — ADR-013 (propuesta, sin decidir): comparativa con fuentes de proveedores de IA solo UE (Mistral, Scaleway, OVHcloud, IONOS, STACKIT) para la versión oficial; recomendación provisional, cambios de código y *checklist* go/no-go; solo documentación, el README sigue marcando el proveedor como decisión abierta.
 ## [2026-12-14] — Ejecución de `eval-rag` contra Groq (`tests/evals/groq_runner.py`): mismo cliente de producción y `TpmGovernor`, limitada por *tokens* y peticiones, reanudable por JSONL y con informe; doc 08 §7.10. Sin cambios en el *eval* de `pytest`.
 ## [2026-12-14] — Comprobador de integridad de la documentación (`tools/check-doc-links.mjs`, sin dependencias, *job* `docs` de CI informativo): enlaces relativos, *anchors* con *slugs* de GitHub y rutas citadas en código en línea; 18 hallazgos reales corregidos (referencias a pruebas E2E y ficheros retirados en el doc 02, ADR-001/008, diseño y `learning/`). Los registros de `docs/history/` quedan exentos de la comprobación de rutas.

@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Añadido
+
+- Segunda pasada de pruebas de mutación del dominio puro (`training_load`, `hrv_recovery`, `progression`, `strength_progression`, `athlete_level`, `session_targets`, `health_trends`, `fitness_score`, `plan_skeleton`, `cold_start_plan`): 10 ficheros `test_mutation_*.py` suben la puntuación de 63-93 % a 96-100 % (vivos restantes equivalentes); solo pruebas y doc `docs/backend/10-PRUEBAS_DE_MUTACION.md`.
+
 ### Cambiado
 
 - Un solo sistema de captura de la demo: el README usa el WebP animado de `docs/assets/demo/` (~60 s) y la guía `docs/frontend/08-GRABAR_LA_DEMO.md` sustituye al sistema de captura y al GIF anteriores.

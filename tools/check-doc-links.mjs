@@ -14,6 +14,7 @@ export const IGNORED_CODE_PATHS = [
   /^\.ai-bus(\/|$)/, // gitignored agent bus
   /^apps\/api\/app\/nope\.py$/, // fixture used by the checker's own tests
   /^docs\/readme-update$/, // branch-name example in CONTRIBUTING.md
+  /^apps\/api\/tests\/evals\/results\//, // gitignored local eval results (never committed)
 ];
 
 // Append-only historical logs cite files and branches that have since been renamed or deleted.
