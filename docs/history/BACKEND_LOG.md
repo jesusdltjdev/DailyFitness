@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-14] — Auditoría de honestidad de la documentación (solo docs): cada afirmación del `README.md` y de los documentos del índice contrastada con el código, `openapi.json`, la CI, GitHub y el despliegue de Vercel. Corregido: la vista móvil ya usa la API (`CU-06` a `CU-11` en `v0.4.0`; `CU-01`, `CU-04` y `CU-05` en `main`, sin publicar), 4 perfiles Demo, 16 migraciones, 63 fragmentos en lugar de 47, límite de frecuencia aplicado (doc 12), `v0.4.0` publicada sin `deploy.yml`, `[Unreleased]` del `CHANGELOG.md` y descripción del art. 50. Sin cambios de código, esquema ni contrato.
+
 ## [2026-12-14] — Pruebas de propiedades del dominio (Hypothesis, solo pruebas y dependencia de desarrollo): periodización, plan de arranque, recolocación y decisión diaria con entradas generadas (perfil determinista, 200 ejemplos). Ninguna propiedad reveló un error del dominio. Doc 07 §6.
 
 ## [2026-12-13] — Latencia de producción de los *endpoints* deterministas (solo script de desarrollo y docs): `apps/api/scripts/measure_endpoint_latency.py` (30 llamadas por *endpoint*, 1 por segundo, aborta ante 429, cuerpos inventados, sin LLM ni escrituras). Resultados en §7.8 del doc 08 y en «Sin verificar» del `README.md`: mediana 150-263 ms, p95 355-516 ms, todo 200, desde una conexión doméstica.
