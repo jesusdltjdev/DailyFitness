@@ -13,6 +13,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
+[![Monitorización](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml)
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
