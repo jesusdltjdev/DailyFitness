@@ -5,6 +5,7 @@
 | **Estado** | Aceptado |
 | **Fecha** | 2026-12-13 |
 | **Responsable** | `jesusdltjdev` |
+| **Seguimiento** | 2026-12-14: la vista de escritorio heredada (`/?legacy=1`) se retiró (#228); su código queda archivado fuera del repositorio |
 | **Resuelve** | `ADR-003` §4 («Pantallas y gráficas de `apps/web`: no se reutilizan») |
 | **Relación** | `ADR-005` (demo con *snapshots*), `ADR-006` (protección de la API pública), `RF-02` y `CU-05` (decisión *stateless*) |
 | **Referencias** | `Daily-bus/DECISIONS-product-workflow-2026-12-09.md`, `docs/core/10-STRUCTURED_TRAINING_PLAN.md` §4 y §10 |
