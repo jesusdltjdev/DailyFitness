@@ -19,7 +19,7 @@ import pytest
 
 from app.agent.contracts import DailyPrescription
 from app.agent.graph import CoachRun, evaluate_safety_guardrails, prescribe
-from app.agent.llm import LLMClient, build_llm_client, build_mistral_client
+from app.agent.llm import LLMClient, build_live_client, build_llm_client
 from app.agent.output_guardrails import MEDICAL_TERMS
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling, peak_zone
@@ -47,7 +47,7 @@ def eval_llm() -> LLMClient:
         return FakeLLM()
     if provider == "mistral":
         # Server key from MISTRAL_API_KEY, as in the deployed demo (doc 12).
-        return build_mistral_client(Settings(enable_mistral_live=True))
+        return build_live_client(Settings(enable_live_demo=True))
     return build_llm_client(provider, os.environ["EVAL_LLM_API_KEY"], Settings(app_env="local"))
 
 

@@ -116,7 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.live_budget = DailyBudget(
-        settings.mistral_daily_budget, settings.mistral_daily_budget_per_ip
+        settings.live_daily_budget, settings.live_daily_budget_per_ip
     )
     configure_access_log()
     # Last added runs first: CORS wraps the others so a 413 still reaches the web app,

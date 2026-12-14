@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 import app.api.coach as coach_api
 from app.agent.contracts import DailyPrescription
-from app.agent.llm import build_mistral_client
+from app.agent.llm import build_live_client
 from tests.integration.test_cu01_demo_metrics import OWNER_URL, client_for
 from tests.integration.test_cu03_coach_api import seeded, stored_rows  # noqa: F401
 from tests.unit.test_mistral_provider import Recorder
@@ -32,15 +32,15 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> Recorder:
     recorder = Recorder()
 
     def build(settings: Any) -> Any:
-        return build_mistral_client(settings, httpx.MockTransport(recorder))
+        return build_live_client(settings, httpx.MockTransport(recorder))
 
-    monkeypatch.setattr(coach_api, "build_mistral_client", build)
+    monkeypatch.setattr(coach_api, "build_live_client", build)
     return recorder
 
 
 def live_client(**settings: Any) -> TestClient:
     return client_for(
-        app_env="production", enable_mistral_live=True, mistral_api_key=SECRET, **settings
+        app_env="production", enable_live_demo=True, mistral_api_key=SECRET, **settings
     )
 
 
@@ -93,7 +93,7 @@ def test_a_provider_failure_falls_back_to_the_snapshot(
 
 
 def test_spent_budget_serves_the_snapshot(mistral: Recorder) -> None:
-    with live_client(mistral_daily_budget=5, mistral_daily_budget_per_ip=1) as client:
+    with live_client(live_daily_budget=5, live_daily_budget_per_ip=1) as client:
         first = post(client, **{"x-real-ip": "203.0.113.7"})
         second = post(client, **{"x-real-ip": "203.0.113.7"})
         other = post(client, **{"x-real-ip": "203.0.113.8"})
@@ -111,3 +111,35 @@ def test_only_demo_profiles_are_served(client: TestClient, mistral: Recorder) ->
     for user_id in ["no-such-user", *(hidden or [])]:
         assert post(client, user_id).status_code == 404
     assert mistral.requests == []
+
+
+@pytest.mark.parametrize(
+    "failure", [httpx.Response(402), httpx.Response(429), httpx.ReadTimeout("slow")]
+)
+def test_provider_errors_log_the_code_not_the_key(
+    client: TestClient,
+    mistral: Recorder,
+    caplog: pytest.LogCaptureFixture,
+    failure: httpx.Response | Exception,
+) -> None:
+    mistral.failures = [failure, failure]
+    with caplog.at_level(logging.WARNING):
+        response = post(client)
+
+    assert response.status_code == 200
+    assert response.json()["source_mode"] == "precalculated"
+    assert "LLMError" in caplog.text and SECRET not in caplog.text
+
+
+def test_any_unexpected_exception_still_serves_the_snapshot(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(*_: Any, **__: Any) -> Any:
+        raise UnicodeEncodeError("ascii", "\ufeff", 0, 1, "bad header")
+
+    monkeypatch.setattr(coach_api, "build_live_client", boom)
+
+    response = post(client)
+
+    assert response.status_code == 200
+    assert response.json()["source_mode"] == "precalculated"

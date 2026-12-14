@@ -21,8 +21,8 @@ from app.agent.llm import (
     LLMClient,
     LLMError,
     ProviderNotAllowedError,
+    build_live_client,
     build_llm_client,
-    build_mistral_client,
 )
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.api.users import AppSettings, Pool, UserId
@@ -186,13 +186,14 @@ def client_ip(request: Request) -> str:
 def run_server_live(
     context: CoachContext, pool: ConnectionPool, settings: AppSettings, tracer: Tracer
 ) -> DailyPrescription | None:
-    """One Mistral run through the same graph and guardrails; None on any failure."""
+    """One live run through the same graph and guardrails; None on ANY failure."""
     try:
-        llm = build_mistral_client(settings)
+        llm = build_live_client(settings)
         run = traced_run(context, pooled_retriever(pool), llm, tracer, source_mode="live_server")
-    except (LLMError, NoEvidenceError, ProviderNotAllowedError) as error:
-        # Codes only: LLMError never carries the key, and nothing here names the athlete.
-        logger.warning("Live demo run fell back to the snapshot: %s", type(error).__name__)
+    except Exception as error:
+        # Type and safe code only: never the key, headers or body, nor anything about the athlete.
+        code = str(error) if isinstance(error, LLMError) else ""
+        logger.warning("Live demo run fell back to the snapshot: %s %s", type(error).__name__, code)
         return None
     return run.prescription
 
@@ -212,7 +213,7 @@ def prescribe_demo(
     tracer: Tracer,
     budget: Annotated[DailyBudget, Depends(get_live_budget)],
 ) -> DailyPrescription:
-    """Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.
+    """Demo profiles only: a live run when enabled and in budget, else the snapshot.
 
     Nothing is written (demo rows stay read-only) and the provider key never leaves the server.
     """
@@ -221,7 +222,7 @@ def prescribe_demo(
     if history is None or not history.user.is_demo or not history.biometrics:
         raise HTTPException(404, "PROFILE_NOT_FOUND")
 
-    if settings.mistral_live_enabled and budget.try_spend(client_ip(request)):
+    if settings.live_demo_enabled and budget.try_spend(client_ip(request)):
         context = build_coach_context(history, body.plan_variant)
         if live := run_server_live(context, pool, settings, tracer):
             return live

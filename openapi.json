@@ -1728,7 +1728,7 @@
           "coach"
         ],
         "summary": "Prescribe Demo",
-        "description": "Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.\n\nNothing is written (demo rows stay read-only) and the provider key never leaves the server.",
+        "description": "Demo profiles only: a live run when enabled and in budget, else the snapshot.\n\nNothing is written (demo rows stay read-only) and the provider key never leaves the server.",
         "operationId": "prescribeDemo",
         "requestBody": {
           "content": {
@@ -7024,7 +7024,8 @@
           "gemini",
           "openai",
           "local_openai_compatible",
-          "mistral"
+          "mistral",
+          "groq"
         ]
       },
       "LevelOrigin": {

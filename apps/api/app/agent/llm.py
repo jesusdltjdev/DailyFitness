@@ -1,7 +1,8 @@
 """LLM access over the OpenAI-compatible Chat Completions API.
 
-BYOK providers get the key from the request; Mistral (EU) uses a server-side key and serves
-only the public demo. Base URLs are fixed in code (anti-SSRF); the client never sees them.
+BYOK providers get the key from the request; Mistral (EU) and Groq (US, demo only) use a
+server-side key and serve only the public demo. Base URLs are fixed in code (anti-SSRF); the
+client never sees them.
 The API key lives only in this object and never appears in errors, logs or traces.
 """
 
@@ -18,12 +19,15 @@ BASE_URLS: dict[str, str] = {
     "openai": "https://api.openai.com/v1",
     # EU endpoint only (ADR-003, doc 09): data stays in the EU.
     "mistral": "https://api.eu.mistral.ai/v1",
+    # US-hosted: acceptable only for the demo, which sends invented data (doc 09).
+    "groq": "https://api.groq.com/openai/v1",
 }
 TIMEOUT_S = 25.0
-MISTRAL_TIMEOUT_S = 20.0
-MISTRAL_RETRIES = 1  # one more try on a timeout, a 429 or a 5xx
+LIVE_TIMEOUT_S = 20.0
+LIVE_RETRIES = 1  # one more try on a timeout, a 429 or a 5xx
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
+SERVER_KEY_PROVIDERS = frozenset({"mistral", "groq"})
 SEED = 7  # RNF-07: sent where the provider accepts it
 
 
@@ -117,7 +121,7 @@ def build_llm_client(
     provider: LLMProviderName, api_key: str, settings: Settings
 ) -> OpenAICompatibleClient:
     """Resolves the closed provider allowlist. The local provider exists only in local."""
-    if provider == "mistral":
+    if provider in SERVER_KEY_PROVIDERS:
         # Server key only (ADR-003): never reachable with a key from the request.
         raise ProviderNotAllowedError(provider)
     if provider == "local_openai_compatible":
@@ -138,19 +142,20 @@ def build_llm_client(
     )
 
 
-def build_mistral_client(
+def build_live_client(
     settings: Settings, transport: httpx.BaseTransport | None = None
 ) -> OpenAICompatibleClient:
-    """The server-side Mistral client, or ProviderNotAllowedError when switched off."""
-    if not settings.mistral_live_enabled:
-        raise ProviderNotAllowedError("mistral")
+    """The server-side demo client for LIVE_PROVIDER, or ProviderNotAllowedError when off."""
+    if not settings.live_demo_enabled:
+        raise ProviderNotAllowedError(settings.live_provider)
+    groq = settings.live_provider == "groq"
     return OpenAICompatibleClient(
-        "mistral",
-        settings.mistral_model,
-        BASE_URLS["mistral"],
-        settings.mistral_api_key.get_secret_value(),
-        seed_field="random_seed",
+        settings.live_provider,
+        settings.groq_model if groq else settings.mistral_model,
+        BASE_URLS[settings.live_provider],
+        settings.live_demo_key,
+        seed_field="seed" if groq else "random_seed",
         transport=transport,
-        timeout_s=MISTRAL_TIMEOUT_S,
-        retries=MISTRAL_RETRIES,
+        timeout_s=LIVE_TIMEOUT_S,
+        retries=LIVE_RETRIES,
     )

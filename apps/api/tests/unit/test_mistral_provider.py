@@ -13,8 +13,8 @@ from app.agent.graph import prescribe
 from app.agent.llm import (
     LLMError,
     ProviderNotAllowedError,
+    build_live_client,
     build_llm_client,
-    build_mistral_client,
 )
 from app.config import Settings
 from app.services.live_budget import DailyBudget
@@ -29,7 +29,7 @@ IDENTIFIER_KEYS = {"user_id", "display_label", "name", "email", "birth_date", "g
 
 
 def enabled(**changes: Any) -> Settings:
-    return Settings(enable_mistral_live=True, mistral_api_key=SECRET, **changes)
+    return Settings(enable_live_demo=True, mistral_api_key=SECRET, **changes)
 
 
 def chat_reply(content: dict[str, Any] | str) -> httpx.Response:
@@ -61,7 +61,7 @@ class Recorder:
         return chat_reply(naive_draft(user) if "planned_session" in user else "{}")
 
     def client(self) -> Any:
-        return build_mistral_client(enabled(), httpx.MockTransport(self))
+        return build_live_client(enabled(), httpx.MockTransport(self))
 
 
 @pytest.mark.parametrize(
@@ -71,11 +71,11 @@ class Recorder:
 def test_mistral_needs_both_the_kill_switch_and_the_server_key(
     flag: bool, key: str, expected: bool
 ) -> None:
-    settings = Settings(enable_mistral_live=flag, mistral_api_key=key)
-    assert settings.mistral_live_enabled is expected
+    settings = Settings(enable_live_demo=flag, mistral_api_key=key)
+    assert settings.live_demo_enabled is expected
     if not expected:
         with pytest.raises(ProviderNotAllowedError):
-            build_mistral_client(settings)
+            build_live_client(settings)
 
 
 def test_mistral_is_never_reachable_with_a_key_from_the_request() -> None:
@@ -180,10 +180,60 @@ def test_budget_keeps_no_raw_ip() -> None:
 @pytest.mark.skipif(not os.environ.get("MISTRAL_API_KEY"), reason="MISTRAL_API_KEY not set")
 def test_real_mistral_call_passes_the_guardrails() -> None:
     """Opt-in smoke test against the real EU endpoint (costs one or two requests)."""
-    llm = build_mistral_client(Settings(enable_mistral_live=True))
+    llm = build_live_client(Settings(enable_live_demo=True))
 
     run = prescribe(CONTEXT, retrieve=retriever, llm=llm, source_mode="live_server")
 
     assert run.prescription.llm_provider == "mistral"
     assert run.result.outcome in ("accepted", "repaired", "fallback")
     assert llm.usage.get("input", 0) > 0
+
+
+GROQ_KEY = "groq-test-secret"
+
+
+def groq_settings() -> Settings:
+    return Settings(live_provider="groq", enable_live_demo=True, groq_api_key=GROQ_KEY)
+
+
+def test_groq_payload_uses_the_fixed_us_endpoint_and_standard_seed() -> None:
+    recorder = Recorder()
+    llm = build_live_client(groq_settings(), httpx.MockTransport(recorder))
+
+    run = prescribe(CONTEXT, retrieve=retriever, llm=llm, source_mode="live_server")
+
+    request = recorder.requests[0]
+    assert str(request.url) == "https://api.groq.com/openai/v1/chat/completions"
+    assert request.headers["authorization"] == f"Bearer {GROQ_KEY}"
+    body = json.loads(request.content)
+    assert body["model"] == "openai/gpt-oss-20b" and body["seed"] == 7
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert run.prescription.llm_provider == "groq"
+
+
+def test_groq_is_never_reachable_with_a_key_from_the_request() -> None:
+    with pytest.raises(ProviderNotAllowedError):
+        build_llm_client("groq", "user-key", groq_settings())
+
+
+def test_groq_needs_its_own_key_not_the_mistral_one() -> None:
+    settings = Settings(live_provider="groq", enable_live_demo=True, mistral_api_key=SECRET)
+    assert settings.live_demo_enabled is False
+
+
+def test_default_live_provider_stays_eu() -> None:
+    assert Settings().live_provider == "mistral"
+
+
+def test_pasted_values_are_cleaned_and_old_names_still_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GROQ_API_KEY", "\ufeff gsk_abc\r\n")
+    monkeypatch.setenv("MISTRAL_DAILY_BUDGET", "\ufeff30 ")
+    monkeypatch.setenv("ENABLE_MISTRAL_LIVE", "true")
+    settings = Settings()
+    assert settings.groq_api_key.get_secret_value() == "gsk_abc"
+    assert settings.live_daily_budget == 30
+    assert settings.enable_live_demo is True
+    # The header builds without a UnicodeEncodeError.
+    httpx.Headers({"Authorization": f"Bearer {settings.groq_api_key.get_secret_value()}"})
