@@ -16,7 +16,6 @@ Registro de decisiones de arquitectura. Cada fila enlaza al ADR completo; la col
 | [010](ADR-010-run-interval-detection-and-display-gap.md) | Intervalos y GAP informativo | Aceptado | Intervalos por vueltas FIT o velocidad con marca manual; el GAP solo se muestra |
 | [011](ADR-011-maqueta-movil-conectada.md) | Maqueta móvil conectada | Aceptado | La web es la maqueta del iPhone, conectada a la API; los *endpoints* de la demo son *stateless* |
 | [012](ADR-012-objetivo-fecha-y-cadencia-del-plan.md) | Objetivo, fecha de carrera y cadencia del plan | Aceptado | Objetivo cerrado, fecha opcional y plan rodante con descarga; sin texto libre |
-
 | [013](ADR-013-proveedor-ue-version-oficial.md) | Proveedor de IA solo UE para la versión oficial | Propuesta (sin decidir) | Comparativa con fuentes; recomendación provisional Mistral; decisión abierta del propietario |
 
 Visión de conjunto: [Recorrido de arquitectura](../00-RECORRIDO-DE-ARQUITECTURA.md).
