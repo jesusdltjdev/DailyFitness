@@ -60,7 +60,7 @@ La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDat
 ## 5. Lo que NO está construido
 
 - Cuentas de usuario, Apple Salud, Health Connect, app móvil nativa ([ADR-003](adr/ADR-003-mobile-react-native-final-app.md), solo diseño), modo oscuro, envío de sesiones al reloj y edición manual del plan.
-- Ningún proveedor de IA en la nube probado con llamadas reales; la evaluación RAG solo se hizo con el modelo local (README, «Sin verificar»).
+- Proveedores de IA en la nube: la demo usa Groq y se comprobó con una ejecución real en producción (2026-12-14, una llamada al proveedor); ninguno se ha medido a escala ni evaluado con `eval-rag`, que solo se hizo con el modelo local (README, «Sin verificar»).
 - La precisión del índice HNSW con el corpus real no está medida: con 63 filas PostgreSQL recorre la tabla; a escala solo hay medidas con vectores sintéticos (doc 08 §7.6).
 - Las citas existen pero no siempre respaldan el texto (doc 08 §7.5).
 - La web no tiene pantalla para generar un plan nuevo; el plan de 4 semanas del modelo local periodiza mal (README, «Limitaciones conocidas»).

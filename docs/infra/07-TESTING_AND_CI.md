@@ -90,7 +90,7 @@ El perfil `domain` (`conftest.py`) fija `derandomize=True`, `max_examples=200` y
 
 ## 7. Endurecimiento de la cadena de suministro
 
-Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `release.yml`, `security.yml`) comparten estas reglas:
+Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `dependency-review.yml`, `release.yml`, `security.yml`, `synthetic-monitoring.yml`) comparten estas reglas:
 
 * **Acciones de terceros fijadas por SHA** de *commit* completo con la versión en un comentario (`# vX.Y.Z`); Dependabot (`github-actions`) las actualiza.
 * **Mínimo privilegio:** `permissions: contents: read` por defecto; los permisos de escritura (`contents: write` en `release`, `security-events: write` en CodeQL y Scorecard) se declaran solo en el *job* que los necesita.

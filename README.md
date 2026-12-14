@@ -27,7 +27,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 - **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped live call that is off by default: Groq in the demo, with invented data only; an EU-only provider for the official release). If a draft breaks a safety rule twice, a deterministic session is served instead.
 - **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. The official release will use an EU-only provider (open decision). The older desktop view was retired in v0.5.0.
-- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-14 (v0.6.0): 1,707 API tests pass (410 more need a database and are skipped in a plain local run), 227 web unit tests, 99 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI, not re-run for this release) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 96-100 % on ten more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-14 (v0.6.0): 1,707 API tests pass (410 more need a database and are skipped in a plain local run), 227 web unit tests, 99 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured on 2026-12-14 in #281 and #290, not re-run for this release) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 96-100 % on ten more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
 
@@ -324,7 +324,7 @@ flowchart LR
 
 ### Modelo de datos y aislamiento (RLS)
 
-16 migraciones SQL versionadas en [`apps/api/db/migrations`](apps/api/db/migrations). Todas las tablas de usuario cuelgan de `users` y llevan políticas RLS.
+17 migraciones SQL versionadas en [`apps/api/db/migrations`](apps/api/db/migrations). Todas las tablas de usuario cuelgan de `users` y llevan políticas RLS.
 
 ```mermaid
 erDiagram
@@ -430,9 +430,9 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.6.0** ([notas](CHANGELOG.md)), preparada el 2026-12-14. La API y la web de producción se desplegaron desde `main` en `7f2b2f7` (2026-12-14); los cambios posteriores (presupuesto compartido con la migración 017, monitorización sintética, comprobación de la documentación) pasan a producción con el siguiente despliegue que apruebe el propietario. Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.6.0** ([notas](CHANGELOG.md)), preparada el 2026-12-14. La API y la web de producción se desplegaron desde `main` en `b7e5bc3` (2026-12-14), con la migración 017 aplicada en Neon; la etiqueta `v0.6.0` aún no existe. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
-**Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000`: sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo. La dirección pública <https://dailyfitness-sigma.vercel.app> es fija (figura en el CV del propietario) y no debe cambiar nunca: pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
+**Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); los de por defecto en el código son 200 y 20; las variables de Vercel no se han vuelto a leer hoy): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo. La dirección pública <https://dailyfitness-sigma.vercel.app> es fija (figura en el CV del propietario) y no debe cambiar nunca: pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 
@@ -445,7 +445,7 @@ Versión actual: **v0.6.0** ([notas](CHANGELOG.md)), preparada el 2026-12-14. La
 <details>
 <summary><strong>Sin verificar</strong></summary>
 
-- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro) aún no se han medido a escala ni con una evaluación `eval-rag` completa; los modelos por defecto de Gemini y OpenAI no están confirmados.
+- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro) aún no se han medido a escala ni con una evaluación `eval-rag` completa (el *runner* para Groq existe, [doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md), pero **no se ha ejecutado** y no hay resultados); los modelos por defecto de Gemini y OpenAI no están confirmados.
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Latencia de los *endpoints* deterministas públicos medida (2026-12-13, commit `6b760ff`, 30 llamadas por *endpoint*, 1 por segundo): mediana de 150 a 263 ms y p95 de 355 a 516 ms, todo 200; solo desde una conexión doméstica y una ejecución, sin comprobar el arranque en frío de Vercel ni de Neon (§7.8 del doc 08). Sin medir desde otras regiones ni con el Modo Live.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
@@ -624,7 +624,7 @@ DailyFitness/
 │       │   ├── api/         # routers FastAPI /api/v1
 │       │   ├── db/          # acceso a datos y contexto RLS
 │       │   └── garmin/      # sincronización local
-│       ├── db/migrations/   # 001–016 SQL versionado
+│       ├── db/migrations/   # 001–017 SQL versionado
 │       └── scripts/         # export OpenAPI, ingesta del corpus
 ├── knowledge/               # corpus científico resumido y plantillas de consulta
 ├── tokens/                  # 32 design tokens (formato W3C)
@@ -635,7 +635,7 @@ DailyFitness/
 
 ## Hoja de ruta
 
-- **Siguiente:** desplegar los cambios posteriores a `7f2b2f7` y medir el Coach en vivo (Groq en la demo) a escala (sin medir todavía).
+- **Siguiente:** etiquetar `v0.6.0` y medir el Coach en vivo (Groq en la demo) a escala (sin medir todavía).
 - **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia del Modo Live y de la base en el hardware de Neon (la de los *endpoints* deterministas ya está medida, §7.8 del doc 08).
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 

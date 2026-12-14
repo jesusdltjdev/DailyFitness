@@ -14,7 +14,7 @@ Separar la lógica que decide (`apps/api/app/domain/`, Python puro) de todo lo d
 Un solo PR puede cambiar el contrato y el cliente a la vez, y el *job* `contracts` de CI comprueba que no se desalinean. Con dos repos habría que versionar el contrato aparte. Decisión en [ADR-002](../core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md).
 
 **4. ¿Qué NO está construido?**
-Cuentas de usuario, Apple Salud, Health Connect, app nativa ([ADR-003](../core/adr/ADR-003-mobile-react-native-final-app.md), solo diseño), modo oscuro y edición manual del plan. Ningún proveedor de IA en la nube probado con llamadas reales. Lo lista el [recorrido §5](../core/00-RECORRIDO-DE-ARQUITECTURA.md).
+Cuentas de usuario, Apple Salud, Health Connect, app nativa ([ADR-003](../core/adr/ADR-003-mobile-react-native-final-app.md), solo diseño), modo oscuro y edición manual del plan. Groq (la demo) se comprobó con una ejecución real el 2026-12-14; ningún proveedor en la nube se ha medido a escala ni evaluado con `eval-rag`. Lo lista el [recorrido §5](../core/00-RECORRIDO-DE-ARQUITECTURA.md).
 
 ## Dominio
 

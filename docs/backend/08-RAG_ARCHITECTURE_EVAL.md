@@ -434,6 +434,8 @@ uv run python -m tests.evals.groq_runner --provider groq --tpm 8000 --max-reques
 uv run python -m tests.evals.groq_runner --report     # tabla y totales
 ```
 
+**Estado (2026-12-14): el *runner* existe y sus pruebas unitarias pasan (`test_groq_runner.py`), pero NO se ha ejecutado contra Groq y no hay resultados.** Por eso ninguna cifra de este documento ni del README procede de un modelo en la nube.
+
 En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave oculta, la pone solo en ese proceso y lanza el *eval*.
 
 **Límites que respeta.** El plan gratuito permite unas 100 peticiones al día y 8000 *tokens* por minuto; una ejecución del coach gasta unos 4000-5500. El *runner* usa el mismo `TpmGovernor` que la demo en vivo y espera a que la ventana de un minuto se despeje antes de cada perfil: unos 70 s por perfil, es decir, **14 perfiles ≈ 16-17 min**. Ante un 429 espera el `retry-after` y reintenta el perfil una vez; si vuelve a fallar lo anota como `provider_429` y lo repite en la siguiente ejecución. `--max-requests` (90 por defecto) corta la ejecución con un mensaje claro y deja intactos los perfiles terminados; el contador suma las peticiones ya hechas ese día (UTC) según el fichero de resultados.
@@ -456,7 +458,7 @@ En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave ocult
 
 ## 9. Pendiente
 
-Hecho: Neon tiene las migraciones 004 a 016, las semillas Demo y el corpus completo de 63 fragmentos (`scripts/ingest_knowledge.py`; los 47 iniciales el 2026-12-07 y los 16 de objetivos de carrera después, hasta `v0.4.0`).
+Hecho: Neon tiene las migraciones 004 a 017 (la 017, `live_budget_usage`, el 2026-12-14), las semillas Demo y el corpus completo de 63 fragmentos (`scripts/ingest_knowledge.py`; los 47 iniciales el 2026-12-07 y los 16 de objetivos de carrera después, hasta `v0.4.0`).
 
 | Tarea | Necesita |
 | :--- | :--- |

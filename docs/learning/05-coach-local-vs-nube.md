@@ -35,7 +35,7 @@ Los *snapshots* se generan **fuera de producción** con `scripts/generate_demo_s
 
 ## Límites honestos
 
-- Ningún proveedor en la nube se ha probado con llamadas reales (README, «Sin verificar»).
+- Groq (la demo) se comprobó con una ejecución real el 2026-12-14; ningún proveedor en la nube se ha medido a escala ni evaluado con `eval-rag` (README, «Sin verificar»).
 - Las trazas a Langfuse (`app/observability.py`) solo se han probado con un transporte simulado, y solo se trazan ejecuciones Demo.
 - El plan de 4 semanas generado por el modelo local periodiza mal (README, «Limitaciones conocidas»); por eso la estructura del plan sale del esqueleto determinista (`app/domain/plan_skeleton.py`).
 
