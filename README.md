@@ -24,9 +24,9 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 **DailyFitness** is a hybrid running, strength, recovery and nutrition coach. It builds a rolling 4-week plan toward a race date, gives a safety-aware suggestion for each day, and re-places a missed session instead of dropping it.
 
-- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM. If a draft breaks a safety rule twice, a deterministic session is served instead.
-- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login, invented data, and no model is called while you use it (Coach output is pre-generated snapshots). The older API-connected desktop view is at [`/?legacy=1`](https://dailyfitness-sigma.vercel.app/?legacy=1).
-- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Current run: 1,279 API tests pass (362 more need a database and are skipped in a plain local run), 244 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped Mistral EU call that is off by default). If a draft breaks a safety rule twice, a deterministic session is served instead.
+- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side Mistral EU switch is on, it is generated live from identifier-free numbers, with a daily budget and a snapshot fallback. The older desktop view was retired in v0.5.0.
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Current run: 1,303 API tests pass (369 more need a database and are skipped in a plain local run), 180 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
 
@@ -46,7 +46,7 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 
 ## Una vista, un proyecto
 
-El producto es una app de iPhone y el desarrollo va **primero por la interfaz**: la web es hoy una [**maqueta interactiva**](https://dailyfitness-sigma.vercel.app), diseñada en Penpot y conectada a la API desde `v0.4.0` ([`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)). Usa perfiles Demo inventados, de solo lectura: el alta, el plan, la decisión diaria y el descanso reactivo pasan por la API sin guardar nada. La versión de escritorio anterior (`/?legacy=1`) se retiró; su código se conserva fuera del repositorio.
+El producto es una app de iPhone y el desarrollo va **primero por la interfaz**: la web es hoy una [**maqueta interactiva**](https://dailyfitness-sigma.vercel.app), diseñada en Penpot y conectada a la API ([`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)). Usa perfiles Demo inventados, de solo lectura: el alta, el plan, la decisión diaria y el descanso reactivo pasan por la API sin guardar nada. La versión de escritorio anterior (`/?legacy=1`) se retiró; su código se conserva fuera del repositorio.
 
 La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
 
@@ -141,8 +141,8 @@ La vista móvil recorre además el alta de 8 pasos, el *Daily Briefing* con acep
 | `CU-01` | Demo inmutable y sincronización biométrica local | [`app/api/users.py`](apps/api/app/api/users.py), [`app/garmin/`](apps/api/app/garmin) |
 | `CU-02` | Cálculo fisiológico determinista | [`app/domain/`](apps/api/app/domain) |
 | `CU-03` | Prescripción diaria con RAG | [`app/agent/`](apps/api/app/agent) |
-| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceSheet.tsx`](apps/web/src/mobile/briefing/EvidenceSheet.tsx) (en `main`, aún sin publicar) |
-| `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` (vista móvil: en `main`, aún sin publicar) |
+| `CU-04` | Trazabilidad de la evidencia en la interfaz | [`EvidenceSheet.tsx`](apps/web/src/mobile/briefing/EvidenceSheet.tsx) |
+| `CU-05` | Posponer o descansar, con la nutrición recalculada sin escribir nada | `POST /api/v1/nutrition/recalculate` (vista móvil) |
 | `CU-06`–`CU-11` | Alta, plan inicial, avance semanal, decisión diaria, sesión no realizada y configuración (vista móvil) | [`app/api/plans.py`](apps/api/app/api/plans.py), [`app/api/daily.py`](apps/api/app/api/daily.py), [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts) |
 
 Requisitos y criterios de aceptación: [`docs/core/02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md).
@@ -427,20 +427,20 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.4.0** ([notas](CHANGELOG.md)), la publicada en la demo (comprobado el 2026-12-14). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.5.0** ([notas](CHANGELOG.md)), preparada el 2026-12-14; la demo publicada pasa a ella con el despliegue aprobado por el propietario. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 
-**Conectado a la API desde v0.4.0 (demo *stateless*, sin guardar nada):** el alta con objetivo, fecha y disponibilidad (`CU-06`, `CU-07`), el avance semanal del plan (`CU-08`), la decisión diaria de aceptar o rechazar (`CU-09`) y la recolocación de una sesión no realizada (`CU-10`), con 4 perfiles Demo de objetivo de carrera y periodización (bloques de 3 semanas más 1 de descarga, puesta a punto y día de gimnasio ligero).
+**Conectado a la API (demo *stateless*, sin guardar nada):** el alta con objetivo, fecha y disponibilidad (`CU-06`, `CU-07`), el avance semanal del plan (`CU-08`), la decisión diaria de aceptar o rechazar (`CU-09`) y la recolocación de una sesión no realizada (`CU-10`), con 4 perfiles Demo de objetivo de carrera y periodización (bloques de 3 semanas más 1 de descarga, puesta a punto y día de gimnasio ligero).
 
 **Configuración de entrenamiento (`CU-11`, #182, en `v0.4.0`):** de solo lectura en los perfiles Demo; en el escenario de alta, confirmar un cambio rehace el plan con `POST /api/v1/plans/preview`.
 
-**En `main`, aún sin publicar en la demo (2026-12-14):** la vista móvil lee el resumen, la salud y la nutrición de `GET /api/v1/users/{id}/dashboard` (`CU-01`, #210), muestra la prescripción guardada con su evidencia (`CU-04`, #207) y recalcula la nutrición al posponer o descansar (`CU-05`, #208).
+**Añadido en `v0.5.0`:** la vista móvil lee el resumen, la salud y la nutrición de `GET /api/v1/users/{id}/dashboard` (`CU-01`, #210), muestra la prescripción guardada con su evidencia (`CU-04`, #207) y recalcula la nutrición al posponer o descansar (`CU-05`, #208).
 
 <details>
 <summary><strong>Sin verificar</strong></summary>
 
-- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; ningún proveedor de IA en la nube se ha probado con llamadas reales; los modelos por defecto de Gemini y OpenAI no están confirmados.
+- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; Mistral EU (el único proveedor en la nube de la demo) aún no se ha medido a escala ni con una evaluación `eval-rag` completa; los modelos por defecto de Gemini y OpenAI no están confirmados.
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Latencia de los *endpoints* deterministas públicos medida (2026-12-13, commit `6b760ff`, 30 llamadas por *endpoint*, 1 por segundo): mediana de 150 a 263 ms y p95 de 355 a 516 ms, todo 200; solo desde una conexión doméstica y una ejecución, sin comprobar el arranque en frío de Vercel ni de Neon (§7.8 del doc 08). Sin medir desde otras regiones ni con el Modo Live.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
@@ -617,7 +617,7 @@ DailyFitness/
 
 ## Hoja de ruta
 
-- **Siguiente:** publicar en la demo lo conectado tras `v0.4.0` (`CU-01`, `CU-04` y `CU-05` en la vista móvil) y medir un proveedor de IA en la nube con llamadas reales.
+- **Siguiente:** desplegar `v0.5.0` y medir el Coach con Mistral a escala (sin medir todavía).
 - **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia del Modo Live y de la base en el hardware de Neon (la de los *endpoints* deterministas ya está medida, §7.8 del doc 08).
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 

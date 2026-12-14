@@ -174,18 +174,18 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 
 ### 6.5 Activar Mistral en la demo pública (pasos del propietario)
 
-Nada de esto está hecho: el código está desplegable con `ENABLE_MISTRAL_LIVE=false` y la demo sigue sirviendo *snapshots*. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
+Los pasos 1 a 5 están hechos desde el 2026-12-14: las variables están en Vercel, pero **aún sin desplegar**; hasta el despliegue aprobado la demo sigue sirviendo *snapshots*. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
 
-1. **Cuenta en el plan gratuito (*Experiment*):** en <https://console.mistral.ai>, crear la organización, elegir el plan gratuito y verificar el teléfono. No hace falta tarjeta ni límite de gasto: el plan no cobra.
-2. **Exclusión del entrenamiento:** en los ajustes de privacidad de la consola, desactivar el uso de los datos para entrenar. La demo solo envía cifras inventadas, pero se desactiva igualmente.
-3. **Comprobar el límite de peticiones** en la consola (unas 1 por segundo según guías de terceros). Si se supera, la demo sirve el *snapshot* sin error.
-4. **Clave:** en *API Keys*, crear una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
-5. **Variables en Vercel** (proyecto `dailyfitness-api`, entorno *Production*):
+1. **(hecho 2026-12-14)** **Cuenta en el plan gratuito (*Experiment*):** en <https://console.mistral.ai>, crear la organización, elegir el plan gratuito y verificar el teléfono. No hace falta tarjeta ni límite de gasto: el plan no cobra.
+2. **(hecho 2026-12-14)** **Exclusión del entrenamiento:** en los ajustes de privacidad de la consola, desactivar el uso de los datos para entrenar. La demo solo envía cifras inventadas, pero se desactiva igualmente.
+3. **(hecho 2026-12-14)** **Comprobar el límite de peticiones** en la consola. Las cifras del plan *Experiment* (≈ 1 petición/s, 500 k *tokens*/min, 1000 M *tokens*/mes) vienen de fuentes de terceros y deben verificarse en la consola. Si se supera, la demo sirve el *snapshot* sin error.
+4. **(hecho 2026-12-14)** **Clave:** en *API Keys*, crear una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
+5. **(hecho 2026-12-14)** **Variables en Vercel** (proyecto `dailyfitness-api`, entorno *Production*):
    ```bash
    vercel env add MISTRAL_API_KEY production --sensitive   # pide el valor de forma interactiva
-   vercel env add MISTRAL_MODEL production                 # id fijado, p. ej. la versión fechada de Mistral Small
-   vercel env add MISTRAL_DAILY_BUDGET production          # 200
-   vercel env add MISTRAL_DAILY_BUDGET_PER_IP production   # 5
+   vercel env add MISTRAL_MODEL production                 # mistral-small-latest
+   vercel env add MISTRAL_DAILY_BUDGET production          # 3000 (global, en memoria por instancia)
+   vercel env add MISTRAL_DAILY_BUDGET_PER_IP production   # 40 por IP y día UTC
    vercel env add ENABLE_MISTRAL_LIVE production           # true (kill switch)
    ```
    Los cambios de variables solo se aplican tras un nuevo despliegue (§6.2).
