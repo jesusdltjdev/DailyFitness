@@ -219,40 +219,50 @@ function WeeklyConsistencyCard({
   return (
     <button
       type="button"
+      data-testid="weekly-consistency-card"
       onClick={onOpenCalendar}
-      className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      className="w-full rounded-[22px] bg-surface-card p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <CheckCircleSolidIcon className="h-4 w-4 text-[#24A148]" />
+          <CheckCircleSolidIcon className="h-4 w-4 text-domain-nutrition" />
           <h2 className="text-[14px] font-bold text-text-primary">Constancia semanal</h2>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#005EC4]">
-            {streakWeeks} semanas
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="whitespace-nowrap rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+            {streakWeeks} sem · ilustr.
           </span>
-          <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
         </div>
       </div>
 
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => {
           const isCompleted = day.status === "completed";
-          const isToday = day.status === "today";
+          const isToday = day.isToday;
           const isFuturePlanned = day.status === "planned";
 
           const circleClass = isCompleted
-            ? "bg-[#24A148] text-white"
+            ? isToday
+              ? "bg-domain-nutrition text-surface-card ring-2 ring-domain-running ring-offset-1"
+              : "bg-domain-nutrition text-surface-card"
             : isToday
-              ? "border-2 border-[#007AFF] bg-white text-[#007AFF]"
+              ? "border-2 border-domain-running bg-surface-card text-domain-running"
               : isFuturePlanned
-                ? "border border-dashed border-[#C7C7CC] bg-white text-transparent"
-                : "bg-[#F0F0F5] text-[#8E8E93]";
+                ? "border border-dashed border-border-hairline bg-surface-card text-transparent"
+                : "bg-surface-subtle text-text-tertiary";
 
           return (
-            <div key={day.isoDate} className="flex flex-col items-center gap-1.5">
+            <div
+              key={day.isoDate}
+              data-testid="consistency-day"
+              data-iso-date={day.isoDate}
+              data-status={day.status}
+              data-today={isToday ? "true" : undefined}
+              className="flex flex-col items-center gap-1"
+            >
               <div
-                className={`flex h-8 w-8 items-center justify-center rounded-full ${circleClass}`}
+                className={`flex h-7 w-7 min-[360px]:h-8 min-[360px]:w-8 items-center justify-center rounded-full ${circleClass}`}
                 title={`${day.dateLabel}: ${day.summary}`}
               >
                 {isCompleted ? (
@@ -266,28 +276,40 @@ function WeeklyConsistencyCard({
                     />
                   </svg>
                 ) : isToday ? (
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#007AFF]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-domain-running" />
                 ) : isFuturePlanned ? null : (
-                  <span className="h-[1.8px] w-2.5 rounded-full bg-[#8E8E93]" />
+                  <span className="h-[1.8px] w-2.5 rounded-full bg-text-tertiary" />
                 )}
               </div>
               <span
+                aria-current={isToday ? "date" : undefined}
                 className={`text-[11px] font-semibold ${
-                  isToday ? "text-[#005EC4]" : isCompleted ? "text-text-primary" : "text-[#6C6C72]"
+                  isToday
+                    ? "text-domain-running-ink"
+                    : isCompleted
+                      ? "text-text-primary"
+                      : "text-text-muted"
                 }`}
               >
                 {day.dayKey}
               </span>
+              {isToday && (
+                <span className="text-[9px] font-bold leading-none text-domain-running-ink">
+                  Hoy
+                </span>
+              )}
             </div>
           );
         })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-[11.5px]">
-        <span className="text-[#5A5A60]">
-          {completedCount === 1 ? "1 sesión" : `${completedCount} sesiones`} esta semana
+      <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px]">
+        <span className="text-text-secondary">
+          {completedCount === 1 ? "1 sesión" : `${completedCount} sesiones`} en últimos 7 días
         </span>
-        <span className="font-semibold text-[#005EC4]">Ver calendario</span>
+        <span className="shrink-0 whitespace-nowrap font-semibold text-domain-running-ink">
+          Ver calendario
+        </span>
       </div>
     </button>
   );

@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
+
+- Helper único `lastNDays(hoy, n)` (`mobile/data/chartDateAxis.ts`, zona Europe/Madrid, `as_of` de la API como «hoy») usado en Sueño, VHR, FC en reposo, Peso, Nutrición y Constancia semanal; hoy es siempre la columna derecha.
+- Series de Salud/Nutrición mapeadas día a día desde `GET /users/{id}/dashboard`; lo que la API no ofrece (hipnograma, peso, composición) lleva la etiqueta «ilustrativo».
+- Corregida la desalineación VHR / «Hoy» / etiquetas de día (Sofía y resto de perfiles) con columnas de rejilla iguales; tests de regresión y de fidelidad por gráfico en 2+ perfiles.
+
+---
+
 ## [2026-12-14] — Carcasa móvil adaptable, escalado uniforme, contención de modales y cajón móvil (#250)
 - Gemini / Antigravity (worker G9a), rama `feat/phone-shell-responsive` (Closes #250): añade `apps/web/src/mobile/shellLayout.ts` y refactoriza `ShowcaseShell.tsx`, `PhoneFrame.tsx`, `index.css` e `index.html` (`viewport-fit=cover`) para fijar la proporción `390×844` mediante escalado CSS uniforme con `ResizeObserver` en escritorio (`>= 1024 px`, 3 columnas) y tableta (`481–1023 px`, 2 columnas), manteniendo el teléfono centrado, maximizado y visible sin desplazamiento vertical externo entre `600` y `1200 px` de alto. En móvil (`<= 480 px` o dispositivo táctil sin *hover*) pasa a modo nativo a pantalla completa sin bisel con relleno *safe-area* y traslada el selector de escenarios, la guía de perfil activo y «Reiniciar sesión» detrás de un botón icono clásico de menú hamburguesa (`aria-label="Menú"`, sin texto ni `<select>`) que abre un cajón accesible con trampa de foco y cierre con `Escape`. Convierte la pantalla (`phone-screen`) en bloque contenedor (`relative`, `overflow-hidden`, `contain: layout paint`), elimina `position: fixed` en `NutritionGoalModal` y `WeightLogModal`, añade `overscroll-behavior: contain` en todos los contenedores desplazables internos y bloqueo de desplazamiento en `body`, y retira `backdrop-blur-[1px]` de los fondos modales (evitando artefactos de espejo bajo escala CSS en Chromium), respetando los 32 tokens W3C sin colores en bruto ni texto libre (`RF-05`). Cobertura Vitest en `shellLayout.test.ts` y `ShowcaseShell.test.tsx`, E2E Playwright por clase de *breakpoint* (escritorio, tableta y móvil) en `apps/web/e2e/phone-shell-responsive.spec.ts` y verificación visual en `1440×900`, `1280×640`, `1024×600`, `768×1024`, `390×844` y `320×568`.
 

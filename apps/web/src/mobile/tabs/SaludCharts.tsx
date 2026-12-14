@@ -1,89 +1,67 @@
-import type { DashboardHrvPoint, DashboardSleepBar } from "../data";
-
-interface SleepBarItem {
-  key: string;
-  day: string;
-  hours: number | null;
-  metGoal: boolean;
-  isToday?: boolean;
-}
-
-const DEFAULT_SLEEP_7D: readonly SleepBarItem[] = [
-  { key: "L", day: "L", hours: 7.7, metGoal: true },
-  { key: "M", day: "M", hours: 6.8, metGoal: false },
-  { key: "X", day: "X", hours: 7.8, metGoal: true },
-  { key: "J", day: "J", hours: 7.5, metGoal: true },
-  { key: "V", day: "V", hours: 7.4, metGoal: false, isToday: true },
-  { key: "S", day: "S", hours: 8.1, metGoal: true },
-  { key: "D", day: "D", hours: 7.6, metGoal: true },
-];
+import {
+  type DashboardHrvPoint,
+  type DashboardSleepBar,
+  formatSleepDurationEs,
+  getTodayIsoMadrid,
+  lastNDays,
+} from "../data";
 
 export function SleepSevenDayChart({
-  isLowSleep = false,
   bars: apiBars,
   targetHours = 7.5,
+  todayIso,
 }: {
-  isLowSleep?: boolean;
   bars?: readonly DashboardSleepBar[];
   targetHours?: number;
+  todayIso?: string;
 }) {
-  const bars: readonly SleepBarItem[] =
+  const bars: readonly DashboardSleepBar[] =
     apiBars && apiBars.length > 0
-      ? apiBars.map((bar) => ({
-          key: bar.isoDate,
-          day: bar.day,
-          hours: bar.hours,
-          metGoal: bar.metGoal,
-          isToday: bar.isToday,
-        }))
-      : isLowSleep
-        ? [
-            { key: "L", day: "L", hours: 7.1, metGoal: false },
-            { key: "M", day: "M", hours: 6.4, metGoal: false },
-            { key: "X", day: "X", hours: 6.9, metGoal: false },
-            { key: "J", day: "J", hours: 5.8, metGoal: false },
-            { key: "V", day: "V", hours: 4.75, metGoal: false, isToday: true },
-            { key: "S", day: "S", hours: 7.6, metGoal: true },
-            { key: "D", day: "D", hours: 7.5, metGoal: true },
-          ]
-        : DEFAULT_SLEEP_7D;
+      ? apiBars
+      : lastNDays(todayIso ?? getTodayIsoMadrid(), 7).map((slot) => ({
+          day: slot.weekdayKey,
+          isoDate: slot.isoDate,
+          shortDateLabel: slot.shortDateLabel,
+          hours: null,
+          metGoal: false,
+          isToday: slot.isToday,
+        }));
 
+  const hasAnySleep = bars.some((bar) => bar.hours != null);
   const maxH = 9;
   const goalH = targetHours;
   const chartHeight = 96;
-  const goalY = chartHeight - (goalH / maxH) * chartHeight;
+  const goalYPct = Math.max(8, Math.min(88, (1 - goalH / maxH) * 100));
+  const midYPct = 50;
   const goalLabelEs = goalH.toLocaleString("es-ES", {
     minimumFractionDigits: goalH % 1 === 0 ? 0 : 1,
     maximumFractionDigits: 1,
   });
 
   return (
-    <div className="mt-3">
-      <div className="flex items-end gap-2">
-        {/* Bars area */}
-        <div className="relative flex-1">
+    <div className="mt-3" data-testid="sleep-seven-day-chart">
+      <div className="flex items-stretch gap-2">
+        {/* Bars plot area */}
+        <div className="relative flex-1" style={{ height: `${chartHeight}px` }}>
           {/* Reference horizontal lines */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 border-t border-[#EFEFF4]"
+            className="pointer-events-none absolute inset-x-0 top-0 border-t border-surface-subtle"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#5856D6]/45"
-            style={{ top: `${goalY}px` }}
+            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-domain-sleep/45"
+            style={{ top: `${goalYPct}%` }}
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-x-0 border-t border-[#EFEFF4]"
-            style={{ top: `${chartHeight * 0.5}px` }}
+            className="pointer-events-none absolute inset-x-0 border-t border-surface-subtle"
+            style={{ top: `${midYPct}%` }}
             aria-hidden="true"
           />
 
           <div
-            className="relative grid items-end gap-2"
-            style={{
-              height: `${chartHeight}px`,
-              gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))`,
-            }}
+            className="relative grid h-full items-end gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
             role="img"
             aria-label="Historial de sueño de los últimos 7 días"
           >
@@ -92,24 +70,41 @@ export function SleepSevenDayChart({
               const barPx =
                 item.hours == null
                   ? 4
-                  : Math.max(12, Math.min(chartHeight, Math.round((hours / maxH) * chartHeight)));
+                  : Math.max(10, Math.min(chartHeight, Math.round((hours / maxH) * chartHeight)));
               const goalPx = Math.round((goalH / maxH) * chartHeight);
               const deficitPx =
                 item.hours == null || item.metGoal ? 0 : Math.max(0, goalPx - barPx);
 
               return (
-                <div key={item.key} className="flex h-full flex-col items-center justify-end">
-                  <div className="flex w-[18px] flex-col overflow-hidden rounded-[6px]">
+                <div
+                  key={item.isoDate}
+                  data-testid="sleep-bar"
+                  data-iso-date={item.isoDate}
+                  data-hours={item.hours != null ? String(item.hours) : ""}
+                  data-today={item.isToday ? "true" : undefined}
+                  title={`${item.shortDateLabel}: ${
+                    item.hours != null ? formatSleepDurationEs(item.hours, true) : "Sin datos"
+                  }`}
+                  className={`flex h-full flex-col items-center justify-end rounded-lg ${
+                    item.isToday ? "bg-domain-sleep/8" : ""
+                  }`}
+                >
+                  <div className="flex w-[18px] max-w-full flex-col overflow-hidden rounded-[6px]">
                     {deficitPx > 0 && (
-                      <div className="w-full bg-[#D8D8E0]" style={{ height: `${deficitPx}px` }} />
+                      <div
+                        className="w-full bg-border-hairline"
+                        style={{ height: `${deficitPx}px` }}
+                      />
                     )}
                     <div
-                      className="w-full rounded-[6px]"
-                      style={{
-                        height: `${barPx}px`,
-                        backgroundColor:
-                          item.hours == null ? "#E5E5EA" : item.metGoal ? "#5856D6" : "#7A78E3",
-                      }}
+                      className={`w-full rounded-[6px] ${
+                        item.hours == null
+                          ? "bg-border-hairline"
+                          : item.metGoal
+                            ? "bg-domain-sleep"
+                            : "bg-domain-sleep/70"
+                      }`}
+                      style={{ height: `${barPx}px` }}
                     />
                   </div>
                 </div>
@@ -118,42 +113,72 @@ export function SleepSevenDayChart({
           </div>
         </div>
 
-        {/* Right Y-axis labels matching Penpot */}
+        {/* Right Y-axis ticks positioned at exact reference heights */}
         <div
-          className="tabular-nums flex flex-col justify-between text-right text-[10px] font-medium"
+          className="tabular-nums relative w-8 shrink-0 text-right text-[10px] font-medium"
           style={{ height: `${chartHeight}px` }}
           aria-hidden="true"
         >
-          <span className="text-[#6C6C72]">9h</span>
-          <span className="-mt-2 font-bold text-[#4340B8]">{goalLabelEs}h</span>
-          <span className="text-[#6C6C72]">4,5h</span>
-          <span className="h-2" />
+          <span className="absolute right-0 -top-1.5 leading-none text-text-muted">9h</span>
+          <span
+            className="absolute right-0 -translate-y-1/2 leading-none font-bold text-domain-sleep"
+            style={{ top: `${goalYPct}%` }}
+          >
+            {goalLabelEs}h
+          </span>
+          <span
+            className="absolute right-0 -translate-y-1/2 leading-none text-text-muted"
+            style={{ top: `${midYPct}%` }}
+          >
+            4,5h
+          </span>
         </div>
       </div>
 
-      {/* Day labels */}
-      <div
-        className="mt-1.5 grid pr-8 text-center text-[11px]"
-        style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
-      >
-        {bars.map((item) => (
-          <span
-            key={item.key}
-            className={item.isToday ? "font-bold text-[#4340B8]" : "font-medium text-[#6C6C72]"}
-          >
-            {item.day}
-          </span>
-        ))}
+      {/* Day labels aligned pixel-for-pixel with the bars grid */}
+      <div className="mt-1.5 flex items-start gap-2">
+        <div
+          className="grid flex-1 gap-1.5 text-center text-[11px]"
+          style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}
+        >
+          {bars.map((item) => (
+            <div
+              key={item.isoDate}
+              data-testid="sleep-axis-day"
+              data-iso-date={item.isoDate}
+              className="flex flex-col items-center"
+            >
+              <span
+                aria-current={item.isToday ? "date" : undefined}
+                className={
+                  item.isToday ? "font-bold text-domain-sleep" : "font-medium text-text-muted"
+                }
+              >
+                {item.day}
+              </span>
+              {item.isToday && (
+                <span className="text-[9px] font-bold leading-tight text-domain-sleep">Hoy</span>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="w-8 shrink-0" aria-hidden="true" />
       </div>
 
+      {!hasAnySleep && (
+        <p className="mt-2 text-[11px] font-medium text-text-muted">
+          Sin noches registradas en los últimos 7 días.
+        </p>
+      )}
+
       {/* Legend */}
-      <div className="mt-2.5 flex items-center gap-4 text-[10.5px] font-medium text-[#5A5A60]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] font-medium text-text-secondary">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#5856D6]" aria-hidden="true" />
-          Meta cumplida (≥7h 30m)
+          <span className="h-2 w-2 rounded-full bg-domain-sleep" aria-hidden="true" />
+          Meta ilustrativa (≥7h 30m)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#D8D8E0]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-border-hairline" aria-hidden="true" />
           Déficit pendiente
         </span>
       </div>
@@ -161,237 +186,322 @@ export function SleepSevenDayChart({
   );
 }
 
-interface HrvChartPoint {
+interface PositionedYTick {
   key: string;
-  day: string;
-  value: number;
-  low: number;
-  high: number;
-  isOutOfRange?: boolean;
-  isToday?: boolean;
+  label: string;
+  topPct: number;
+  accent: boolean;
 }
 
-const HRV_7D_OPTIMAL: readonly HrvChartPoint[] = [
-  { key: "S", day: "S", value: 69, low: 63, high: 75 },
-  { key: "D", day: "D", value: 55, low: 50, high: 61, isOutOfRange: true },
-  { key: "L", day: "L", value: 71, low: 65, high: 77 },
-  { key: "M", day: "M", value: 68, low: 62, high: 74 },
-  { key: "X", day: "X", value: 72, low: 66, high: 78 },
-  { key: "J", day: "J", value: 67, low: 61, high: 73 },
-  { key: "Hoy", day: "Hoy", value: 68, low: 62, high: 74, isToday: true },
-];
+function resolveHrvYTicks(
+  minVal: number,
+  maxVal: number,
+  basalLow: number | null,
+  basalHigh: number | null,
+  toYPct: (value: number) => number,
+): PositionedYTick[] {
+  const maxTopPct = toYPct(maxVal);
+  const candidates: PositionedYTick[] = [
+    { key: "max", label: String(maxVal), topPct: maxTopPct, accent: false },
+  ];
 
-const HRV_7D_VETO: readonly HrvChartPoint[] = [
-  { key: "S", day: "S", value: 64, low: 59, high: 69 },
-  { key: "D", day: "D", value: 62, low: 57, high: 67 },
-  { key: "L", day: "L", value: 58, low: 53, high: 63, isOutOfRange: true },
-  { key: "M", day: "M", value: 54, low: 49, high: 59, isOutOfRange: true },
-  { key: "X", day: "X", value: 51, low: 47, high: 56, isOutOfRange: true },
-  { key: "J", day: "J", value: 46, low: 42, high: 51, isOutOfRange: true },
-  { key: "Hoy", day: "Hoy", value: 41, low: 38, high: 46, isOutOfRange: true, isToday: true },
-];
+  if (basalHigh != null && basalLow != null) {
+    const highPct = toYPct(basalHigh);
+    const lowPct = toYPct(basalLow);
+    if (Math.abs(highPct - maxTopPct) >= 13) {
+      candidates.push({
+        key: "basal-high",
+        label: String(basalHigh),
+        topPct: highPct,
+        accent: true,
+      });
+    }
+    const lastPct = candidates.at(-1)?.topPct ?? 0;
+    if (Math.abs(lowPct - lastPct) >= 13 && Math.abs(toYPct(minVal) - lowPct) >= 13) {
+      candidates.push({ key: "basal-low", label: String(basalLow), topPct: lowPct, accent: true });
+    }
+  }
 
-const HRV_30D_POINTS: readonly HrvChartPoint[] = [
-  { key: "S1", day: "S1", value: 66, low: 61, high: 72 },
-  { key: "S2", day: "S2", value: 70, low: 64, high: 76 },
-  { key: "S3", day: "S3", value: 63, low: 58, high: 69 },
-  { key: "S4", day: "S4", value: 73, low: 67, high: 79 },
-  { key: "S5", day: "S5", value: 59, low: 54, high: 64, isOutOfRange: true },
-  { key: "S6", day: "S6", value: 69, low: 64, high: 75 },
-  { key: "Hoy", day: "Hoy", value: 68, low: 62, high: 74, isToday: true },
-];
+  const minPct = toYPct(minVal);
+  if (Math.abs(minPct - (candidates.at(-1)?.topPct ?? 0)) >= 11) {
+    candidates.push({ key: "min", label: String(minVal), topPct: minPct, accent: false });
+  }
+
+  return candidates;
+}
 
 export function HrvRangeBandChart({
   range = "7D",
-  isVeto = false,
-  basalLabel = "Basal 62–76 ms",
-  basalRangeMs,
+  basalLabel = "Calibrando",
+  basalRangeMs = null,
   apiPoints,
+  todayIso,
 }: {
   range?: "7D" | "14D" | "30D";
-  isVeto?: boolean;
   basalLabel?: string;
   basalRangeMs?: [number, number] | null;
   apiPoints?: readonly DashboardHrvPoint[];
+  todayIso?: string;
 }) {
-  const validApiPoints: HrvChartPoint[] =
-    apiPoints
-      ?.filter((pt): pt is DashboardHrvPoint & { valueMs: number } => pt.valueMs != null)
-      .map((pt) => ({
-        key: pt.isoDate,
-        day: pt.label,
-        value: pt.valueMs,
-        low: Math.max(10, pt.valueMs - 4),
-        high: pt.valueMs + 4,
-        isOutOfRange: pt.isOutOfRange,
-        isToday: pt.isToday,
-      })) ?? [];
+  const fallbackCount = range === "30D" ? 30 : range === "14D" ? 14 : 7;
+  const points: readonly DashboardHrvPoint[] =
+    apiPoints && apiPoints.length > 0
+      ? apiPoints
+      : lastNDays(todayIso ?? getTodayIsoMadrid(), fallbackCount).map((slot) => ({
+          day: slot.weekdayKey,
+          label: fallbackCount > 7 ? slot.shortDateLabel : slot.weekdayKey,
+          shortDateLabel: slot.shortDateLabel,
+          isoDate: slot.isoDate,
+          valueMs: null,
+          isOutOfRange: false,
+          isToday: slot.isToday,
+        }));
 
-  const points: readonly HrvChartPoint[] =
-    validApiPoints.length > 0
-      ? validApiPoints
-      : range === "30D"
-        ? HRV_30D_POINTS
-        : isVeto
-          ? HRV_7D_VETO
-          : HRV_7D_OPTIMAL;
+  const numericValues = points
+    .map((pt) => pt.valueMs)
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  const hasAnyPoints = numericValues.length > 0;
+  const missingLeadingCount = points.filter((pt) => pt.valueMs == null).length;
 
-  const width = 286;
-  const height = 112;
-  const basalLow = basalRangeMs?.[0] ?? 62;
-  const basalHigh = basalRangeMs?.[1] ?? 76;
-  const allValues = [...points.map((p) => p.value), basalLow, basalHigh];
-  const rawMin = Math.min(...allValues);
-  const rawMax = Math.max(...allValues);
+  const basalLow = basalRangeMs?.[0] ?? null;
+  const basalHigh = basalRangeMs?.[1] ?? null;
+
+  const allValues = [
+    ...numericValues,
+    ...(basalLow != null ? [basalLow] : []),
+    ...(basalHigh != null ? [basalHigh] : []),
+  ];
+  const rawMin = allValues.length > 0 ? Math.min(...allValues) : 40;
+  const rawMax = allValues.length > 0 ? Math.max(...allValues) : 80;
   const minVal = Math.max(15, Math.floor((rawMin - 8) / 2) * 2);
   const maxVal = Math.ceil((rawMax + 10) / 2) * 2;
   const span = Math.max(10, maxVal - minVal);
 
-  const toY = (v: number) =>
-    14 + ((maxVal - Math.min(maxVal, Math.max(minVal, v))) / span) * (height - 22);
+  const chartHeight = 116;
+  const padTopPct = 15;
+  const padBottomPct = 10;
+  const usablePct = 100 - padTopPct - padBottomPct;
 
-  const bandTop = toY(basalHigh);
-  const bandBottom = toY(basalLow);
+  const toYPct = (value: number) =>
+    padTopPct + ((maxVal - Math.min(maxVal, Math.max(minVal, value))) / span) * usablePct;
+
+  const bandTopPct = basalHigh != null ? toYPct(basalHigh) : 0;
+  const bandBottomPct = basalLow != null ? toYPct(basalLow) : 0;
+  const bandHeightPct = Math.max(8, bandBottomPct - bandTopPct);
+
+  const yTicks = resolveHrvYTicks(minVal, maxVal, basalLow, basalHigh, toYPct);
   const showAllLabels = points.length <= 7;
+  const midIdx = Math.floor((points.length - 1) / 2);
 
   return (
-    <div className="mt-2.5">
+    <div className="mt-2.5" data-testid="hrv-range-chart" data-range={range}>
       <div className="flex items-stretch gap-2">
-        <div className="flex-1">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="h-[112px] w-full overflow-visible"
-            role="img"
-            aria-label="Gráfica de variabilidad de frecuencia cardíaca respecto al rango basal"
-          >
-            {/* Top & bottom gridlines */}
-            <line x1="0" y1="14" x2={width} y2="14" stroke="#E5E5EA" strokeWidth="1" />
-            <line
-              x1="0"
-              y1={height - 8}
-              x2={width}
-              y2={height - 8}
-              stroke="#E5E5EA"
-              strokeWidth="1"
+        {/* Grid-aligned plot area — zero SVG preserveAspectRatio drift */}
+        <div
+          className="relative flex-1"
+          style={{ height: `${chartHeight}px` }}
+          role="img"
+          aria-label="Gráfica de variabilidad de frecuencia cardíaca respecto al rango basal"
+        >
+          {/* Top & bottom gridlines */}
+          <div
+            className="pointer-events-none absolute inset-x-0 border-t border-border-hairline"
+            style={{ top: `${padTopPct}%` }}
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-x-0 border-t border-border-hairline"
+            style={{ top: `${100 - padBottomPct}%` }}
+            aria-hidden="true"
+          />
+
+          {/* Basal band */}
+          {basalLow != null && basalHigh != null && (
+            <div
+              data-testid="hrv-basal-band"
+              className="pointer-events-none absolute inset-x-0 border-y border-dashed border-domain-running/40 bg-domain-running/10"
+              style={{
+                top: `${bandTopPct}%`,
+                height: `${bandHeightPct}%`,
+              }}
+              aria-hidden="true"
             />
+          )}
 
-            {/* Basal band */}
-            {basalRangeMs !== null && (
-              <>
-                <rect
-                  x="0"
-                  y={bandTop}
-                  width={width}
-                  height={Math.max(12, bandBottom - bandTop)}
-                  fill="#EAF3FF"
-                  opacity="0.82"
-                />
-                <line
-                  x1="0"
-                  y1={bandTop}
-                  x2={width}
-                  y2={bandTop}
-                  stroke="#007AFF"
-                  strokeOpacity="0.35"
-                  strokeDasharray="3 3"
-                  strokeWidth="1"
-                />
-                <line
-                  x1="0"
-                  y1={bandBottom}
-                  x2={width}
-                  y2={bandBottom}
-                  stroke="#007AFF"
-                  strokeOpacity="0.35"
-                  strokeDasharray="3 3"
-                  strokeWidth="1"
-                />
-              </>
-            )}
-            <text
-              x="4"
-              y={Math.max(10, bandTop - 4)}
-              fill="#005EC4"
-              fontSize="9.5"
-              fontWeight="600"
-            >
-              {basalLabel}
-            </text>
+          {/* Basal label anchored cleanly at top-left */}
+          <span
+            className="pointer-events-none absolute left-0.5 top-0 text-[9.5px] font-semibold leading-none text-domain-running-ink"
+            aria-hidden="true"
+          >
+            {basalLabel}
+          </span>
 
-            {/* Range capsules + dots */}
-            {points.map((pt, idx) => {
-              const denom = Math.max(1, points.length - 1);
-              const cx = 18 + (idx / denom) * (width - 36);
-              const cy = toY(pt.value);
-              const capTop = toY(pt.high);
-              const capBottom = toY(pt.low);
-              const capH = Math.max(14, capBottom - capTop);
-              const capW = points.length > 7 ? 7 : 11;
+          {/* N equal-width columns matching the X-axis grid 1:1 */}
+          <div
+            className="relative grid h-full"
+            style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+          >
+            {points.map((pt) => {
+              const hasValue = pt.valueMs != null;
+              const val = pt.valueMs ?? 0;
+              const centerPct = hasValue ? toYPct(val) : 50;
+              const capTopPct = hasValue ? toYPct(val + 4) : 50;
+              const capBottomPct = hasValue ? toYPct(Math.max(10, val - 4)) : 50;
+              const capHeightPct = Math.max(11, capBottomPct - capTopPct);
               const isAlert = Boolean(pt.isOutOfRange);
+              const compact = points.length > 7;
 
               return (
-                <g key={pt.key}>
-                  <rect
-                    x={cx - capW / 2}
-                    y={capTop}
-                    width={capW}
-                    height={capH}
-                    rx={capW / 2}
-                    fill={isAlert ? "#F8C8D2" : "#B8D8FF"}
-                    opacity="0.88"
-                  />
-                  {pt.isToday ? (
-                    <>
-                      <circle cx={cx} cy={cy} r="5.5" fill="#FFFFFF" />
-                      <circle cx={cx} cy={cy} r="3.6" fill={isAlert ? "#D7193C" : "#005FD6"} />
-                    </>
-                  ) : (
-                    <circle cx={cx} cy={cy} r="3.4" fill={isAlert ? "#D7193C" : "#007AFF"} />
+                <div
+                  key={pt.isoDate}
+                  data-testid="hrv-point"
+                  data-iso-date={pt.isoDate}
+                  data-value-ms={hasValue ? String(pt.valueMs) : ""}
+                  data-today={pt.isToday ? "true" : undefined}
+                  data-out-of-range={isAlert ? "true" : "false"}
+                  title={`${pt.shortDateLabel}: ${hasValue ? `${pt.valueMs} ms` : "Sin datos"}`}
+                  className="relative h-full"
+                >
+                  {pt.isToday && (
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-0.5 rounded-md ${
+                        isAlert ? "bg-domain-hr/8" : "bg-domain-running/8"
+                      }`}
+                      style={{ top: `${padTopPct}%`, bottom: `${padBottomPct}%` }}
+                    />
                   )}
-                </g>
+                  {hasValue && (
+                    <>
+                      <div
+                        className={`absolute left-1/2 -translate-x-1/2 rounded-full ${
+                          compact ? "w-[4px]" : "w-[11px]"
+                        } ${isAlert ? "bg-domain-hr/25" : "bg-domain-running/25"}`}
+                        style={{
+                          top: `${capTopPct}%`,
+                          height: `${capHeightPct}%`,
+                        }}
+                      />
+                      <span
+                        data-testid={pt.isToday ? "hrv-today-marker" : undefined}
+                        className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${
+                          pt.isToday
+                            ? compact
+                              ? "h-[8px] w-[8px] ring-2 ring-surface-card"
+                              : "h-[10px] w-[10px] ring-2 ring-surface-card"
+                            : compact
+                              ? "h-[5px] w-[5px]"
+                              : "h-[7px] w-[7px]"
+                        } ${
+                          isAlert
+                            ? "bg-domain-hr"
+                            : pt.isToday
+                              ? "bg-domain-running-ink"
+                              : "bg-domain-running"
+                        }`}
+                        style={{ top: `${centerPct}%` }}
+                      />
+                    </>
+                  )}
+                </div>
               );
             })}
-          </svg>
+          </div>
         </div>
 
-        {/* Right Y-axis ticks */}
+        {/* Right Y-axis ticks positioned at exact data heights */}
         <div
-          className="tabular-nums flex w-6 flex-col justify-between py-2 text-right text-[10px] font-medium"
+          className="tabular-nums relative w-7 shrink-0 text-right text-[10px] font-medium"
+          style={{ height: `${chartHeight}px` }}
           aria-hidden="true"
         >
-          <span className="text-[#8E8E93]">{maxVal}</span>
-          <span className="font-bold text-[#005FD6]">{basalHigh}</span>
-          <span className="font-bold text-[#005FD6]">{basalLow}</span>
-          <span className="text-[#8E8E93]">{minVal}</span>
-        </div>
-      </div>
-
-      {showAllLabels ? (
-        <div
-          className="mt-1 grid pr-8 text-center text-[11px]"
-          style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
-        >
-          {points.map((pt) => (
+          {yTicks.map((tick) => (
             <span
-              key={pt.key}
-              className={
-                pt.isToday
-                  ? "font-bold text-text-primary"
-                  : pt.isOutOfRange
-                    ? "font-bold text-[#D7193C]"
-                    : "font-medium text-[#6C6C72]"
-              }
+              key={tick.key}
+              className={`absolute right-0 -translate-y-1/2 leading-none ${
+                tick.accent ? "font-bold text-domain-running-ink" : "text-text-muted"
+              }`}
+              style={{ top: `${tick.topPct}%` }}
             >
-              {pt.day}
+              {tick.label}
             </span>
           ))}
         </div>
+      </div>
+
+      {/* X-axis aligned pixel-for-pixel with the plot columns */}
+      <div className="mt-1.5 flex items-start gap-2">
+        {showAllLabels ? (
+          <div
+            className="grid flex-1 text-center text-[11px]"
+            style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+          >
+            {points.map((pt) => (
+              <div
+                key={pt.isoDate}
+                data-testid="hrv-axis-day"
+                data-iso-date={pt.isoDate}
+                className="flex flex-col items-center"
+              >
+                <span
+                  aria-current={pt.isToday ? "date" : undefined}
+                  className={
+                    pt.isToday
+                      ? pt.isOutOfRange
+                        ? "font-bold text-domain-hr"
+                        : "font-bold text-domain-running-ink"
+                      : pt.isOutOfRange
+                        ? "font-bold text-domain-hr"
+                        : "font-medium text-text-muted"
+                  }
+                >
+                  {pt.day}
+                </span>
+                {pt.isToday && (
+                  <span
+                    className={`text-[9px] font-bold leading-tight ${
+                      pt.isOutOfRange ? "text-domain-hr" : "text-domain-running-ink"
+                    }`}
+                  >
+                    Hoy
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center justify-between text-[10.5px] font-medium text-text-muted">
+            <span data-testid="hrv-axis-start" data-iso-date={points[0]?.isoDate}>
+              {points[0]?.shortDateLabel}
+            </span>
+            <span data-testid="hrv-axis-mid" data-iso-date={points[midIdx]?.isoDate}>
+              {points[midIdx]?.shortDateLabel}
+            </span>
+            <span
+              data-testid="hrv-axis-end"
+              data-iso-date={points.at(-1)?.isoDate}
+              aria-current="date"
+              className="font-bold text-text-primary"
+            >
+              {points.at(-1)?.shortDateLabel} · Hoy
+            </span>
+          </div>
+        )}
+        <div className="w-7 shrink-0" aria-hidden="true" />
+      </div>
+
+      {!hasAnyPoints ? (
+        <p className="mt-1.5 text-[11px] font-medium text-text-muted">
+          Sin noches con VHR registrada en este periodo.
+        </p>
       ) : (
-        <div className="mt-1 flex items-center justify-between pr-8 text-[10.5px] font-medium text-[#6C6C72]">
-          <span>{points[0]?.day}</span>
-          <span>{points[Math.floor(points.length / 2)]?.day}</span>
-          <span className="font-bold text-text-primary">{points.at(-1)?.day ?? "Hoy"}</span>
-        </div>
+        range === "30D" &&
+        missingLeadingCount > 0 && (
+          <p className="mt-1.5 text-[10.5px] font-medium text-text-muted">
+            Mostrando los {numericValues.length} días disponibles desde la API en la ventana de{" "}
+            {points.length} días.
+          </p>
+        )
       )}
     </div>
   );
