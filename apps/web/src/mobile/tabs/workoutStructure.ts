@@ -3,7 +3,12 @@ import type {
   RunSegment as ApiRunSegment,
   WorkoutBlock as ApiWorkoutBlock,
 } from "../../api/client";
-import type { CoachPrescription, DayPlanItem, GymRoutine } from "../types";
+import {
+  type CoachPrescription,
+  type DayPlanItem,
+  type GymRoutine,
+  MOBILE_AI_NOTICE,
+} from "../types";
 import {
   DEFAULT_RUNNING_WORKOUT,
   RUNNING_CATALOG_ITEMS,
@@ -90,7 +95,7 @@ const ZONE_LABELS_ES: Record<WorkoutZone, string> = {
   strength: "Fuerza",
 };
 
-const RUNNING_AI_LINE = "Ajuste con IA · Orientación deportiva, no consejo médico.";
+const RUNNING_AI_LINE = MOBILE_AI_NOTICE;
 
 function formatMinutesEs(minutes: number): string {
   if (minutes < 1) {

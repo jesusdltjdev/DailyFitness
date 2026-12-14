@@ -32,10 +32,10 @@ function ExerciseDetailSubView({
 
   const rangeStats =
     range === "30D"
-      ? { value: "104,5", delta: "+1,8%", points: "12,56 76,48 140,42 204,35 268,26" }
+      ? { value: "104,5", delta: "+1,8 %", points: "12,56 76,48 140,42 204,35 268,26" }
       : range === "90D"
-        ? { value: "104,5", delta: "+3,1%", points: "12,68 76,58 140,51 204,40 268,24" }
-        : { value: "104,5", delta: "+9,4%", points: "12,78 76,66 140,52 204,38 268,22" };
+        ? { value: "104,5", delta: "+3,1 %", points: "12,68 76,58 140,51 204,40 268,24" }
+        : { value: "104,5", delta: "+9,4 %", points: "12,78 76,66 140,52 204,38 268,22" };
 
   return (
     <div data-testid="exercise-detail-view" className="space-y-3 pb-3">

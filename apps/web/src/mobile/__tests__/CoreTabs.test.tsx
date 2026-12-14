@@ -116,11 +116,7 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     expect(within(planDialog).getByText(/Revisión del bloque/i)).toBeDefined();
     expect(within(planDialog).getByText("Taper marcado · 12–18 abr (Bloque 4)")).toBeDefined();
     expect(within(planDialog).getByText("1 sem · 10K")).toBeDefined();
-    expect(
-      within(planDialog).getByText(
-        "Plan generado con IA · Orientación deportiva, no consejo médico.",
-      ),
-    ).toBeDefined();
+    expect(within(planDialog).getByText(MOBILE_AI_NOTICE)).toBeDefined();
     expect(planDialog.textContent?.toLowerCase()).not.toContain("mesociclo");
     assertNoFreeTextOrEmojis(container);
 

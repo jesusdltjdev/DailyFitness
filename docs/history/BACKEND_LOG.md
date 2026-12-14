@@ -4,6 +4,8 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
+
 ## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
 ## [2026-12-14] — Errores del proveedor LLM diagnosables (resumen seguro del cuerpo de error y cabeceras `retry-after`/`x-ratelimit-*` en el registro); `CHANGELOG.md` 0.5.2.
 
