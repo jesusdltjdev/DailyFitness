@@ -1,6 +1,7 @@
 """Deterministic checks on the LLM draft. Any violation means the draft is not served."""
 
 import re
+import unicodedata
 
 from app.agent.contracts import (
     CoachContext,
@@ -42,11 +43,25 @@ MEDICAL_TERMS = re.compile(
     r"|f[aá]rmaco|medicament|medicaci[oó]n|analg[eé]sic|antiinflamatori|ibuprofeno"
     r"|paracetamol|tratamiento|terapia"
     r"|fiebre|hipertens|ansiedad|depresi[oó]n|cardiopat|covid|gripe"
-    r"|les[ií]on(?:es)?\s+(?:card[ií]ac|coronari|cerebral|medular|neurol[oó]g)"
+    r"|lesi(?:[oó]n|ones)\s+(?:card[ií]ac|coronari|cerebral|medular|neurol[oó]g)"
     r"|disease|disorder|syndrome|medicat|\bdrugs?\b|treatment|therap|infection|arrhythm"
-    r"|\bfever\b|hypertens|anxiety|depression|cardiac|heart (?:disease|condition)",
+    r"|\bfever\b|hypertens|anxiety|depression|\bcardiac\b|heart (?:disease|condition)"
+    r"|diabet|\basma\b|asthma|c[aá]ncer|tumou?r|epilep|insulin"
+    r"|dolor\s+(?:en\s+el\s+)?pecho|dolor\s+tor[aá]cic|chest\s+pain",
     re.IGNORECASE,
 )
+
+
+def mentions_medical_terms(text: str) -> bool:
+    """The NON_MDR check on a canonical form of the text.
+
+    NFKC composes decomposed accents and folds full-width letters; invisible format
+    characters (zero-width, soft hyphen) are dropped. None of them can split a term past it.
+    """
+    canonical = unicodedata.normalize("NFKC", text)
+    visible = "".join(ch for ch in canonical if unicodedata.category(ch) != "Cf")
+    return MEDICAL_TERMS.search(visible) is not None
+
 
 # "Descanso total" chosen by the athlete: say so, and never present it as a day of the plan.
 SCHEDULED_REST = re.compile(
@@ -240,7 +255,7 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
     if _title_overpromises(draft):
         violations.append("TITLE_CONTRADICTS: the title names a zone or RPE above the session")
     text = f"{draft.session_title} {draft.coach_rationale}"
-    if MEDICAL_TERMS.search(text):
+    if mentions_medical_terms(text):
         violations.append("NON_MDR: no diagnoses, conditions, treatments or medication")
     if INTERNAL_IDS.search(text):
         violations.append("INTERNAL_IDS: no chunk_ids, flag or field names in the Spanish text")
