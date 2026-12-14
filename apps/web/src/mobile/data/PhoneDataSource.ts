@@ -23,7 +23,7 @@ import type {
   ScenarioProfile,
   WeeklyAdvanceResult,
 } from "../types";
-import type { DashboardViewModel, DemoScenarioId } from "./dashboardMapper";
+import type { DashboardViewModel, DashboardWeekHistory, DemoScenarioId } from "./dashboardMapper";
 import type { RecalculatedNutritionResult } from "./nutritionRecalculationMapper";
 
 export type {
@@ -43,6 +43,8 @@ export type {
 export interface WeeklyAdvanceInput {
   profile: ScenarioProfile;
   requestOverride?: Partial<PlanAdvanceRequest>;
+  /** Real past weeks from the dashboard; the API source feeds their load into the advance. */
+  weeklyHistory?: readonly DashboardWeekHistory[];
 }
 
 export interface ReplaceMissedSessionInput {

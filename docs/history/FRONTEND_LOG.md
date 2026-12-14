@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Historial semanal real en el avance de semana del móvil (`CU-08`)
+- Claude (worker Q5), rama `feat/mobile-weekly-history` (Closes #234): `mapApiDashboardToView` expone `weeklyHistory` (`Dashboard.weekly_history`, tipos generados) y la hoja del plan mensual lista «Semanas anteriores» (hechas / perdidas / UA). En modo conectado, `apiDataSource.advanceWeeklyPlan` usa la carga real de esas semanas como `weekly_load_au`; el modo mock mantiene los fixtures. Vitest ampliado; sin cambios de selectores E2E (E2E no ejecutado en local: sin Docker).
+
 ## [2026-12-14] — Captura reproducible de la demo móvil (90 s)
 - Claude (worker P8), rama `docs/demo-capture`: añade `tools/demo-capture/` (guion Playwright con ritmo pausado en viewport iPhone, comandos y guion de voz en español) y el GIF `docs/assets/demo-movil.gif` en el README. Sin cambios en el código de la app; datos Demo inventados.
 

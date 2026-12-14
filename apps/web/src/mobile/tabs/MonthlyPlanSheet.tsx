@@ -1,4 +1,5 @@
 import { resolveWeekChipData } from "../data";
+import type { DashboardWeekHistory } from "../data/dashboardMapper";
 import type {
   BlockStripStatus,
   DayPlanItem,
@@ -15,6 +16,7 @@ interface MonthlyPlanSheetProps {
   onClose: () => void;
   onOpenRunningPreview?: () => void;
   onOpenLiveGym?: () => void;
+  weeklyHistory?: readonly DashboardWeekHistory[];
   onAdvanceWeek?: () => void | Promise<void>;
   advanceStatus?: "idle" | "submitting" | "error";
   advanceError?: string | null;
@@ -103,6 +105,7 @@ export function MonthlyPlanSheet({
   onClose,
   onOpenRunningPreview,
   onOpenLiveGym,
+  weeklyHistory = [],
   onAdvanceWeek,
   advanceStatus = "idle",
   advanceError = null,
@@ -313,6 +316,27 @@ export function MonthlyPlanSheet({
               · Semana cerrada: {lastWeeklyAdvance.finishedSessionsDone}/
               {lastWeeklyAdvance.finishedSessionsPlanned} sesiones · Sin guardar en base de datos
             </p>
+          </div>
+        )}
+
+        {weeklyHistory.length > 0 && (
+          <div data-testid="weekly-history" className="space-y-1.5">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-text-muted">
+              Semanas anteriores
+            </p>
+            {[...weeklyHistory].reverse().map((week) => (
+              <div
+                key={week.weekStartIso}
+                data-testid="weekly-history-row"
+                className="tabular-nums flex items-center justify-between rounded-[12px] bg-surface-subtle px-3 py-2 text-[11.5px] text-text-secondary"
+              >
+                <span className="font-semibold">{week.rangeLabel}</span>
+                <span>
+                  {week.sessionsDone}/{week.sessionsPlanned} hechas · {week.sessionsMissed}{" "}
+                  {week.sessionsMissed === 1 ? "perdida" : "perdidas"} · {week.loadAu} UA
+                </span>
+              </div>
+            ))}
           </div>
         )}
 
