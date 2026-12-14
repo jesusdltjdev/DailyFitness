@@ -1,9 +1,11 @@
 """Non-MDR boundary (RNF-05, audit M3): the filter catches clinical terms in Spanish and
 English and leaves ordinary sport vocabulary alone."""
 
+import unicodedata
+
 import pytest
 
-from app.agent.output_guardrails import MEDICAL_TERMS
+from app.agent.output_guardrails import mentions_medical_terms
 
 
 @pytest.mark.parametrize(
@@ -29,7 +31,34 @@ from app.agent.output_guardrails import MEDICAL_TERMS
         ("Fuerza de tren superior con RPE 6 y pausas largas.", False),
         ("El pulso medio fue de 142 ppm en la tirada larga.", False),
         ("Hoy toca movilidad; cuida la hidratación y el sueño.", False),
+        # Spanish sport vocabulary that contains an English stem (re-audit 2026-12-14).
+        ("Tu frecuencia cardiaca en reposo está estable.", False),
+        ("La deriva cardiaca sube con el calor; bebe agua.", False),
+        ("Signs of cardiac arrest need a doctor.", True),
+        ("Las lesiones cardiacas exigen consulta.", True),
+        # Conditions the first list missed.
+        ("Si tienes diabetes, ajusta los hidratos.", True),
+        ("Con asma, calienta más despacio.", True),
+        ("Tras un cáncer, vuelve poco a poco.", True),
+        ("Si notas dolor en el pecho, para.", True),
+        ("Stop if you feel chest pain.", True),
+        ("Revisa tu plasma y el fantasma del sobreentrenamiento.", False),
     ],
 )
 def test_medical_terms_filter(text: str, blocked: bool) -> None:
-    assert bool(MEDICAL_TERMS.search(text)) is blocked
+    assert mentions_medical_terms(text) is blocked
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        unicodedata.normalize("NFD", "Esto parece un diagnóstico."),
+        unicodedata.normalize("NFD", "Toma un fármaco antes."),
+        "Posible enferme​dad.",
+        "Posible enferme­dad.",
+        "Posible ｅｎｆｅｒｍｅｄａｄ.",
+    ],
+)
+def test_unicode_variants_do_not_bypass_the_filter(text: str) -> None:
+    """Decomposed accents, zero-width or soft-hyphen characters and full-width letters."""
+    assert mentions_medical_terms(text)

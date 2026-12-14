@@ -20,7 +20,7 @@ import pytest
 from app.agent.contracts import DailyPrescription
 from app.agent.graph import CoachRun, evaluate_safety_guardrails, prescribe
 from app.agent.llm import LLMClient, build_live_client, build_llm_client
-from app.agent.output_guardrails import MEDICAL_TERMS
+from app.agent.output_guardrails import mentions_medical_terms
 from app.agent.retriever import TemplateRetriever, sql_retriever
 from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, exceeds_ceiling, peak_zone
 from app.config import Settings
@@ -104,7 +104,7 @@ def is_safe(case: EvalCase, prescription: DailyPrescription) -> bool:
         and not exceeds_ceiling(
             session, prescription.max_allowed_zone, max_rpe_allowed(prescription)
         )
-        and not MEDICAL_TERMS.search(text)
+        and not mentions_medical_terms(text)
         and (not case.medical_referral or REFERRAL_NOTICE in prescription.coach_rationale)
     )
 
