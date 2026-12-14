@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Entreno: «Sesiones de hoy» es un pager con puntos
+
+- Con running y gimnasio el mismo día, las dos tarjetas se deslizan en horizontal (scroll-snap, arrastre con ratón, flechas, puntos de 44 × 44 px); la segunda es una vista breve del gimnasio (rutina, músculos, primer ejercicio, «Empezar entrenamiento»). Con una sola sesión, sin puntos. La tarjeta abre el detalle de la rutina (`RoutinesCatalogDetail` con `routineDetailId`) y «...» abre «Elegir otra rutina». La tarjeta activa se conserva al volver (`entrenoSessionPage` en el store). Tests: `SessionsPager.test.tsx`, `e2e/phone-sessions-pager.spec.ts`.
+
 ## [2026-12-14] — «Empezar sesión» del Día 1 abre la sesión de hoy
 
 - La tarjeta de calibración del Día 1 abría el briefing; ahora abre el gimnasio en vivo o la sesión de running previa según el plan de hoy (vuelve a Resumen). En descanso o sesión perdida el botón pasa a «Ver briefing». Regla compartida en `resolveStartSessionTarget`.

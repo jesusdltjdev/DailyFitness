@@ -52,6 +52,18 @@ test.describe("axe on the phone showcase (serious/critical must be 0)", () => {
     }
   });
 
+  test("Entreno sessions pager: both slides", async ({ page }) => {
+    const phone = await openShowcase(page);
+    await selectTab(phone, "Entreno");
+    await expectNoBlockingViolations(page, "Entreno pager slide 1");
+    await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
+    await expect(phone.getByRole("button", { name: "Ir a la sesión 2 de 2" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expectNoBlockingViolations(page, "Entreno pager slide 2");
+  });
+
   test("onboarding steps and race-date modal", async ({ page }) => {
     const phone = await openShowcase(page, /Onboarding \(8 pasos\)/);
     await expectNoBlockingViolations(page, "onboarding 1");
@@ -74,6 +86,7 @@ test.describe("axe on the phone showcase (serious/critical must be 0)", () => {
     await page.keyboard.press("Escape");
     await expect(phone.getByRole("dialog", { name: "Plan de 4 semanas" })).toHaveCount(0);
 
+    await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
     await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();
     await expect(phone.getByTestId("live-gym-view")).toBeVisible();
     await expectNoBlockingViolations(page, "Live Gym");
@@ -144,9 +157,10 @@ test.describe("keyboard contract of sheets and modals", () => {
       phone.getByRole("button", { name: /Ver 4 sem/ }),
       phone.getByRole("dialog", { name: "Plan de 4 semanas" }),
     );
+    await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
     await expectKeyboardContract(
       page,
-      phone.getByRole("button", { name: "Elegir otra rutina" }),
+      phone.getByRole("button", { name: "Opciones de rutina" }),
       phone.getByRole("dialog", { name: "Elegir otra rutina" }),
     );
     await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();

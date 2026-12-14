@@ -130,12 +130,17 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(phone).getByRole("button", { name: "Volver a hoy" }));
     expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
 
-    // Switch routine via Elegir otra rutina
-    fireEvent.click(within(phone).getByRole("button", { name: "Elegir otra rutina" }));
+    // Switch routine via the gym brief card menu (second pager slide)
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a la sesión 2 de 2" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Opciones de rutina" }));
     const picker = within(phone).getByRole("dialog", { name: "Elegir otra rutina" });
     fireEvent.click(within(picker).getByRole("button", { name: /Tren Inferior A/i }));
     expect(within(phone).queryByRole("dialog", { name: "Elegir otra rutina" })).toBeNull();
-    expect(within(phone).getByRole("heading", { name: "Tren Inferior A" })).toBeDefined();
+    expect(
+      within(within(phone).getByTestId("entreno-gym-brief-card")).getByRole("button", {
+        name: /Tren Inferior A/,
+      }),
+    ).toBeDefined();
 
     // Toggle to Progresión sub-view
     const subTabs = within(phone).getByRole("tablist", { name: "Vista de entrenamiento" });
@@ -157,6 +162,7 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
     fireEvent.click(within(tablist).getByRole("tab", { name: "Entreno" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Ir a la sesión 2 de 2" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Empezar entrenamiento" }));
 
     const liveView = within(phone).getByTestId("live-gym-view");

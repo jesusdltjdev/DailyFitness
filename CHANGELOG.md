@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Cambiado
+
+- **Entreno: «Sesiones de hoy» como pager con puntos**: running y gimnasio del mismo día se deslizan en horizontal con dos puntos; el gimnasio pasa a una tarjeta breve que abre el detalle de la rutina. Con una sola sesión no hay puntos.
+
 ## [0.6.0] - 2026-12-14
 
 Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.
