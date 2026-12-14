@@ -1,10 +1,14 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from psycopg import OperationalError
+from psycopg.errors import Error as PsycopgError
+from psycopg_pool import PoolTimeout
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import (
     coach,
@@ -26,7 +30,16 @@ from app.config import Settings, get_settings
 from app.db.session import create_pool
 from app.domain.models import DomainValidationError
 from app.observability import build_tracer
-from app.schemas.health import HealthResponse
+from app.problems import (
+    PROBLEM_RESPONSES,
+    REQUEST_ID_HEADER,
+    http_problem,
+    problem_response,
+    unexpected_problem,
+    validation_problem,
+)
+from app.request_context import configure_access_log, request_context
+from app.schemas.health import HealthResponse, ReadyResponse
 from app.services.live_budget import DailyBudget
 
 # The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
@@ -58,18 +71,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.pool.close()
 
 
-def database_unavailable(_: Request, __: Exception) -> JSONResponse:
-    return JSONResponse({"detail": "DATABASE_UNAVAILABLE"}, status_code=503)
+def database_unavailable(request: Request, _: Exception) -> JSONResponse:
+    return problem_response(request, 503, "DATABASE_UNAVAILABLE")
 
 
-def invalid_domain_input(_: Request, __: Exception) -> JSONResponse:
-    return JSONResponse({"detail": "INVALID_PROFILE_DATA"}, status_code=422)
+def invalid_domain_input(request: Request, _: Exception) -> JSONResponse:
+    return problem_response(request, 422, "INVALID_PROFILE_DATA")
 
 
 async def limit_body_size(request: Request, call_next: CallNext) -> Response:
     declared = request.headers.get("content-length", "0")
     if not declared.isdigit() or int(declared) > MAX_BODY_BYTES:
-        return JSONResponse({"detail": "REQUEST_TOO_LARGE"}, status_code=413)
+        return problem_response(request, 413, "REQUEST_TOO_LARGE")
     return await call_next(request)
 
 
@@ -96,7 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(
         title="DailyFitness API",
-        version="0.1.0",
+        version="0.4.0",
         lifespan=lifespan,
         # Without a schema URL, /docs and /redoc are not mounted either.
         openapi_url="/openapi.json" if settings.app_env == "local" else None,
@@ -105,36 +118,61 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.live_budget = DailyBudget(
         settings.mistral_daily_budget, settings.mistral_daily_budget_per_ip
     )
-    # Last added runs first: CORS wraps the others so a 413 still reaches the web app.
+    configure_access_log()
+    # Last added runs first: CORS wraps the others so a 413 still reaches the web app,
+    # and the request id wraps everything else so every response carries it.
     app.middleware("http")(limit_body_size)
     app.middleware("http")(add_cache_headers)
     app.middleware("http")(add_security_headers)
+    app.middleware("http")(request_context)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Content-Type", "X-LLM-Provider", "X-LLM-API-Key"],
+        allow_headers=["Content-Type", "X-LLM-Provider", "X-LLM-API-Key", REQUEST_ID_HEADER],
+        expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
     )
+    app.add_exception_handler(StarletteHTTPException, http_problem)
+    app.add_exception_handler(RequestValidationError, validation_problem)
+    app.add_exception_handler(Exception, unexpected_problem)
     app.add_exception_handler(OperationalError, database_unavailable)
     app.add_exception_handler(DomainValidationError, invalid_domain_input)
-    app.include_router(users.router)
-    app.include_router(profile.router)
-    app.include_router(coach.router)
-    app.include_router(nutrition.router)
-    app.include_router(plans.router)
-    app.include_router(daily.router)
-    app.include_router(strength.router)
-    app.include_router(routines.router)
-    app.include_router(runs.router)
-    app.include_router(history.router)
-    app.include_router(progression.router)
-    app.include_router(training_plan.router)
+    app.include_router(users.router, responses=PROBLEM_RESPONSES)
+    app.include_router(profile.router, responses=PROBLEM_RESPONSES)
+    app.include_router(coach.router, responses=PROBLEM_RESPONSES)
+    app.include_router(nutrition.router, responses=PROBLEM_RESPONSES)
+    app.include_router(plans.router, responses=PROBLEM_RESPONSES)
+    app.include_router(daily.router, responses=PROBLEM_RESPONSES)
+    app.include_router(strength.router, responses=PROBLEM_RESPONSES)
+    app.include_router(routines.router, responses=PROBLEM_RESPONSES)
+    app.include_router(runs.router, responses=PROBLEM_RESPONSES)
+    app.include_router(history.router, responses=PROBLEM_RESPONSES)
+    app.include_router(progression.router, responses=PROBLEM_RESPONSES)
+    app.include_router(training_plan.router, responses=PROBLEM_RESPONSES)
     if settings.personal_profile_enabled:
-        app.include_router(garmin.router)
+        app.include_router(garmin.router, responses=PROBLEM_RESPONSES)
 
     @app.get("/health", operation_id="getHealth", tags=["system"])
     def get_health() -> HealthResponse:
         return HealthResponse(status="ok")
+
+    @app.get(
+        "/ready",
+        operation_id="getReady",
+        tags=["system"],
+        responses={503: PROBLEM_RESPONSES[503]},
+    )
+    def get_ready(request: Request) -> ReadyResponse:
+        """Readiness: the database answers a trivial query. Liveness is `/health`."""
+        pool = request.app.state.pool
+        if pool is None:
+            raise HTTPException(503, "DATABASE_UNAVAILABLE")
+        try:
+            with pool.connection(timeout=3) as conn:
+                conn.execute("SELECT 1")
+        except (PsycopgError, PoolTimeout) as exc:
+            raise HTTPException(503, "DATABASE_UNAVAILABLE") from exc
+        return ReadyResponse(status="ready")
 
     return app
 

@@ -224,11 +224,30 @@ def _session_counts(answers: ColdStartAnswers) -> tuple[int, int]:
     gym = _gym_target(answers.focus, days) if answers.gym else 0
     if answers.focus is Focus.RUN:
         runs = min(run_cap, days)
-        return runs, min(gym, days - runs)
+        gym = min(gym, days - runs)
+        if _keeps_light_gym(answers, gym):
+            return runs - 1, 1
+        return runs, gym
     runs = min(run_cap, days - gym)
     if answers.focus is Focus.MUSCLE:
         runs = min(runs, MUSCLE_RUN_DAYS)
     return runs, gym
+
+
+def _keeps_light_gym(answers: ColdStartAnswers, gym: int) -> bool:
+    """Owner rule: a gym user keeps one light gym day even when run days fill every day, so an
+    easy run gives way to it."""
+    return answers.gym and gym == 0 and min(len(answers.available_days), MAX_SESSION_DAYS) > 1
+
+
+def _natural_gym(answers: ColdStartAnswers) -> int:
+    """Gym days a run focus gets after its run days took theirs."""
+    days = min(len(answers.available_days), MAX_SESSION_DAYS)
+    run_cap = min(
+        LEVEL_RULES[answers.level].max_run_days, RUN_DAYS_BY_VOLUME[answers.weekly_volume]
+    )
+    gym = _gym_target(answers.focus, days) if answers.gym else 0
+    return min(gym, days - min(run_cap, days))
 
 
 def _gym_target(focus: Focus, days: int) -> int:
@@ -270,6 +289,8 @@ def _week_template(
     the most quality runs and heavy gym days kept (`_score`)."""
     runs, gym = _session_counts(answers)
     split = UPPER_LOWER_SPLIT if gym >= UPPER_LOWER_FROM else FULL_BODY_SPLIT
+    if answers.focus is Focus.RUN and _keeps_light_gym(answers, _natural_gym(answers)):
+        split = (LIGHT_ROUTINE, LIGHT_ROUTINE)
     heavy = sum(split[order % 2] in HEAVY_ROUTINES for order in range(gym))
     fixed: Template = {}
     if answers.focus in RACE_FOCUSES and runs and answers.long_run_day is not None:
