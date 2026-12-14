@@ -125,6 +125,29 @@ body.showcase-body-lock {
   animation: briefing-slide-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Showcase side panels: scroll-shadow cue (edges fade in only while more content exists) */
+.shell-panel-scroll {
+  background:
+    linear-gradient(var(--color-surface-card) 30%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--color-surface-card) 70%) bottom / 100% 28px no-repeat local,
+    linear-gradient(rgba(28, 28, 30, 0.14), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, rgba(28, 28, 30, 0.14)) bottom / 100% 10px no-repeat scroll,
+    var(--color-surface-card);
+  scroll-padding-block: 16px;
+}
+
+.shell-panel-scroll:focus-visible {
+  outline: 2px solid var(--color-domain-running-ink);
+  outline-offset: 2px;
+}
+
+/* Short desktop windows (e.g. 1024x600): compact panel padding; the phone stage and its scale are untouched */
+@media (max-height: 700px) {
+  .shell-panel-scroll {
+    padding: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .briefing-story-fill,
   .briefing-slide-forward,
