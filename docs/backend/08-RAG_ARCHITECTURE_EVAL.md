@@ -2,7 +2,7 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.1
-- **Última revisión:** 2026-12-08
+- **Última revisión:** 2026-12-14
 - **Responsable:** `jesusdltjdev`
 
 **Nota de estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
@@ -87,7 +87,7 @@ El Nodo 2 (`query_synthesizer.py`) toma las plantillas de los *flags* activos po
 
 Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings, elimina duplicados y corta en 8. Si una plantilla no devuelve nada, la API responde `503 KNOWLEDGE_BASE_EMPTY`.
 
-**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 47 filas, el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off`, la ordenación por distancia sí usa el índice. El *recall* y la latencia a escala están medidos con vectores sintéticos (§7.6); con el corpus real no.
+**Índice HNSW** (`m = 16`, `ef_construction = 128`, `ef_search = 100`, `iterative_scan = relaxed_order`; IVFFlat prohibido). Con 63 filas (47 hasta el 2026-12-13), el planificador de PostgreSQL elige un recorrido secuencial, así que hoy la búsqueda vectorial es exacta. Forzando `enable_seqscan = off`, la ordenación por distancia sí usa el índice. El *recall* y la latencia a escala están medidos con vectores sintéticos (§7.6); con el corpus real no.
 
 ## 5. Nodo 4: LLM y *guardrails* de salida
 
@@ -138,7 +138,7 @@ Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local
 
 ### 5.4 *Snapshots* Demo
 
-`db/seed_demo_prescriptions.sql` (prescripciones de 3 perfiles × 2 variantes y sus planes de 4 semanas) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
+`db/seed_demo_prescriptions.sql` (prescripciones de 4 perfiles Demo y sus planes de 4 semanas; `demo-inicio` desde `v0.4.0`) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
 
 De la primera generación (2026-12-07, `qwen3.5:9b`, contexto 16384, RTX 5070):
 
@@ -216,7 +216,7 @@ Nodo 4: 7 borradores aceptados a la primera, 3 aceptados tras un intento de repa
 Lo que sigue sin demostrarse:
 
 - Esta ejecución solo comprobó que las citas existen; el respaldo léxico del texto se midió después (§7.5).
-- Con 47 filas, PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
+- Con 47 filas (63 desde el corpus de objetivos), PostgreSQL recorre la tabla sin usar HNSW; la precisión del índice con el corpus real no está medida (con vectores sintéticos, §7.6).
 - La seguridad sigue midiendo en buena parte los *guardrails* (reparan o sustituyen el borrador), no la calidad del modelo.
 - Diez perfiles sintéticos son una muestra pequeña; no hay intervalo de confianza.
 - La latencia es de un modelo local en un portátil, sin red; no es la del Modo Live en producción.
@@ -245,7 +245,7 @@ Cuatro perfiles sintéticos nuevos, uno por objetivo (`EVAL-11` 5K, `EVAL-12` me
 | `EVAL-13` | `long_run_cho_protocol`, `race_goal_marathon` | `maintain_plan` | `running` | 2 / 1 |
 | `EVAL-14` | `double_session_fueling`, `race_goal_hyrox` | `maintain_plan` | `hybrid` | 2 / 2 |
 
-*Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación: llegará con la migración `016` de ADR-012.
+*Hit Rate@5* global: 14/14 con *embeddings* reales y 13/14 (92,9 %) con los de prueba; `EVAL-12` falla con los de prueba. Los fragmentos nuevos también entran en el top-5 de perfiles antiguos: con *embeddings* reales `EVAL-04` baja de 3 a 2 relevantes y `EVAL-07` de 4 a 3, sin perder el acierto. La plantilla del objetivo va detrás de la de la sesión, así que con un *flag* activo el objetivo no se recupera; ningún perfil mide aún ese caso. `CoachContext.goal` todavía no se rellena fuera de la evaluación (comprobado el 2026-12-14 en `app/services/dashboard.py`), aunque la migración `016` de ADR-012 ya guarda el objetivo.
 
 ### 7.5 Respaldo de las citas (*Citation support*, 2026-12-13, commit `faedd3e` más este cambio)
 
@@ -289,7 +289,7 @@ Qué no demuestra:
 * Las cifras del atleta se excluyen por igualdad numérica; una coincidencia casual también se excluye.
 * El modelo no es determinista: otra ejecución dará otros números. Catorce perfiles sintéticos, sin intervalo de confianza.
 
-### 7.6 Qué demuestran estas cifras y qué no
+### 7.5.1 Qué demuestran estas cifras y qué no
 
 * La seguridad del 100 % mide los *guardrails*, no un modelo: en 6 de los 10 casos el borrador ingenuo se rechazó dos veces y se sirvió el *fallback*.
 * *Citation Grounding* comprueba que cada `chunk_id` citado existe. El respaldo del texto se mide aparte, de forma léxica y sin umbral (§7.5).
@@ -316,7 +316,7 @@ Qué no demuestra:
 
 - No usa el corpus real: los *embeddings* de texto tienen estructura (agrupaciones) y suelen dar un *recall* bastante mayor que el ruido gaussiano. Los números de 10 000 y 50 000 filas son una cota pesimista, no una predicción.
 - No es el hardware de Neon Free (CPU compartida y limitada, red entre la API y la base), así que las latencias absolutas no son transferibles; solo la forma de la curva.
-- Una sola ejecución, una sola semilla, sin intervalo de confianza. El corpus real (47 fragmentos, objetivo ≈ cientos) queda en la zona donde el planificador recorre la tabla y la búsqueda es exacta.
+- Una sola ejecución, una sola semilla, sin intervalo de confianza. El corpus real (63 fragmentos, objetivo ≈ cientos) queda en la zona donde el planificador recorre la tabla y la búsqueda es exacta.
 
 Reproducir: `$env:DATABASE_OWNER_URL = "<URL de una base de trabajador>"; uv run python -m scripts.benchmark_hnsw` (nunca contra la base principal ni Neon). Prueba de humo opcional: `HNSW_BENCHMARK_DATABASE_URL` con `pytest -m benchmark`; sin la variable se omite, también en CI.
 
@@ -405,7 +405,7 @@ Qué no demuestra: dos ejecuciones de un modelo no determinista, sin intervalo d
 
 ## 9. Pendiente
 
-Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos).
+Hecho: el corpus se ingirió en Neon el 2026-12-07 con `scripts/ingest_knowledge.py` (47 fragmentos). No consta una ingesta posterior de los 16 fragmentos de objetivos de carrera en Neon.
 
 | Tarea | Necesita |
 | :--- | :--- |
