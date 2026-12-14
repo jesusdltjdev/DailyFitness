@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Retirada de la vista heredada: módulos de escritorio eliminados (#228)
+- Claude (worker Q4), rama `chore/legacy-remove-features`: borra `features/*`, `components/`, `hooks/` y sus pruebas (incluidos el modal BYOK y los módulos de perfil personal, ya archivados en privado fuera del repositorio). Unen los pasos 3 y 5 del plan porque el perfil depende del resto. La maqueta móvil no importaba nada de ellos.
+
 ## [2026-12-14] — Retirada de la vista heredada: `App` solo monta la maqueta móvil (#228)
 - Claude (worker Q4), rama `chore/legacy-unplug-app`: `App.tsx` queda en `<ShowcaseShell />`; se elimina `LegacyDesktopApp`, `isLegacyDesktopRoute` y sus pruebas (`/?legacy=1` ya no existe). Los módulos huérfanos se borran en los PR siguientes.
 
