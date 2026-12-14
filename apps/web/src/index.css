@@ -143,7 +143,6 @@ body.showcase-body-lock {
 
 /* Short desktop windows (e.g. 1024x600): compact panel padding; the phone stage and its scale are untouched */
 @media (max-height: 700px) {
-
   .shell-panel-scroll {
     padding: 0.75rem;
   }
