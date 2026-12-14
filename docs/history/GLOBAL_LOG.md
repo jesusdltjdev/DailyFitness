@@ -20,6 +20,8 @@
 
 ## [2026-12-14] — Auditoría final de honestidad: cifras de pruebas, proveedor en vivo (Groq en la demo, solo UE en la versión oficial), ADR-008 sustituido y enlaces comprobados
 
+- **Qué se cambió:** cifras de pruebas al día (1 308 API, 373 omitidas, 180 web), diagrama y texto de la demo con Groq opcional, doc 09 con Mistral como candidato (no decidido), ADR-008 sustituido, doc 02 con 14 perfiles `eval-rag`, enlaces del CHANGELOG. Detalle en el informe de la auditoría (fuera del repositorio).
+
 ## [2026-12-10] — Versión v0.3.1: portada del repositorio y vista previa al compartir
 - **Chat / Contexto origen:** Main Chat (Claude Code), petición del propietario antes de enviar el CV.
 - **Qué se cambió:** README con acceso destacado a la demo, capturas nuevas y distinción entre prototipo móvil y versión con API (`#146`); balance calórico con el viernes como hoy, etiquetas Open Graph y `og.png`; borradas 26 ramas remotas ya fusionadas.
