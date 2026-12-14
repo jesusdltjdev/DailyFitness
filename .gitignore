@@ -185,3 +185,6 @@ apps/web/playwright-report/
 apps/api/db/local/*.local.sql
 tools/demo-capture/out/
 apps/api/.schemathesis/
+
+# eval-rag against Groq: local results (never committed)
+apps/api/tests/evals/results/
