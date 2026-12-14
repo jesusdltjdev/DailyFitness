@@ -1,6 +1,6 @@
 # SPEC DE REDISEÑO — Constancia Semanal (Strava), Análisis de Carrera Completo y Mapa GPS Maximizable
 
-> **Destino en repo:** `docs/design/SPEC_REDESIGN_CONSTANCIA_Y_CARRERA.md`  
+> **Destino en repo:** `docs/design/TRAINING_SECTION.md` (este documento)  
 > **Consumidor:** Antigravity (Penpot MCP — `storage.dfSpec`, Apple Light Mode iOS 26)  
 > **Estado:** Aprobado para ejecución directa en Penpot  
 > **Decisiones cerradas:** `1A` (2 KPIs en paralelo bajo cada gráfica) · `2A` (5 primeros parciales + `Ver los 11 parciales ›`) · `3B` (Mapa maximizado 100 % limpio sin píldora inferior) · `4B` (Hero `8 semanas` + `Mejor: 14 sem` sin subtítulo explicativo)  
