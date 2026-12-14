@@ -82,7 +82,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. La versión oficial usará un proveedor solo de la UE (decisión abierta, no una afirmación de cumplimiento).
 
-<sub>Capturas de la demo pública con perfiles inventados (10 de diciembre de 2026). Recorridos, parciales y series también son sintéticos.</sub>
+<sub>Capturas de la interfaz de `v0.6.0` con perfiles Demo inventados, tomadas el 14 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Índice
 
