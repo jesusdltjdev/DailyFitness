@@ -1360,7 +1360,7 @@ export function OnboardingFlow({
                   disabled={isSubmitting}
                   aria-busy={isSubmitting || undefined}
                   onClick={handleFinish}
-                  className="w-full rounded-full bg-[#C41E16] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] w-full rounded-full bg-[#C41E16] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isSubmitting ? "Reintentando…" : "Reintentar"}
                 </button>

@@ -9,7 +9,7 @@ case "$email" in
 *users.noreply.github.com) echo "check-commit-emails: ok" ;;
 *)
   echo "check-commit-emails: the last commit author email is not a GitHub noreply address." >&2
-  echo "Merge with: gh pr merge <n> --auto --squash --delete-branch --author-email 245175258+jesusdltjdev@users.noreply.github.com" >&2
+  echo "Turn on GitHub Settings > Emails > Keep my email addresses private, then merge with: gh pr merge <n> --auto --squash --delete-branch (do not pass --author-email: it breaks auto-merge)." >&2
   exit 1
   ;;
 esac
