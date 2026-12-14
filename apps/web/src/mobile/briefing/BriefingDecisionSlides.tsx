@@ -155,7 +155,7 @@ function SessionProposalSlide({ profile }: { profile: ScenarioProfile }) {
             }`}
           >
             {isIntervals
-              ? "5×800 m @ 3:55 /km · Rec. 2 min"
+              ? "5×800 m a 3:55 /km · Rec. 2 min"
               : `${Math.max(15, durationMin - 18)} min · 5:25 /km · Z2 estable`}
           </p>
         </div>
