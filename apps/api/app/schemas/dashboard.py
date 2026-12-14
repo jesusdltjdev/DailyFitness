@@ -73,6 +73,17 @@ class NutritionBudget(StrictModel):
     week_balance: list[DayBalance]
 
 
+class PlanWeekEntry(StrictModel):
+    """One finished Monday-Sunday week: planned sessions against recorded ones (CU-08)."""
+
+    week_start: date
+    week_end: date
+    sessions_planned: int
+    sessions_done: int
+    sessions_missed: int
+    training_load_au: float
+
+
 class Dashboard(StrictModel):
     profile: ProfileSummary
     as_of: date
@@ -87,3 +98,5 @@ class Dashboard(StrictModel):
     hr_zones: HRZonesResult
     running_efficiency: RunningEfficiencyResult | None
     strength: list[GroupStrengthProgression]
+    # Up to 12 finished weeks before the current one, oldest first.
+    weekly_history: list[PlanWeekEntry]

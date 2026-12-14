@@ -233,6 +233,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Plazo corto | Maratón a 8 semanas | Plan con aviso; ninguna semana sobre +10 % |
 | Principiante | `beginner`, 5K | Sin series; 1 día de calidad suave desde la semana 2 |
 | Sin gimnasio | `gym=false` | Ninguna sesión de fuerza |
+| Carrera sin días libres | Foco Carrera, `gym=true`, 5 días y 5 días de carrera (`demo-fatiga`) | Ningún día de gimnasio: la carrera ocupa primero los días y el gimnasio solo toma los sobrantes (ADR-012); no es una reducción por fatiga |
 | Disponibilidad | Solo sábado y domingo | Carreras solo esos días; tirada en `long_run_day` |
 | Contrato | Clave extra | `422` |
 
@@ -260,7 +261,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | Semana sin cumplir | 0 sesiones hechas | No sube la carga |
 
 * **Tablero Penpot:** `Tab_03_Entrenamiento_Plan`, `Tab_03d_Plan_Mensual` (estructura «Bloque N de 4», sin «mesociclo»).
-* **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*.
+* **Regla Demo:** el navegador envía el plan y el resumen; la API devuelve el plan avanzado sin guardarlo; los perfiles Demo usan *snapshots*. El historial de semanas sale de la semilla: cada perfil Demo tiene 4 semanas inventadas (del 2026-10-26 al 2026-11-22) antes de sus 14 días, con sesiones previstas, hechas y perdidas, y `GET /api/v1/users/{id}/dashboard` devuelve en `weekly_history` hasta 12 semanas terminadas (previstas, hechas, perdidas y carga en AU). Las semanas antiguas no añaden noches, así que la basal de VFC y las cifras del día 14 (§4) no cambian.
 * **Pruebas:** `apps/api/tests/unit/test_cu08_weekly_advance.py`; `apps/api/tests/integration/test_cu08_plans_advance.py`; `apps/web/src/mobile/tabs/MonthlyPlanSheet.test.tsx`; `apps/web/e2e/cu08-weekly-advance.spec.ts`.
 
 ### `CU-09` — Sugerencia diaria: aceptar o rechazar

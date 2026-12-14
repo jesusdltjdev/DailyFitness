@@ -28,6 +28,7 @@ El plan de 4 semanas de `doc 10` parte del lunes actual y su semana 4 es siempre
 | Sesión no realizada | Se recoloca en la misma semana si espaciado y volumen lo permiten; si no, se descarta la menos importante. Nunca se amontona ni se recupera el volumen perdido |
 | Lenguaje al usuario | Los bloques de 4 semanas se muestran al usuario, pero la palabra «mesociclo» no aparece en la interfaz (decisión del propietario, 2026-12-13) |
 | Gimnasio | Rutinas estables durante el mesociclo; una carrera perdida no toca el gimnasio |
+| Días de carrera frente a gimnasio (foco Carrera) | Cada sesión ocupa su propio día. Con foco Carrera se colocan primero los días de carrera (tope por nivel y por banda de volumen semanal) y el gimnasio solo ocupa los días disponibles que sobran (como mucho 2). Si los días de carrera llenan todos los días disponibles, el plan no tiene gimnasio aunque `gym=true` (p. ej. `demo-fatiga`: 5 días, 5 de carrera, 0 de gimnasio en las semanas 2-4; su semana 1 es historial registrado). No depende de la fatiga: el veto de seguridad cambia la sesión de hoy, nunca la estructura del plan. **Convención DailyFitness [P]** |
 
 ### 2.1 Origen de cada cifra
 
