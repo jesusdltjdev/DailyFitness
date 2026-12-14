@@ -4,6 +4,7 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Presupuesto diario de la demo en vivo compartido entre instancias (migración 017 `live_budget_usage`, `UPSERT` atómico, solo HMAC diario de la IP, retención de 7 días, *fallback* a memoria con `budget_store_down` si la base de datos tarda más de 300 ms); el gobernador TPM sigue por instancia; doc 12.
 ## [2026-12-14] — Guarda de configuración de la demo en vivo: con ella activa, un tope diario (global o por IP) menor que las llamadas de una ejecución (4) registra un error al arrancar y `/ready` informa `live_demo: "misconfigured"`; `/health` no falla; doc 12.
 ## [2026-12-14] — Filtro no-MDR ampliado (raíces en inglés y españolas: fiebre, hipertensión, ansiedad, covid, `lesión cardiaca`…; `lesión` sola sigue permitida), `privacy-guard` con patrones `gsk_` y `vercel_` y listas blancas `.vercelignore` (API y web) en lugar de `.gcloudignore`, prueba del guard con clave falsa creada en ejecución, y nota en `plans.py`, `daily.py` y ADR-011: los *endpoints* *stateless* confían en `safety_flags` del cliente y no imponen seguridad.
 ## [2026-12-14] — Vigilancia sintética de la demo pública: `tools/smoke-prod.sh` (una sola llamada a `prescribe-demo` por ejecución), flujo `synthetic-monitoring.yml` cada 6 h con una incidencia `monitoring` que se abre, comenta y cierra sola, y `deploy.yml` reutiliza el guion; doc 12 §7.
