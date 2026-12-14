@@ -18,6 +18,10 @@
 
 ---
 
+## [2026-12-14] — Arranque local verificado desde un clon limpio y comprobación de salud de la API en Compose
+- **Qué se cambió:** `compose.yaml` con `healthcheck` en `api` (`/health`); `API_PORT` y `WEB_PORT` en `.env.example`; sección «Arranque local» del README con puertos, comprobación con `curl` y limpieza.
+- **Archivos afectados:** `compose.yaml`, `.env.example`, `README.md`.
+
 ## [2026-12-14] — Auditoría final de honestidad: cifras de pruebas, proveedor en vivo (Groq en la demo, solo UE en la versión oficial), ADR-008 sustituido y enlaces comprobados
 
 - **Qué se cambió:** cifras de pruebas al día (1 308 API, 373 omitidas, 180 web), diagrama y texto de la demo con Groq opcional, doc 09 con Mistral como candidato (no decidido), ADR-008 sustituido, doc 02 con 14 perfiles `eval-rag`, enlaces del CHANGELOG. Detalle en el informe de la auditoría (fuera del repositorio).

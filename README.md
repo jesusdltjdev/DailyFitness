@@ -486,7 +486,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 
 ## Arranque local
 
-Requisito: Docker con Compose.
+Requisitos: Docker (Docker Desktop en Windows y macOS, abierto y en marcha) con Compose v2; nada más. Probado con Docker 29 en Windows 11 (PowerShell): clonar y arrancar desde cero tarda unos 5 minutos, casi todo en la primera construcción de las imágenes; los arranques siguientes tardan segundos.
 
 ```bash
 git clone https://github.com/jesusdltjdev/DailyFitness.git
@@ -494,13 +494,26 @@ cd DailyFitness
 docker compose up --build
 ```
 
-| Servicio | URL |
-| :--- | :--- |
-| Web | <http://localhost:5173> |
-| API (documentación interactiva) | <http://localhost:8000/docs> |
-| PostgreSQL | `localhost:5432` |
+Espera a ver `Uvicorn running` y `VITE ready`; para arrancar en segundo plano usa `docker compose up --build -d --wait`.
 
-La base se crea con los cuatro perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona). Si el puerto 5432 está ocupado, define `DB_PORT`.
+| Servicio | URL | Variable para cambiar el puerto |
+| :--- | :--- | :--- |
+| Web (maqueta móvil) | <http://localhost:5173> | `WEB_PORT` |
+| API (documentación interactiva) | <http://localhost:8000/docs> | `API_PORT` |
+| PostgreSQL | `localhost:5432` | `DB_PORT` |
+
+La base se crea con los cuatro perfiles Demo y sus sesiones precalculadas; no hacen falta claves. Para cambiar puertos o activar opciones, copia [`.env.example`](.env.example) a `.env` (nunca se versiona) o define la variable en el entorno (`$env:WEB_PORT = "15173"` en PowerShell, `WEB_PORT=15173` en Bash). Para convivir con otro proyecto de Compose, define también `COMPOSE_PROJECT_NAME`.
+
+Comprueba que responde (en PowerShell usa `curl.exe`):
+
+```bash
+curl http://localhost:8000/api/v1/users
+curl -X POST http://localhost:8000/api/v1/coach/prescribe-demo -H "content-type: application/json" -d '{"user_id":"demo-optimo"}'
+```
+
+La primera lista los cuatro perfiles Demo; la segunda devuelve el *snapshot* precalculado de la sesión del día. En la web, el selector de escenarios (ventana ancha) cambia entre ellos.
+
+Para parar y borrar contenedores, volumen de datos e imágenes construidas: `docker compose down -v --rmi local`.
 
 En local, Compose activa además el **Modo Live**. Para verlo como la demo pública, arranca con `ENABLE_LIVE_COACH=false`.
 
