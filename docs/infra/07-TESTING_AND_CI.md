@@ -1,8 +1,8 @@
 # 07 — Estrategia de Testing y CI
 
 - **Estado:** Vigente
-- **Versión:** 1.1
-- **Última revisión:** 2026-12-08
+- **Versión:** 1.2
+- **Última revisión:** 2026-12-14
 - **Responsable:** `jesusdltjdev`
 
 ## 1. Entorno local
@@ -72,3 +72,42 @@ Se ejecuta en `pull_request` y `push` a `main`.
 * En `DB-01`, `INSERT` sobre un perfil Demo falla con `42501`; `UPDATE` y `DELETE` afectan a `0` filas porque RLS las filtra antes de que actúe el *trigger*.
 * La suite E2E (`apps/web/e2e/*.spec.ts`) usa las prescripciones y planes Demo que `compose` siembra desde `seed_demo_prescriptions.sql`: no descarga el modelo de *embeddings*, no llama a modelos ni necesita claves LLM. `@playwright/test` está fijado a una versión exacta, que determina la de Chromium. Con `ENABLE_LIVE_COACH=false` valida además que la demo pública no muestra selector Live ni entrada de claves BYOK.
 * `E2E_BASE_URL` (por defecto `http://localhost:5173`) permite apuntar a otro puerto. Para no colisionar con un *stack* ya activo, usar otro proyecto (`docker compose -p web-e2e`) y un fichero *override* sin versionar que reemplace los puertos (`ports: !override`) y ajuste `CORS_ALLOWED_ORIGINS` y `VITE_API_BASE_URL`.
+
+## 6. Endurecimiento de la cadena de suministro
+
+Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `release.yml`, `security.yml`) comparten estas reglas:
+
+* **Acciones de terceros fijadas por SHA** de *commit* completo con la versión en un comentario (`# vX.Y.Z`); Dependabot (`github-actions`) las actualiza.
+* **Mínimo privilegio:** `permissions: contents: read` por defecto; los permisos de escritura (`contents: write` en `release`, `security-events: write` en CodeQL y Scorecard) se declaran solo en el *job* que los necesita.
+* **`concurrency`** con `cancel-in-progress` en *pull requests*; nunca en `release` ni `deploy`.
+* **`timeout-minutes`** en cada *job*.
+
+### 6.1 Dependabot (`.github/dependabot.yml`)
+
+Ecosistemas `uv` (`apps/api`), `npm` (raíz), `github-actions` y `docker` (`apps/api`, `apps/web`), cada uno con un solo grupo semanal (lunes, 05:00 Europe/Madrid) de actualizaciones *minor* y *patch* y un máximo de 2–3 PR abiertos. Las *major* llegan como PR individuales.
+
+### 6.2 Workflow `security.yml` (informativo, no requerido)
+
+No añade comprobaciones obligatorias: los cinco *checks* requeridos de la regla de `main` siguen siendo `api`, `web`, `contracts`, `compose` y `privacy`.
+
+| Job | Qué demuestra | Qué **no** demuestra |
+| :--- | :--- | :--- |
+| `pip-audit` | Ninguna dependencia Python de producción de `uv.lock` tiene un aviso conocido en la base de datos de PyPA en ese momento | Que el código propio sea seguro, ni vulnerabilidades sin aviso publicado; las dependencias de desarrollo quedan fuera |
+| `pnpm-audit` | Lo mismo para `pnpm audit --prod` sobre `pnpm-lock.yaml` | Alcanzabilidad: un aviso puede afectar a código que no se ejecuta |
+| `scorecard` | Puntuación OpenSSF Scorecard (SARIF en *Code scanning*) en `main` y cada lunes | Que el repositorio sea seguro: mide prácticas, y algunas pruebas (p. ej. revisión de código) no aplican a un proyecto de una sola persona |
+
+Los dos auditores solo informan: avisan con `::warning::` y escriben el resultado en el resumen del *job*, sin fallar el PR. En `pull_request` solo se lanzan si cambian ficheros de dependencias.
+
+### 6.3 SBOM en las *releases*
+
+`release.yml` genera dos SBOM CycloneDX y los adjunta al publicar la *release*: `dailyfitness-api.cdx.json` (`uv export --format cyclonedx1.5` sobre `uv.lock`, sin dependencias de desarrollo) y `dailyfitness-web.cdx.json` (`cdxgen` sobre `pnpm-lock.yaml`, solo dependencias de producción). Demuestran qué versiones se resolvieron en esa etiqueta; no son una firma ni una atestación de procedencia.
+
+### 6.4 Qué demuestra cada *job* de `ci.yml` y qué no
+
+| Job | Demuestra | No demuestra |
+| :--- | :--- | :--- |
+| `privacy` | Ausencia de ficheros prohibidos y de patrones con forma de credencial | Que no haya datos personales en texto libre |
+| `api` | Lint, formato, migraciones sobre PostgreSQL 17 y ≥ 90 % de cobertura en `app/domain` | Cobertura fuera de `app/domain` ni rendimiento |
+| `web` | Estilo, tipos, pruebas unitarias y compilación | Comportamiento en navegador real |
+| `contracts` | `openapi.json` y el SDK generado coinciden con la API | Que la API cumpla el contrato en todos los casos |
+| `compose` | El *stack* arranca en modo demo y la suite E2E pasa | Despliegue en Vercel/Neon ni el modo Live |

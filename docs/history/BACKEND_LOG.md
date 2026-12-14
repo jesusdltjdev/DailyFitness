@@ -4,6 +4,8 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-14] — Endurecimiento de CI y cadena de suministro (solo `.github/` y docs): acciones fijadas por SHA, permisos mínimos, `timeout-minutes`, `concurrency` solo cancela en PR, Dependabot agrupado (`uv`, `npm`, `github-actions`, `docker`), `security.yml` informativo (`pip-audit`, `pnpm audit`, Scorecard) y SBOM CycloneDX en `release.yml`. Sin cambios en los cinco *checks* requeridos. Doc 07 §6.
+
 
 ## [2026-12-13] — Latencia de producción de los *endpoints* deterministas (solo script de desarrollo y docs): `apps/api/scripts/measure_endpoint_latency.py` (30 llamadas por *endpoint*, 1 por segundo, aborta ante 429, cuerpos inventados, sin LLM ni escrituras). Resultados en §7.8 del doc 08 y en «Sin verificar» del `README.md`: mediana 150-263 ms, p95 355-516 ms, todo 200, desde una conexión doméstica.
 

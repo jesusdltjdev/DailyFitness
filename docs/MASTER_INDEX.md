@@ -11,7 +11,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `SECURITY.md` — política de seguridad y reporte privado — al cambiar controles de seguridad o divulgación
 - `CONTRIBUTING.md` — guía breve de ramas, *commits*, DoD y PRs — al cambiar el flujo de contribución
 - `CHANGELOG.md` y `scripts/release/changelog.py` — historial SemVer (`v0.1.0` a `v0.3.1`) y script stdlib de notas — al preparar una *release* o consultar versiones
-- `.github/` — CI (`ci.yml`), `codeql.yml`, `release.yml`, `deploy.yml`, `dependabot.yml`, `CODEOWNERS`, plantilla de PR e `ISSUE_TEMPLATE/` — al tocar automatización, lanzamientos o gobernanza de GitHub
+- `.github/` — CI (`ci.yml`), `codeql.yml`, `security.yml`, `release.yml`, `deploy.yml`, `dependabot.yml`, `CODEOWNERS`, plantilla de PR e `ISSUE_TEMPLATE/` — al tocar automatización, lanzamientos o gobernanza de GitHub
 - `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
 - `docs/core/00-RECORRIDO-DE-ARQUITECTURA.md` — recorrido de 10 minutos: diagrama, *guardrails* con su prueba, flujo, verificación y lo no construido — para orientarse antes de tocar nada
 - `docs/core/adr/README.md` — índice de los ADR 001-012 con estado y decisión en una línea — al buscar o añadir un ADR
