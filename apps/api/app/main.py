@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -41,7 +42,10 @@ from app.problems import (
 from app.request_context import configure_access_log, request_context
 from app.schemas.health import HealthResponse, ReadyResponse
 from app.services.live_budget import DailyBudget, TpmGovernor
+from app.services.live_config import live_config_problems, live_demo_status
 from app.services.snapshot_cache import SnapshotCache
+
+logger = logging.getLogger(__name__)
 
 # The largest valid body (80 logged sets) is under 5 KiB; Vercel alone would accept 4.5 MB.
 MAX_BODY_BYTES = 64 * 1024
@@ -65,6 +69,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Do not block start-up on a suspended database.
         app.state.pool.open(wait=False)
     app.state.tracer = build_tracer(app.state.settings)
+    if problems := live_config_problems(app.state.settings):
+        logger.error("live demo misconfigured, every run falls back to the snapshot: %s", problems)
     yield
     if app.state.tracer:
         app.state.tracer.close()
@@ -184,7 +190,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 conn.execute("SELECT 1")
         except (PsycopgError, PoolTimeout) as exc:
             raise HTTPException(503, "DATABASE_UNAVAILABLE") from exc
-        return ReadyResponse(status="ready")
+        return ReadyResponse(status="ready", live_demo=live_demo_status(request.app.state.settings))
 
     return app
 

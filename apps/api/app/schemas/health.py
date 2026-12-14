@@ -9,3 +9,5 @@ class HealthResponse(StrictModel):
 
 class ReadyResponse(StrictModel):
     status: Literal["ready"]
+    # "misconfigured": the live caps cannot admit one run, so only snapshots are served.
+    live_demo: Literal["off", "ok", "misconfigured"]
