@@ -8,7 +8,7 @@ Archivos: `tools/privacy-guard.sh`, `apps/api/app/agent/coach.py` (qué se enví
 
 - `tools/privacy-guard.sh` (*job* `privacy` de CI) falla si se versiona un archivo de salud o de credenciales (`.fit`, `.gpx`, `.tcx`, volcados, `.env`, tokens de Garmin…), SQL fuera de `apps/api/db/` o una cadena con forma de clave (AWS, Google, OpenAI, GitHub, URL de Neon con contraseña…).
 - El perfil personal (`personal-garmin`) solo existe en local: `setup_database.py` lo quita del *seed* antes de cargarlo en Neon (`without_personal_profile`, que aborta si no lo encuentra), RLS lo oculta fuera de `APP_ENV=local` ([03](03-bd-rls-demo.md)) y los *smoke checks* esperan `404` para él ([08](08-despliegue.md)).
-- Las teselas de OpenStreetMap solo se piden en perfiles Demo; el perfil personal dibuja la ruta en SVG local ([ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md)).
+- Ya no se piden teselas de OpenStreetMap: la vista de escritorio que las usaba se retiró ([ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md), histórico).
 
 **Minimización hacia el LLM**
 

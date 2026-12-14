@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-14] — Retirada de la vista heredada: documentación (#228)
+- Claude (worker Q4), rama `docs/legacy-retirement-cleanup`: el README pasa a una sola vista (maqueta móvil), sin enlaces a `/?legacy=1`, capturas de escritorio ni Recharts/OpenStreetMap; actualiza `RF-06` (superado), el test vinculado de `CU-04`, el aviso Art. 50, `06-COMPONENT_SPECS`, `ADR-011` (seguimiento), la auditoría de despliegue y los apuntes de aprendizaje. Se borran `calendario.webp`, `carrera.webp` y `coach-evidencia.webp`. El historial de ADR y `docs/core/legacy` (arquitectura Expo) se mantienen.
+
+## [2026-12-14] — Retirada de la vista heredada: dependencias y CSP (#228)
+- Claude (worker Q4), rama `chore/legacy-prune-deps`: elimina `recharts` (la maqueta móvil usa SVG propio), regenera `pnpm-lock.yaml` y quita `https://tile.openstreetmap.org` de `img-src` en `vercel.json` (ya nada carga teselas); la prueba de cabeceras exige ahora `img-src` solo con `self`, `data:` y `blob:`.
+
+## [2026-12-14] — Retirada de la vista heredada: módulos de escritorio eliminados (#228)
+- Claude (worker Q4), rama `chore/legacy-remove-features`: borra `features/*`, `components/`, `hooks/` y sus pruebas (incluidos el modal BYOK y los módulos de perfil personal, ya archivados en privado fuera del repositorio). Unen los pasos 3 y 5 del plan porque el perfil depende del resto. La maqueta móvil no importaba nada de ellos.
+
+## [2026-12-14] — Retirada de la vista heredada: `App` solo monta la maqueta móvil (#228)
+- Claude (worker Q4), rama `chore/legacy-unplug-app`: `App.tsx` queda en `<ShowcaseShell />`; se elimina `LegacyDesktopApp`, `isLegacyDesktopRoute` y sus pruebas (`/?legacy=1` ya no existe). Los módulos huérfanos se borran en los PR siguientes.
+
 ## [2026-12-14] — Retirada de la vista de escritorio heredada: E2E (#228)
 - Claude (worker Q4), rama `chore/legacy-e2e-cleanup`: elimina `cu05-reactive-rest.spec.ts` (ya portado a `phone-reactive-rest.spec.ts`) y la prueba de alcanzabilidad de `/?legacy=1`. Primer paso de la retirada; el archivo privado queda fuera del repositorio.
 

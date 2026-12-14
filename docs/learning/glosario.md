@@ -34,7 +34,7 @@ Siglas que aparecen en esta guía y en los documentos del repositorio. Entre par
 | MDR | Reglamento (UE) 2017/745 de productos sanitarios | Frontera no-MDR: sin diagnóstico ni tratamiento |
 | MVP | *Minimum Viable Product* | «Web MVP» |
 | ONNX | Formato abierto de modelos de ML | *Embeddings* e5 en `scripts/ingest_knowledge.py` |
-| OSM | OpenStreetMap | Teselas solo en Demo ([ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md)) |
+| OSM | OpenStreetMap | Teselas retiradas con la vista de escritorio, histórico ([ADR-008](../core/adr/ADR-008-osm-tiles-demo-routes-only.md)) |
 | PR | *Pull Request* | Plantilla en `.github/PULL_REQUEST_TEMPLATE.md` |
 | RAG | *Retrieval-Augmented Generation*, generación con recuperación | `app/agent/` + `knowledge/` |
 | RED-S | *Relative Energy Deficiency in Sport* | Suelo de energía en `app/domain/nutrition_engine.py` |

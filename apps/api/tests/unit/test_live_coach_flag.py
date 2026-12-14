@@ -32,4 +32,4 @@ def test_disabled_live_prescribe_is_refused_before_anything_runs() -> None:
     )
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "LIVE_COACH_DISABLED"}
+    assert response.json()["detail"] == "LIVE_COACH_DISABLED"

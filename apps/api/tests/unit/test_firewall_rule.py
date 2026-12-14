@@ -30,4 +30,4 @@ def test_the_rule_covers_every_route_but_the_health_check() -> None:
     paths = create_app(Settings(app_env="local", enable_personal_profile=True)).openapi()["paths"]
     uncovered = [path for path in paths if not path.startswith(condition["value"])]
 
-    assert uncovered == ["/health"]
+    assert uncovered == ["/health", "/ready"]

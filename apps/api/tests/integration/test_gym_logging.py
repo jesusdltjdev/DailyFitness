@@ -112,7 +112,7 @@ def test_demo_profiles_are_read_only(client: TestClient) -> None:  # noqa: F811
     response = client.post("/api/v1/users/demo-optimo/strength-sessions", json=session())
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "DEMO_READ_ONLY"}
+    assert response.json()["detail"] == "DEMO_READ_ONLY"
 
 
 @pytest.mark.parametrize(

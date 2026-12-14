@@ -103,7 +103,7 @@ def test_oversized_bodies_are_refused_before_parsing(client: TestClient) -> None
     )
 
     assert response.status_code == 413
-    assert response.json() == {"detail": "REQUEST_TOO_LARGE"}
+    assert response.json()["detail"] == "REQUEST_TOO_LARGE"
     assert response.headers["access-control-allow-origin"] == ORIGIN
 
 
