@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-14] — Estados de error del móvil demostrados con tests
+
+- Un 429 de cualquier llamada de `apiDataSource` muestra el aviso de límite de peticiones con el tiempo de espera de `Retry-After`; sin cabecera, un aviso genérico. El resto de estados (red caída, 500, 422, 404) conservan su mensaje honesto, sin plan ni cifras inventadas.
+- Todos los botones "Reintentar" miden al menos 44 px de alto.
+- Tests: `ApiFailureStates.test.tsx` (7 llamadas × 429/500/red, 404, historial vacío) y `e2e/phone-error-states.spec.ts` (API caída y 429 en onboarding, red caída y 429 en dashboard, carga lenta con esqueleto `role="status"` y marco sin saltos, axe limpio).
+
 ## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
 
 - Todas las pantallas salvo Resumen (pestañas, detalles, briefing, onboarding, perfil) se cargan con `React.lazy`: el bundle de entrada baja de 954 kB (225 kB gzip) a 462 kB (129 kB gzip); Lighthouse móvil sube a Rendimiento 100 / Accesibilidad 100 (LCP 2,3 s → 0,8 s).

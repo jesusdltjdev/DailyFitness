@@ -85,6 +85,24 @@ export const NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE =
 export const NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE =
   "No se pudo recalcular la nutrición para este perfil. Inténtalo de nuevo.";
 
+export const RATE_LIMIT_ERROR_MESSAGE =
+  "Has alcanzado el límite de peticiones del servicio. Espera un momento e inténtalo de nuevo.";
+
+/** Honest 429 copy with the server's wait time (Retry-After in seconds) when it is sent. */
+export function buildRateLimitMessage(response: Response | undefined): string {
+  const seconds = Number(response?.headers.get("Retry-After"));
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return RATE_LIMIT_ERROR_MESSAGE;
+  }
+  const wait = Math.ceil(seconds);
+  return `Has alcanzado el límite de peticiones del servicio. Vuelve a intentarlo en ${wait} ${wait === 1 ? "segundo" : "segundos"}.`;
+}
+
+/** 429 gets the rate-limit copy; every other status keeps the flow's own message. */
+function messageForFailure(response: Response | undefined, fallback: string): string {
+  return response?.status === 429 ? buildRateLimitMessage(response) : fallback;
+}
+
 export class PlanPreviewApiError extends Error {
   readonly status: number | null;
 
@@ -184,7 +202,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 422
             ? PLAN_PREVIEW_VALIDATION_ERROR_MESSAGE
             : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
-        throw new PlanPreviewApiError(message, status);
+        throw new PlanPreviewApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiPlanPreviewToView(result.data, payload);
@@ -208,7 +226,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 422
             ? MISSED_SESSION_VALIDATION_ERROR_MESSAGE
             : MISSED_SESSION_NETWORK_ERROR_MESSAGE;
-        throw new MissedSessionApiError(message, status);
+        throw new MissedSessionApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiReplaceMissedToAdjustment(result.data, input);
@@ -230,7 +248,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 422
             ? DAILY_DECISION_VALIDATION_ERROR_MESSAGE
             : DAILY_DECISION_NETWORK_ERROR_MESSAGE;
-        throw new DailyDecisionApiError(message, status);
+        throw new DailyDecisionApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiDailyDecisionToOutcome(result.data);
@@ -257,7 +275,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 422
             ? PLAN_ADVANCE_VALIDATION_ERROR_MESSAGE
             : PLAN_ADVANCE_NETWORK_ERROR_MESSAGE;
-        throw new PlanAdvanceApiError(message, status);
+        throw new PlanAdvanceApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiPlanAdvanceToView(result.data, input.profile, body);
@@ -288,7 +306,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 404
             ? PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE
             : PRESCRIPTION_NETWORK_ERROR_MESSAGE;
-        throw new PrescriptionApiError(message, status);
+        throw new PrescriptionApiError(messageForFailure(result.response, message), status);
       }
 
       try {
@@ -315,7 +333,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
         const status = result.response?.status ?? null;
         const message =
           status === 404 ? DASHBOARD_NOT_FOUND_ERROR_MESSAGE : DASHBOARD_NETWORK_ERROR_MESSAGE;
-        throw new DashboardApiError(message, status);
+        throw new DashboardApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiDashboardToView(result.data, scenarioId);
@@ -339,7 +357,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
           status === 422 || status === 404
             ? NUTRITION_RECALCULATE_VALIDATION_ERROR_MESSAGE
             : NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE;
-        throw new NutritionRecalculateApiError(message, status);
+        throw new NutritionRecalculateApiError(messageForFailure(result.response, message), status);
       }
 
       return mapApiNutritionRecalculationToView(result.data, input.currentNutrition);
