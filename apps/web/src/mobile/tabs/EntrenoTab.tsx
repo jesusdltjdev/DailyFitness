@@ -464,7 +464,7 @@ export function EntrenoTab() {
                       type="button"
                       aria-label="Opciones de rutina"
                       onClick={() => setDetail("routines_catalog", { returnTo: "entreno" })}
-                      className="relative flex h-6 w-6 items-center justify-center rounded-full bg-surface-canvas text-text-secondary after:absolute after:-inset-2.5 after:content-[''] hover:bg-border-hairline"
+                      className="relative flex h-6 w-6 items-center justify-center rounded-full bg-surface-canvas text-text-secondary after:absolute after:-inset-3 after:content-[''] hover:bg-border-hairline"
                     >
                       <svg
                         width="12"
