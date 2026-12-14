@@ -179,14 +179,16 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 1. **Cuenta de Groq** (plan gratuito, sin tarjeta) en <https://console.groq.com> y una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
 2. **Modelo:** `openai/gpt-oss-20b`, que la documentación de Groq lista con `response_format: json_schema` y `strict: true` (decodificación restringida). Se envía `seed`, pero Groq lo trata como mejor esfuerzo. El grafo de *guardrails* valida siempre la salida, con o sin modo estricto.
 3. **Límites gratuitos** (página *Rate Limits* de Groq, **sin confirmar en la consola**): 30 peticiones/min, 1000/día, 8000 *tokens*/min y 200 000/día para `gpt-oss-20b`. Un tercero informa de que desde el 2026-12-14 el plan gratuito baja a 10/min y 100/día. Una petición de la demo ronda los 4500 *tokens*, así que 8000 *tokens*/min permiten poco más de una por minuto: lo que exceda devuelve 429 y se sirve el *snapshot*. Comprobar los límites reales en *Settings → Limits*.
+   **Observado en producción (2026-12-14, `openai/gpt-oss-20b`):** 100 peticiones/día y 8000 *tokens*/min. Una ejecución en vivo cuesta unos 4000-5500 *tokens*, así que la demo sirve **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* **por diseño**, no un fallo. Para no malgastar llamadas, la API lleva un gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT=8000` para Groq gratuito; `0` = apagado, valor por defecto): si la ventana de 60 s no admite otra ejecución, o un 429 pidió esperar (`retry-after`), sirve el *snapshot* al instante y sin llamar al proveedor. Tras un 429 con espera de hasta 5 s hay un único reintento (solo si cabe en el plazo de 50 s de la ejecución); con una espera mayor no se reintenta. El presupuesto diario cuenta **llamadas al proveedor**: cada ejecución reserva el peor caso (4: dos borradores × (1 + 1 reintento)) y devuelve las no usadas. Los contadores son **en memoria y por instancia** de Vercel (no compartidos). Cada vuelta al *snapshot* deja una línea de registro con solo el código de motivo (`budget_ip`, `budget_global`, `tpm_wait`, `provider_429`, `provider_error`, `disabled`).
 4. **Variables en Vercel** (proyecto `dailyfitness-api`, *Production*):
    ```bash
    vercel env add LIVE_PROVIDER production                 # groq
    vercel env add GROQ_API_KEY production --sensitive      # pide el valor de forma interactiva
    vercel env add GROQ_MODEL production                    # openai/gpt-oss-20b (opcional: es el valor por defecto)
    vercel env add ENABLE_LIVE_DEMO production              # true (kill switch; sustituye a ENABLE_MISTRAL_LIVE)
-   vercel env add LIVE_DAILY_BUDGET production             # 90 (global, en memoria por instancia)
-   vercel env add LIVE_DAILY_BUDGET_PER_IP production      # 3 por IP y día UTC
+   vercel env add LIVE_DAILY_BUDGET production             # 90 llamadas al proveedor (global, en memoria por instancia)
+   vercel env add LIVE_DAILY_BUDGET_PER_IP production      # 12 llamadas por IP y día UTC (3 ejecuciones en el peor caso)
+   vercel env add LIVE_TPM_LIMIT production                # 8000 (Groq gratuito); 0 o ausente = apagado
    ```
    Si siguen definidas `ENABLE_MISTRAL_LIVE`, `MISTRAL_DAILY_BUDGET` y `MISTRAL_DAILY_BUDGET_PER_IP`, las variables nuevas tienen prioridad; conviene borrar las antiguas. `MISTRAL_API_KEY` ya no se usa con `LIVE_PROVIDER=groq`. Los cambios solo se aplican tras un nuevo despliegue (§6.2).
 5. **Pruebas de humo** (la clave solo en la sesión de la terminal):
@@ -194,7 +196,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    # Tras desplegar: esperar "live_server" y "groq"
    curl -s -X POST https://dailyfitness-api.vercel.app/api/v1/coach/prescribe-demo -H "Content-Type: application/json" -d '{"user_id":"demo-fatiga"}' | jq '.source_mode, .llm_provider'
    ```
-6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq.
+6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq. **Regla:** la versión oficial usa un proveedor de la UE con límites de pago y `LIVE_TPM_LIMIT` apagado (`0`).
 7. **Apagado de emergencia:** `ENABLE_LIVE_DEMO=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores. Ante cualquier fallo (402, 429, tiempo agotado o error inesperado) la API sirve el *snapshot* y registra solo el tipo de error y su código seguro.
 
 ## Pasos pendientes del propietario (ajustes de GitHub)
