@@ -1,0 +1,12 @@
+# Upload list for a manual `vercel deploy` from a local clone (ADR-004). Allowlist: untracked
+# local files (.env, dumps, coverage) never leave this machine.
+*
+!.vercelignore
+!vercel.json
+!pyproject.toml
+!uv.lock
+!.python-version
+!app/
+!app/**
+**/__pycache__/
+**/.env*

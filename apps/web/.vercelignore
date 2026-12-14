@@ -1,0 +1,14 @@
+# Upload list for a manual `vercel deploy` from a local clone (ADR-004). Allowlist: untracked
+# local files (.env, test output, node_modules) never leave this machine.
+*
+!.vercelignore
+!vercel.json
+!package.json
+!index.html
+!vite.config.ts
+!tsconfig.json
+!public/
+!public/**
+!src/
+!src/**
+**/.env*

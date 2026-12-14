@@ -1,5 +1,9 @@
 """Plan endpoints, all stateless (no profile, no database, no LLM): cold-start preview (CU-07,
-ADR-011), weekly advance (CU-08) and re-placement of a missed run (CU-10, ADR-012)."""
+ADR-011), weekly advance (CU-08) and re-placement of a missed run (CU-10, ADR-012).
+
+Not safety-enforcing by design: `safety_flags` come from the client's request body (ADR-011),
+so a client that omits a P0 flag gets the unadjusted plan. Only the user's own device is
+affected; the coach graph, which derives flags server-side, is not bypassed."""
 
 from fastapi import APIRouter, HTTPException
 

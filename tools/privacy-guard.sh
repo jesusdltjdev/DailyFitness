@@ -34,6 +34,8 @@ secret_patterns=(
   'sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}'
   'gh[pousr]_[A-Za-z0-9]{36}'
   'github_pat_[A-Za-z0-9_]{40,}'
+  'gsk_[A-Za-z0-9]{40,}'
+  'vercel_[A-Za-z0-9]{24,}'
   '-----BEGIN [A-Z ]*PRIVATE KEY-----'
   '[sp]k-lf-[0-9a-f]{8}-[0-9a-f]{4}'
   'eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.'
@@ -48,7 +50,7 @@ done
 
 # 3. Build and deploy uploads are allowlists: whatever is not listed (.env, .ai-bus, dumps,
 #    local data) never leaves the machine.
-for ignore_file in .dockerignore apps/api/.dockerignore apps/api/.gcloudignore; do
+for ignore_file in .dockerignore apps/api/.dockerignore apps/api/.vercelignore apps/web/.vercelignore; do
   if [[ ! -f "$ignore_file" ]]; then
     fail "missing $ignore_file"
   elif [[ "$(grep -v -E '^\s*(#|$)' "$ignore_file" | head -n 1)" != "*" ]]; then

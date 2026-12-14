@@ -1,5 +1,9 @@
 """Daily suggestion decision (CU-09): stateless, no database, no LLM. The stored plan never
-changes; the alternative log stays in the browser (decisions B4/B5)."""
+changes; the alternative log stays in the browser (decisions B4/B5).
+
+Not safety-enforcing by design: `safety_flags` come from the client's request body (ADR-011),
+so a client that omits a P0 flag gets the unadjusted decision. Only the user's own device is
+affected; the coach graph, which derives flags server-side, is not bypassed."""
 
 from fastapi import APIRouter, HTTPException
 

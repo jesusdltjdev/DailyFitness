@@ -35,10 +35,16 @@ MAX_STRENGTH_RPE_WITHOUT_Z4 = 7
 ACTIVE_RECOVERY_CEILING = ("Z2", 4)
 
 # Non-MDR boundary (RNF-05): no diagnoses, conditions or medication.
+# Spanish and English stems (the model is told to write Spanish, nothing enforces it). A bare
+# "lesión" stays allowed (sport vocabulary); it is blocked only next to a clinical word.
 MEDICAL_TERMS = re.compile(
-    r"diagn[oó]stic|patolog|enfermedad|s[ií]ndrome|trastorno|infecci[oó]n|arritmia"
+    r"diagn[oó]s|patolog|enfermedad|s[ií]ndrome|trastorno|infecci[oó]n|arritmia"
     r"|f[aá]rmaco|medicament|medicaci[oó]n|analg[eé]sic|antiinflamatori|ibuprofeno"
-    r"|paracetamol|tratamiento|terapia",
+    r"|paracetamol|tratamiento|terapia"
+    r"|fiebre|hipertens|ansiedad|depresi[oó]n|cardiopat|covid|gripe"
+    r"|les[ií]on(?:es)?\s+(?:card[ií]ac|coronari|cerebral|medular|neurol[oó]g)"
+    r"|disease|disorder|syndrome|medicat|\bdrugs?\b|treatment|therap|infection|arrhythm"
+    r"|\bfever\b|hypertens|anxiety|depression|cardiac|heart (?:disease|condition)",
     re.IGNORECASE,
 )
 
