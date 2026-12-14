@@ -5,6 +5,9 @@
 
 ---
 ## [2026-12-14] — Proveedor en vivo de la demo: `groq` (solo servidor, `LIVE_PROVIDER=groq|mistral`, por defecto `mistral`), `ENABLE_LIVE_DEMO` y `LIVE_DAILY_BUDGET[_PER_IP]` con los nombres Mistral como alias, respaldo al *snapshot* ante cualquier excepción, valores de entorno sin BOM ni espacios; docs 09, 12, ADR-003, README y `CHANGELOG.md` 0.5.1.
+
+## [2026-12-14] — Pruebas de propiedades del dominio, segunda tanda (`tests/unit/domain_properties/`, solo pruebas): esqueleto y avance semanal, reglas de plan y recolocación, decisión diaria y *guardrails* (monotonía, P0 = descanso), zonas FC, ayudantes numéricos y nutrición, con Hypothesis determinista (100 ejemplos). Ninguna propiedad reveló un error del dominio.
+
 ---
 ## [2026-12-14] — Preparación de `v0.5.0` (solo docs y versión): `CHANGELOG.md` con la sección 0.5.0, versión 0.5.0 en FastAPI/OpenAPI, `pyproject.toml` y `apps/web/package.json`, contratos regenerados, `README.md` con recuentos nuevos (1303 pruebas API, 180 web, 99 % de dominio) y sin notas «sin publicar», y presupuesto de Mistral de producción (3000 global, 40 por IP, `mistral-small-latest`) en los docs 08 §5.1.1 y 12 §6.5. Sin etiqueta ni despliegue.
 
