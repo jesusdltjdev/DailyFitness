@@ -721,7 +721,11 @@ function ShowcaseShellInner() {
             aria-label="Panel de escenarios"
             className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
+            <div
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll this overflow region (axe scrollable-region-focusable)
+              tabIndex={0}
+              className="shell-panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]"
+            >
               <ScenarioSelectorSection
                 activeScenarioId={activeScenarioId}
                 onSelectScenario={switchScenario}
@@ -768,7 +772,11 @@ function ShowcaseShellInner() {
             aria-label="Panel de pruebas"
             className="flex min-h-0 w-[272px] shrink-0 flex-col xl:w-[308px] 2xl:w-[336px]"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
+            <div
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll this overflow region (axe scrollable-region-focusable)
+              tabIndex={0}
+              className="shell-panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline p-4 shadow-[0_8px_24px_rgba(28,28,30,0.04)]"
+            >
               <ActiveProfileGuideSection
                 displayName={profile.displayName}
                 profileSummary={profile.profileSummary}
@@ -786,7 +794,11 @@ function ShowcaseShellInner() {
             aria-label="Panel lateral de demo"
             className="flex min-h-0 w-[clamp(216px,35vw,296px)] shrink-0 flex-col"
           >
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline bg-surface-card p-3.5 shadow-[0_8px_24px_rgba(28,28,30,0.04)]">
+            <div
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users must be able to scroll this overflow region (axe scrollable-region-focusable)
+              tabIndex={0}
+              className="shell-panel-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain rounded-[22px] border border-border-hairline p-3.5 shadow-[0_8px_24px_rgba(28,28,30,0.04)]"
+            >
               <ScenarioSelectorSection
                 activeScenarioId={activeScenarioId}
                 compact
