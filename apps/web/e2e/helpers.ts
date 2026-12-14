@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export const MOBILE_AI_NOTICE = "Orientación deportiva generada con IA, no consejo médico.";
+export const MOBILE_AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo médico";
 
 // Matches Unicode emoji presentation / pictographic code points.
 const EMOJI_PATTERN = /\p{Extended_Pictographic}/u;
