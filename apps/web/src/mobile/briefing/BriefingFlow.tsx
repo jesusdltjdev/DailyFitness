@@ -709,7 +709,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleRetryNutritionRecalculate();
               }}
-              className="w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isNutritionRecalculating ? "Reintentando…" : "Reintentar"}
             </button>
@@ -735,7 +735,7 @@ export function BriefingFlow() {
               onClick={() => {
                 void handleRetryDecision();
               }}
-              className="w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-full bg-macro-protein py-1.5 text-[12.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isDecisionSubmitting ? "Reintentando…" : "Reintentar"}
             </button>
