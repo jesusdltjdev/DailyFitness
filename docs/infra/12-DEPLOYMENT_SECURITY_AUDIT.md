@@ -166,7 +166,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    * *(a)* Checkout de `refs/tags/vX.Y.Z`.
    * *(b)* Migraciones y *seed* Demo en Neon (`cd apps/api && uv run --locked python scripts/setup_database.py`, excluyendo siempre `personal-garmin`).
    * *(c)* Despliegue a producción en Vercel de la API y después de la web (`vercel deploy --prod --yes --token "$VERCEL_TOKEN"`).
-   * *(d)* *Smoke checks* automáticos con `curl`: `/health` (`200`), `/api/v1/users` y el `dashboard` de 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`; `demo-inicio` aún no se comprueba), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`), web (`200`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
+   * *(d)* *Smoke checks* automáticos con `curl`: `tools/smoke-prod.sh` (web, `/health`, los 4 perfiles Demo y una sola llamada a `prescribe-demo`, ver §7) y, además, el `dashboard` de 3 perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`, `200`), `/docs` y `/openapi.json` (`404`), `personal-garmin` (`404`) y CORS permitido únicamente para `https://dailyfitness-sigma.vercel.app` (rechazado para un origen ajeno).
 
 ### 6.3 Rollback
 
@@ -205,6 +205,28 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
    ```
 6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq. **Regla:** la versión oficial usa un proveedor de la UE con límites de pago y `LIVE_TPM_LIMIT` apagado (`0`).
 7. **Apagado de emergencia:** `ENABLE_LIVE_DEMO=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores. Ante cualquier fallo (402, 429, tiempo agotado o error inesperado) la API sirve el *snapshot* y registra solo el tipo de error y su código seguro.
+
+## 7. Vigilancia
+
+`.github/workflows/synthetic-monitoring.yml` ejecuta `tools/smoke-prod.sh` contra la demo pública cada 6 horas (cron `17 */6 * * *`) y a demanda (`workflow_dispatch`). El mismo guion lo usa el paso de *smoke checks* de `deploy.yml`.
+
+**Qué se comprueba**
+
+* Web (`/`): `200`, título `DailyFitness` y cabeceras de seguridad (`nosniff`, `X-Frame-Options`, HSTS, CSP).
+* API `GET /health`: `ok`, con las mismas cabeceras y `Cache-Control: no-store`.
+* API `GET /api/v1/users`: los 4 perfiles Demo y `Cache-Control: public…`.
+* API `POST /api/v1/coach/prescribe-demo` (`demo-optimo`): `200`, `source_mode` en `live_server` o `precalculated` y `ai_disclaimer` idéntico al aviso del Art. 50. **Una sola llamada por ejecución**, sin reintentos ni bucles, porque puede consumir el presupuesto del proveedor en vivo (≈ 4 llamadas al día).
+
+Cada petición tiene un tiempo máximo de 20 s y las lecturas reintentan con espera creciente hasta 60 s por el arranque en frío de Neon (escala a cero).
+
+**Avisos.** Si una ejecución falla, el trabajo `report` abre una única incidencia con la etiqueta `monitoring` (paso fallido y enlace a la ejecución); los fallos siguientes comentan en ella y, al recuperarse, se cierra con un comentario. No hay secretos: solo peticiones públicas.
+
+**Límites honestos**
+
+* El *cron* de GitHub Actions puede retrasarse (a veces decenas de minutos) o saltarse ejecuciones en horas de mucha carga; con 6 h de cadencia una caída puede pasar hasta ese tiempo sin detectarse.
+* No es un SLA ni una sonda de disponibilidad continua: es una comprobación de humo de un portfolio que corre en capas gratuitas (Vercel Hobby, Neon Free).
+* Verifica que la demo responde y respeta sus garantías básicas, no la calidad de la prescripción ni el rendimiento bajo carga.
+* GitHub desactiva los flujos programados tras 60 días sin actividad en el repositorio.
 
 ## Pasos pendientes del propietario (ajustes de GitHub)
 
