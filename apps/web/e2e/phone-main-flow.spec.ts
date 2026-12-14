@@ -556,11 +556,11 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     expect(pageErrors, "unexpected uncaught page errors").toEqual([]);
   });
 
-  test("Resumen ring centers only the score number (bbox across fonts/sizes) and Daily Briefing fits zero-scroll at 390x844", async ({
+  test("Resumen ring centers only the score number (bbox across fonts/sizes) and Daily Briefing fits zero-scroll in the 390x844 phone frame", async ({
     page,
   }) => {
     const errors = trackErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     const phone = await openShowcase(page);

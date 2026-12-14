@@ -167,7 +167,7 @@ function stubBriefingApis(
   );
   const recalculateRequests: RecalculateRequest[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
-    if (request.url.includes("/prescription")) {
+    if (request.url.includes("/prescription") || request.url.includes("/coach/prescribe")) {
       return jsonResponse(200, SAMPLE_PRESCRIPTION_RESPONSE);
     }
     const dashboardMatch = request.url.match(/\/api\/v1\/users\/([^/]+)\/dashboard$/);

@@ -28,11 +28,7 @@ export function BriefingProgressBar({
   const isLast = currentIndex === totalSlides - 1;
 
   return (
-<<<<<<< HEAD
-    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[46px] pb-1.5">
-=======
-    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[var(--phone-top-inset,52px)] pb-2">
->>>>>>> origin/main
+    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[var(--phone-top-inset,52px)] pb-1.5">
       {/* Penpot DailyStepper: thin 3px crisp segments with Stories animated active bar */}
       <div className="relative flex flex-1 items-center py-1.5">
         <div

@@ -5,10 +5,9 @@
 
 ---
 
-<<<<<<< HEAD
 ## [2026-12-14] — Pulido del anillo de Resumen y Daily Briefing sin scroll (`G9b`)
 - Gemini / Antigravity (worker G9b), rama `feat/phone-resumen-briefing-polish`: elimina las etiquetas de estado («Óptimo», «Fatiga crítica», etc.) del interior del anillo de puntuación física en `ResumenTab` (`FitnessRingCard`) y centra exclusivamente el número mediante cuadrícula simétrica (`grid place-items-center`, sin *tracking* que desplace el glifo), conservando el estado accesible en el `aria-label` del anillo y en una insignia con color de los 32 tokens W3C junto al título «Estado físico». Refluye tipografía, márgenes, alturas de gráficos y tokens en todo `apps/web/src/mobile/briefing/` y separa la recomendación del Coach y el acceso a `EvidenceSheet` en su propia diapositiva `db04b` («Por qué este enfoque hoy») para que todas las diapositivas de los 4 escenarios demo (`optimo`, `fatiga`, `doble`, `inicio`) quepan con cero scroll interno (`scrollHeight <= clientHeight`) en `1440×900`, `1280×640`, `1024×600`, `768×1024`, `390×844` y `320×568`. Añade verificación de centrado por *bounding box* en varias fuentes/tamaños y de cero scroll en `apps/web/e2e/phone-main-flow.spec.ts` y actualiza las pruebas unitarias y E2E.
-=======
+
 ## [2026-12-14] — Carcasa móvil adaptable, escalado uniforme, contención de modales y cajón móvil (#250)
 - Gemini / Antigravity (worker G9a), rama `feat/phone-shell-responsive` (Closes #250): añade `apps/web/src/mobile/shellLayout.ts` y refactoriza `ShowcaseShell.tsx`, `PhoneFrame.tsx`, `index.css` e `index.html` (`viewport-fit=cover`) para fijar la proporción `390×844` mediante escalado CSS uniforme con `ResizeObserver` en escritorio (`>= 1024 px`, 3 columnas) y tableta (`481–1023 px`, 2 columnas), manteniendo el teléfono centrado, maximizado y visible sin desplazamiento vertical externo entre `600` y `1200 px` de alto. En móvil (`<= 480 px` o dispositivo táctil sin *hover*) pasa a modo nativo a pantalla completa sin bisel con relleno *safe-area* y traslada el selector de escenarios, la guía de perfil activo y «Reiniciar sesión» detrás de un botón icono clásico de menú hamburguesa (`aria-label="Menú"`, sin texto ni `<select>`) que abre un cajón accesible con trampa de foco y cierre con `Escape`. Convierte la pantalla (`phone-screen`) en bloque contenedor (`relative`, `overflow-hidden`, `contain: layout paint`), elimina `position: fixed` en `NutritionGoalModal` y `WeightLogModal`, añade `overscroll-behavior: contain` en todos los contenedores desplazables internos y bloqueo de desplazamiento en `body`, y retira `backdrop-blur-[1px]` de los fondos modales (evitando artefactos de espejo bajo escala CSS en Chromium), respetando los 32 tokens W3C sin colores en bruto ni texto libre (`RF-05`). Cobertura Vitest en `shellLayout.test.ts` y `ShowcaseShell.test.tsx`, E2E Playwright por clase de *breakpoint* (escritorio, tableta y móvil) en `apps/web/e2e/phone-shell-responsive.spec.ts` y verificación visual en `1440×900`, `1280×640`, `1024×600`, `768×1024`, `390×844` y `320×568`.
 
@@ -29,7 +28,6 @@
 
 ## [2026-12-14] — Retirada de la vista heredada: `App` solo monta la maqueta móvil (#228)
 - Claude (worker Q4), rama `chore/legacy-unplug-app`: `App.tsx` queda en `<ShowcaseShell />`; se elimina `LegacyDesktopApp`, `isLegacyDesktopRoute` y sus pruebas (`/?legacy=1` ya no existe). Los módulos huérfanos se borran en los PR siguientes.
->>>>>>> origin/main
 
 ## [2026-12-14] — Retirada de la vista de escritorio heredada: E2E (#228)
 - Claude (worker Q4), rama `chore/legacy-e2e-cleanup`: elimina `cu05-reactive-rest.spec.ts` (ya portado a `phone-reactive-rest.spec.ts`) y la prueba de alcanzabilidad de `/?legacy=1`. Primer paso de la retirada; el archivo privado queda fuera del repositorio.
