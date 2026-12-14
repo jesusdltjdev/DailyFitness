@@ -17,49 +17,21 @@ Deterministic and lexical, no LLM judge. Rules (docs/backend/08-RAG_ARCHITECTURE
 """
 
 import re
-import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.agent.contracts import DailyPrescription
+from app.agent.figure_grounding import (
+    Figure,
+    figures_in,
+    normalize,
+    numeric_leaves,
+    stated_in,
+    to_number,
+)
 from app.agent.session_plans import REFERRAL_NOTICE
 from app.domain.models import SafetyDecision
 
-NUMBER = r"(\d+(?:[.,]\d+)?)"
-UNITS: dict[str, str] = {
-    "%": "%",
-    "por ciento": "%",
-    "minutos": "min",
-    "minuto": "min",
-    "min": "min",
-    "horas": "h",
-    "hora": "h",
-    "h": "h",
-    "segundos": "s",
-    "s": "s",
-    "km": "km",
-    "kilometros": "km",
-    "m": "m",
-    "metros": "m",
-    "g/kg": "g/kg",
-    "g/h": "g/h",
-    "gramos": "g",
-    "g": "g",
-    "kcal": "kcal",
-    "lpm": "lpm",
-    "ppm": "lpm",
-    "semanas": "semanas",
-    "semana": "semanas",
-    "dias": "dias",
-    "dia": "dias",
-}
-# Longest first, so "g/kg" wins over "g" and "minutos" over "min".
-UNIT = "(" + "|".join(re.escape(u) for u in sorted(UNITS, key=len, reverse=True)) + r")(?![\w/])"
-RANGE_RE = re.compile(
-    rf"(?:del |entre )?{NUMBER}\s*(?:{UNIT}\s*)?(?:a|al|y|-|–)\s*{NUMBER}\s*{UNIT}"
-)
-VALUE_RE = re.compile(rf"(?<![\d.,]){NUMBER}\s*{UNIT}")
-RPE_RE = re.compile(rf"\brpe\s*(?:de\s*)?{NUMBER}")
 ZONE_RE = re.compile(r"\b(?:z|zona\s*)([1-5])\b")
 KIND_SYNONYMS: dict[str, tuple[str, ...]] = {
     "rest": (r"descans\w*",),
@@ -74,7 +46,7 @@ KIND_RES = {
     kind: re.compile(r"\b(?:" + "|".join(words) + r")\b") for kind, words in KIND_SYNONYMS.items()
 }
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
-TEXT_FIELDS = {"coach_rationale", "session_title", "citations", "ai_disclaimer"}
+TEXT_FIELDS = frozenset({"coach_rationale", "session_title", "citations", "ai_disclaimer"})
 
 
 @dataclass(frozen=True)
@@ -105,33 +77,15 @@ class SupportResult:
         return self.cited_in_corpus and not self.unsupported
 
 
-def normalize(text: str) -> str:
-    """Lowercase, no accents, decimal commas as points."""
-    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"(\d),(\d)", r"\1.\2", plain.lower())
-
-
-def _number(raw: str) -> float:
-    return float(raw.replace(",", "."))
-
-
-def _fmt(value: float) -> str:
-    return f"{value:g}"
-
-
 def number_terms(text: str) -> list[Term]:
     """Numbers with a unit, ranges expanded to both ends; RPE values; nothing else."""
-    terms: list[Term] = []
-    consumed: list[tuple[int, int]] = []
-    for match in RANGE_RE.finditer(text):
-        low, _, high, unit = match.groups()
-        terms += [Term("number", _fmt(_number(v)), UNITS[unit]) for v in (low, high)]
-        consumed.append(match.span())
-    for match in VALUE_RE.finditer(text):
-        if not any(start <= match.start() < end for start, end in consumed):
-            terms.append(Term("number", _fmt(_number(match.group(1))), UNITS[match.group(2)]))
-    terms += [Term("rpe", _fmt(_number(m.group(1))), "RPE") for m in RPE_RE.finditer(text)]
-    return terms
+    return [_term(f) for f in figures_in(text)]
+
+
+def _term(figure: Figure) -> Term:
+    if figure.unit == "RPE":
+        return Term("rpe", figure.value, "RPE")
+    return Term("number", figure.value, figure.unit)
 
 
 def key_terms(sentence: str) -> list[Term]:
@@ -146,35 +100,11 @@ def sentences(rationale: str) -> list[str]:
     return [part for part in SENTENCE_END.split(text) if part]
 
 
-def _numeric_leaves(value: object, key: str = "") -> Iterable[float]:
-    if isinstance(value, Mapping):
-        for name, item in value.items():
-            if name not in TEXT_FIELDS:
-                yield from _numeric_leaves(item, str(name))
-    elif isinstance(value, list | tuple):
-        for item in value:
-            yield from _numeric_leaves(item, key)
-    elif isinstance(value, int | float) and not isinstance(value, bool):
-        yield float(value)
-        if key.endswith("_s"):
-            yield value / 60
-
-
 def own_figures(prescription: DailyPrescription, safety: SafetyDecision) -> set[float]:
     """Every figure the app itself computed for this day, rounded to one decimal."""
     dumped = prescription.model_dump(mode="json")
     safety_figures = (safety.max_allowed_rpe, safety.volume_reduction_pct)
-    return {round(v, 1) for v in [*_numeric_leaves(dumped), *safety_figures]}
-
-
-def chunk_values(text: str) -> tuple[set[tuple[float, str]], list[tuple[float, float, str]]]:
-    """Single values and ranges a chunk states, with their unit."""
-    values = {(_number(t.value), t.unit) for t in number_terms(text)}
-    ranges = [
-        (_number(m.group(1)), _number(m.group(3)), UNITS[m.group(4)])
-        for m in RANGE_RE.finditer(text)
-    ]
-    return values, ranges
+    return {round(v, 1) for v in [*numeric_leaves(dumped, skip=TEXT_FIELDS), *safety_figures]}
 
 
 def is_supported(term: Term, cited_text: str) -> bool:
@@ -183,11 +113,7 @@ def is_supported(term: Term, cited_text: str) -> bool:
     if term.kind == "zone":
         digit = term.value[1]
         return bool(re.search(rf"\b(?:z|zona\s*){digit}\b", cited_text))
-    value = _number(term.value)
-    values, ranges = chunk_values(cited_text)
-    return (value, term.unit) in values or any(
-        low <= value <= high and unit == term.unit for low, high, unit in ranges
-    )
+    return stated_in(cited_text, Figure(term.value, term.unit))
 
 
 def citation_support(
@@ -202,7 +128,7 @@ def citation_support(
     own: list[Term] = []
     for sentence in sentences(prescription.coach_rationale):
         for term in key_terms(sentence):
-            if term.kind in ("number", "rpe") and round(_number(term.value), 1) in figures:
+            if term.kind in ("number", "rpe") and round(to_number(term.value), 1) in figures:
                 own.append(term)
             elif is_supported(term, cited_text):
                 supported.append(term)

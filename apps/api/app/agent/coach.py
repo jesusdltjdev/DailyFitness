@@ -11,8 +11,9 @@ from app.agent.contracts import (
     CoachDraft,
     RetrievedChunk,
 )
+from app.agent.figure_grounding import numeric_leaves
 from app.agent.llm import LLMClient
-from app.agent.output_guardrails import check_draft, ground_citations
+from app.agent.output_guardrails import check_draft, figure_violations, ground_citations
 from app.agent.session_plans import (
     REFERRAL_NOTICE,
     TITLES,
@@ -60,7 +61,7 @@ planned_session.session (Z2 when it has no run). With strength "beginner" or \
 strength_starter, every exercise at RPE 7 or less and at most planned_session.level.max_sets \
 sets. No run longer than planned_session.level.max_run_min minutes when it is given.
 - Sports guidance only: never diagnose, name conditions or mention medication or treatments.
-- Ground every claim in the evidence. cited_chunk_ids must be chunk_ids from the evidence.
+- cited_chunk_ids must be chunk_ids from the evidence.
 - Use only the numbers given. Do not invent baselines or figures.
 
 How to build the session:
@@ -77,6 +78,15 @@ strength progression.
 - Write session_title and coach_rationale in Spanish (es-ES), plain and direct, at most 6 \
 sentences in coach_rationale. The athlete reads them: never write chunk_ids, flag names or \
 field names there; citations go only in cited_chunk_ids.
+
+How to write coach_rationale:
+- Explain to the athlete (tú) why today's decision fits their numbers. The app already shows \
+the session steps, zones, RPE and durations on screen: do not restate them.
+- Every sentence rests on the athlete's numbers or on an evidence chunk you cite. Write a \
+figure, zone or session type only when it is one of the numbers given or a chunk in \
+cited_chunk_ids states it, with the same number and unit as written there.
+- If no evidence chunk supports a claim, leave the claim out. Cite every chunk your text \
+relies on and no chunk it does not use.
 
 Exercise catalog (exercise_id, primary muscle group):
 {_CATALOG_LINES}"""
@@ -305,6 +315,11 @@ def build_user_prompt(
     return json.dumps(payload, ensure_ascii=False)
 
 
+def prompt_figures(user_prompt: str) -> tuple[float, ...]:
+    """Every number the model was given about the athlete; the evidence is checked apart."""
+    return tuple(numeric_leaves(json.loads(user_prompt), skip=frozenset({"evidence"})))
+
+
 @dataclass(frozen=True)
 class CoachResult:
     draft: CoachDraft
@@ -337,6 +352,7 @@ def run_coach(
     """One draft plus one repair attempt; otherwise the deterministic fallback."""
     retrieved_ids = [c.chunk_id for c in evidence]
     user_prompt = build_user_prompt(context, safety, evidence)
+    athlete_figures = prompt_figures(user_prompt)
     system = SYSTEM_PROMPT + CHOSEN_REST_RULE if context.chose_rest else SYSTEM_PROMPT
     violations: list[str] = []
     for attempt in range(MAX_ATTEMPTS):
@@ -350,6 +366,7 @@ def run_coach(
             continue
         draft = ground_citations(draft, retrieved_ids)
         violations = check_draft(draft, context, safety)
+        violations += figure_violations(draft, evidence, athlete_figures)
         if not violations:
             outcome: Outcome = "accepted" if attempt == 0 else "repaired"
             return CoachResult(_finalize(draft, context, safety), outcome, ())

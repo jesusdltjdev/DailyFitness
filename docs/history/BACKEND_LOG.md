@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-14] — Respaldo de las citas del Coach: *prompt* que pide explicar el porqué sin repetir la sesión y nombrar cifras, zonas o tipos de sesión solo si son datos del atleta o los enuncia un fragmento citado; *guardrail* `UNGROUNDED_FIGURE` (cifra con unidad o RPE que no es dato del atleta ni está en un fragmento citado → reparación), con el lector de cifras compartido con la métrica (`app/agent/figure_grounding.py`); corpus con cantidades en cifras (14 documentos, sin cambiar `chunk_id`). `qwen3.5-9b-coach`, 14 perfiles: 5/13 → 10/13 casos en dos ejecuciones, 0 *fallback*, métricas con umbral 14/14. Doc 08 §7.9. Sin cambios de esquema ni de contrato. Neon necesita volver a ejecutar `scripts/ingest_knowledge.py`.
+
 ## [2026-12-14] — Auditoría de honestidad de la documentación (solo docs): cada afirmación del `README.md` y de los documentos del índice contrastada con el código, `openapi.json`, la CI, GitHub y el despliegue de Vercel. Corregido: la vista móvil ya usa la API (`CU-06` a `CU-11` en `v0.4.0`; `CU-01`, `CU-04` y `CU-05` en `main`, sin publicar), 4 perfiles Demo, 16 migraciones, 63 fragmentos en lugar de 47, límite de frecuencia aplicado (doc 12), `v0.4.0` publicada sin `deploy.yml`, `[Unreleased]` del `CHANGELOG.md` y descripción del art. 50. Sin cambios de código, esquema ni contrato.
 
 ## [2026-12-14] — Pruebas de propiedades del dominio (Hypothesis, solo pruebas y dependencia de desarrollo): periodización, plan de arranque, recolocación y decisión diaria con entradas generadas (perfil determinista, 200 ejemplos). Ninguna propiedad reveló un error del dominio. Doc 07 §6.

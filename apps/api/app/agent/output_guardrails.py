@@ -2,9 +2,17 @@
 
 import re
 
-from app.agent.contracts import CoachContext, CoachDraft, SessionContent, SessionKind
+from app.agent.contracts import (
+    CoachContext,
+    CoachDraft,
+    RetrievedChunk,
+    SessionContent,
+    SessionKind,
+)
+from app.agent.figure_grounding import ungrounded_figures
 from app.agent.session_plans import (
     P0_FLAGS,
+    REFERRAL_NOTICE,
     ZONE_RANK,
     content_seconds,
     exceeds_ceiling,
@@ -103,6 +111,21 @@ def ground_citations(draft: CoachDraft, retrieved_ids: list[str]) -> CoachDraft:
     """Keeps only chunk_ids that were actually retrieved, in their original order."""
     known = [cid for cid in dict.fromkeys(draft.cited_chunk_ids) if cid in retrieved_ids]
     return draft.model_copy(update={"cited_chunk_ids": known})
+
+
+def figure_violations(
+    draft: CoachDraft, evidence: list[RetrievedChunk], athlete_figures: tuple[float, ...]
+) -> list[str]:
+    """Figures in coach_rationale that are neither the athlete's data nor in a cited chunk."""
+    cited = " ".join(c.content for c in evidence if c.chunk_id in draft.cited_chunk_ids)
+    text = draft.coach_rationale.replace(REFERRAL_NOTICE, "")
+    missing = dict.fromkeys(f.label() for f in ungrounded_figures(text, cited, athlete_figures))
+    if not missing:
+        return []
+    return [
+        f"UNGROUNDED_FIGURE: coach_rationale states {', '.join(missing)}, which is neither in "
+        "the athlete's numbers nor in a cited chunk; remove it or cite the chunk that states it"
+    ]
 
 
 def _structure_violations(draft: CoachDraft, planned: SessionContent) -> list[str]:
