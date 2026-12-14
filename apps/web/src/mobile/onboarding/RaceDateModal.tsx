@@ -119,14 +119,14 @@ export function RaceDateModal({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex flex-col justify-end bg-[#1C1C1E]/35 backdrop-blur-[1px]"
+      className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40"
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Fecha de la carrera"
-        className="flex max-h-[92%] flex-col rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-5 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
+        className="flex max-h-[92%] flex-col overflow-hidden rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-5 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
       >
         {/* Sheet grabber */}
         <div className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-[#C7C7CC]" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function RaceDateModal({
         </fieldset>
 
         {mode === "date" ? (
-          <div className="mt-3 space-y-3 overflow-y-auto">
+          <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
             {/* Inline iOS Calendar card */}
             <div className="rounded-[22px] bg-surface-card p-3.5">
               <div className="mb-3 flex items-center justify-between">
@@ -336,12 +336,14 @@ export function RaceDateModal({
             )}
           </div>
         ) : (
-          <div className="mt-3 rounded-[22px] bg-surface-card p-4 space-y-2">
-            <p className="text-[14px] font-bold text-text-primary">Plan abierto sin fecha fija</p>
-            <p className="text-[12.5px] leading-relaxed text-text-secondary">
-              Organizaremos tu objetivo {goalLabel} en bloques móviles de 4 semanas con progresión
-              constante. Podrás añadir una fecha de carrera más adelante desde Ajustes.
-            </p>
+          <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="space-y-2 rounded-[22px] bg-surface-card p-4">
+              <p className="text-[14px] font-bold text-text-primary">Plan abierto sin fecha fija</p>
+              <p className="text-[12.5px] leading-relaxed text-text-secondary">
+                Organizaremos tu objetivo {goalLabel} en bloques móviles de 4 semanas con progresión
+                constante. Podrás añadir una fecha de carrera más adelante desde Ajustes.
+              </p>
+            </div>
           </div>
         )}
 

@@ -136,7 +136,7 @@ export function MonthlyPlanSheet({
       role="dialog"
       aria-modal="true"
       aria-label="Plan de 4 semanas"
-      className="absolute inset-0 z-30 flex flex-col overflow-y-auto bg-surface-canvas px-4 pt-3 pb-6"
+      className="absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain bg-surface-canvas px-4 pt-[var(--phone-top-inset,52px)] pb-6"
     >
       {/* Top navigation bar */}
       <div className="mb-3 flex items-center justify-between gap-2">

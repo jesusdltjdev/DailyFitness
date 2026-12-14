@@ -130,7 +130,7 @@ export function AlternativeActivityModal({
   };
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col justify-end bg-[#1C1C1E]/35 backdrop-blur-[1px]">
+    <div className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40">
       <div
         role="dialog"
         aria-modal="true"
@@ -166,7 +166,7 @@ export function AlternativeActivityModal({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-2">
+        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-4 pb-2">
           {/* Red safety limit banner */}
           {hasSafetyVeto && (
             <div className="rounded-[16px] border border-[#F5C2C0] bg-[#FCECEB] px-3.5 py-2">
