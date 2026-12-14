@@ -22,7 +22,7 @@ export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
 export const CANONICAL_RACE_DATE_ISO = "2027-04-18";
 export const CANONICAL_RACE_DATE_LABEL = "18 abr 2027";
 
-export const MOBILE_AI_NOTICE = "Orientación deportiva generada con IA, no consejo médico.";
+export const MOBILE_AI_NOTICE = "Generado por IA · Orientación deportiva, no consejo médico";
 export const SESSION_ONLY_NOTICE =
   "Cambios guardados solo en esta sesión. Al recargar la página se reinicia el estado sin escribir en base de datos.";
 

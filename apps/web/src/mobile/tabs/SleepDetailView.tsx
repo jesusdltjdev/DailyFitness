@@ -205,28 +205,28 @@ export function SleepDetailView() {
       barClass: "bg-domain-sleep",
       duration: "1h 36m",
       pct: 22,
-      range: "En rango · 13–23%",
+      range: "En rango · 13–23 %",
     },
     {
       name: "REM",
       barClass: "bg-domain-running-ink",
       duration: "1h 48m",
       pct: 24,
-      range: "En rango · 20–25%",
+      range: "En rango · 20–25 %",
     },
     {
       name: "Ligero",
       barClass: "bg-domain-running",
       duration: "4h 00m",
       pct: 54,
-      range: "En rango · 45–55%",
+      range: "En rango · 45–55 %",
     },
     {
       name: "Despierto",
       barClass: "bg-domain-strength",
       duration: "24m",
       pct: 5,
-      range: "Óptimo · <10%",
+      range: "Óptimo · <10 %",
     },
   ];
 

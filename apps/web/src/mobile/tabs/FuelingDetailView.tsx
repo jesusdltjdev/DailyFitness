@@ -117,7 +117,7 @@ export function FuelingDetailView() {
           <span className="text-[11px] text-text-muted">(ilustrativa)</span>
         </p>
         <p className="mt-0.5 text-[11.5px] text-text-secondary">
-          {nutrition.preWorkoutNote || "Evita dosis muy concentradas justo antes de salir."}
+          {nutrition.preWorkoutNote || "Evita cantidades muy concentradas justo antes de salir."}
         </p>
       </section>
 

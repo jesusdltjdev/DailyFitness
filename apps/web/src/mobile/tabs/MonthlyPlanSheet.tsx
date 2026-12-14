@@ -6,6 +6,7 @@ import {
   type BlockStripStatus,
   type DayPlanItem,
   type GymRoutine,
+  MOBILE_AI_NOTICE,
   type ScenarioProfile,
   type WeeklyAdvanceReasonTone,
   type WeekPhase,
@@ -493,9 +494,7 @@ export function MonthlyPlanSheet({
             </div>
           ))}
 
-        <p className="text-[10.5px] text-text-muted">
-          Plan generado con IA · Orientación deportiva, no consejo médico.
-        </p>
+        <p className="text-[10.5px] text-text-muted">{MOBILE_AI_NOTICE}</p>
       </section>
 
       {/* Today's detailed highlight matching Tab_03d */}
