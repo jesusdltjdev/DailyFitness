@@ -160,7 +160,7 @@ def plant_stale_history(conn: psycopg.Connection) -> None:
     )
     conn.execute(
         "INSERT INTO daily_nutrition_logs (user_id, log_date, intake_kcal, protein_g, carbs_g,"
-        " fat_g) VALUES ('demo-optimo', '2026-11-01', 2500, 130, 300, 80)"
+        " fat_g) VALUES ('demo-optimo', '2026-10-18', 2500, 130, 300, 80)"
     )
 
 

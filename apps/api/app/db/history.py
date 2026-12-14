@@ -12,6 +12,9 @@ from app.domain.models import AthleteLevel
 LOOKBACK_DAYS = 28
 # The level rules read up to 156 weeks of sessions (app/domain/athlete_level.py).
 LEVEL_LOOKBACK_DAYS = 156 * 7 - 1
+# The weekly plan history (CU-08) reads the planned days of the last 12 finished weeks and the
+# current one.
+PLAN_HISTORY_DAYS = 13 * 7
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,19 +107,29 @@ class PlanDayRow:
 
 
 @dataclass(frozen=True, slots=True)
+class PlannedKindRow:
+    """The session kind planned for one day, over the weekly plan history window."""
+
+    log_date: date
+    planned_session_kind: str
+
+
+@dataclass(frozen=True, slots=True)
 class ActivityRow:
-    """Date, discipline and length of one session over the 156-week level window."""
+    """Date, discipline, length and sRPE of one session over the 156-week level window."""
 
     workout_date: date
     discipline: str
     duration_min: float
+    # None while the session is unrated.
+    srpe: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AthleteHistory:
     """Rows are chronological and cover the lookback window ending on the latest night.
     `plan_days` also holds the following day; `activity` covers the 156-week window of the
-    level rules."""
+    level rules and `planned_kinds` the weekly plan history."""
 
     user: UserRow
     biometrics: list[BiometricRow]
@@ -125,6 +138,7 @@ class AthleteHistory:
     nutrition: list[NutritionRow]
     plan_days: list[PlanDayRow] = field(default_factory=list)
     activity: list[ActivityRow] = field(default_factory=list)
+    planned_kinds: list[PlannedKindRow] = field(default_factory=list)
 
 
 USER_COLUMNS = """
@@ -180,10 +194,17 @@ ORDER BY log_date
 
 
 ACTIVITY = f"""
-SELECT workout_date, discipline::text, duration_min::float8
+SELECT workout_date, discipline::text, duration_min::float8, srpe
 FROM workouts
-WHERE user_id = %(user_id)s AND {_window("workout_date", LEVEL_LOOKBACK_DAYS)}
+WHERE user_id = %(user_id)s AND {_window("workout_date", days=LEVEL_LOOKBACK_DAYS)}
 ORDER BY workout_date
+"""
+
+PLANNED_KINDS = f"""
+SELECT log_date, planned_session_kind::text
+FROM daily_nutrition_logs
+WHERE user_id = %(user_id)s AND {_window("log_date", days=PLAN_HISTORY_DAYS)}
+ORDER BY log_date
 """
 
 
@@ -222,18 +243,19 @@ def fetch_history(conn: Connection, user_id: str) -> AthleteHistory | None:
         (NutritionRow, NUTRITION),
         (PlanDayRow, PLAN_DAYS),
         (ActivityRow, ACTIVITY),
+        (PlannedKindRow, PLANNED_KINDS),
     )
-    # One round trip for the seven reads (RNF-01).
+    # One round trip for the eight reads (RNF-01).
     with conn.pipeline():
         cursors = [
             conn.cursor(row_factory=class_row(row)).execute(query, {"user_id": user_id})
             for row, query in queries
         ]
-    users, biometrics, workouts, strength_sets, nutrition, plan_days, activity = (
+    users, biometrics, workouts, strength_sets, nutrition, plan_days, activity, planned = (
         c.fetchall() for c in cursors
     )
     if not users:
         return None
     return AthleteHistory(
-        users[0], biometrics, workouts, strength_sets, nutrition, plan_days, activity
+        users[0], biometrics, workouts, strength_sets, nutrition, plan_days, activity, planned
     )

@@ -73,7 +73,13 @@ Se ejecuta en `pull_request` y `push` a `main`.
 * La suite E2E (`apps/web/e2e/*.spec.ts`) usa las prescripciones y planes Demo que `compose` siembra desde `seed_demo_prescriptions.sql`: no descarga el modelo de *embeddings*, no llama a modelos ni necesita claves LLM. `@playwright/test` está fijado a una versión exacta, que determina la de Chromium. Con `ENABLE_LIVE_COACH=false` valida además que la demo pública no muestra selector Live ni entrada de claves BYOK.
 * `E2E_BASE_URL` (por defecto `http://localhost:5173`) permite apuntar a otro puerto. Para no colisionar con un *stack* ya activo, usar otro proyecto (`docker compose -p web-e2e`) y un fichero *override* sin versionar que reemplace los puertos (`ports: !override`) y ajuste `CORS_ALLOWED_ORIGINS` y `VITE_API_BASE_URL`.
 
-## 6. Endurecimiento de la cadena de suministro
+## 6. Pruebas de propiedades del dominio
+
+`apps/api/tests/unit/domain/test_properties_*.py` usa Hypothesis (grupo `dev`) para comprobar invariantes del dominio puro con entradas generadas: objetivo, fecha de carrera, días disponibles, nivel, foco y volumen. Cubren la periodización (descarga cada 4.ª semana contando desde la carrera, *taper* de 1 o 2 semanas que termina en la semana de la carrera, ninguna semana sube más de +10 %, plazo corto como aviso y no como error), el plan de arranque (principiante sin días duros seguidos, solo días disponibles, sin texto libre, determinismo), la recolocación (solo a un día libre, disponible y sin veto, respetando el espaciado de días duros) y la decisión diaria (peor disposición nunca propone una sesión más dura).
+
+El perfil `domain` (`conftest.py`) fija `derandomize=True`, `max_examples=200` y `deadline=None`: mismas entradas en cada ejecución, sin fallos por tiempo. Si una propiedad falla, se minimiza el contraejemplo, se corrige el dominio solo si es un error claro y se añade como ejemplo fijo (`@example`).
+
+## 7. Endurecimiento de la cadena de suministro
 
 Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `release.yml`, `security.yml`) comparten estas reglas:
 
@@ -82,11 +88,11 @@ Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `release.yml`, `sec
 * **`concurrency`** con `cancel-in-progress` en *pull requests*; nunca en `release` ni `deploy`.
 * **`timeout-minutes`** en cada *job*.
 
-### 6.1 Dependabot (`.github/dependabot.yml`)
+### 7.1 Dependabot (`.github/dependabot.yml`)
 
 Ecosistemas `uv` (`apps/api`), `npm` (raíz), `github-actions` y `docker` (`apps/api`, `apps/web`), cada uno con un solo grupo semanal (lunes, 05:00 Europe/Madrid) de actualizaciones *minor* y *patch* y un máximo de 2–3 PR abiertos. Las *major* llegan como PR individuales.
 
-### 6.2 Workflow `security.yml` (informativo, no requerido)
+### 7.2 Workflow `security.yml` (informativo, no requerido)
 
 No añade comprobaciones obligatorias: los cinco *checks* requeridos de la regla de `main` siguen siendo `api`, `web`, `contracts`, `compose` y `privacy`.
 
@@ -98,11 +104,11 @@ No añade comprobaciones obligatorias: los cinco *checks* requeridos de la regla
 
 Los dos auditores solo informan: avisan con `::warning::` y escriben el resultado en el resumen del *job*, sin fallar el PR. En `pull_request` solo se lanzan si cambian ficheros de dependencias.
 
-### 6.3 SBOM en las *releases*
+### 7.3 SBOM en las *releases*
 
 `release.yml` genera dos SBOM CycloneDX y los adjunta al publicar la *release*: `dailyfitness-api.cdx.json` (`uv export --format cyclonedx1.5` sobre `uv.lock`, sin dependencias de desarrollo) y `dailyfitness-web.cdx.json` (`cdxgen` sobre `pnpm-lock.yaml`, solo dependencias de producción). Demuestran qué versiones se resolvieron en esa etiqueta; no son una firma ni una atestación de procedencia.
 
-### 6.4 Qué demuestra cada *job* de `ci.yml` y qué no
+### 7.4 Qué demuestra cada *job* de `ci.yml` y qué no
 
 | Job | Demuestra | No demuestra |
 | :--- | :--- | :--- |

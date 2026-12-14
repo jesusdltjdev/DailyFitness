@@ -26,7 +26,7 @@ Los 4 nodos del grafo (`app/agent/graph.py`): `evaluate_safety_guardrails` → `
 | Sin claves BYOK persistidas | `app/agent/llm.py`, `app/api/coach.py` (la clave solo viaja en la petición) | `tests/unit/test_coach_agent.py::test_client_errors_never_carry_the_key` |
 | Filas Demo de solo lectura | Función `guard_demo_immutability` y RLS en `db/migrations/001_initial_schema.sql`; *endpoints* de la demo sin escritura | `tests/integration/test_db_schema_rls.py::test_db01_demo_insert_is_rejected`, `tests/integration/test_cu08_plans_advance.py::test_valid_inputs_answer_and_write_nothing` |
 | Solo HNSW, nunca IVFFlat | `idx_knowledge_chunks_embedding_hnsw` en `001_initial_schema.sql`; *embeddings* sin conexión en `scripts/ingest_knowledge.py` (`query_template_embeddings`) | `tests/integration/test_db_schema_rls.py::test_db06_only_hnsw_vector_indexes_exist` |
-| Aviso Art. 50 y frontera no-MDR | `AI_NOTICE` en `apps/web/src/components/CoachCard.tsx`; vetos de seguridad en `app/domain/safety_guardrails.py` y `app/agent/output_guardrails.py` | `apps/web/src/App.test.tsx` (comprueba `AI_NOTICE`), `tests/unit/domain/test_guardrails_and_purity.py::test_each_veto_trigger_alone_caps_at_z1`, `tests/unit/test_coach_agent.py::test_output_guardrails_reject_unsafe_drafts` |
+| Aviso Art. 50 y frontera no-MDR | `AI_NOTICE` en `apps/web/src/components/CoachCard.tsx`, `MOBILE_AI_NOTICE` (`apps/web/src/mobile/types.ts`) y `BRIEFING_AI_NOTICE` en la vista móvil; vetos de seguridad en `app/domain/safety_guardrails.py` y `app/agent/output_guardrails.py` | `apps/web/src/App.test.tsx` (comprueba `AI_NOTICE`), `tests/unit/domain/test_guardrails_and_purity.py::test_each_veto_trigger_alone_caps_at_z1`, `tests/unit/test_coach_agent.py::test_output_guardrails_reject_unsafe_drafts` |
 
 Además, el dominio no importa FastAPI, SQL ni LLM: `tests/unit/domain/test_guardrails_and_purity.py::test_domain_imports_only_pure_modules`.
 
@@ -39,9 +39,9 @@ La maqueta calcula con respuestas que el navegador guarda; la API no escribe nad
 3. Decidir el día: `POST /api/v1/daily/decision` (`CU-09`, `app/api/daily.py`).
 4. Avanzar la semana: `POST /api/v1/plans/advance` (`CU-08`).
 5. Recolocar una sesión perdida: `POST /api/v1/plans/replace-missed` (`CU-10`).
-6. Recalcular nutrición (vista web de escritorio): `POST /api/v1/nutrition/recalculate` (`CU-05`, `app/api/nutrition.py`).
+6. Recalcular nutrición: `POST /api/v1/nutrition/recalculate` (`CU-05`, `app/api/nutrition.py`).
 
-La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts`. El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
+La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts` (publicado en `v0.4.0`). En `main`, aún sin publicar a 2026-12-14, llama además al paso 6, a `GET /api/v1/users/{id}/dashboard` (`CU-01`) y a `GET /api/v1/users/{id}/prescription` (`CU-04`). El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
 
 ## 4. Cómo verificar cada afirmación en 1 minuto
 
@@ -61,7 +61,7 @@ La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDat
 
 - Cuentas de usuario, Apple Salud, Health Connect, app móvil nativa ([ADR-003](adr/ADR-003-mobile-react-native-final-app.md), solo diseño), modo oscuro, envío de sesiones al reloj y edición manual del plan.
 - Ningún proveedor de IA en la nube probado con llamadas reales; la evaluación RAG solo se hizo con el modelo local (README, «Sin verificar»).
-- La precisión del índice HNSW con el corpus real no está medida: con 47 filas PostgreSQL recorre la tabla; a escala solo hay medidas con vectores sintéticos (doc 08 §7.6).
+- La precisión del índice HNSW con el corpus real no está medida: con 63 filas PostgreSQL recorre la tabla; a escala solo hay medidas con vectores sintéticos (doc 08 §7.6).
 - Las citas existen pero no siempre respaldan el texto (doc 08 §7.5).
 - La web no tiene pantalla para generar un plan nuevo; el plan de 4 semanas del modelo local periodiza mal (README, «Limitaciones conocidas»).
 - Las trazas a Langfuse solo se probaron con un transporte simulado.

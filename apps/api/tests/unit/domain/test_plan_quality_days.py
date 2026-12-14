@@ -14,8 +14,11 @@
 | every goal x 4-40 weeks | hybrid and run athletes | same rules over the 28 days, 2 gym days |
 | light_gym_days | kinds, recorded hardness | strength next to a hard day or after a heavy one |
 | determinism | same answers twice | identical skeleton |
+| demo-fatiga gym days | run focus, 5 days, 5 run days, gym=yes | 0 gym days in every week |
+| fewer run days | same 5 days, volume band 10-25 km | 4 run days + 1 gym day |
 """
 
+from dataclasses import replace
 from datetime import date, timedelta
 from itertools import combinations
 
@@ -30,6 +33,7 @@ from app.domain.cold_start_plan import (
     GymRoutine,
     Weekday,
     WeeklyVolume,
+    run_days_per_week,
     week_pattern,
     week_slots,
 )
@@ -191,6 +195,20 @@ def test_a_second_quality_run_never_costs_a_gym_day() -> None:
 def test_the_same_answers_give_the_same_skeleton() -> None:
     first = build_plan_skeleton(DEMOS["demo-doble"], MONDAY, SATURDAY, ceiling=1.1)
     assert first == build_plan_skeleton(DEMOS["demo-doble"], MONDAY, SATURDAY, ceiling=1.1)
+
+
+def test_a_runner_whose_run_days_fill_every_available_day_has_no_gym_day() -> None:
+    """Why demo-fatiga has no gym day after week 1 (its week 1 is its recorded history): a run
+    focus places its run days first and gym only takes the days left over. Not a fatigue
+    rule: its safety veto changes today's session, never the plan's structure."""
+    fatiga = DEMOS["demo-fatiga"]
+    skeleton = build_plan_skeleton(fatiga, MONDAY, SATURDAY, ceiling=1.1)
+
+    assert run_days_per_week(fatiga) == len(fatiga.available_days) == 5
+    assert [week.kinds.count("strength") for week in skeleton.weeks] == [0, 0, 0, 0]
+    lighter = replace(fatiga, weekly_volume=WeeklyVolume.FROM_10_TO_25)
+    kinds = list(week_pattern(lighter, 1).values())
+    assert (run_days_per_week(lighter), kinds.count(DayKind.STRENGTH)) == (4, 1)
 
 
 ALL_DAYS = list(Weekday)
