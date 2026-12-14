@@ -60,14 +60,14 @@ function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
 
   return (
     <div
-      className="absolute inset-0 z-30 flex flex-col justify-end bg-[#1C1C1E]/35 backdrop-blur-[1px]"
+      className="absolute inset-0 z-40 flex flex-col justify-end bg-text-primary/40"
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Confirmar eliminación"
-        className="space-y-3.5 rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-6 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
+        className="max-h-[92%] space-y-3.5 overflow-y-auto overscroll-contain rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-6 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
       >
         <div className="mx-auto h-1 w-9 rounded-full bg-[#C7C7CC]" aria-hidden="true" />
         <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-[#E5E5EA] pb-3">

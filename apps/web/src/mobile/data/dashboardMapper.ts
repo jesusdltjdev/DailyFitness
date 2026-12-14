@@ -124,6 +124,15 @@ export interface DashboardWeekBalanceDay {
   isToday: boolean;
 }
 
+export interface DashboardWeekHistory {
+  readonly weekStartIso: string;
+  readonly rangeLabel: string;
+  readonly sessionsPlanned: number;
+  readonly sessionsDone: number;
+  readonly sessionsMissed: number;
+  readonly loadAu: number;
+}
+
 export interface DashboardViewModel {
   readonly scenarioId: DemoScenarioId;
   readonly userId: DemoApiUserId;
@@ -133,6 +142,8 @@ export interface DashboardViewModel {
   readonly headerDateShort: SourcedValue<string, "api">;
   readonly headerWeekdayShort: SourcedValue<string, "api">;
   readonly asOfDayShort: SourcedValue<string, "api">;
+  /** Finished Monday-Sunday weeks, oldest first (CU-08). */
+  readonly weeklyHistory: SourcedValue<readonly DashboardWeekHistory[], "api">;
   readonly fitness: {
     readonly total: SourcedValue<number | null, "api">;
     readonly rest: SourcedValue<number | null, "api">;
@@ -719,6 +730,16 @@ export function mapApiDashboardToView(
     headerDateShort: apiValue(`Hoy, ${formatDayMonthShortEs(asOf)}`),
     headerWeekdayShort: apiValue(formatWeekdayDayShortEs(asOf)),
     asOfDayShort: apiValue(formatDayMonthShortEs(asOf)),
+    weeklyHistory: apiValue(
+      dashboard.weekly_history.map((week) => ({
+        weekStartIso: week.week_start,
+        rangeLabel: `${formatDayMonthShortEs(week.week_start)} – ${formatDayMonthShortEs(week.week_end)}`,
+        sessionsPlanned: week.sessions_planned,
+        sessionsDone: week.sessions_done,
+        sessionsMissed: week.sessions_missed,
+        loadAu: Math.round(week.training_load_au),
+      })),
+    ),
     fitness: {
       total: apiValue(fitness.fitness_score != null ? Math.round(fitness.fitness_score) : null),
       rest: apiValue(fitness.rest_score != null ? Math.round(fitness.rest_score) : null),

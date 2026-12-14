@@ -1338,6 +1338,7 @@ export function MockStoreProvider({
         const result = await dataSource.advanceWeeklyPlan({
           profile: profileRef.current,
           requestOverride,
+          weeklyHistory: stateRef.current.dashboard?.weeklyHistory.value,
         });
         if (requestId !== weeklyAdvanceRequestIdRef.current) return;
         dispatch({ type: "APPLY_WEEKLY_ADVANCE", result });
