@@ -1,6 +1,6 @@
 # Especificación de Componentes y Tokens — DailyFitness Web MVP
 
-- **Estado:** Vigente
+- **Estado:** Superado en parte: la vista de escritorio se retiró (`ADR-011`); vale solo para tokens y componentes de la maqueta móvil
 - **Versión:** 1.0
 - **Última revisión:** 2026-12-07
 - **Responsable:** `jesusdltjdev`
