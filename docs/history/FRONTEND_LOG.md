@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Documentación e imágenes tras el pager de Entreno
+
+- `movil-portada.webp` y la demo (`demo-movil.webp` y `.mp4`, ~60 s) se regrabaron con la pantalla Entreno como pager (puntos visibles y deslizamiento a la tarjeta de gimnasio); `record-demo.spec.ts` añade ese tramo y usa `exact: true` en «Briefing de hoy». README, `04-UI_UX_GUIDELINES.md` y `08-GRABAR_LA_DEMO.md` describen el pager; `CHANGELOG.md` pasa el pager y las correcciones #292, #294, #297 y #298 a `[0.6.0]`.
+
 ## [2026-12-14] — Entreno: «Sesiones de hoy» es un pager con puntos
 
 - Con running y gimnasio el mismo día, las dos tarjetas se deslizan en horizontal (scroll-snap, arrastre con ratón, flechas, puntos de 44 × 44 px); la segunda es una vista breve del gimnasio (rutina, músculos, primer ejercicio, «Empezar entrenamiento»). Con una sola sesión, sin puntos. La tarjeta abre el detalle de la rutina (`RoutinesCatalogDetail` con `routineDetailId`) y «...» abre «Elegir otra rutina». La tarjeta activa se conserva al volver (`entrenoSessionPage` en el store). Tests: `SessionsPager.test.tsx`, `e2e/phone-sessions-pager.spec.ts`.

@@ -4,10 +4,6 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
-### Cambiado
-
-- **Entreno: «Sesiones de hoy» como pager con puntos**: running y gimnasio del mismo día se deslizan en horizontal con dos puntos; el gimnasio pasa a una tarjeta breve que abre el detalle de la rutina. Con una sola sesión no hay puntos.
-
 ## [0.6.0] - 2026-12-14
 
 Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.
@@ -34,10 +30,15 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Gobernanza**: fusiones con correo *noreply* (#269) y sin `--author-email` en los comandos de fusión, que impedía la fusión automática (#279).
 - **CI**: flujos endurecidos (#262). **Dependencias**: `uvicorn[standard]` (#240) y `@types/node` (#260).
 - Por defecto `LIVE_DAILY_BUDGET_PER_IP` pasa de 5 a 20 llamadas (#277).
+- **Entreno: «Sesiones de hoy» como pager con puntos**: running y gimnasio del mismo día se deslizan en horizontal con dos puntos (el gimnasio es la segunda sesión); la tarjeta de gimnasio pasa a ser breve, con el botón «Empezar entrenamiento», y «…» abre «Elegir otra rutina»; la tarjeta grande con el mapa corporal se ve ahora en el detalle de la rutina. Con una sola sesión no hay puntos (#299).
 
 ### Corregido
 
 - **Filtro no-MDR más amplio y guarda de privacidad**; los *endpoints* sin estado quedan documentados (#270).
+- **Filtro no-MDR**: deja de bloquear «frecuencia cardiaca» y resiste los trucos con Unicode (#292).
+- **Resumen de errores del proveedor**: se ocultan también fragmentos de la clave (cualquier tramo de 8 o más caracteres compartidos, sin distinguir mayúsculas), claves partidas por caracteres de control o de ancho cero, credenciales *Basic*, `Bearer:`/`bearer=` y claves de Google `AIza`; solo se analizan los primeros 1000 caracteres (#294).
+- **Primer día**: «Empezar sesión» en la tarjeta del Día 1 abre la sesión de hoy (gimnasio en vivo o sesión previa de running), no el *briefing* (#297).
+- **Maqueta móvil**: los paneles laterales de la demo siguen accesibles en ventanas bajas (#298).
 - **Endurecimiento de los *endpoints* públicos** (auditoría M1 y L1): `prescribe-demo` guarda 5 minutos (máx. 16 entradas, por usuario y variante) el *snapshot* almacenado, así que repetirlo no vuelve a leer la base (nunca se guardan resultados en vivo ni 404); `POST`, `PUT` y `PATCH` sin `Content-Length` o con `Transfer-Encoding` distinto de `identity` responden `411 LENGTH_REQUIRED` (antes, el cuerpo fragmentado esquivaba el límite de 64 KiB) (#271).
 - **Contrato de la API alineado con los validadores**: `openapi.json` publica `minimum`/`maximum` en cada carga semanal de `plans/advance` y `uniqueItems` en los días y *flags* repetibles; respuestas 400 y fecha y hora locales corregidas tras el *fuzz*; el *fuzz* de regresión ya incluye `positive_data_acceptance` (ST202) (#275, #288).
 - **Errores del proveedor LLM diagnosticables**: el mensaje de `LLMError` y el registro añaden un resumen corto y seguro del cuerpo de error (`type`, `code`, `message`; máx. 300 caracteres, claves y `Bearer …` sustituidos por `[redacted]`) y las cabeceras numéricas `retry-after` y `x-ratelimit-*` (#267).
