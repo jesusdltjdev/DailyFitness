@@ -3,7 +3,7 @@
 - **Estado:** Sustituido por `ADR-003` (2026-12-07). Solo referencia histórica.
 - **Fecha:** 2026-11-25
 - **Área:** Core / Arquitectura
-- **Sustituye a:** Sección 5 (*Estrategia Web-First PWA + Capacitor*) de `docs/core/00-CONCEPT_VISION_LEGACY.md`
+- **Sustituye a:** Sección 5 (*Estrategia Web-First PWA + Capacitor*) del documento de visión legado (retirado)
 
 ---
 
