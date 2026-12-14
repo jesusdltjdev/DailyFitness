@@ -32,6 +32,8 @@ El producto final es la app del iPhone (`ADR-003`, implementación fuera del alc
 
 Cuerpo con enumerados y números cerrados (`RF-05`, `extra="forbid"`), sin identificadores de persona ni texto libre; respuesta calculada por el dominio determinista (`app/domain/`). Sin LLM en tiempo de petición en producción (`ADR-005`). Los *endpoints* quedan bajo el límite de 120 peticiones por minuto y por IP y el tope de 64 KiB de `ADR-006`. Las respuestas de `POST` llevan `no-store`; las lecturas Demo mantienen la caché de 5 minutos.
 
+**Los *endpoints* *stateless* no imponen seguridad.** Confían por diseño en los `safety_flags` que envía el cliente (`/api/v1/plans/*`, `/api/v1/daily/decision`): un cliente que omita una bandera P0 recibe el plan sin ajustar. Solo afecta al propio dispositivo de la persona y no elude el grafo del coach, que deriva las banderas en el servidor. Nadie debe tratarlos como una barrera de seguridad.
+
 ## 3. Opciones valoradas
 
 **3.1 Dónde guarda el navegador las respuestas**
