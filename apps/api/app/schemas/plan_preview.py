@@ -18,7 +18,7 @@ from app.domain.cold_start_plan import (
     WeeklyVolume,
 )
 from app.domain.models import AthleteLevel, SafetyFlag, Zone
-from app.schemas.base import StrictModel
+from app.schemas.base import UNIQUE_ITEMS, StrictModel
 from app.schemas.training_goal import WEEK, Goal, Weekday
 
 # A race further ahead than this is not a cold-start plan (and keeps the skeleton small) [P].
@@ -46,13 +46,17 @@ class PlanPreviewRequest(StrictModel):
     focus: Focus
     goal: Goal
     race_date: date | None = None
-    available_days: list[Weekday] = Field(min_length=1, max_length=7)
+    available_days: list[Weekday] = Field(
+        min_length=1, max_length=7, json_schema_extra=UNIQUE_ITEMS
+    )
     long_run_day: Weekday | None = None
     gym: bool
     runner_level: AthleteLevel
     weekly_volume: WeeklyVolume
     # Today's safety flags, if the client has a decision; a P0 flag makes today rest.
-    safety_flags: list[SafetyFlag] = Field(default_factory=list, max_length=len(SafetyFlag))
+    safety_flags: list[SafetyFlag] = Field(
+        default_factory=list, max_length=len(SafetyFlag), json_schema_extra=UNIQUE_ITEMS
+    )
 
     @field_validator("available_days")
     @classmethod
