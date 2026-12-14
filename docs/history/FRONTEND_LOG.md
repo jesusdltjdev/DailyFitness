@@ -5,6 +5,9 @@
 
 ---
 
+## [2026-12-14] — Captura de la demo móvil: vídeo, WebP y stills reproducibles
+
+- `e2e/record-demo.spec.ts` (solo con `RECORD_DEMO=1`, CI lo omite) graba 390×844 el escenario Carlos (demo-optimo), el Evidence Drawer y la sesión no realizada de Elena, con movimiento reducido para que dos grabaciones den el mismo flujo; `scripts/encode-demo.mjs` genera `docs/assets/demo/` (WebP animado, MP4 y 3 stills) y `src/demoAssets.test.ts` vigila el presupuesto de tamaño. Solo datos demo inventados.
 ## [2026-12-14] — Revisión de textos es-ES del móvil: aviso de IA único, porcentajes con espacio
 
 - Aviso del Art. 50 unificado en `MOBILE_AI_NOTICE` (idéntico al `ai_disclaimer` de la API); porcentajes con espacio (`30 %`), `a` en lugar de `@` en ritmos, y dos frases sin matiz médico reescritas. Test `copyConsistency.test.ts`.

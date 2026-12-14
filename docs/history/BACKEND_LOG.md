@@ -5,6 +5,7 @@
 
 ---
 ## [2026-12-14] — Filtro no-MDR ampliado (raíces en inglés y españolas: fiebre, hipertensión, ansiedad, covid, `lesión cardiaca`…; `lesión` sola sigue permitida), `privacy-guard` con patrones `gsk_` y `vercel_` y listas blancas `.vercelignore` (API y web) en lugar de `.gcloudignore`, prueba del guard con clave falsa creada en ejecución, y nota en `plans.py`, `daily.py` y ADR-011: los *endpoints* *stateless* confían en `safety_flags` del cliente y no imponen seguridad.
+## [2026-12-14] — Fuzzing con Schemathesis (`tests/integration/test_api_fuzz.py`, `RUN_FUZZ=1`, doc `docs/backend/09-FUZZING_API.md`): 0 errores 5xx; el 400 de JSON mal formado pasa a estar documentado y `sleep_*_local` declara `local-date-time` (sin desfase de contrato).
 ## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
 
 ## [2026-12-14] — Presupuesto de la demo en vivo por llamadas al proveedor, gobernador de *tokens* por minuto (`LIVE_TPM_LIMIT`), reintento acotado tras 429 y motivo de cada vuelta al *snapshot* en el registro; docs 12 §6.5 y `CHANGELOG.md` 0.5.2.
