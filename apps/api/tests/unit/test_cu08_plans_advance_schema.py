@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.main import create_app
-from app.schemas.plan_advance import PlanAdvanceRequest
+from app.schemas.plan_advance import MAX_WEEKLY_LOAD_AU, PlanAdvanceRequest
 
 URL = "/api/v1/plans/advance"
 MONDAY = date(2027, 1, 4)
@@ -70,7 +70,8 @@ def rejected(**changes: Any) -> str:
         ({"outline": []}, "too_short"),
         ({"outline": outline(*[("build", 1.0)] * 5)}, "too_long"),
         ({"weekly_load_au": [100.0] * 13}, "too_long"),
-        ({"weekly_load_au": [-1.0]}, "WEEKLY_LOAD_OUT_OF_RANGE"),
+        ({"weekly_load_au": [-1.0]}, "greater_than_equal"),
+        ({"weekly_load_au": [MAX_WEEKLY_LOAD_AU + 1]}, "less_than_equal"),
         ({"finished": {**finished(), "sessions_done": -1}}, "greater_than_equal"),
         ({"finished": {**finished(), "extra": 1}}, "extra_forbidden"),
         ({"outline": [*outline(("build", 1.0)), *outline(("build", 1.0))]}, "NOT_CONSECUTIVE"),
@@ -164,3 +165,16 @@ def test_a_past_race_is_a_domain_422(client: TestClient) -> None:
 
 def test_the_same_input_gives_the_same_answer(client: TestClient) -> None:
     assert advance(client) == advance(client)
+
+
+@pytest.mark.parametrize(
+    ("load", "accepted"),
+    [(0.0, True), (MAX_WEEKLY_LOAD_AU, True), (-0.1, False), (MAX_WEEKLY_LOAD_AU + 0.1, False)],
+)
+def test_weekly_load_bounds_match_the_published_schema(load: float, accepted: bool) -> None:
+    items = PlanAdvanceRequest.model_json_schema()["properties"]["weekly_load_au"]["items"]
+    assert (items["minimum"], items["maximum"]) == (0, MAX_WEEKLY_LOAD_AU)
+    if accepted:
+        PlanAdvanceRequest.model_validate({**VALID, "weekly_load_au": [load]})
+    else:
+        assert "than_equal" in rejected(weekly_load_au=[load])
