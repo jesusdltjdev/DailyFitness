@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
+
+- Helper único `lastNDays(hoy, n)` (`mobile/data/chartDateAxis.ts`, zona Europe/Madrid, `as_of` de la API como «hoy») usado en Sueño, VHR, FC en reposo, Peso, Nutrición y Constancia semanal; hoy es siempre la columna derecha.
+- Series de Salud/Nutrición mapeadas día a día desde `GET /users/{id}/dashboard`; lo que la API no ofrece (hipnograma, peso, composición) lleva la etiqueta «ilustrativo».
+- Corregida la desalineación VHR / «Hoy» / etiquetas de día (Sofía y resto de perfiles) con columnas de rejilla iguales; tests de regresión y de fidelidad por gráfico en 2+ perfiles.
+
+---
+
 ## [2026-12-14] — Pulido del anillo de Resumen y Daily Briefing sin scroll (`G9b`)
 - Gemini / Antigravity (worker G9b), rama `feat/phone-resumen-briefing-polish`: elimina las etiquetas de estado («Óptimo», «Fatiga crítica», etc.) del interior del anillo de puntuación física en `ResumenTab` (`FitnessRingCard`) y centra exclusivamente el número mediante cuadrícula simétrica (`grid place-items-center`, sin *tracking* que desplace el glifo), conservando el estado accesible en el `aria-label` del anillo y en una insignia con color de los 32 tokens W3C junto al título «Estado físico». Refluye tipografía, márgenes, alturas de gráficos y tokens en todo `apps/web/src/mobile/briefing/` y separa la recomendación del Coach y el acceso a `EvidenceSheet` en su propia diapositiva `db04b` («Por qué este enfoque hoy») para que todas las diapositivas de los 4 escenarios demo (`optimo`, `fatiga`, `doble`, `inicio`) quepan con cero scroll interno (`scrollHeight <= clientHeight`) en `1440×900`, `1280×640`, `1024×600`, `768×1024`, `390×844` y `320×568`. Añade verificación de centrado por *bounding box* en varias fuentes/tamaños y de cero scroll en `apps/web/e2e/phone-main-flow.spec.ts` y actualiza las pruebas unitarias y E2E.
 

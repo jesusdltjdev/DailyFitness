@@ -82,8 +82,8 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(within(phone).getByText("7 h 52 m")).toBeDefined();
     expect(within(phone).getByText("Eficiencia 91%")).toBeDefined();
     expect(within(phone).getByText("62")).toBeDefined();
-    expect(within(phone).getByText("Banco semanal: +140 kcal")).toBeDefined();
-    expect(within(phone).getByText("Carga +264")).toBeDefined();
+    expect(within(phone).getByText("Banco semanal: +94 kcal")).toBeDefined();
+    expect(within(phone).getByText("Carga +492")).toBeDefined();
     expect(tracker.requestedUrls.at(-1)).toMatch(/\/api\/v1\/users\/demo-optimo\/dashboard$/);
 
     // 2. demo-fatiga
@@ -162,7 +162,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(await within(phone).findByText("4 h 28 m")).toBeDefined();
     expect(within(phone).getByText("Eficiencia 67%")).toBeDefined();
     expect(within(phone).getByText("32")).toBeDefined();
-    expect(within(phone).getAllByText("Basal 46–55 ms").length).toBeGreaterThanOrEqual(1);
+    expect(within(phone).getAllByText("Basal 44–50 ms").length).toBeGreaterThanOrEqual(1);
     expect(within(phone).getByText("1,56 · Pico de carga")).toBeDefined();
     expect(within(phone).getByText("Elevada (+9 lpm)")).toBeDefined();
     expect(tracker.getCalls()).toBe(2);
@@ -170,7 +170,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     // Detail views reflect the same real API numbers
     fireEvent.click(within(phone).getByRole("button", { name: /Variabilidad \(VHR\)/i }));
     const hrvDetail = within(phone).getByTestId("hrv-detail-view");
-    expect(within(hrvDetail).getByText(/Basal personal: 46–55 ms/)).toBeDefined();
+    expect(within(hrvDetail).getByText(/Basal personal: 44–50 ms/)).toBeDefined();
     expect(within(hrvDetail).getByText("Pico 14 días")).toBeDefined();
     fireEvent.click(within(hrvDetail).getByRole("button", { name: "Volver a Salud" }));
 
@@ -197,18 +197,18 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(await within(phone).findByText("Presupuesto de hoy")).toBeDefined();
     expect(within(phone).getByText(/2\.?847 kcal/)).toBeDefined();
     expect(within(phone).getByText(/Base 2\.?097/)).toBeDefined();
-    expect(within(phone).getByText("68–136 g CH")).toBeDefined();
-    expect(within(phone).getByText("27 g P + 68–81 g CH")).toBeDefined();
-    expect(within(phone).getByText("Banco +190 kcal")).toBeDefined();
+    expect(within(phone).getByText("68–272 g CH")).toBeDefined();
+    expect(within(phone).getByText("20 g P + 68–82 g CH")).toBeDefined();
+    expect(within(phone).getByText("Banco −35 kcal")).toBeDefined();
     expect(phone.querySelector("[aria-current=date]")?.textContent).toBe("S");
     expect(tracker.getCalls()).toBe(2);
 
-    // Fueling detail reads intra-workout CHO from demo-doble API response
+    // Fueling detail reads real CHO ranges from demo-doble API response
     fireEvent.click(within(phone).getByRole("button", { name: /Combustible de entreno/i }));
     const fueling = within(phone).getByTestId("fueling-detail-view");
-    expect(within(fueling).getByText("68–136 g CH")).toBeDefined();
-    expect(within(fueling).getByText("30–60 g CH/h + agua")).toBeDefined();
-    expect(within(fueling).getByText("27 g")).toBeDefined();
-    expect(within(fueling).getByText("68–81 g")).toBeDefined();
+    expect(within(fueling).getByText("68–272 g CH")).toBeDefined();
+    expect(within(fueling).getByText("Solo agua hoy")).toBeDefined();
+    expect(within(fueling).getByText("20 g")).toBeDefined();
+    expect(within(fueling).getByText("68–82 g")).toBeDefined();
   });
 });
