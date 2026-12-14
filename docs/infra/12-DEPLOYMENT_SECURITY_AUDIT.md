@@ -176,9 +176,9 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 
 Nada de esto está hecho: el código está desplegable con `ENABLE_MISTRAL_LIVE=false` y la demo sigue sirviendo *snapshots*. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
 
-1. **Cuenta y facturación:** en <https://console.mistral.ai>, crear la organización y activar la facturación. El plan gratuito no cubre el uso de la API para la demo pública.
-2. **Límite de gasto:** en *Billing → Limits*, fijar un límite mensual de **5 €** (cubre el peor caso estimado de una instancia con margen). Es el techo real: los contadores diarios de la API son por instancia.
-3. **Retención cero:** pedirla por escrito al soporte de Mistral (doc 09) antes de abrir la demo a terceros.
+1. **Cuenta en el plan gratuito (*Experiment*):** en <https://console.mistral.ai>, crear la organización, elegir el plan gratuito y verificar el teléfono. No hace falta tarjeta ni límite de gasto: el plan no cobra.
+2. **Exclusión del entrenamiento:** en los ajustes de privacidad de la consola, desactivar el uso de los datos para entrenar. La demo solo envía cifras inventadas, pero se desactiva igualmente.
+3. **Comprobar el límite de peticiones** en la consola (unas 1 por segundo según guías de terceros). Si se supera, la demo sirve el *snapshot* sin error.
 4. **Clave:** en *API Keys*, crear una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
 5. **Variables en Vercel** (proyecto `dailyfitness-api`, entorno *Production*):
    ```bash
@@ -197,4 +197,5 @@ Nada de esto está hecho: el código está desplegable con `ENABLE_MISTRAL_LIVE=
    # Tras desplegar: esperar "live_server" y "mistral"
    curl -s -X POST https://dailyfitness-api.vercel.app/api/v1/coach/prescribe-demo -H "Content-Type: application/json" -d '{"user_id":"demo-fatiga"}' | jq '.source_mode, .llm_provider'
    ```
-7. **Apagado de emergencia:** `ENABLE_MISTRAL_LIVE=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores.
+7. **Antes de usuarios reales (app final):** pasar al plan de pago (*Scale*), fijar un límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado de una instancia, doc 08 §5.1.1) y pedir por escrito la retención cero (doc 09). Nunca enviar datos reales con el plan gratuito.
+8. **Apagado de emergencia:** `ENABLE_MISTRAL_LIVE=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores.

@@ -142,13 +142,20 @@ Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % 
 * **Mismo esquema y mismos *guardrails*:** `json_schema` estricto, validación Pydantic, *guardrails* de salida y anclaje de cifras, igual que el modelo local. `source_mode = live_server`, `llm_provider = mistral`.
 * **Clave solo en el servidor:** `MISTRAL_API_KEY` en Vercel. No es BYOK: `X-LLM-Provider: mistral` se rechaza en `/coach/prescribe`. La clave no llega a la base de datos, los *logs*, las respuestas ni la web.
 * **Punto de acceso UE** fijado en código: `https://api.eu.mistral.ai/v1`. *Timeout* de 20 s y un reintento ante *timeout*, `429` o `5xx`.
-* **Presupuesto diario** (día UTC): `MISTRAL_DAILY_BUDGET` (200) para toda la demo y `MISTRAL_DAILY_BUDGET_PER_IP` (5) por IP. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores son **por instancia** de Vercel: el techo de gasto real es el límite de la consola de Mistral (doc 12 §6.5).
+* **Presupuesto diario** (día UTC): `MISTRAL_DAILY_BUDGET` (200) para toda la demo y `MISTRAL_DAILY_BUDGET_PER_IP` (5) por IP. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores son **por instancia** de Vercel: con el plan gratuito no hay gasto, y con el de pago el techo real es el límite de gasto de la consola de Mistral (doc 12 §6.5).
 * ***Kill switch*:** `ENABLE_MISTRAL_LIVE=false` (valor por defecto) apaga la llamada sin tocar código.
 * **Respaldo:** si está apagado, sin presupuesto, o ante cualquier error del proveedor o falta de evidencia, se sirve el *snapshot* guardado (`precalculated`) con el mismo aviso de IA del art. 50. El *log* solo registra el tipo de error.
 
 **Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto por defecto (200 al día) el peor caso es ≈ 0,26 $ al día por instancia, ≈ 8 $ al mes. Estas cifras son estimaciones: **no se ha hecho ninguna llamada real** (no hay clave todavía).
 
-El plan gratuito de Mistral no cubre el uso de la API en esta demo: hace falta activar la facturación, que además excluye el entrenamiento con los datos. La retención cero se pide por escrito (doc 09).
+**Plan para la demo: el gratuito (*Experiment*).** Según guías de terceros (sin comprobar en la consola), incluye la API tras verificar un teléfono, sin tarjeta, con un límite de unas **1 petición por segundo** y cupos de *tokens* muy por encima de lo que usa la demo (200 llamadas al día ≈ 1 M de *tokens*). Si dos visitantes coinciden en el mismo segundo, Mistral responde `429`: el cliente reintenta una vez y, si vuelve a fallar, se sirve el *snapshot*, así que el visitante no ve ningún error. Coste: cero.
+
+Límites del plan gratuito:
+
+* **Entrenamiento con los datos:** Mistral puede usar lo enviado para entrenar, salvo que se desactive en la consola. La demo solo envía cifras inventadas y sin identificadores, así que es aceptable (`ADR-003` §9), pero la exclusión debe activarse igualmente.
+* **Sin retención cero ni contrato de encargado:** el doc 09 los exige antes de tratar datos de usuarios reales. La app final necesita el plan de pago (*Scale*), que no entrena con los datos, con la retención cero pedida por escrito. Nunca enviar datos reales con el plan gratuito.
+
+El coste por llamada de arriba solo aplica al plan de pago.
 
 ### 5.3 Persistencia
 
