@@ -1,12 +1,12 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
     app_env: Literal["local", "production"] = "production"
     cors_allowed_origins: str = ""
@@ -25,18 +25,40 @@ class Settings(BaseSettings):
     llm_openai_model: str = "gpt-6-luna"
     llm_local_base_url: str = ""
     llm_local_model: str = "local-model"
-    # Server-side Mistral (EU) for live demo runs (ADR-003). Never BYOK: the key stays here.
-    # ENABLE_MISTRAL_LIVE is the kill switch; without MISTRAL_API_KEY it is off as well.
-    enable_mistral_live: bool = False
+    # Server-side live provider for the public demo (ADR-003). Never BYOK: keys stay here.
+    # LIVE_PROVIDER picks it: "mistral" (EU, default, official-release path) or "groq" (US,
+    # demo only: it sees invented data and nothing else). ENABLE_LIVE_DEMO is the single kill
+    # switch (old name ENABLE_MISTRAL_LIVE still works); without the provider key it is off.
+    live_provider: Literal["groq", "mistral"] = "mistral"
+    enable_live_demo: bool = Field(
+        default=False, validation_alias=AliasChoices("ENABLE_LIVE_DEMO", "ENABLE_MISTRAL_LIVE")
+    )
     mistral_api_key: SecretStr = SecretStr("")
     mistral_model: str = "mistral-small-latest"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model: str = "openai/gpt-oss-20b"
     # Daily request budget (UTC day), per API instance: global and per client IP.
-    mistral_daily_budget: int = 200
-    mistral_daily_budget_per_ip: int = 5
+    live_daily_budget: int = Field(
+        default=200, validation_alias=AliasChoices("LIVE_DAILY_BUDGET", "MISTRAL_DAILY_BUDGET")
+    )
+    live_daily_budget_per_ip: int = Field(
+        default=5,
+        validation_alias=AliasChoices("LIVE_DAILY_BUDGET_PER_IP", "MISTRAL_DAILY_BUDGET_PER_IP"),
+    )
     # Tracing is off unless both Langfuse keys are set (RF-12).
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: str = ""
     langfuse_secret_key: SecretStr = SecretStr("")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def clean_pasted_value(cls, value: object) -> object:
+        """A BOM, spaces or a newline pasted with a value must not break requests later."""
+        if isinstance(value, str):
+            return value.replace("\ufeff", "").strip()
+        if isinstance(value, SecretStr):
+            return SecretStr(value.get_secret_value().replace("\ufeff", "").strip())
+        return value
 
     @property
     def runtime_database_url(self) -> str:
@@ -53,8 +75,13 @@ class Settings(BaseSettings):
         return self.enable_live_coach
 
     @property
-    def mistral_live_enabled(self) -> bool:
-        return self.enable_mistral_live and bool(self.mistral_api_key.get_secret_value())
+    def live_demo_key(self) -> str:
+        key = self.groq_api_key if self.live_provider == "groq" else self.mistral_api_key
+        return key.get_secret_value()
+
+    @property
+    def live_demo_enabled(self) -> bool:
+        return self.enable_live_demo and bool(self.live_demo_key)
 
     @property
     def personal_profile_enabled(self) -> bool:

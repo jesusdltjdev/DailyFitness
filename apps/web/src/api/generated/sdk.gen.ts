@@ -142,7 +142,7 @@ export const getPrescription = <ThrowOnError extends boolean = false>(options: O
 /**
  * Prescribe Demo
  *
- * Demo profiles only: a live Mistral run when enabled and in budget, else the snapshot.
+ * Demo profiles only: a live run when enabled and in budget, else the snapshot.
  *
  * Nothing is written (demo rows stay read-only) and the provider key never leaves the server.
  */

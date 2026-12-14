@@ -957,7 +957,7 @@ export type IntervalSet = {
     rep_duration_s?: number | null;
 };
 
-export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible' | 'mistral';
+export type LlmProviderName = 'gemini' | 'openai' | 'local_openai_compatible' | 'mistral' | 'groq';
 
 export type LevelOrigin = 'manual' | 'auto';
 

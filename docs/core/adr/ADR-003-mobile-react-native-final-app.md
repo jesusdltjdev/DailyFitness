@@ -111,7 +111,7 @@ packages/     Cliente de API generado y tokens
 
 ## 9. Pruebas
 
-Las pruebas del propietario usan un proveedor **gratuito**. El proveedor local ya funciona y los datos no salen del equipo. El plan gratuito de Mistral puede usar los datos para entrenar si no se desactiva: comprobarlo antes de enviar datos reales. Nunca con datos de otros usuarios.
+Las pruebas del propietario usan un proveedor **gratuito**. El proveedor local ya funciona y los datos no salen del equipo. El plan gratuito de Mistral no permite usar la API (HTTP 402; exige crédito de pago). Nota 2026-12-14: la demo pública usa **Groq** (EE. UU., plan gratuito) solo con datos inventados; la app final mantiene Mistral UE u otro proveedor solo de la UE, decisión abierta antes de `v1.0.0`. Nunca enviar datos reales ni de otros usuarios a Groq.
 
 ## 10. Pendiente de decidir
 

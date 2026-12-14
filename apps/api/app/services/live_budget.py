@@ -1,8 +1,8 @@
 """Daily request budget for server-paid live runs (global and per client IP).
 
 Counters live in this API instance only and reset at the start of each UTC day. They bound
-the spend of one instance. The free Mistral plan costs nothing; on a paid plan the hard money
-ceiling is the spending limit set in the Mistral console (doc 12). Client IPs are kept only
+the spend of one instance. Groq's free tier costs nothing; on a paid Mistral plan the hard money
+ceiling is the spending limit set in its console (doc 12). Client IPs are kept only
 as a salted hash, for one day, never logged.
 """
 

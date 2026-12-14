@@ -25,7 +25,7 @@ from app.schemas.strength import ExerciseId
 
 type PlanVariant = Literal["planned_workout", "total_rest"]
 type SourceMode = Literal["precalculated", "live_byok", "live_server"]
-type LLMProviderName = Literal["gemini", "openai", "local_openai_compatible", "mistral"]
+type LLMProviderName = Literal["gemini", "openai", "local_openai_compatible", "mistral", "groq"]
 type DecisionStatus = Literal["maintain_plan", "modify_intensity", "active_recovery", "rest"]
 type PrescriptionDiscipline = Literal["running", "strength", "hybrid", "rest"]
 type BlockZone = Literal["Z1", "Z2", "Z3", "Z4", "Z5"]

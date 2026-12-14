@@ -4,6 +4,19 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-14
+
+### Añadido
+
+- **Groq como proveedor en vivo de la demo pública**: nuevo proveedor `groq` solo de servidor (clave nunca en la petición, URL fija `https://api.groq.com/openai/v1`), elegido con `LIVE_PROVIDER=groq|mistral` (por defecto `mistral`). Groq está alojado en EE. UU. y solo es aceptable porque la demo envía datos inventados; la versión oficial usará un proveedor solo de la UE (decisión abierta).
+- Un único *kill switch* (`ENABLE_LIVE_DEMO`) y presupuestos genéricos (`LIVE_DAILY_BUDGET`, `LIVE_DAILY_BUDGET_PER_IP`); los nombres `ENABLE_MISTRAL_LIVE` y `MISTRAL_DAILY_BUDGET[_PER_IP]` siguen funcionando.
+
+### Corregido
+
+- `prescribe-demo` devolvía 500 ante errores que no eran del proveedor (p. ej. `UnicodeEncodeError` por un carácter invisible en la clave): ahora cae al *snapshot* ante cualquier excepción y registra solo el tipo y el código seguro (`LLM_HTTP_402`).
+- Los valores de entorno (claves, URL, números) se limpian de espacios, saltos de línea y BOM (U+FEFF).
+- Documentación: se elimina la afirmación de que el plan gratuito de Mistral permite usar la API (responde 402; exige crédito de pago).
+
 ## [0.5.0] - 2026-12-14
 
 ### Añadido

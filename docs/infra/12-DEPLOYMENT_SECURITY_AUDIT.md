@@ -172,30 +172,27 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 * **Prohibición de SQL destructivo sin ADR:** `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, borrados masivos o cambios de tipo incompatibles están bloqueados en publicaciones ordinarias y requieren un **ADR aprobado** en `docs/core/adr/` que documente una transición en dos fases (*expand and contract*) y copia de seguridad previa en Neon.
 * **Protección de datos y credenciales:** `setup_database.py` aborta si el *seed* no puede eliminar `personal-garmin`, y el despliegue nunca rota la contraseña del rol `dailyfitness_app` mientras `APP_DATABASE_URL` esté gestionada en Vercel.
 
-### 6.5 Activar Mistral en la demo pública (pasos del propietario)
+### 6.5 Proveedor en vivo de la demo pública (pasos del propietario)
 
-Los pasos 1 a 5 están hechos desde el 2026-12-14: las variables están en Vercel, pero **aún sin desplegar**; hasta el despliegue aprobado la demo sigue sirviendo *snapshots*. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
+**Estado:** la demo usa **Groq** (alojado en EE. UU.), solo porque envía **datos inventados** (sin datos personales, filas Demo de solo lectura, sin claves BYOK) y el plan gratuito no pide tarjeta. Nunca es accesible desde perfiles personales. La **versión oficial usará un proveedor solo de la UE**: Mistral UE (`api.eu.mistral.ai`, requiere crédito de pago *prepaid*; el plan gratuito **no** permite usar la API, responde HTTP 402) u otro anfitrión UE. **Decisión abierta**: debe cerrarse antes de `v1.0.0`; no es una afirmación de cumplimiento. Diseño y coste en [`08-RAG_ARCHITECTURE_EVAL.md` §5.1.1](../backend/08-RAG_ARCHITECTURE_EVAL.md).
 
-1. **(hecho 2026-12-14)** **Cuenta en el plan gratuito (*Experiment*):** en <https://console.mistral.ai>, crear la organización, elegir el plan gratuito y verificar el teléfono. No hace falta tarjeta ni límite de gasto: el plan no cobra.
-2. **(hecho 2026-12-14)** **Exclusión del entrenamiento:** en los ajustes de privacidad de la consola, desactivar el uso de los datos para entrenar. La demo solo envía cifras inventadas, pero se desactiva igualmente.
-3. **(hecho 2026-12-14)** **Comprobar el límite de peticiones** en la consola. Las cifras del plan *Experiment* (≈ 1 petición/s, 500 k *tokens*/min, 1000 M *tokens*/mes) vienen de fuentes de terceros y deben verificarse en la consola. Si se supera, la demo sirve el *snapshot* sin error.
-4. **(hecho 2026-12-14)** **Clave:** en *API Keys*, crear una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
-5. **(hecho 2026-12-14)** **Variables en Vercel** (proyecto `dailyfitness-api`, entorno *Production*):
+1. **Cuenta de Groq** (plan gratuito, sin tarjeta) en <https://console.groq.com> y una clave solo para `dailyfitness-api`. No guardarla en `.env`, en el repositorio ni en el chat.
+2. **Modelo:** `openai/gpt-oss-20b`, que la documentación de Groq lista con `response_format: json_schema` y `strict: true` (decodificación restringida). Se envía `seed`, pero Groq lo trata como mejor esfuerzo. El grafo de *guardrails* valida siempre la salida, con o sin modo estricto.
+3. **Límites gratuitos** (página *Rate Limits* de Groq, **sin confirmar en la consola**): 30 peticiones/min, 1000/día, 8000 *tokens*/min y 200 000/día para `gpt-oss-20b`. Un tercero informa de que desde el 2026-12-14 el plan gratuito baja a 10/min y 100/día. Una petición de la demo ronda los 4500 *tokens*, así que 8000 *tokens*/min permiten poco más de una por minuto: lo que exceda devuelve 429 y se sirve el *snapshot*. Comprobar los límites reales en *Settings → Limits*.
+4. **Variables en Vercel** (proyecto `dailyfitness-api`, *Production*):
    ```bash
-   vercel env add MISTRAL_API_KEY production --sensitive   # pide el valor de forma interactiva
-   vercel env add MISTRAL_MODEL production                 # mistral-small-latest
-   vercel env add MISTRAL_DAILY_BUDGET production          # 3000 (global, en memoria por instancia)
-   vercel env add MISTRAL_DAILY_BUDGET_PER_IP production   # 40 por IP y día UTC
-   vercel env add ENABLE_MISTRAL_LIVE production           # true (kill switch)
+   vercel env add LIVE_PROVIDER production                 # groq
+   vercel env add GROQ_API_KEY production --sensitive      # pide el valor de forma interactiva
+   vercel env add GROQ_MODEL production                    # openai/gpt-oss-20b (opcional: es el valor por defecto)
+   vercel env add ENABLE_LIVE_DEMO production              # true (kill switch; sustituye a ENABLE_MISTRAL_LIVE)
+   vercel env add LIVE_DAILY_BUDGET production             # 90 (global, en memoria por instancia)
+   vercel env add LIVE_DAILY_BUDGET_PER_IP production      # 3 por IP y día UTC
    ```
-   Los cambios de variables solo se aplican tras un nuevo despliegue (§6.2).
-6. **Pruebas de humo** (la clave solo en la sesión de la terminal):
+   Si siguen definidas `ENABLE_MISTRAL_LIVE`, `MISTRAL_DAILY_BUDGET` y `MISTRAL_DAILY_BUDGET_PER_IP`, las variables nuevas tienen prioridad; conviene borrar las antiguas. `MISTRAL_API_KEY` ya no se usa con `LIVE_PROVIDER=groq`. Los cambios solo se aplican tras un nuevo despliegue (§6.2).
+5. **Pruebas de humo** (la clave solo en la sesión de la terminal):
    ```bash
-   cd apps/api
-   MISTRAL_API_KEY=... uv run pytest -m mistral_live tests/unit/test_mistral_provider.py   # 1-2 llamadas
-   MISTRAL_API_KEY=... EVAL_LLM_PROVIDER=mistral DATABASE_OWNER_URL=... uv run pytest tests/evals   # ~14-28 llamadas
-   # Tras desplegar: esperar "live_server" y "mistral"
+   # Tras desplegar: esperar "live_server" y "groq"
    curl -s -X POST https://dailyfitness-api.vercel.app/api/v1/coach/prescribe-demo -H "Content-Type: application/json" -d '{"user_id":"demo-fatiga"}' | jq '.source_mode, .llm_provider'
    ```
-7. **Antes de usuarios reales (app final):** pasar al plan de pago (*Scale*), fijar un límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado de una instancia, doc 08 §5.1.1) y pedir por escrito la retención cero (doc 09). Nunca enviar datos reales con el plan gratuito.
-8. **Apagado de emergencia:** `ENABLE_MISTRAL_LIVE=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores.
+6. **Versión oficial (Mistral UE, si se elige):** `LIVE_PROVIDER=mistral`, crédito *prepaid* y límite de gasto mensual en *Billing → Limits* (5 € cubren el peor caso estimado, doc 08 §5.1.1), exclusión del entrenamiento y retención cero por escrito (doc 09). Nunca enviar datos reales a Groq.
+7. **Apagado de emergencia:** `ENABLE_LIVE_DEMO=false` y redespliegue; o revocar la clave en la consola. En ambos casos la demo vuelve a los *snapshots* sin errores. Ante cualquier fallo (402, 429, tiempo agotado o error inesperado) la API sirve el *snapshot* y registra solo el tipo de error y su código seguro.

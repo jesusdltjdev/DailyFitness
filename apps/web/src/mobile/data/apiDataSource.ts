@@ -264,7 +264,7 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
     },
 
     async getPrescription(input: GetPrescriptionInput): Promise<CoachPrescription> {
-      // Live Mistral run when the server allows it; otherwise the server sends the snapshot.
+      // Live run when the server allows it; otherwise the server sends the snapshot.
       let result: Awaited<ReturnType<typeof prescribeDemo>>;
       try {
         result = await prescribeDemo({
