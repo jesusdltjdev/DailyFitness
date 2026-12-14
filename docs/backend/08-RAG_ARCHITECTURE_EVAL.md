@@ -100,7 +100,8 @@ Cada plantilla devuelve 5 fragmentos. `retrieve_evidence` intercala los rankings
 | `gemini` | `gemini-3.5-flash-lite` (`LLM_GEMINI_MODEL`) | No |
 | `openai` | `gpt-6-luna` (`LLM_OPENAI_MODEL`) | `7` |
 | `local_openai_compatible` | `local-model` (`LLM_LOCAL_MODEL`) | `7` |
-| `mistral` (clave de servidor, solo Demo) | `mistral-small-latest` (`MISTRAL_MODEL`) | `7` (`random_seed`) |
+| `mistral` (clave de servidor, solo Demo; UE) | `mistral-small-latest` (`MISTRAL_MODEL`) | `7` (`random_seed`) |
+| `groq` (clave de servidor, solo Demo; EE. UU.) | `openai/gpt-oss-20b` (`GROQ_MODEL`) | `7` (`seed`, mejor esfuerzo) |
 
 Los modelos por defecto **no se han confirmado con una llamada real**. Las URL base de Gemini y OpenAI están fijadas en código; el proveedor local solo existe con `APP_ENV=local`.
 
@@ -133,20 +134,20 @@ Hay un intento y una corrección. Si ambos fallan se sirve una sesión determini
 
 Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura (detalle en el documento 10, §3).
 
-### 5.1.1 Proveedor `mistral` en la demo pública (`ADR-003`)
+### 5.1.1 Proveedor en vivo de la demo pública: `groq` o `mistral` (`ADR-003`)
 
-`POST /api/v1/coach/prescribe-demo` (`prescribeDemo`) responde a la demo en la nube con el RAG real (corpus en Neon, HNSW + RRF, fragmentos citados) y la redacción de Mistral. La web móvil lo usa para cargar la prescripción del Coach.
+`POST /api/v1/coach/prescribe-demo` (`prescribeDemo`) responde a la demo en la nube con el RAG real (corpus en Neon, HNSW + RRF, fragmentos citados) y la redacción del proveedor en vivo configurado (`LIVE_PROVIDER`: `groq` en la demo, `mistral` por defecto en el código). La web móvil lo usa para cargar la prescripción del Coach.
 
 * **Solo perfiles Demo** (`is_demo`): cualquier otro perfil responde `404` sin llamar al proveedor. No escribe nada.
 * **Solo campos sin identificadores:** el mismo *prompt* numérico de §5.1 (sesión prevista, decisión de seguridad, métricas, objetivos y evidencia). Un test de contrato comprueba la URL, las claves del cuerpo y que no viajan `user_id`, nombre ni IP.
-* **Mismo esquema y mismos *guardrails*:** `json_schema` estricto, validación Pydantic, *guardrails* de salida y anclaje de cifras, igual que el modelo local. `source_mode = live_server`, `llm_provider = mistral`.
-* **Clave solo en el servidor:** `MISTRAL_API_KEY` en Vercel. No es BYOK: `X-LLM-Provider: mistral` se rechaza en `/coach/prescribe`. La clave no llega a la base de datos, los *logs*, las respuestas ni la web.
-* **Punto de acceso UE** fijado en código: `https://api.eu.mistral.ai/v1`. *Timeout* de 20 s y un reintento ante *timeout*, `429` o `5xx`.
-* **Presupuesto diario** (día UTC): `LIVE_DAILY_BUDGET` (antes `MISTRAL_DAILY_BUDGET`) para toda la demo y `LIVE_DAILY_BUDGET_PER_IP` por IP, con `MISTRAL_MODEL=mistral-small-latest`. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores están **en memoria y son por instancia** de Vercel, así que no son un tope global exacto: el techo real es el límite de gasto de la consola del proveedor (doc 12 §6.5).
+* **Mismo esquema y mismos *guardrails*:** `json_schema` estricto, validación Pydantic, *guardrails* de salida y anclaje de cifras, igual que el modelo local. `source_mode = live_server`, `llm_provider = groq` o `mistral`.
+* **Clave solo en el servidor:** `GROQ_API_KEY` o `MISTRAL_API_KEY` en Vercel. No es BYOK: `X-LLM-Provider: mistral` y `groq` se rechazan en `/coach/prescribe`. La clave no llega a la base de datos, los *logs*, las respuestas ni la web.
+* **URL fijadas en código:** Mistral UE `https://api.eu.mistral.ai/v1` y Groq (EE. UU.) `https://api.groq.com/openai/v1`. *Timeout* de 20 s y un reintento ante *timeout*, `429` o `5xx`.
+* **Presupuesto diario** (día UTC): `LIVE_DAILY_BUDGET` (antes `MISTRAL_DAILY_BUDGET`) para toda la demo y `LIVE_DAILY_BUDGET_PER_IP` por IP, con `MISTRAL_MODEL=mistral-small-latest` o `GROQ_MODEL=openai/gpt-oss-20b`. Valores por defecto en código: 200 al día en total y 5 por IP. La IP se guarda solo como *hash* con sal diaria y en memoria. Los contadores están **en memoria y son por instancia** de Vercel, así que no son un tope global exacto: el techo real es el límite de gasto de la consola del proveedor (doc 12 §6.5).
 * ***Kill switch*:** `ENABLE_LIVE_DEMO=false` (valor por defecto; el nombre antiguo `ENABLE_MISTRAL_LIVE` sigue valiendo) apaga la llamada sin tocar código.
 * **Respaldo:** si está apagado, sin presupuesto, o ante cualquier error del proveedor o falta de evidencia, se sirve el *snapshot* guardado (`precalculated`) con el mismo aviso de IA del art. 50. El *log* solo registra el tipo de error.
 
-**Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto de producción (3000 al día) el peor caso, con reparación en todas las llamadas, sería ≈ 3,9 $ al día por instancia a precios de lista, pero Groq gratuito no factura. Estas cifras son estimaciones: **no se ha hecho ninguna llamada real** (no hay clave todavía).
+**Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto por defecto del código (200 al día) el peor caso, con reparación en todas las llamadas, sería ≈ 0,26 $ al día por instancia a precios de lista (200 × 0,0013 $); Groq en el plan gratuito no factura. Estas cifras son estimaciones: **no hay ninguna llamada real a Mistral ni a Groq medida o registrada en este repositorio** (Sin verificar).
 
 **Proveedor de la demo (2026-12-14): Groq, no Mistral.** La API de Mistral exige crédito de pago (el plan gratuito responde HTTP 402), así que la demo usa **Groq** (`LIVE_PROVIDER=groq`, plan gratuito sin tarjeta, modelo `openai/gpt-oss-20b`). Groq está en EE. UU.: es aceptable solo porque la demo envía datos inventados y sin identificadores (doc 09 §5). La versión oficial usará un proveedor solo de la UE (Mistral UE con crédito de pago u otro), decisión abierta antes de `v1.0.0`. Si Groq devuelve `402`, `429` o agota el tiempo, el visitante recibe el *snapshot* sin ver ningún error. Límites y variables: doc 12 §6.5.
 

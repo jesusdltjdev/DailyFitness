@@ -734,7 +734,7 @@ def evaluate_safety_guardrails(
 
 ## 6. Matriz Verificable de Pruebas (`pytest` — Mínimo `>= 90 %` Cobertura)
 
-Tabla determinista lista para traducir directamente a pruebas parametrizadas en `apps/api/tests/unit/domain/`. Cubre `CU-02`, `CU-05`, `EVAL-08` y los tres perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`).
+Tabla determinista lista para traducir directamente a pruebas parametrizadas en `apps/api/tests/unit/domain/`. Cubre `CU-02`, `CU-05`, `EVAL-08` y los perfiles Demo (`demo-optimo`, `demo-fatiga`, `demo-doble`; desde `v0.4.0` también `demo-inicio`).
 
 | Caso | Módulo / Cobertura | Input exacto | Expected Output |
 | :--- | :--- | :--- | :--- |

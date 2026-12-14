@@ -26,12 +26,12 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 - **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped live call that is off by default: Groq in the demo, with invented data only; an EU-only provider for the official release). If a draft breaks a safety rule twice, a deterministic session is served instead.
 - **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. The official release will use an EU-only provider (open decision). The older desktop view was retired in v0.5.0.
-- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Current run: 1,303 API tests pass (369 more need a database and are skipped in a plain local run), 180 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-14: 1,308 API tests pass (373 more need a database and are skipped in a plain local run), 180 web unit tests, 99 % coverage of the domain package (90 % enforced). Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
 
 > [!NOTE]
-> Aviso de transparencia (art. 50 del Reglamento de IA de la UE): las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
+> Aviso de transparencia (art. 50 del Reglamento de IA de la UE): las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; si el interruptor del servidor está activado, las genera en el momento Groq (EE. UU.) a partir de cifras inventadas y, ante cualquier fallo, se sirve la guardada. Otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
 
 ## Pruébala en un minuto
 
@@ -79,7 +79,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 | Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
 | Inicio 5K (`demo-inicio`) | Principiante con objetivo de 5K | Plan de 5K para principiante, con sus sesiones precalculadas |
 
-Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). La demo pública **no llama a ningún modelo** mientras se usa.
+Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. La versión oficial usará un proveedor solo de la UE (decisión abierta, no una afirmación de cumplimiento).
 
 <sub>Capturas de la demo pública con perfiles inventados (10 de diciembre de 2026). Recorridos, parciales y series también son sintéticos.</sub>
 
@@ -186,23 +186,25 @@ flowchart LR
     end
 
     INGEST["knowledge/ + ingesta offline<br/>multilingual-e5-small · 384d"]
+    GROQ["Groq (EE. UU.)<br/>demo en vivo, apagado por defecto<br/>solo cifras inventadas"]
 
     U --> WEB
     WEB -- "cliente generado<br/>desde openapi.json" --> FW --> ROUTES
     ROUTES -- "rol dailyfitness_app<br/>+ contexto RLS" --> DB
     AGENT -. "solo Modo Live" .-> LLM
+    AGENT -. "solo si ENABLE_LIVE_DEMO" .-> GROQ
     AGENT -. "async, fail-open" .-> LF
     ROUTES -. "sincronización" .-> GARMIN
     INGEST -. "corpus y plantillas" .-> DB
 ```
 
-La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y usa la misma API a través de [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts); el diagrama describe la versión de escritorio.
+La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y usa la misma API a través de [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts); el diagrama es la arquitectura vigente; la vista de escritorio anterior se retiró en `v0.5.0`.
 
 **Principios de diseño**
 
 - **Dominio puro.** [`app/domain/`](apps/api/app/domain) es Python determinista: sin FastAPI, SQL, HTTP ni LLM. Se prueba con cobertura `>= 90 %` obligatoria.
 - **El modelo propone, el código dispone.** El LLM devuelve un borrador JSON validado por esquema; la sesión final la construye [`session_builder.py`](apps/api/app/agent/session_builder.py) con las zonas y cargas calculadas.
-- **Demo sin coste de inferencia.** En producción el Coach sirve *snapshots* precalculados; el Modo Live (`POST /api/v1/coach/prescribe`) está desactivado por configuración y responde `403`.
+- **Demo sin coste de inferencia.** En producción el Coach sirve *snapshots* precalculados; el Modo Live con clave propia (`POST /api/v1/coach/prescribe`) está desactivado por configuración y responde `403`. La única llamada a un modelo desde producción es `POST /api/v1/coach/prescribe-demo` con Groq (plan gratuito), apagada por defecto (`ENABLE_LIVE_DEMO`), con presupuesto diario y respaldo al *snapshot*.
 - **Contrato primero.** El cliente web en `apps/web/src/api/generated` se genera con `@hey-api/openapi-ts`; no hay tipos HTTP escritos a mano.
 
 ### Flujo de una petición
