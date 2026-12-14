@@ -15,6 +15,8 @@ Un mutante está **muerto** si alguna prueba falla; **vivo** si todas pasan. Un 
 
 ### Resultados
 
+Medidas del 2026-12-14 (primera pasada en #281 y segunda en #290), ejecutadas a mano y no en la CI; no se han repetido para `v0.6.0`.
+
 | Módulo | Mutantes | Antes | Después | Vivos (todos equivalentes) |
 |---|---|---|---|---|
 | `safety_guardrails`, `daily_decision`, `plan_rules`, `replacement`, `periodization`, `weekly_advance`, `hr_zones`, `nutrition_engine` (primera pasada) | 88-357 | 64-84 % | 90-100 % | 0-12 |
