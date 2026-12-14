@@ -222,3 +222,31 @@ def test_profile_serves_the_same_zones_as_the_dashboard(client: TestClient, user
 
 def test_profile_of_the_hidden_personal_user_is_404(client: TestClient) -> None:
     assert client.get("/api/v1/users/personal-garmin/profile").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("user_id", "planned", "done", "missed"),
+    [
+        ("demo-optimo", [6, 6, 6, 6, 6], [6, 5, 6, 6, 6], [0, 1, 0, 0, 0]),
+        ("demo-fatiga", [5, 5, 5, 5, 7], [5, 5, 4, 5, 7], [0, 0, 1, 0, 0]),
+        ("demo-doble", [6, 6, 6, 6, 6], [5, 6, 6, 6, 6], [1, 0, 0, 0, 0]),
+        ("demo-inicio", [4, 4, 4, 3, 4], [4, 2, 4, 2, 4], [0, 2, 0, 1, 0]),
+    ],
+)
+def test_weekly_history_holds_the_finished_weeks_of_the_plan(
+    client: TestClient, user_id: str, planned: list[int], done: list[int], missed: list[int]
+) -> None:
+    """CU-08: 4 seeded past weeks plus the first week of the 14 days; the current week is out."""
+    weeks = dashboard(client, user_id)["weekly_history"]
+
+    assert [week["week_start"] for week in weeks] == [
+        "2026-10-26",
+        "2026-11-02",
+        "2026-11-09",
+        "2026-11-16",
+        "2026-11-23",
+    ]
+    assert [week["sessions_planned"] for week in weeks] == planned
+    assert [week["sessions_done"] for week in weeks] == done
+    assert [week["sessions_missed"] for week in weeks] == missed
+    assert all(week["training_load_au"] > 0 for week in weeks)

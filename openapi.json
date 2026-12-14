@@ -2743,6 +2743,13 @@
             },
             "type": "array",
             "title": "Strength"
+          },
+          "weekly_history": {
+            "items": {
+              "$ref": "#/components/schemas/PlanWeekEntry"
+            },
+            "type": "array",
+            "title": "Weekly History"
           }
         },
         "additionalProperties": false,
@@ -2760,7 +2767,8 @@
           "nutrition",
           "hr_zones",
           "running_efficiency",
-          "strength"
+          "strength",
+          "weekly_history"
         ],
         "title": "Dashboard"
       },
@@ -5423,6 +5431,48 @@
           "days"
         ],
         "title": "PlanWeek"
+      },
+      "PlanWeekEntry": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "week_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Week End"
+          },
+          "sessions_planned": {
+            "type": "integer",
+            "title": "Sessions Planned"
+          },
+          "sessions_done": {
+            "type": "integer",
+            "title": "Sessions Done"
+          },
+          "sessions_missed": {
+            "type": "integer",
+            "title": "Sessions Missed"
+          },
+          "training_load_au": {
+            "type": "number",
+            "title": "Training Load Au"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "week_start",
+          "week_end",
+          "sessions_planned",
+          "sessions_done",
+          "sessions_missed",
+          "training_load_au"
+        ],
+        "title": "PlanWeekEntry",
+        "description": "One finished Monday-Sunday week: planned sessions against recorded ones (CU-08)."
       },
       "PlanWeekFocus": {
         "type": "string",

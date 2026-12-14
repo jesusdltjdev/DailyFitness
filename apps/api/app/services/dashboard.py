@@ -24,6 +24,7 @@ from app.domain.athlete_level import (
     athlete_profile,
 )
 from app.domain.fitness_score import compute_fitness_score
+from app.domain.history import PlannedDay, SessionRecord, compute_plan_weeks
 from app.domain.hr_zones import compute_hr_zones
 from app.domain.hrv_recovery import compute_hrv_recovery
 from app.domain.models import (
@@ -54,12 +55,14 @@ from app.domain.safety_guardrails import evaluate_safety_guardrails
 from app.domain.session_targets import best_e1rm_by_exercise, recent_run_speed
 from app.domain.strength_progression import compute_strength_progression
 from app.domain.training_load import compute_hybrid_load
+from app.domain.weekly_advance import HISTORY_WEEKS
 from app.schemas.dashboard import (
     Dashboard,
     DayBalance,
     DayEntry,
     NutritionBudget,
     NutritionIntake,
+    PlanWeekEntry,
     ProfileSummary,
     WorkoutEntry,
 )
@@ -389,6 +392,31 @@ def _day(window: _Window, day: date) -> DayEntry:
     )
 
 
+def _weekly_history(history: AthleteHistory, as_of: date) -> list[PlanWeekEntry]:
+    weeks = compute_plan_weeks(
+        planned=tuple(
+            PlannedDay(row.log_date, row.planned_session_kind) for row in history.planned_kinds
+        ),
+        sessions=tuple(
+            SessionRecord(a.workout_date, a.discipline, a.duration_min, a.srpe)
+            for a in history.activity
+        ),
+        as_of=as_of,
+        max_weeks=HISTORY_WEEKS,
+    )
+    return [
+        PlanWeekEntry(
+            week_start=week.start,
+            week_end=week.end,
+            sessions_planned=week.sessions_planned,
+            sessions_done=week.sessions_done,
+            sessions_missed=week.sessions_missed,
+            training_load_au=week.training_load_au,
+        )
+        for week in weeks
+    ]
+
+
 def _workout(row: WorkoutRow) -> WorkoutEntry:
     return WorkoutEntry(
         date=row.workout_date,
@@ -575,6 +603,7 @@ def build_dashboard(history: AthleteHistory) -> Dashboard:
         hr_zones=hr_zones(history),
         running_efficiency=efficiency,
         strength=_strength(window),
+        weekly_history=_weekly_history(history, window.today),
     )
 
 

@@ -92,3 +92,78 @@ def compute_week_summary(
             [n.sleep_efficiency_pct for n in slept if n.sleep_efficiency_pct is not None], 1
         ),
     )
+
+
+# Sessions a planned day holds, by planned_session_kind (migrations 003 and 002).
+PLANNED_SESSIONS: dict[str, int] = {
+    "rest": 0,
+    "easy_run": 1,
+    "quality_run": 1,
+    "interval_run": 1,
+    "long_run": 1,
+    "strength": 1,
+    "double_run_strength": 2,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedDay:
+    date: date
+    session_kind: str
+
+
+@dataclass(frozen=True, slots=True)
+class PlanWeek:
+    """One finished Monday-Sunday week of the plan against what was recorded (CU-08)."""
+
+    start: date
+    end: date
+    sessions_planned: int
+    sessions_done: int
+    # Planned sessions of the days that recorded fewer sessions than planned.
+    sessions_missed: int
+    training_load_au: float
+
+
+def compute_plan_weeks(
+    *,
+    planned: tuple[PlannedDay, ...],
+    sessions: tuple[SessionRecord, ...],
+    as_of: date,
+    max_weeks: int,
+) -> tuple[PlanWeek, ...]:
+    """Finished weeks before the week of `as_of`, oldest first: from the first week with a
+    planned day or a session, at most the last `max_weeks`. A week inside that range without
+    data counts as zeros."""
+    require_positive(max_weeks=max_weeks)
+    current = as_of - timedelta(days=as_of.weekday())
+    dates = [d.date for d in planned if d.date < current] + [
+        s.date for s in sessions if s.date < current
+    ]
+    if not dates:
+        return ()
+    first = min(dates)
+    first_week = max(first - timedelta(days=first.weekday()), current - timedelta(weeks=max_weeks))
+    starts = range((current - first_week).days // 7)
+    return tuple(
+        _plan_week(planned, sessions, first_week + timedelta(weeks=index)) for index in starts
+    )
+
+
+def _plan_week(
+    planned: tuple[PlannedDay, ...], sessions: tuple[SessionRecord, ...], start: date
+) -> PlanWeek:
+    end = start + timedelta(days=6)
+    plan = {d.date: PLANNED_SESSIONS[d.session_kind] for d in planned if start <= d.date <= end}
+    week = [s for s in sessions if start <= s.date <= end]
+    done = {day: sum(s.date == day for s in week) for day in plan}
+    return PlanWeek(
+        start=start,
+        end=end,
+        sessions_planned=sum(plan.values()),
+        sessions_done=len(week),
+        sessions_missed=sum(max(0, count - done[day]) for day, count in plan.items()),
+        training_load_au=round_half_up(
+            sum(s.duration_min * s.srpe for s in week if s.srpe is not None), 1
+        ),
+    )
