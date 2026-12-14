@@ -4,6 +4,12 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-14
+
+### Corregido
+
+- Los errores del proveedor LLM ahora son diagnosticables: ante una respuesta no 200 el mensaje de `LLMError` (y el registro) añade un resumen corto y seguro del cuerpo de error estilo OpenAI (`type`, `code`, `message`; máx. 300 caracteres, sin caracteres de control, claves y `Bearer …` sustituidos por `[redacted]`), p. ej. `LLM_HTTP_429: rate_limit_exceeded: … tokens per minute (TPM): Limit 8000 …`. Se registran también `retry-after` y `x-ratelimit-limit-*`/`x-ratelimit-remaining-*` (solo números). Un cuerpo malformado deja solo el código de estado.
+
 ## [0.5.1] - 2026-12-14
 
 ### Añadido
