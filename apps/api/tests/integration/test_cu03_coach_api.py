@@ -155,7 +155,7 @@ def test_provider_failure_is_a_502_without_the_key(
         "/api/v1/coach/prescribe", json={"user_id": "demo-doble"}, headers=HEADERS
     )
     assert response.status_code == 502
-    assert response.json() == {"detail": "LLM_HTTP_401"}
+    assert response.json()["detail"] == "LLM_HTTP_401"
 
 
 def test_personal_profile_can_store_live_runs_and_demos_cannot(

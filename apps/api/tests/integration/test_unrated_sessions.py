@@ -119,7 +119,7 @@ def test_a_demo_session_cannot_be_rated(client: TestClient, user: str) -> None: 
 
     response = client.put(f"{url}/{first['workout_id']}/rpe", json={"srpe": 7})
 
-    assert (response.status_code, response.json()) == (403, {"detail": "DEMO_READ_ONLY"})
+    assert (response.status_code, response.json()["detail"]) == (403, "DEMO_READ_ONLY")
 
 
 def test_unknown_sessions_and_other_disciplines_are_not_found(

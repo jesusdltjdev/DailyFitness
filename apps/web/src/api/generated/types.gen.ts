@@ -734,16 +734,6 @@ export type HrZonesResult = {
     zones: Array<HrZoneRange>;
 };
 
-/**
- * HTTPValidationError
- */
-export type HttpValidationError = {
-    /**
-     * Detail
-     */
-    detail?: Array<ValidationError>;
-};
-
 export type HealthBand = 'green' | 'amber' | 'red';
 
 /**
@@ -1682,6 +1672,52 @@ export type PreviewWeek = {
 };
 
 /**
+ * Problem
+ */
+export type Problem = {
+    /**
+     * Type
+     */
+    type?: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Status
+     */
+    status: number;
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Request Id
+     */
+    request_id?: string | null;
+    /**
+     * Errors
+     */
+    errors?: Array<ProblemField> | null;
+};
+
+/**
+ * ProblemField
+ *
+ * Where a validation failed and which rule; never the submitted value.
+ */
+export type ProblemField = {
+    /**
+     * Loc
+     */
+    loc: Array<string | number>;
+    /**
+     * Type
+     */
+    type: string;
+};
+
+/**
  * ProfileDetail
  *
  * Stored profile parameters plus the zones derived from them.
@@ -1851,6 +1887,16 @@ export type RateSessionRequest = {
      * Srpe
      */
     srpe: number;
+};
+
+/**
+ * ReadyResponse
+ */
+export type ReadyResponse = {
+    /**
+     * Status
+     */
+    status: 'ready';
 };
 
 /**
@@ -2852,34 +2898,6 @@ export type TrainingSession = {
 };
 
 /**
- * ValidationError
- */
-export type ValidationError = {
-    /**
-     * Location
-     */
-    loc: Array<string | number>;
-    /**
-     * Message
-     */
-    msg: string;
-    /**
-     * Error Type
-     */
-    type: string;
-    /**
-     * Input
-     */
-    input?: unknown;
-    /**
-     * Context
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
-};
-
-/**
  * WeekBest
  */
 export type WeekBest = {
@@ -3122,6 +3140,41 @@ export type ListProfilesData = {
     url: '/api/v1/users';
 };
 
+export type ListProfilesErrors = {
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
 export type ListProfilesResponses = {
     /**
      * Successful Response
@@ -3145,16 +3198,38 @@ export type GetDashboardData = {
 
 export type GetDashboardErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile, or no data yet
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
 
 export type GetDashboardResponses = {
     /**
@@ -3179,16 +3254,38 @@ export type GetBiometricsData = {
 
 export type GetBiometricsErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile, or no data yet
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetBiometricsError = GetBiometricsErrors[keyof GetBiometricsErrors];
 
 export type GetBiometricsResponses = {
     /**
@@ -3213,16 +3310,38 @@ export type GetAthleteLevelsData = {
 
 export type GetAthleteLevelsErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetAthleteLevelsError = GetAthleteLevelsErrors[keyof GetAthleteLevelsErrors];
 
 export type GetAthleteLevelsResponses = {
     /**
@@ -3259,12 +3378,30 @@ export type SetAthleteLevelErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type SetAthleteLevelError = SetAthleteLevelErrors[keyof SetAthleteLevelErrors];
 
 export type SetAthleteLevelResponses = {
     /**
@@ -3305,12 +3442,26 @@ export type UndoLevelChangeErrors = {
      */
     409: unknown;
     /**
-     * Validation Error
+     * Content Too Large
      */
-    422: HttpValidationError;
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type UndoLevelChangeError = UndoLevelChangeErrors[keyof UndoLevelChangeErrors];
 
 export type UndoLevelChangeResponses = {
     /**
@@ -3335,16 +3486,38 @@ export type GetProfileData = {
 
 export type GetProfileErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
 
 export type GetProfileResponses = {
     /**
@@ -3377,12 +3550,30 @@ export type UpdateProfileErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
 
 export type UpdateProfileResponses = {
     /**
@@ -3415,12 +3606,30 @@ export type SetGoalErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type SetGoalError = SetGoalErrors[keyof SetGoalErrors];
 
 export type SetGoalResponses = {
     /**
@@ -3445,16 +3654,38 @@ export type GetWeightLogData = {
 
 export type GetWeightLogErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetWeightLogError = GetWeightLogErrors[keyof GetWeightLogErrors];
 
 export type GetWeightLogResponses = {
     /**
@@ -3487,12 +3718,30 @@ export type LogWeightErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type LogWeightError = LogWeightErrors[keyof LogWeightErrors];
 
 export type LogWeightResponses = {
     /**
@@ -3517,16 +3766,38 @@ export type GetTrainingGoalData = {
 
 export type GetTrainingGoalErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetTrainingGoalError = GetTrainingGoalErrors[keyof GetTrainingGoalErrors];
 
 export type GetTrainingGoalResponses = {
     /**
@@ -3559,12 +3830,30 @@ export type SetTrainingGoalErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type SetTrainingGoalError = SetTrainingGoalErrors[keyof SetTrainingGoalErrors];
 
 export type SetTrainingGoalResponses = {
     /**
@@ -3603,9 +3892,25 @@ export type PrescribeLiveErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
     /**
      * The LLM provider rejected or failed the request
      */
@@ -3615,8 +3920,6 @@ export type PrescribeLiveErrors = {
      */
     503: unknown;
 };
-
-export type PrescribeLiveError = PrescribeLiveErrors[keyof PrescribeLiveErrors];
 
 export type PrescribeLiveResponses = {
     /**
@@ -3643,16 +3946,38 @@ export type GetPrescriptionData = {
 
 export type GetPrescriptionErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * No stored prescription for this profile and variant
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetPrescriptionError = GetPrescriptionErrors[keyof GetPrescriptionErrors];
 
 export type GetPrescriptionResponses = {
     /**
@@ -3672,16 +3997,38 @@ export type RecalculateNutritionData = {
 
 export type RecalculateNutritionErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile, or no data yet
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type RecalculateNutritionError = RecalculateNutritionErrors[keyof RecalculateNutritionErrors];
 
 export type RecalculateNutritionResponses = {
     /**
@@ -3701,9 +4048,37 @@ export type PreviewPlanData = {
 
 export type PreviewPlanErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
      * Unknown field, closed choice out of range or invalid combo
      */
     422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
 
 export type PreviewPlanResponses = {
@@ -3724,9 +4099,37 @@ export type AdvancePlanData = {
 
 export type AdvancePlanErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
      * Unknown field, value out of range or past race
      */
     422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
 
 export type AdvancePlanResponses = {
@@ -3747,9 +4150,37 @@ export type ReplaceMissedRunData = {
 
 export type ReplaceMissedRunErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
      * Unknown field, repeated day or the missed day is no run
      */
     422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
 
 export type ReplaceMissedRunResponses = {
@@ -3770,9 +4201,37 @@ export type DecideDailyData = {
 
 export type DecideDailyErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
      * Unknown field, closed choice out of range or invalid combo
      */
     422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
 
 export type DecideDailyResponses = {
@@ -3789,6 +4248,41 @@ export type ListExercisesData = {
     path?: never;
     query?: never;
     url: '/api/v1/exercises';
+};
+
+export type ListExercisesErrors = {
+    /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
 
 export type ListExercisesResponses = {
@@ -3814,16 +4308,38 @@ export type ListStrengthSessionsData = {
 
 export type ListStrengthSessionsErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ListStrengthSessionsError = ListStrengthSessionsErrors[keyof ListStrengthSessionsErrors];
 
 export type ListStrengthSessionsResponses = {
     /**
@@ -3856,12 +4372,30 @@ export type LogStrengthSessionErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type LogStrengthSessionError = LogStrengthSessionErrors[keyof LogStrengthSessionErrors];
 
 export type LogStrengthSessionResponses = {
     /**
@@ -3902,12 +4436,26 @@ export type RateStrengthSessionErrors = {
      */
     409: unknown;
     /**
-     * Validation Error
+     * Content Too Large
      */
-    422: HttpValidationError;
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type RateStrengthSessionError = RateStrengthSessionErrors[keyof RateStrengthSessionErrors];
 
 export type RateStrengthSessionResponses = {
     /**
@@ -3932,16 +4480,38 @@ export type ListExerciseHistoryData = {
 
 export type ListExerciseHistoryErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ListExerciseHistoryError = ListExerciseHistoryErrors[keyof ListExerciseHistoryErrors];
 
 export type ListExerciseHistoryResponses = {
     /**
@@ -3966,16 +4536,38 @@ export type SummarizeStrengthSessionData = {
 
 export type SummarizeStrengthSessionErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type SummarizeStrengthSessionError = SummarizeStrengthSessionErrors[keyof SummarizeStrengthSessionErrors];
 
 export type SummarizeStrengthSessionResponses = {
     /**
@@ -4000,16 +4592,38 @@ export type ListRoutinesData = {
 
 export type ListRoutinesErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile or routine
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ListRoutinesError = ListRoutinesErrors[keyof ListRoutinesErrors];
 
 export type ListRoutinesResponses = {
     /**
@@ -4046,12 +4660,26 @@ export type CreateRoutineErrors = {
      */
     409: unknown;
     /**
-     * Validation Error
+     * Content Too Large
      */
-    422: HttpValidationError;
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type CreateRoutineError = CreateRoutineErrors[keyof CreateRoutineErrors];
 
 export type CreateRoutineResponses = {
     /**
@@ -4088,12 +4716,30 @@ export type DeleteRoutineErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type DeleteRoutineError = DeleteRoutineErrors[keyof DeleteRoutineErrors];
 
 export type DeleteRoutineResponses = {
     /**
@@ -4130,12 +4776,30 @@ export type UpdateRoutineErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type UpdateRoutineError = UpdateRoutineErrors[keyof UpdateRoutineErrors];
 
 export type UpdateRoutineResponses = {
     /**
@@ -4172,12 +4836,26 @@ export type ReorderRoutinesErrors = {
      */
     409: unknown;
     /**
-     * Validation Error
+     * Content Too Large
      */
-    422: HttpValidationError;
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ReorderRoutinesError = ReorderRoutinesErrors[keyof ReorderRoutinesErrors];
 
 export type ReorderRoutinesResponses = {
     /**
@@ -4206,16 +4884,38 @@ export type StartRoutineData = {
 
 export type StartRoutineErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile or routine
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type StartRoutineError = StartRoutineErrors[keyof StartRoutineErrors];
 
 export type StartRoutineResponses = {
     /**
@@ -4240,16 +4940,38 @@ export type ListRoutineSuggestionsData = {
 
 export type ListRoutineSuggestionsErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile or routine
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ListRoutineSuggestionsError = ListRoutineSuggestionsErrors[keyof ListRoutineSuggestionsErrors];
 
 export type ListRoutineSuggestionsResponses = {
     /**
@@ -4274,12 +4996,38 @@ export type ListRunsData = {
 
 export type ListRunsErrors = {
     /**
-     * Validation Error
+     * Forbidden
      */
-    422: HttpValidationError;
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: unknown;
+    /**
+     * Conflict
+     */
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ListRunsError = ListRunsErrors[keyof ListRunsErrors];
 
 export type ListRunsResponses = {
     /**
@@ -4308,16 +5056,38 @@ export type GetRunData = {
 
 export type GetRunErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden run
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetRunError = GetRunErrors[keyof GetRunErrors];
 
 export type GetRunResponses = {
     /**
@@ -4354,12 +5124,30 @@ export type ClearRunIntervalErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type ClearRunIntervalError = ClearRunIntervalErrors[keyof ClearRunIntervalErrors];
 
 export type ClearRunIntervalResponses = {
     /**
@@ -4396,12 +5184,30 @@ export type SetRunIntervalErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type SetRunIntervalError = SetRunIntervalErrors[keyof SetRunIntervalErrors];
 
 export type SetRunIntervalResponses = {
     /**
@@ -4426,16 +5232,38 @@ export type GetHistoryData = {
 
 export type GetHistoryErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetHistoryError = GetHistoryErrors[keyof GetHistoryErrors];
 
 export type GetHistoryResponses = {
     /**
@@ -4460,16 +5288,38 @@ export type GetProgressionData = {
 
 export type GetProgressionErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Unknown or hidden profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetProgressionError = GetProgressionErrors[keyof GetProgressionErrors];
 
 export type GetProgressionResponses = {
     /**
@@ -4494,16 +5344,38 @@ export type GetTrainingPlanData = {
 
 export type GetTrainingPlanErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * No stored plan for this profile
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
 };
-
-export type GetTrainingPlanError = GetTrainingPlanErrors[keyof GetTrainingPlanErrors];
 
 export type GetTrainingPlanResponses = {
     /**
@@ -4542,9 +5414,25 @@ export type GenerateTrainingPlanErrors = {
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
     /**
      * The LLM provider rejected or failed the request
      */
@@ -4554,8 +5442,6 @@ export type GenerateTrainingPlanErrors = {
      */
     503: unknown;
 };
-
-export type GenerateTrainingPlanError = GenerateTrainingPlanErrors[keyof GenerateTrainingPlanErrors];
 
 export type GenerateTrainingPlanResponses = {
     /**
@@ -4575,13 +5461,33 @@ export type SyncGarminData = {
 
 export type SyncGarminErrors = {
     /**
+     * Forbidden
+     */
+    403: unknown;
+    /**
      * Personal profile missing
      */
     404: unknown;
     /**
-     * Validation Error
+     * Conflict
      */
-    422: HttpValidationError;
+    409: unknown;
+    /**
+     * Content Too Large
+     */
+    413: unknown;
+    /**
+     * Unprocessable Content
+     */
+    422: unknown;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+    /**
+     * Internal Server Error
+     */
+    500: unknown;
     /**
      * Garmin request failed
      */
@@ -4591,8 +5497,6 @@ export type SyncGarminErrors = {
      */
     503: unknown;
 };
-
-export type SyncGarminError = SyncGarminErrors[keyof SyncGarminErrors];
 
 export type SyncGarminResponses = {
     /**
@@ -4618,3 +5522,26 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type GetReadyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ready';
+};
+
+export type GetReadyErrors = {
+    /**
+     * Service Unavailable
+     */
+    503: unknown;
+};
+
+export type GetReadyResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadyResponse;
+};
+
+export type GetReadyResponse = GetReadyResponses[keyof GetReadyResponses];
