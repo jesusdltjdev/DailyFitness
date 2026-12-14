@@ -5,6 +5,7 @@
 
 ---
 ## [2026-12-14] — Pruebas de mutación del dominio puro (solo pruebas y `apps/api/scripts/mutation_domain.py`, herramienta de desarrollo bajo demanda, no en CI): ocho módulos críticos pasan de 64-84 % a 90-100 % de mutantes muertos con 8 ficheros `test_mutation_*.py`; los mutantes vivos restantes son equivalentes.
+## [2026-12-14] — Verificación de las 53 referencias de `knowledge/` contra PubMed y Crossref: metadatos correctos, sin retractaciones, sin cambios en el corpus (no hace falta reingestar); dudas de nivel de evidencia por documento en el informe del bus privado.
 ## [2026-12-14] — Fuzzing con Schemathesis (`tests/integration/test_api_fuzz.py`, `RUN_FUZZ=1`, doc `docs/backend/09-FUZZING_API.md`): 0 errores 5xx; el 400 de JSON mal formado pasa a estar documentado y `sleep_*_local` declara `local-date-time` (sin desfase de contrato).
 ## [2026-12-14] — Endurecimiento de *endpoints* públicos: caché TTL (5 min, 16 entradas) del *snapshot* de `prescribe-demo` y `411 LENGTH_REQUIRED` sin `Content-Length` o con `Transfer-Encoding`; doc 12 §4.2.
 
