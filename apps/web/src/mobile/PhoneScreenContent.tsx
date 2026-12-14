@@ -1,30 +1,91 @@
-import { BriefingFlow } from "./briefing/BriefingFlow";
+import { lazy, Suspense } from "react";
 import { useMockStore } from "./MockStoreContext";
-import { OnboardingFlow } from "./onboarding/OnboardingFlow";
-import { HealthConnectionsDetail } from "./profile/HealthConnectionsDetail";
-import { PrivacyAccountDetail } from "./profile/PrivacyAccountDetail";
-import { ProfileHubOverlay } from "./profile/ProfileHubOverlay";
-import { TrainingConfigOverlay } from "./profile/TrainingConfigOverlay";
-import { UnitsNotificationsDetail } from "./profile/UnitsNotificationsDetail";
-import { WeeklySummaryDetail } from "./profile/WeeklySummaryDetail";
-import { ActivityHistoryDetail } from "./tabs/ActivityHistoryDetail";
-import { ConsistencyCalendarDetail } from "./tabs/ConsistencyCalendarDetail";
-import { EntrenoTab } from "./tabs/EntrenoTab";
-import { FuelingDetailView } from "./tabs/FuelingDetailView";
-import { HrvDetailView } from "./tabs/HrvDetailView";
-import { LiveGymView } from "./tabs/LiveGymView";
-import { NutricionTab } from "./tabs/NutricionTab";
-import { PostGymSummaryDetail } from "./tabs/PostGymSummaryDetail";
-import { RestingHrDetailView } from "./tabs/RestingHrDetailView";
 import { ResumenTab } from "./tabs/ResumenTab";
-import { RoutinesCatalogDetail } from "./tabs/RoutinesCatalogDetail";
-import { RunningPreSessionDetail } from "./tabs/RunningPreSessionDetail";
-import { RunSessionDetail } from "./tabs/RunSessionDetail";
-import { SaludTab } from "./tabs/SaludTab";
-import { SleepDetailView } from "./tabs/SleepDetailView";
-import { WeightDetailView } from "./tabs/WeightDetailView";
+
+// Everything except the landing tab (Resumen) loads on demand to keep the first paint small.
+const BriefingFlow = lazy(() =>
+  import("./briefing/BriefingFlow").then((m) => ({ default: m.BriefingFlow })),
+);
+const OnboardingFlow = lazy(() =>
+  import("./onboarding/OnboardingFlow").then((m) => ({ default: m.OnboardingFlow })),
+);
+const HealthConnectionsDetail = lazy(() =>
+  import("./profile/HealthConnectionsDetail").then((m) => ({ default: m.HealthConnectionsDetail })),
+);
+const PrivacyAccountDetail = lazy(() =>
+  import("./profile/PrivacyAccountDetail").then((m) => ({ default: m.PrivacyAccountDetail })),
+);
+const ProfileHubOverlay = lazy(() =>
+  import("./profile/ProfileHubOverlay").then((m) => ({ default: m.ProfileHubOverlay })),
+);
+const TrainingConfigOverlay = lazy(() =>
+  import("./profile/TrainingConfigOverlay").then((m) => ({ default: m.TrainingConfigOverlay })),
+);
+const UnitsNotificationsDetail = lazy(() =>
+  import("./profile/UnitsNotificationsDetail").then((m) => ({
+    default: m.UnitsNotificationsDetail,
+  })),
+);
+const WeeklySummaryDetail = lazy(() =>
+  import("./profile/WeeklySummaryDetail").then((m) => ({ default: m.WeeklySummaryDetail })),
+);
+const ActivityHistoryDetail = lazy(() =>
+  import("./tabs/ActivityHistoryDetail").then((m) => ({ default: m.ActivityHistoryDetail })),
+);
+const ConsistencyCalendarDetail = lazy(() =>
+  import("./tabs/ConsistencyCalendarDetail").then((m) => ({
+    default: m.ConsistencyCalendarDetail,
+  })),
+);
+const EntrenoTab = lazy(() => import("./tabs/EntrenoTab").then((m) => ({ default: m.EntrenoTab })));
+const FuelingDetailView = lazy(() =>
+  import("./tabs/FuelingDetailView").then((m) => ({ default: m.FuelingDetailView })),
+);
+const HrvDetailView = lazy(() =>
+  import("./tabs/HrvDetailView").then((m) => ({ default: m.HrvDetailView })),
+);
+const LiveGymView = lazy(() =>
+  import("./tabs/LiveGymView").then((m) => ({ default: m.LiveGymView })),
+);
+const NutricionTab = lazy(() =>
+  import("./tabs/NutricionTab").then((m) => ({ default: m.NutricionTab })),
+);
+const PostGymSummaryDetail = lazy(() =>
+  import("./tabs/PostGymSummaryDetail").then((m) => ({ default: m.PostGymSummaryDetail })),
+);
+const RestingHrDetailView = lazy(() =>
+  import("./tabs/RestingHrDetailView").then((m) => ({ default: m.RestingHrDetailView })),
+);
+const RoutinesCatalogDetail = lazy(() =>
+  import("./tabs/RoutinesCatalogDetail").then((m) => ({ default: m.RoutinesCatalogDetail })),
+);
+const RunningPreSessionDetail = lazy(() =>
+  import("./tabs/RunningPreSessionDetail").then((m) => ({ default: m.RunningPreSessionDetail })),
+);
+const RunSessionDetail = lazy(() =>
+  import("./tabs/RunSessionDetail").then((m) => ({ default: m.RunSessionDetail })),
+);
+const SaludTab = lazy(() => import("./tabs/SaludTab").then((m) => ({ default: m.SaludTab })));
+const SleepDetailView = lazy(() =>
+  import("./tabs/SleepDetailView").then((m) => ({ default: m.SleepDetailView })),
+);
+const WeightDetailView = lazy(() =>
+  import("./tabs/WeightDetailView").then((m) => ({ default: m.WeightDetailView })),
+);
+
+function ScreenFallback() {
+  return <div className="h-full w-full bg-surface-canvas" aria-busy="true" />;
+}
 
 export function PhoneScreenContent() {
+  return (
+    <Suspense fallback={<ScreenFallback />}>
+      <ActiveScreen />
+    </Suspense>
+  );
+}
+
+function ActiveScreen() {
   const {
     state,
     completeOnboarding,
