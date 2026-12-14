@@ -20,7 +20,7 @@ const FOCUSABLE_SELECTOR =
   "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]";
 
 const CARD =
-  "rounded-[20px] border border-[#3C3C43]/[0.08] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]";
+  "rounded-[22px] border border-border-hairline bg-surface-card p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]";
 
 /**
  * 390-wide iOS bottom sheet displaying the RAG scientific evidence supporting

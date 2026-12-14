@@ -74,6 +74,10 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     // 1. demo-optimo
     expect(await within(phone).findByTestId("fitness-score-value")).toBeDefined();
     expect(within(phone).getByTestId("fitness-score-value").textContent).toBe("88");
+    const optimoRing = within(phone).getByTestId("fitness-score-ring");
+    expect(optimoRing.textContent?.trim()).toBe("88");
+    expect(optimoRing.getAttribute("aria-label")).toBe("Estado físico: 88 sobre 100, Óptimo");
+    expect(within(phone).getByTestId("fitness-status-badge").textContent).toBe("Óptimo");
     expect(within(phone).getByText("Sábado, 5 de diciembre de 2026")).toBeDefined();
     expect(within(phone).getByText("7 h 52 m")).toBeDefined();
     expect(within(phone).getByText("Eficiencia 91%")).toBeDefined();
@@ -87,6 +91,12 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     await waitFor(() => {
       expect(within(phone).getByTestId("fitness-score-value").textContent).toBe("45");
     });
+    const fatigaRing = within(phone).getByTestId("fitness-score-ring");
+    expect(fatigaRing.textContent?.trim()).toBe("45");
+    expect(fatigaRing.getAttribute("aria-label")).toBe(
+      "Estado físico: 45 sobre 100, Fatiga crítica",
+    );
+    expect(within(phone).getByTestId("fitness-status-badge").textContent).toBe("Fatiga crítica");
     expect(within(phone).getByText("4 h 28 m")).toBeDefined();
     expect(within(phone).getByText("32")).toBeDefined();
     expect(within(phone).getByText("Crítica")).toBeDefined();

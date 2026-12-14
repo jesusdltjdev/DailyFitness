@@ -156,7 +156,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     // Switch to Marcos, open Briefing de hoy, keep the stored plan, and switch to Entreno
     fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Cambio moderado/i }));
     fireEvent.click(within(phoneFrame).getByRole("button", { name: "Briefing de hoy" }));
-    for (let step = 0; step < 4; step += 1) {
+    for (let step = 0; step < 5; step += 1) {
       fireEvent.click(within(phoneFrame).getByRole("button", { name: "Siguiente" }));
     }
     fireEvent.click(within(phoneFrame).getByRole("button", { name: "Mantener plan" }));

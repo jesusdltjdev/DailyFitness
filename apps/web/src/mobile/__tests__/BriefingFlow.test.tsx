@@ -167,7 +167,7 @@ function stubBriefingApis(
   );
   const recalculateRequests: RecalculateRequest[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
-    if (request.url.includes("/prescription")) {
+    if (request.url.includes("/prescription") || request.url.includes("/coach/prescribe")) {
       return jsonResponse(200, SAMPLE_PRESCRIPTION_RESPONSE);
     }
     const dashboardMatch = request.url.match(/\/api\/v1\/users\/([^/]+)\/dashboard$/);
@@ -292,8 +292,8 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
 
     // Full-screen immersive mode: bottom tab bar is hidden during briefing
     expect(within(phone).queryByRole("tablist")).toBeNull();
-    expect(progress(phone).getAttribute("aria-valuemax")).toBe("7");
-    expect(within(phone).getAllByTestId("briefing-segment")).toHaveLength(7);
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("8");
+    expect(within(phone).getAllByTestId("briefing-segment")).toHaveLength(8);
 
     // DB_01
     expect(within(phone).getByText("Buenos días, Carlos")).toBeDefined();
@@ -327,15 +327,24 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     expect(within(phone).getByText("Foco de carga · 4 semanas")).toBeDefined();
     assertGuardrails(container);
 
+    // DB_04b (Coach recommendation & Evidence Sheet entry on its own zero-scroll slide)
+    fireEvent.click(within(phone).getByRole("button", { name: "Ver análisis del Coach" }));
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("5");
+    expect(within(phone).getByTestId("briefing-coach-slide")).toBeDefined();
+    expect(await within(phone).findByTestId("coach-recommendation-card")).toBeDefined();
+    expect(within(phone).getByRole("button", { name: "Ver evidencia utilizada" })).toBeDefined();
+    expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
+
     // DB_05a
     fireEvent.click(within(phone).getByRole("button", { name: "Ver entreno de hoy" }));
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
     expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
     expect(within(phone).getByRole("img", { name: "Perfil de zonas de la sesión" })).toBeDefined();
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Ver sesión de gimnasio" }));
 
     // DB_05b (Gym with Frontal + Posterior SVG MuscleMap)
-    expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
     expect(within(phone).getByRole("heading", { name: "Tren Superior A" })).toBeDefined();
     expect(
       within(phone).getByRole("img", { name: "Mapa muscular frontal y posterior" }),
@@ -348,10 +357,10 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     expect(within(phone).getByRole("button", { name: "Posponer / Descanso" })).toBeDefined();
     assertGuardrails(container);
 
-    // Accepting session calls POST /api/v1/daily/decision and advances cleanly to Slide 7 (DB_06b)
+    // Accepting session calls POST /api/v1/daily/decision and advances cleanly to Slide 8 (DB_06b)
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar sesión" }));
     await waitFor(() => {
-      expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
+      expect(progress(phone).getAttribute("aria-valuenow")).toBe("8");
     });
     expect(decisionRequests).toEqual([
       {
@@ -387,8 +396,8 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("fatigue_veto: accept under veto calls decideDaily, preserves stored plan, and advances to DB_06a", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("fatigue_veto");
-    expect(progress(phone).getAttribute("aria-valuemax")).toBe("6");
-    goToSlide(phone, 5);
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("7");
+    goToSlide(phone, 6);
 
     expect(within(phone).getByText("Cambio propuesto · Seguridad")).toBeDefined();
     expect(within(phone).getByText("Rodaje suave Z2 · 30 min")).toBeDefined();
@@ -400,7 +409,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
 
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
     await waitFor(() => {
-      expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
+      expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
     });
     expect(decisionRequests).toEqual([
       {
@@ -427,7 +436,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("fatigue_veto");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     const dialog = within(phone).getByRole("dialog", { name: "Registrar otra actividad" });
@@ -466,7 +475,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("fatigue_veto");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     const dialog = within(phone).getByRole("dialog", { name: "Registrar otra actividad" });
@@ -540,21 +549,21 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     });
 
     const { phone } = openBriefing("fatigue_veto");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
-    // First failure: Accept under veto -> stays on slide 5 with honest Spanish alert
+    // First failure: Accept under veto -> stays on slide 6 with honest Spanish alert
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
     const errorBox = await within(phone).findByTestId("daily-decision-error");
     expect(within(errorBox).getByText(DAILY_DECISION_NETWORK_ERROR_MESSAGE)).toBeDefined();
-    expect(progress(phone).getAttribute("aria-valuenow")).toBe("5");
+    expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
 
-    // Retry succeeds -> advances to slide 6
+    // Retry succeeds -> advances to slide 7
     fireEvent.click(within(errorBox).getByRole("button", { name: "Reintentar" }));
     await waitFor(() => {
-      expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
+      expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
     });
 
-    // Go back to slide 5 and verify modal error + retry
+    // Go back to slide 6 and verify modal error + retry
     fireEvent.click(within(phone).getByRole("button", { name: "Anterior" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     const dialog = within(phone).getByRole("dialog", { name: "Registrar otra actividad" });
@@ -574,7 +583,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
 
   it("fatigue_veto: cancelling the alternative sheet logs nothing", () => {
     const { phone } = openBriefing("fatigue_veto");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Cancelar" }));
     expect(within(phone).queryByRole("dialog")).toBeNull();
@@ -584,7 +593,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("moderate_change: shows Sin veto de seguridad and sends decline without alternative to keep the plan", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("moderate_change");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
     expect(within(phone).getByText("Sin veto de seguridad")).toBeDefined();
     expect(within(phone).getByText("Plan original")).toBeDefined();
@@ -615,7 +624,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("moderate_change: accepts the moderated proposal via decideDaily", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { phone } = openBriefing("moderate_change");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
     fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
     await waitFor(() => {
       expect(
@@ -634,7 +643,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("missed_session: explains re-placement from API without cramming or paying back volume", async () => {
     stubBriefingApis();
     const { container, phone } = openBriefing("missed_session");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
     await waitFor(() => {
       expect(within(phone).getByText("Semana reorganizada")).toBeDefined();
@@ -657,7 +666,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("missed_session: Ver plan opens the Entreno tab", async () => {
     stubBriefingApis();
     const { phone } = openBriefing("missed_session");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
     await waitFor(() => {
       expect(within(phone).getByTestId("missed-session-reallocated")).toBeDefined();
     });
@@ -720,7 +729,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("CU-05 postponed state (hybrid_optimal / demo-optimo): Posponer / Descanso calls recalculate API and updates briefing, Resumen, and Nutrición", async () => {
     const { recalculateRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("hybrid_optimal");
-    goToSlide(phone, 6);
+    goToSlide(phone, 7);
 
     fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
     await waitFor(() => {
@@ -759,7 +768,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("CU-05 restored state (moderate_change / demo-doble): postpones then restores session via recalculate API", async () => {
     const { recalculateRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("moderate_change");
-    goToSlide(phone, 5);
+    goToSlide(phone, 6);
 
     expect(within(phone).getByRole("heading", { name: "Hoy, algo más suave" })).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
@@ -808,7 +817,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     });
 
     const { container, phone } = openBriefing("hybrid_optimal");
-    goToSlide(phone, 6);
+    goToSlide(phone, 7);
 
     fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
     const alert = await within(phone).findByTestId("nutrition-recalculate-error");

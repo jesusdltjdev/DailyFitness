@@ -219,8 +219,8 @@ export function AppleIcon({ color = "#24A148" }: { color?: string }) {
 export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] }) {
   const has = (tag: MuscleGroupTag) => muscleGroups.includes(tag);
   const PRIMARY = "#E06500";
-  const SECONDARY = "#FDBA74";
-  const INACTIVE = "#E2E2E8";
+  const SECONDARY = "#B54708";
+  const INACTIVE = "#E5E5EA";
 
   const chestFill = has("chest") ? PRIMARY : INACTIVE;
   const shouldersFill = has("shoulders") ? PRIMARY : INACTIVE;
@@ -236,7 +236,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
   return (
     <svg
       viewBox="65 242 260 174"
-      className="mx-auto h-[168px] w-full max-w-[260px]"
+      className="mx-auto h-[126px] w-full max-w-[220px]"
       role="img"
       aria-label="Mapa muscular frontal y posterior"
     >

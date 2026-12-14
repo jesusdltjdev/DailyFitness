@@ -28,16 +28,16 @@ export function BriefingProgressBar({
   const isLast = currentIndex === totalSlides - 1;
 
   return (
-    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[var(--phone-top-inset,52px)] pb-2">
+    <div className="relative z-10 flex shrink-0 items-center gap-3 px-4 pt-[var(--phone-top-inset,52px)] pb-1.5">
       {/* Penpot DailyStepper: thin 3px crisp segments with Stories animated active bar */}
-      <div className="relative flex flex-1 items-center py-2">
+      <div className="relative flex flex-1 items-center py-1.5">
         <div
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={totalSlides}
           aria-valuenow={currentIndex + 1}
           aria-label={`Briefing ${currentIndex + 1} de ${totalSlides}: ${slideTitle}`}
-          className="flex w-full gap-[5px]"
+          className="flex w-full gap-[4px]"
         >
           {segments.map((index) => {
             const isPast = index < currentIndex;
@@ -47,15 +47,15 @@ export function BriefingProgressBar({
               <div
                 key={index}
                 data-testid="briefing-segment"
-                className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-[#D1D1D6]"
+                className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-border-hairline"
               >
-                {isPast && <div className="h-full w-full rounded-full bg-[#1C1C1E]" />}
+                {isPast && <div className="h-full w-full rounded-full bg-text-primary" />}
                 {isActive && isAutoAdvancing && (
                   <div
                     key={slideKey}
                     data-testid="briefing-active-fill"
                     data-animated="true"
-                    className="briefing-story-fill h-full w-full origin-left rounded-full bg-[#1C1C1E]"
+                    className="briefing-story-fill h-full w-full origin-left rounded-full bg-text-primary"
                     style={{
                       animationDuration: `${durationMs}ms`,
                       animationPlayState: isPaused ? "paused" : "running",
@@ -66,7 +66,7 @@ export function BriefingProgressBar({
                   <div
                     data-testid="briefing-active-fill"
                     data-animated="false"
-                    className="h-full w-full rounded-full bg-[#1C1C1E]"
+                    className="h-full w-full rounded-full bg-text-primary"
                   />
                 )}
               </div>
@@ -95,7 +95,7 @@ export function BriefingProgressBar({
         type="button"
         aria-label="Cerrar briefing"
         onClick={onClose}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white bg-white/85 text-[#5A5A60] shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-hairline bg-surface-card/90 text-text-secondary shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path
