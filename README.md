@@ -455,7 +455,7 @@ Versión actual: **v0.4.0** ([notas](CHANGELOG.md)). Esta sección describe lo q
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Latencia de los *endpoints* deterministas públicos medida (2026-12-13, commit `6b760ff`, 30 llamadas por *endpoint*, 1 por segundo): mediana de 150 a 263 ms y p95 de 355 a 516 ms, todo 200; solo desde una conexión doméstica y una ejecución, sin comprobar el arranque en frío de Vercel ni de Neon (§7.8 del doc 08). Sin medir desde otras regiones ni con el Modo Live.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
-- El respaldo de las citas es solo léxico y sin umbral (6 de 13 casos con el modelo real); que una cita respalde de verdad el texto en sentido semántico no está medido.
+- El respaldo de las citas es solo léxico y sin umbral (10 de 13 casos con el modelo real en dos ejecuciones tras el cambio de *prompt* de 2026-12-14, antes 5-6 de 13); que una cita respalde de verdad el texto en sentido semántico no está medido.
 - La precisión de HNSW (*recall@10*) solo se midió con vectores sintéticos (§7.6 del doc 08); con el corpus real y con el hardware de Neon Free no está medida.
 
 </details>

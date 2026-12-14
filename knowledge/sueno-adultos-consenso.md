@@ -8,10 +8,10 @@ ref: 25028798 | Milewski MD et al. J Pediatr Orthop. 2014;34(2):129-133 (observa
 ---
 
 ## Cuánto dormir
-La declaración conjunta de la Academia Estadounidense de Medicina del Sueño y la Sleep Research Society recomienda que los adultos duerman siete horas o más por noche de forma habitual. El consenso sobre sueño en deportistas añade que una cifra única no sirve para todos y propone individualizar según la necesidad percibida.
+La declaración conjunta de la Academia Estadounidense de Medicina del Sueño y la Sleep Research Society recomienda que los adultos duerman 7 horas o más por noche de forma habitual. El consenso sobre sueño en deportistas añade que una cifra única no sirve para todos y propone individualizar según la necesidad percibida.
 
 ## Efectos de dormir poco
-Una noche o más sin dormir reduce el rendimiento; el efecto de recortes parciales durante una a tres noches está menos claro. En población general, dormir habitualmente menos de siete horas aumenta la susceptibilidad a infecciones respiratorias. En adolescentes deportistas, dormir menos de ocho horas se asoció con más lesiones, un hallazgo observacional que no demuestra causa.
+Una noche o más sin dormir reduce el rendimiento; el efecto de recortes parciales durante una a tres noches está menos claro. En población general, dormir habitualmente menos de 7 horas aumenta la susceptibilidad a infecciones respiratorias. En adolescentes deportistas, dormir menos de 8 horas se asoció con más lesiones, un hallazgo observacional que no demuestra causa.
 
 ## Decisión tras una noche muy corta
-Regla de DailyFitness, no un umbral de los consensos: con menos de cinco horas de sueño se vetan las zonas Z4 y Z5 y la fuerza máxima ese día, y se propone movilidad suave o descanso.
+Regla de DailyFitness, no un umbral de los consensos: con menos de 5 horas de sueño se vetan las zonas Z4 y Z5 y la fuerza máxima ese día, y se propone movilidad suave o descanso.

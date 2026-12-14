@@ -5,6 +5,8 @@
 
 ---
 
+## [2026-12-14] — Respaldo de las citas del Coach: *prompt* que pide explicar el porqué sin repetir la sesión y nombrar cifras, zonas o tipos de sesión solo si son datos del atleta o los enuncia un fragmento citado; *guardrail* `UNGROUNDED_FIGURE` (cifra con unidad o RPE que no es dato del atleta ni está en un fragmento citado → reparación), con el lector de cifras compartido con la métrica (`app/agent/figure_grounding.py`); corpus con cantidades en cifras (14 documentos, sin cambiar `chunk_id`). `qwen3.5-9b-coach`, 14 perfiles: 5/13 → 10/13 casos en dos ejecuciones, 0 *fallback*, métricas con umbral 14/14. Doc 08 §7.9. Sin cambios de esquema ni de contrato. Neon necesita volver a ejecutar `scripts/ingest_knowledge.py`.
+
 ## [2026-12-13] — Latencia de producción de los *endpoints* deterministas (solo script de desarrollo y docs): `apps/api/scripts/measure_endpoint_latency.py` (30 llamadas por *endpoint*, 1 por segundo, aborta ante 429, cuerpos inventados, sin LLM ni escrituras). Resultados en §7.8 del doc 08 y en «Sin verificar» del `README.md`: mediana 150-263 ms, p95 355-516 ms, todo 200, desde una conexión doméstica.
 
 ## [2026-12-13] — Preparación de la versión `v0.4.0` (solo documentación): `CHANGELOG.md` con la sección `0.4.0`, estado del proyecto del `README.md` (qué está conectado, cifras de §7.6 y §7.7 del doc 08, lo que sigue sin verificar), estado de `CU-06` a `CU-11` en el doc 02 y `MASTER_INDEX.md`. Sin cambios de código, esquema ni contrato.
