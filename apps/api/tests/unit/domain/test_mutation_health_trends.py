@@ -17,6 +17,10 @@ from app.domain.health_trends import (
 AS_OF = date(2026, 3, 10)
 
 
+# Python 3.14.4 (CI) raises TypeError here, 3.14.6 FrozenInstanceError (slotted frozen dataclass).
+FROZEN_ERRORS = (FrozenInstanceError, TypeError)
+
+
 def night(days_ago: int, sleep=None, hrv=None, rhr=None, steps=None) -> NightReading:
     return NightReading(AS_OF - timedelta(days=days_ago), sleep, hrv, rhr, steps)
 
@@ -62,7 +66,7 @@ def test_band_is_converted_back_from_ln_milliseconds() -> None:
 )
 def test_records_are_frozen(record: object) -> None:
     """Kills #2 #3 #4 (frozen=True)."""
-    with pytest.raises(FrozenInstanceError):
+    with pytest.raises(FROZEN_ERRORS):
         record.__setattr__("extra", 1)
 
 

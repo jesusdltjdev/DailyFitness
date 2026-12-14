@@ -18,6 +18,10 @@ from app.domain.progression import (
 AS_OF = date(2026, 3, 11)  # Wednesday
 
 
+# Python 3.14.4 (CI) raises TypeError here, 3.14.6 FrozenInstanceError (slotted frozen dataclass).
+FROZEN_ERRORS = (FrozenInstanceError, TypeError)
+
+
 def dated(day: date, weight: float) -> DatedSet:
     item = StrengthSetInput(
         exercise_id="bench_press",
@@ -114,6 +118,6 @@ def test_week_and_group_records_are_frozen_and_slotted() -> None:
         chest(()),
     )
     for record in records:
-        with pytest.raises(FrozenInstanceError):
+        with pytest.raises(FROZEN_ERRORS):
             record.__setattr__("extra", 1)
         assert not hasattr(record, "__dict__")

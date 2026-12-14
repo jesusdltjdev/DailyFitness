@@ -23,6 +23,10 @@ AS_OF = date(2026, 12, 7)
 FULL_BIOMETRICS = 182
 
 
+# Python 3.14.4 (CI) raises TypeError here, 3.14.6 FrozenInstanceError (slotted frozen dataclass).
+FROZEN_ERRORS = (FrozenInstanceError, TypeError)
+
+
 def ago(days: int) -> date:
     return AS_OF - timedelta(days=days)
 
@@ -182,6 +186,6 @@ def test_recent_runs_are_running_sessions_of_the_last_30_days() -> None:
 )
 def test_records_are_frozen_and_slotted(record: object) -> None:
     """Kills #23-#28 #154 #155 #170 #171 (frozen / slots flags)."""
-    with pytest.raises(FrozenInstanceError):
+    with pytest.raises(FROZEN_ERRORS):
         record.__setattr__("extra", 1)
     assert not hasattr(record, "__dict__")

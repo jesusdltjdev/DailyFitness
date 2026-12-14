@@ -30,6 +30,10 @@ W = Weekday
 ALL_DAYS = frozenset(Weekday)
 
 
+# Python 3.14.4 (CI) raises TypeError here, 3.14.6 FrozenInstanceError (slotted frozen dataclass).
+FROZEN_ERRORS = (FrozenInstanceError, TypeError)
+
+
 def answers(**overrides) -> ColdStartAnswers:
     base = ColdStartAnswers(
         focus=Focus.RUN,
@@ -91,7 +95,7 @@ def test_answer_and_plan_records_are_frozen_and_slotted() -> None:
     records = (answers(), plan.weeks[0], plan.days[0], plan)
     assert isinstance(plan.weeks[0], OutlineWeek) and isinstance(plan.days[0], PlanDay)
     for record in records:
-        with pytest.raises(FrozenInstanceError):
+        with pytest.raises(FROZEN_ERRORS):
             record.__setattr__("extra", 1)
         assert not hasattr(record, "__dict__")
 

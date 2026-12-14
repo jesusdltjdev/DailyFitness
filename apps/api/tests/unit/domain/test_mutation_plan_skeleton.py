@@ -28,6 +28,10 @@ RUNNER = ColdStartAnswers(
 )
 
 
+# Python 3.14.4 (CI) raises TypeError here, 3.14.6 FrozenInstanceError (slotted frozen dataclass).
+FROZEN_ERRORS = (FrozenInstanceError, TypeError)
+
+
 def quality_counts(answers: ColdStartAnswers) -> list[int]:
     skeleton = build_plan_skeleton(answers, MONDAY, SATURDAY, ceiling=1.1)
     return [week.kinds.count("quality_run") for week in skeleton.weeks]
@@ -63,6 +67,6 @@ def test_skeleton_records_are_frozen_and_slotted() -> None:
     """Kills #9-#12."""
     week = SkeletonWeek(0, "build", 1.0, ("rest",) * 7)
     for record in (week, PlanSkeleton(MONDAY, (week,))):
-        with pytest.raises(FrozenInstanceError):
+        with pytest.raises(FROZEN_ERRORS):
             record.__setattr__("extra", 1)
         assert not hasattr(record, "__dict__")
