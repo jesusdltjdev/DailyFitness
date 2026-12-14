@@ -4,7 +4,10 @@ import { MOBILE_AI_NOTICE, type ScenarioProfile, WEEKDAY_NAMES } from "../types"
 
 interface DayOneCalibrationCardProps {
   profile: ScenarioProfile;
+  /** False on rest or missed days: the primary action then opens the briefing. */
+  canStartSession: boolean;
   onStartSession: () => void;
+  onOpenBriefing: () => void;
   onViewPlan: () => void;
   onOpenHealthConnect: () => void;
   onOpenSleep?: () => void;
@@ -14,7 +17,9 @@ interface DayOneCalibrationCardProps {
 
 export function DayOneCalibrationCard({
   profile,
+  canStartSession,
   onStartSession,
+  onOpenBriefing,
   onViewPlan,
   onOpenHealthConnect,
   onOpenSleep,
@@ -231,10 +236,14 @@ export function DayOneCalibrationCard({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={onStartSession}
-            className="rounded-[14px] bg-domain-running-ink py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            onClick={canStartSession ? onStartSession : onOpenBriefing}
+            className={
+              canStartSession
+                ? "rounded-[14px] bg-domain-running-ink py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                : "rounded-[14px] bg-surface-subtle py-2.5 text-[13px] font-semibold text-text-primary transition-colors hover:bg-border-hairline/70"
+            }
           >
-            Empezar sesión
+            {canStartSession ? "Empezar sesión" : "Ver briefing"}
           </button>
           <button
             type="button"
