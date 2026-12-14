@@ -93,7 +93,7 @@ def test_a_provider_failure_falls_back_to_the_snapshot(
 
 
 def test_spent_budget_serves_the_snapshot(mistral: Recorder) -> None:
-    with live_client(live_daily_budget=5, live_daily_budget_per_ip=1) as client:
+    with live_client(live_daily_budget=8, live_daily_budget_per_ip=4) as client:
         first = post(client, **{"x-real-ip": "203.0.113.7"})
         second = post(client, **{"x-real-ip": "203.0.113.7"})
         other = post(client, **{"x-real-ip": "203.0.113.8"})
@@ -143,3 +143,50 @@ def test_any_unexpected_exception_still_serves_the_snapshot(
 
     assert response.status_code == 200
     assert response.json()["source_mode"] == "precalculated"
+
+
+def test_tpm_burst_serves_snapshots_without_calling_the_provider(mistral: Recorder) -> None:
+    with live_client(live_tpm_limit=8000) as client:
+        first = post(client, **{"x-real-ip": "203.0.113.20"})
+        calls_after_first = len(mistral.requests)
+        others = [post(client, **{"x-real-ip": f"203.0.113.{n}"}) for n in (21, 22)]
+
+    assert first.json()["source_mode"] == "live_server"
+    assert [r.json()["source_mode"] for r in others] == ["precalculated"] * 2
+    assert len(mistral.requests) == calls_after_first
+
+
+def test_tpm_off_by_default_lets_every_request_try_live(mistral: Recorder) -> None:
+    with live_client() as client:
+        modes = [
+            post(client, **{"x-real-ip": f"203.0.113.{n}"}).json()["source_mode"] for n in (30, 31)
+        ]
+    assert modes == ["live_server"] * 2
+
+
+def test_a_long_429_falls_back_once_and_blocks_the_next_run(
+    mistral: Recorder, caplog: pytest.LogCaptureFixture
+) -> None:
+    message = "TPM: Limit 8000, Used 4080, Requested 5490. Please try again in 30s"
+    body = {"error": {"type": "tokens", "code": "rate_limit_exceeded", "message": message}}
+    mistral.failures = [httpx.Response(429, json=body)]
+
+    with live_client(live_tpm_limit=8000) as client, caplog.at_level(logging.WARNING):
+        first = post(client, **{"x-real-ip": "203.0.113.40"})
+        calls = len(mistral.requests)
+        second = post(client, **{"x-real-ip": "203.0.113.41"})
+
+    assert calls == 1  # no retry for a 30 s wait
+    assert first.json()["source_mode"] == second.json()["source_mode"] == "precalculated"
+    assert len(mistral.requests) == 1
+    assert "live_fallback reason=provider_429" in caplog.text
+    assert "live_fallback reason=tpm_wait" in caplog.text
+    assert SECRET not in caplog.text
+
+
+def test_the_unused_calls_are_refunded(mistral: Recorder) -> None:
+    with live_client(live_daily_budget=6, live_daily_budget_per_ip=6) as client:
+        runs = [post(client, **{"x-real-ip": "203.0.113.50"}) for _ in range(3)]
+
+    # 6 calls: the 2nd run still fits only because the 1st gave back its 3 unused units.
+    assert [r.json()["source_mode"] for r in runs[:2]] == ["live_server"] * 2

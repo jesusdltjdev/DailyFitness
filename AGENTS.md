@@ -28,7 +28,7 @@ Read `docs/MASTER_INDEX.md` first (its top "Para agentes" list is enough). Searc
 
 ## 3. Git, PRs & Auto-Merge
 - **Branching & Commits:** Short vertical-slice branches (`feat/cu-02-domain-math`) + Conventional Commits (`feat(api):`, `fix(web):`, `test(cu-03):`, `docs(adr):`, `ci:`). Never push directly to `main`.
-- **Auto-Merge (cross-review suspended for now):** The assigned agent passes DoD locally, runs `gh pr create` using `.github/PULL_REQUEST_TEMPLATE.md`, then `gh pr merge <n> --auto --squash --delete-branch`, and finishes without watching CI: a `main` ruleset requires the five checks (`api`, `web`, `contracts`, `compose`, `privacy`). No second-peer review is required.
+- **Auto-Merge (cross-review suspended for now):** The assigned agent passes DoD locally, runs `gh pr create` using `.github/PULL_REQUEST_TEMPLATE.md`, then `gh pr merge <n> --auto --squash --delete-branch`, and finishes without watching CI: a `main` ruleset requires the five checks (`api`, `web`, `contracts`, `compose`, `privacy`). No second-peer review is required. Never add `--author-email`: GitHub then refuses auto-merge ("no verified email"); the owner's "Keep my email addresses private" setting already makes web merges use the noreply address.
 - **Safety Brake:** Halt and write to `.ai-bus/alerts/` if a check fails twice or a PR touches secrets or destructive SQL drops.
 - **Log Hygiene:** Edit only `FRONTEND_LOG.md` or `BACKEND_LOG.md` per branch; update `GLOBAL_LOG.md` only on milestone merges. Keep `.ai-bus/` gitignored.
 

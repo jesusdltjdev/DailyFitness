@@ -8,6 +8,11 @@
 ## [2026-12-14] — Revisión de textos es-ES del móvil: aviso de IA único, porcentajes con espacio
 
 - Aviso del Art. 50 unificado en `MOBILE_AI_NOTICE` (idéntico al `ai_disclaimer` de la API); porcentajes con espacio (`30 %`), `a` en lugar de `@` en ritmos, y dos frases sin matiz médico reescritas. Test `copyConsistency.test.ts`.
+## [2026-12-14] — Estados de error del móvil demostrados con tests
+
+- Un 429 de cualquier llamada de `apiDataSource` muestra el aviso de límite de peticiones con el tiempo de espera de `Retry-After`; sin cabecera, un aviso genérico. El resto de estados (red caída, 500, 422, 404) conservan su mensaje honesto, sin plan ni cifras inventadas.
+- Todos los botones "Reintentar" miden al menos 44 px de alto.
+- Tests: `ApiFailureStates.test.tsx` (7 llamadas × 429/500/red, 404, historial vacío) y `e2e/phone-error-states.spec.ts` (API caída y 429 en onboarding, red caída y 429 en dashboard, carga lenta con esqueleto `role="status"` y marco sin saltos, axe limpio).
 
 ## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
 

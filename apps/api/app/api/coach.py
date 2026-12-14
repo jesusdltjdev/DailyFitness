@@ -18,8 +18,10 @@ from app.agent.contracts import (
 )
 from app.agent.graph import CoachRun, NoEvidenceError, prescribe
 from app.agent.llm import (
+    LIVE_MAX_CALLS,
     LLMClient,
     LLMError,
+    OpenAICompatibleClient,
     ProviderNotAllowedError,
     build_live_client,
     build_llm_client,
@@ -32,7 +34,7 @@ from app.db.session import rls_transaction
 from app.observability import CoachTrace, LangfuseTracer
 from app.schemas.base import StrictModel
 from app.services.dashboard import build_coach_context
-from app.services.live_budget import DailyBudget
+from app.services.live_budget import DailyBudget, TpmGovernor
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["coach"])
@@ -183,10 +185,36 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def get_live_governor(request: Request) -> TpmGovernor:
+    return request.app.state.live_tpm
+
+
+def log_fallback(reason: str) -> None:
+    """One line per snapshot fallback: the reason code only, nothing about the athlete."""
+    logger.warning("live_fallback reason=%s", reason)
+
+
 def run_server_live(
-    context: CoachContext, pool: ConnectionPool, settings: AppSettings, tracer: Tracer
+    context: CoachContext,
+    pool: ConnectionPool,
+    settings: AppSettings,
+    tracer: Tracer,
+    budget: DailyBudget,
+    governor: TpmGovernor,
+    ip: str,
 ) -> DailyPrescription | None:
-    """One live run through the same graph and guardrails; None on ANY failure."""
+    """One live run through the same graph and guardrails; None on ANY failure or refusal.
+
+    Reserves the worst case of provider calls, then refunds the ones the run did not make.
+    """
+    if reason := budget.reserve(ip, LIVE_MAX_CALLS):
+        log_fallback(reason)
+        return None
+    if (ticket := governor.reserve()) is None:
+        budget.refund(ip, LIVE_MAX_CALLS)
+        log_fallback("tpm_wait")
+        return None
+    llm: OpenAICompatibleClient | None = None
     try:
         llm = build_live_client(settings)
         run = traced_run(context, pooled_retriever(pool), llm, tracer, source_mode="live_server")
@@ -194,8 +222,24 @@ def run_server_live(
         # Type and safe code only: never the key, headers or body, nor anything about the athlete.
         code = str(error) if isinstance(error, LLMError) else ""
         logger.warning("Live demo run fell back to the snapshot: %s %s", type(error).__name__, code)
+        governor.settle(ticket, _tokens(llm))
+        if isinstance(error, LLMError) and error.status == 429:
+            governor.rate_limited(ticket, error.retry_after, error.tokens_used)
+            log_fallback("provider_429")
+        else:
+            log_fallback("provider_error")
         return None
+    finally:
+        if llm is not None:
+            budget.refund(ip, LIVE_MAX_CALLS - llm.stats.calls)
+        else:
+            budget.refund(ip, LIVE_MAX_CALLS)
+    governor.settle(ticket, _tokens(llm))
     return run.prescription
+
+
+def _tokens(llm: OpenAICompatibleClient | None) -> int:
+    return sum(llm.usage.values()) if llm else 0
 
 
 @router.post(
@@ -212,6 +256,7 @@ def prescribe_demo(
     settings: AppSettings,
     tracer: Tracer,
     budget: Annotated[DailyBudget, Depends(get_live_budget)],
+    governor: Annotated[TpmGovernor, Depends(get_live_governor)],
 ) -> DailyPrescription:
     """Demo profiles only: a live run when enabled and in budget, else the snapshot.
 
@@ -222,9 +267,13 @@ def prescribe_demo(
     if history is None or not history.user.is_demo or not history.biometrics:
         raise HTTPException(404, "PROFILE_NOT_FOUND")
 
-    if settings.live_demo_enabled and budget.try_spend(client_ip(request)):
+    if not settings.live_demo_enabled:
+        logger.info("live_fallback reason=disabled")
+    else:
         context = build_coach_context(history, body.plan_variant)
-        if live := run_server_live(context, pool, settings, tracer):
+        if live := run_server_live(
+            context, pool, settings, tracer, budget, governor, client_ip(request)
+        ):
             return live
 
     with rls_transaction(pool, user_id=body.user_id) as conn:

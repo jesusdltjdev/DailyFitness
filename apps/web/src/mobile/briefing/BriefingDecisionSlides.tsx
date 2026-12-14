@@ -540,7 +540,7 @@ export function MissedSessionSlide({
             <button
               type="button"
               onClick={onRetry}
-              className="w-full rounded-full bg-macro-protein py-2 text-[13.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 active:scale-[0.99]"
+              className="min-h-[44px] w-full rounded-full bg-macro-protein py-2 text-[13.5px] font-semibold text-surface-card transition-opacity hover:opacity-90 active:scale-[0.99]"
             >
               Reintentar
             </button>
