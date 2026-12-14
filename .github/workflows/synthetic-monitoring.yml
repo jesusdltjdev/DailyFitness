@@ -1,0 +1,76 @@
+name: Synthetic Monitoring
+
+# Smoke checks of the public demo every 6 hours. Best effort, not an SLA: GitHub may delay
+# scheduled runs. The script makes exactly one prescribe-demo request per run.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-monitoring
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Smoke checks of the public demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      failure: ${{ steps.smoke.outputs.failure }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run tools/smoke-prod.sh
+        id: smoke
+        run: |
+          if sh tools/smoke-prod.sh 2>err.log; then
+            exit 0
+          fi
+          cat err.log >&2
+          reason=$(grep -m1 '^FAIL ' err.log || echo "FAIL step=unknown reason=script aborted")
+          echo "failure=$reason" >> "$GITHUB_OUTPUT"
+          echo "::error::$reason"
+          exit 1
+
+  report:
+    name: Open, update or close the monitoring issue
+    needs: smoke
+    if: ${{ always() && needs.smoke.result != 'cancelled' && needs.smoke.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SMOKE_RESULT: ${{ needs.smoke.result }}
+      FAILURE: ${{ needs.smoke.outputs.failure }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Sync the issue with the result
+        run: |
+          set -eu
+          title="Synthetic monitoring: the public demo is failing"
+          gh label create monitoring --color D93F0B \
+            --description "Automated demo availability checks" 2>/dev/null || true
+          open=$(gh issue list --label monitoring --state open --search "$title in:title" \
+            --json number --jq '.[0].number // empty')
+
+          if [ "$SMOKE_RESULT" = failure ]; then
+            body=$(printf 'Failing check: `%s`\nRun: %s' "${FAILURE:-unknown}" "$RUN_URL")
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Still failing. $body"
+            else
+              gh issue create --title "$title" --label monitoring --body "$body"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "Recovered: all smoke checks pass. ${RUN_URL}"
+            gh issue close "$open"
+          fi

@@ -1897,6 +1897,10 @@ export type ReadyResponse = {
      * Status
      */
     status: 'ready';
+    /**
+     * Live Demo
+     */
+    live_demo: 'off' | 'ok' | 'misconfigured';
 };
 
 /**
