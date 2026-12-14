@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-14] — Revisión de textos es-ES del móvil: aviso de IA único, porcentajes con espacio
+
+- Aviso del Art. 50 unificado en `MOBILE_AI_NOTICE` (idéntico al `ai_disclaimer` de la API); porcentajes con espacio (`30 %`), `a` en lugar de `@` en ritmos, y dos frases sin matiz médico reescritas. Test `copyConsistency.test.ts`.
+
 ## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
 
 - Todas las pantallas salvo Resumen (pestañas, detalles, briefing, onboarding, perfil) se cargan con `React.lazy`: el bundle de entrada baja de 954 kB (225 kB gzip) a 462 kB (129 kB gzip); Lighthouse móvil sube a Rendimiento 100 / Accesibilidad 100 (LCP 2,3 s → 0,8 s).

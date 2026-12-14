@@ -14,25 +14,25 @@ const WEEKLY_RUNNING_BARS = [
 const STRENGTH_GROUP_TILES = [
   {
     label: "Pecho y Hombro",
-    delta: "+8,2%",
+    delta: "+8,2 %",
     positive: true,
     path: "M2 15 L12 12 L22 10 L32 6 L42 3",
   },
   {
     label: "Espalda",
-    delta: "+5,4%",
+    delta: "+5,4 %",
     positive: true,
     path: "M2 14 L12 12 L22 9 L32 7 L42 4",
   },
   {
     label: "Pierna",
-    delta: "+11,0%",
+    delta: "+11,0 %",
     positive: true,
     path: "M2 16 L12 13 L22 10 L32 6 L42 2",
   },
   {
     label: "Brazos y Core",
-    delta: "+1,2%",
+    delta: "+1,2 %",
     positive: false,
     path: "M2 14 L12 13 L22 10 L32 9 L42 6",
   },
@@ -133,7 +133,7 @@ function Vo2MaxCard({ isVeto }: { isVeto: boolean }) {
           </div>
           <div className="h-px bg-border-hairline" />
           <div>
-            <p className="text-[14.5px] font-extrabold leading-tight text-text-primary">Top 10%</p>
+            <p className="text-[14.5px] font-extrabold leading-tight text-text-primary">Top 10 %</p>
             <p className="text-[11.5px] font-medium text-[#6C6C72]">para tu edad</p>
           </div>
         </div>
@@ -256,7 +256,7 @@ export function EntrenoProgresionView({
             <span className="text-[13px] font-semibold text-[#6C6C72]">km</span>
           </div>
           <span className="rounded-full bg-[#EAF3FF] px-2.5 py-0.5 text-[11px] font-bold text-[#005EC4]">
-            96% meta
+            96 % meta
           </span>
         </div>
 
@@ -353,7 +353,7 @@ export function EntrenoProgresionView({
             <h2 className="text-[14px] font-bold">Progresión de fuerza</h2>
           </div>
           <span className="tabular-nums rounded-full bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-bold text-[#157A34]">
-            +6,8% · 30D
+            +6,8 % · 30D
           </span>
         </div>
 

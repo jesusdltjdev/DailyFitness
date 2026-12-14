@@ -111,7 +111,8 @@ const RUNNER_LEVEL_OPTIONS: ReadonlyArray<{
   {
     id: "beginner",
     title: "Principiante",
-    description: "Empiezas a correr o retomas tras un parón. Prioridad a constancia sin lesiones.",
+    description:
+      "Empiezas a correr o retomas tras un parón. Prioridad a la constancia y a progresar con calma.",
   },
   {
     id: "intermediate",

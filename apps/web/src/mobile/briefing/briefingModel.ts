@@ -4,13 +4,13 @@ import {
   type DayPlanItem,
   type GymRoutine,
   isDemoScenario,
+  MOBILE_AI_NOTICE,
   type MuscleGroupTag,
   type ScenarioProfile,
   type SessionLogEntry,
 } from "../types";
 
-export const BRIEFING_AI_NOTICE =
-  "Propuesta generada con IA · Orientación deportiva, no consejo médico.";
+export const BRIEFING_AI_NOTICE = MOBILE_AI_NOTICE;
 
 export const BRIEFING_DATE_LABEL = "Viernes, 4 de diciembre";
 
