@@ -26,7 +26,7 @@ function DecisionConfirmationStrip({
   return (
     <output
       aria-live="polite"
-      className="block rounded-[14px] border border-domain-nutrition/30 bg-domain-nutrition/12 px-2.5 py-1.5"
+      className="block rounded-[14px] border border-domain-nutrition/30 bg-domain-nutrition/8 px-2.5 py-1.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <p className="text-[10.5px] font-bold uppercase tracking-wide text-domain-nutrition-ink">
@@ -130,7 +130,7 @@ export function BriefingNutritionSlide({
             </span>
             <span className="text-[14px] font-medium text-text-secondary">kcal</span>
           </p>
-          <span className="shrink-0 rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
+          <span className="shrink-0 rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
             {isRestMode ? "Descanso total" : isGym ? "Fuerza · +extra" : "Base + entreno"}
           </span>
         </div>
@@ -196,8 +196,8 @@ export function BriefingNutritionSlide({
           <span
             className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
               isGym
-                ? "bg-domain-strength/12 text-domain-strength-ink"
-                : "bg-domain-nutrition/12 text-domain-nutrition-ink"
+                ? "bg-domain-strength/8 text-domain-strength-ink"
+                : "bg-domain-nutrition/8 text-domain-nutrition-ink"
             }`}
           >
             {isRestMode ? "Base de descanso" : isGym ? "Foco proteína" : "Carga de carbos"}

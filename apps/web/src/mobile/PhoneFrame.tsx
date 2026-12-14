@@ -212,7 +212,7 @@ function PhoneTabBar({
                 onClick={() => onSelectTab(tab.id)}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-[22px] py-1.5 text-[10.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
                   isActive
-                    ? "bg-domain-running/12 font-semibold text-domain-running-ink"
+                    ? "bg-domain-running/8 font-semibold text-domain-running-ink"
                     : "font-medium text-text-secondary hover:bg-surface-subtle"
                 }`}
               >

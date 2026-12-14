@@ -6,6 +6,10 @@ client never sees them.
 The API key lives only in this object and never appears in errors, logs or traces.
 """
 
+import logging
+import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -26,13 +30,51 @@ TIMEOUT_S = 25.0
 LIVE_TIMEOUT_S = 20.0
 LIVE_RETRIES = 1  # one more try on a timeout, a 429 or a 5xx
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_WAIT_S = 5.0  # a 429 asking for a longer pause is not retried: the run falls back
+DEFAULT_RETRY_WAIT_S = 2.0  # a 429 that says nothing about when to come back
+RUN_DEADLINE_S = 50.0  # whole live run, below the Vercel function limit
+LIVE_MAX_CALLS = 4  # worst case of one live run: 2 draft attempts x (1 call + 1 retry)
 LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
 SERVER_KEY_PROVIDERS = frozenset({"mistral", "groq"})
 SEED = 7  # RNF-07: sent where the provider accepts it
+MAX_DETAIL_CHARS = 300
+RATE_HEADER_PREFIXES = ("x-ratelimit-remaining-", "x-ratelimit-limit-")
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+_KEY_LIKE = re.compile(r"(?:gsk_|sk-)[A-Za-z0-9_\-]+|Bearer\s+\S+", re.IGNORECASE)
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+_TRY_AGAIN = re.compile(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s", re.IGNORECASE)
+_TPM_USED = re.compile(r"Used (\d+)")
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(RuntimeError):
-    """Provider failure. The message is safe to log: it never carries the key."""
+    """Provider failure. The message is safe to log: it never carries the key.
+
+    On a 429, `retry_after` (seconds) and `tokens_used` (the provider's own per-minute count)
+    are the numbers the provider reported, when it reported them.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        retry_after: float | None = None,
+        tokens_used: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.retry_after = retry_after
+        self.tokens_used = tokens_used
+
+
+@dataclass
+class CallStats:
+    """Provider calls actually made by one client: the live budget refunds what was not used."""
+
+    calls: int = 0
+    started: float | None = None
 
 
 class LLMClient(Protocol):
@@ -42,6 +84,71 @@ class LLMClient(Protocol):
     usage: dict[str, int]
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str: ...
+
+
+def _safe_text(value: Any, api_key: str) -> str:
+    text = _CONTROL_CHARS.sub(" ", value if isinstance(value, str) else "").strip()
+    if api_key:
+        text = text.replace(api_key, "[redacted]")
+    return _KEY_LIKE.sub("[redacted]", text)
+
+
+def describe_http_error(response: httpx.Response, api_key: str) -> str:
+    """`LLM_HTTP_<code>` plus a short, scrubbed summary of an OpenAI-style error body.
+
+    Never raises: a body that is not the expected JSON leaves the status code alone.
+    """
+    code = f"LLM_HTTP_{response.status_code}"
+    try:
+        error = response.json()["error"]
+        names = ("type", "code", "message") if isinstance(error, dict) else ()
+        parts = (_safe_text(error.get(name), api_key) for name in names)
+        detail = ": ".join(part for part in parts if part)
+    except ValueError, KeyError, TypeError, AttributeError:
+        return code
+    return f"{code}: {detail}"[:MAX_DETAIL_CHARS] if detail else code
+
+
+def rate_limit_numbers(response: httpx.Response) -> dict[str, str]:
+    """`retry-after` and `x-ratelimit-*` values, only where they are plain numbers."""
+    found: dict[str, str] = {}
+    for name, value in response.headers.items():
+        lowered = name.lower()
+        if (lowered == "retry-after" or lowered.startswith(RATE_HEADER_PREFIXES)) and (
+            _NUMBER.fullmatch(value.strip())
+        ):
+            found[lowered] = value.strip()
+    return found
+
+
+def _error_message(response: httpx.Response) -> str:
+    try:
+        message = response.json()["error"]["message"]
+    except ValueError, KeyError, TypeError, AttributeError:
+        return ""
+    return message if isinstance(message, str) else ""
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    """Seconds to wait: the `retry-after` header, else "try again in 11.775s" in the message."""
+    header = response.headers.get("retry-after", "").strip()
+    if _NUMBER.fullmatch(header):
+        return float(header)
+    if found := _TRY_AGAIN.search(_error_message(response)):
+        return float(found.group(1) or 0) * 60 + float(found.group(2))
+    return None
+
+
+def provider_error(response: httpx.Response, api_key: str) -> LLMError:
+    """The scrubbed error plus, on a 429, the wait and the tokens the provider reported."""
+    rate_limited = response.status_code == 429
+    used = _TPM_USED.search(_error_message(response)) if rate_limited else None
+    return LLMError(
+        describe_http_error(response, api_key),
+        status=response.status_code,
+        retry_after=_retry_after(response) if rate_limited else None,
+        tokens_used=int(used.group(1)) if used else None,
+    )
 
 
 class ProviderNotAllowedError(ValueError):
@@ -63,6 +170,9 @@ class OpenAICompatibleClient:
     # Mistral calls the seed `random_seed`.
     seed_field: str = "seed"
     retries: int = 0
+    stats: CallStats = field(default_factory=CallStats, repr=False)
+    sleep: Callable[[float], None] = field(default=time.sleep, repr=False)
+    clock: Callable[[], float] = field(default=time.monotonic, repr=False)
 
     def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
         body: dict[str, Any] = {
@@ -93,8 +203,11 @@ class OpenAICompatibleClient:
     def _post_with_retries(self, body: dict[str, Any]) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         error = LLMError("LLM_UNREACHABLE")
+        if self.stats.started is None:
+            self.stats.started = self.clock()
         with httpx.Client(timeout=self.timeout_s, transport=self.transport) as client:
-            for _ in range(self.retries + 1):
+            for attempt in range(self.retries + 1):
+                self.stats.calls += 1
                 try:
                     response = client.post(
                         f"{self.base_url}/chat/completions", json=body, headers=headers
@@ -104,10 +217,24 @@ class OpenAICompatibleClient:
                     continue
                 if response.status_code == 200:
                     return response
-                error = LLMError(f"LLM_HTTP_{response.status_code}")
+                error = provider_error(response, self.api_key)
+                logger.warning("%s rate_limit_headers=%s", error, rate_limit_numbers(response))
                 if response.status_code not in RETRYABLE_STATUS:
                     break
+                if response.status_code == 429 and attempt < self.retries:
+                    if (wait := self._rate_limit_wait(error)) is None:
+                        break
+                    self.sleep(wait)
         raise error
+
+    def _rate_limit_wait(self, error: LLMError) -> float | None:
+        """Seconds to wait before the retry, or None when waiting cannot pay off."""
+        wait = DEFAULT_RETRY_WAIT_S if error.retry_after is None else error.retry_after
+        if wait > MAX_RETRY_WAIT_S:
+            return None
+        elapsed = self.clock() - (self.stats.started or 0.0)
+        # The retry itself may take the whole timeout: it must still end inside the run deadline.
+        return wait if elapsed + wait + self.timeout_s <= RUN_DEADLINE_S else None
 
     def _count_tokens(self, reported: Any) -> None:
         if not isinstance(reported, dict):
@@ -143,7 +270,10 @@ def build_llm_client(
 
 
 def build_live_client(
-    settings: Settings, transport: httpx.BaseTransport | None = None
+    settings: Settings,
+    transport: httpx.BaseTransport | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> OpenAICompatibleClient:
     """The server-side demo client for LIVE_PROVIDER, or ProviderNotAllowedError when off."""
     if not settings.live_demo_enabled:
@@ -158,4 +288,6 @@ def build_live_client(
         transport=transport,
         timeout_s=LIVE_TIMEOUT_S,
         retries=LIVE_RETRIES,
+        sleep=sleep,
+        clock=clock,
     )

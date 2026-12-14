@@ -105,7 +105,7 @@ export function HrvDetailView() {
             className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
               isAlert
                 ? "bg-macro-protein/10 text-macro-protein"
-                : "bg-domain-nutrition/12 text-domain-nutrition-ink"
+                : "bg-domain-nutrition/8 text-domain-nutrition-ink"
             }`}
           >
             {statusLabel}

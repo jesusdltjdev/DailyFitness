@@ -18,6 +18,10 @@
 
 ---
 
+## [2026-12-14] — Correos de autor `noreply`, versión única `0.5.1` y pasos del propietario en GitHub
+
+- **Qué se cambió:** `gh pr merge` lleva `--author-email` con la dirección `noreply` en `AGENTS.md`, la regla de gobernanza y ADR-009; `tools/check-commit-emails.sh` en el *job* `privacy` (solo en *push* a `main`); versión `0.5.1` en API, web, `uv.lock`, `openapi.json` y README (igual que el CHANGELOG, sin crear etiqueta); pasos del propietario en doc 12.
+
 ## [2026-12-14] — Auditoría final de honestidad: cifras de pruebas, proveedor en vivo (Groq en la demo, solo UE en la versión oficial), ADR-008 sustituido y enlaces comprobados
 
 - **Qué se cambió:** cifras de pruebas al día (1 308 API, 373 omitidas, 180 web), diagrama y texto de la demo con Groq opcional, doc 09 con Mistral como candidato (no decidido), ADR-008 sustituido, doc 02 con 14 perfiles `eval-rag`, enlaces del CHANGELOG. Detalle en el informe de la auditoría (fuera del repositorio).

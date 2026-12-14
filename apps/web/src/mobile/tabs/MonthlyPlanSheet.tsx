@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { resolveWeekChipData } from "../data";
 import type { DashboardWeekHistory } from "../data/dashboardMapper";
 import {
@@ -10,6 +10,7 @@ import {
   type WeeklyAdvanceReasonTone,
   type WeekPhase,
 } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { PlanCalendarLegend, PlanDayCell, usePrefersReducedMotion } from "./PlanCalendarCells";
 import {
   buildThirtyDayPlanCells,
@@ -99,6 +100,7 @@ export function MonthlyPlanSheet({
   advanceStatus = "idle",
   advanceError = null,
 }: MonthlyPlanSheetProps) {
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose);
   const prefersReducedMotion = usePrefersReducedMotion();
   const { planBlocks, lastWeeklyAdvance } = profile;
   const week1 = profile.fourWeekOutline[0];
@@ -119,16 +121,6 @@ export function MonthlyPlanSheet({
     thirtyDayCells.find((cell) => cell.isToday) ??
     thirtyDayCells[0];
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   const hasSafetyVeto = Boolean(todayItem?.adjustedBySafety || profile.briefing.hasSafetyVeto);
   const storedPlanTitle = todayItem?.storedPlanTitle ?? profile.briefing.storedPlanTitle;
   const showGymToday = Boolean(profile.hasGymAccess && activeRoutine);
@@ -148,6 +140,7 @@ export function MonthlyPlanSheet({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Plan de 4 semanas"
@@ -474,7 +467,7 @@ export function MonthlyPlanSheet({
                 type="button"
                 onClick={() => void onAdvanceWeek()}
                 disabled={isAdvancing}
-                className="rounded-full bg-macro-protein px-3.5 py-1.5 text-[11.5px] font-bold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="min-h-[44px] rounded-full bg-macro-protein px-3.5 py-1.5 text-[11.5px] font-bold text-surface-card transition-opacity hover:opacity-90 disabled:opacity-60"
               >
                 Reintentar
               </button>

@@ -8,6 +8,23 @@
 ## [2026-12-14] — Captura de la demo móvil: vídeo, WebP y stills reproducibles
 
 - `e2e/record-demo.spec.ts` (solo con `RECORD_DEMO=1`, CI lo omite) graba 390×844 el escenario Carlos (demo-optimo), el Evidence Drawer y la sesión no realizada de Elena, con movimiento reducido para que dos grabaciones den el mismo flujo; `scripts/encode-demo.mjs` genera `docs/assets/demo/` (WebP animado, MP4 y 3 stills) y `src/demoAssets.test.ts` vigila el presupuesto de tamaño. Solo datos demo inventados.
+## [2026-12-14] — Estados de error del móvil demostrados con tests
+
+- Un 429 de cualquier llamada de `apiDataSource` muestra el aviso de límite de peticiones con el tiempo de espera de `Retry-After`; sin cabecera, un aviso genérico. El resto de estados (red caída, 500, 422, 404) conservan su mensaje honesto, sin plan ni cifras inventadas.
+- Todos los botones "Reintentar" miden al menos 44 px de alto.
+- Tests: `ApiFailureStates.test.tsx` (7 llamadas × 429/500/red, 404, historial vacío) y `e2e/phone-error-states.spec.ts` (API caída y 429 en onboarding, red caída y 429 en dashboard, carga lenta con esqueleto `role="status"` y marco sin saltos, axe limpio).
+
+## [2026-12-14] — Rendimiento del móvil: pantallas con carga diferida y presupuesto de tamaño en CI
+
+- Todas las pantallas salvo Resumen (pestañas, detalles, briefing, onboarding, perfil) se cargan con `React.lazy`: el bundle de entrada baja de 954 kB (225 kB gzip) a 462 kB (129 kB gzip); Lighthouse móvil sube a Rendimiento 100 / Accesibilidad 100 (LCP 2,3 s → 0,8 s).
+- `pnpm size` (`scripts/check-bundle-size.mjs`) falla si el chunk de entrada, un chunk perezoso, el total JS o el CSS superan el presupuesto gzip; corre en el job `web`.
+- Tests unitarios: `src/test/setup.ts` resuelve los `lazy` de forma anticipada para que las aserciones síncronas sigan valiendo. Sin dependencias sin usar; tipografía del sistema, nada que precargar.
+
+## [2026-12-14] — Accesibilidad del móvil: axe sin críticos, teclado en hojas y objetivos táctiles de 44 px
+
+- Contraste de chips/avatares corregido sin tocar los tokens (fondo sólido en el selector de escenarios, tinte 8 %); nombres accesibles que contienen el texto visible; `<main>` y paneles etiquetados.
+- Hook `useModalA11y`: foco atrapado, Escape cierra solo el modal superior y el foco vuelve al origen en todas las hojas y modales; `prefers-reduced-motion` anula transiciones y animaciones; controles de 44 px mínimo.
+- Spec `e2e/phone-a11y.spec.ts` (axe serious/critical = 0, teclado, movimiento reducido, objetivos táctiles) corre en el job `compose`.
 
 ## [2026-12-14] — Gráficos del móvil: eje de últimos 7 días terminado en hoy y datos fieles a la API (G9c)
 

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
 import {
   buildReferenceLink,
   collectUniqueReferences,
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
 } from "../data";
 import { type CoachPrescription, MOBILE_AI_NOTICE } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { collectEvidenceGlossary, formatEvidenceExcerpt } from "./evidencePlainText";
 
 export interface EvidenceSheetProps {
@@ -15,9 +15,6 @@ export interface EvidenceSheetProps {
   onClose: () => void;
   onRetry: () => void;
 }
-
-const FOCUSABLE_SELECTOR =
-  "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]";
 
 const CARD =
   "rounded-[22px] border border-border-hairline bg-surface-card p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]";
@@ -35,40 +32,7 @@ export function EvidenceSheet({
   onClose,
   onRetry,
 }: EvidenceSheetProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!isOpen || !dialog) return;
-
-    const opener = document.activeElement as HTMLElement | null;
-    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    focusable()[0]?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      if (items.length === 0) return;
-      const edge = event.shiftKey ? items[0] : items.at(-1);
-      const wrapTo = event.shiftKey ? items.at(-1) : items[0];
-      if (document.activeElement === edge || !dialog.contains(document.activeElement)) {
-        event.preventDefault();
-        wrapTo?.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      opener?.focus();
-    };
-  }, [isOpen]);
+  const dialogRef = useModalA11y<HTMLDivElement>(onClose, isOpen);
 
   if (!isOpen) return null;
 
@@ -142,7 +106,7 @@ export function EvidenceSheet({
               <button
                 type="button"
                 onClick={onRetry}
-                className="w-full rounded-full bg-[#C41E16] py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
+                className="min-h-[44px] w-full rounded-full bg-[#C41E16] py-2.5 text-[13.5px] font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.99]"
               >
                 Reintentar
               </button>

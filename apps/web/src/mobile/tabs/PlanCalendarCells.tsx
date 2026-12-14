@@ -73,12 +73,13 @@ export function PlanDayCell({
       data-is-detailed={cell.isDetailed ? "true" : "false"}
       aria-pressed={selected}
       aria-current={cell.isToday ? "date" : undefined}
-      aria-label={cell.ariaLabel}
       onClick={() => onSelect?.(cell)}
       className="flex flex-col items-center gap-1 rounded-[14px] py-1 transition-colors hover:bg-surface-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink"
     >
+      <span className="sr-only">{cell.ariaLabel}</span>
       {showWeekdayLabel && (
         <span
+          aria-hidden="true"
           className={`text-[10.5px] font-semibold ${
             selected || cell.isToday ? "text-text-primary" : "text-text-muted"
           }`}
@@ -87,6 +88,7 @@ export function PlanDayCell({
         </span>
       )}
       <span
+        aria-hidden="true"
         className={`tabular-nums flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold min-[375px]:h-8 min-[375px]:w-8 min-[375px]:text-[13px] ${numberCircleClass}`}
       >
         {cell.dayNumber}
@@ -315,10 +317,10 @@ export function PlanWeekBar({
       <button
         type="button"
         data-testid="week-plan-expand-button"
-        aria-label="Abrir vista de 30 días del plan"
+        aria-label="Desliza o pulsa para ver 30 días del plan"
         aria-expanded={isThirtyDayOpen}
         onClick={onOpenThirtyDayView}
-        className="mt-1.5 flex w-full cursor-grab flex-col items-center gap-1 rounded-[14px] py-1 text-text-muted transition-colors hover:bg-surface-canvas active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink"
+        className="mt-1.5 flex min-h-11 w-full cursor-grab flex-col items-center gap-1 rounded-[14px] py-1 text-text-muted transition-colors hover:bg-surface-canvas active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink"
       >
         <span className="h-1 w-9 rounded-full bg-text-tertiary/60" aria-hidden="true" />
         <span className="text-[10.5px] font-medium">Desliza o pulsa para ver 30 días</span>

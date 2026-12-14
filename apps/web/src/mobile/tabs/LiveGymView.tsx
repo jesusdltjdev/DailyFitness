@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MUSCLE_GROUP_LABELS } from "../briefing/briefingModel";
 import type { EquipmentTag, GymExercise, GymRoutine, GymSessionLogPayload } from "../types";
+import { useModalA11y } from "../useModalA11y";
 import { RoutinePickerSheet } from "./RoutinePickerSheet";
 import { ChevronRightIcon, formatDecimalEs, formatNumberEs } from "./tabShared";
 
@@ -91,6 +92,7 @@ export function LiveGymView({
   const [restPaused, setRestPaused] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
+  const finishDialogRef = useModalA11y<HTMLDivElement>(() => setFinishOpen(false), finishOpen);
   const [selectedSrpe, setSelectedSrpe] = useState<6 | 7 | 8 | 9 | 10>(7);
 
   // Sync exercises when switching routines inside Live Gym.
@@ -505,6 +507,7 @@ export function LiveGymView({
       {/* Finish session closed sRPE (6-10) modal */}
       {finishOpen && (
         <div
+          ref={finishDialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Finalizar entrenamiento"

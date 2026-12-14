@@ -13,7 +13,7 @@ export function ReactiveRestSlide({ profile }: { profile: ScenarioProfile }) {
   return (
     <div className="space-y-2.5" data-testid="reactive-rest-slide">
       <div>
-        <span className="inline-block rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-nutrition-ink">
+        <span className="inline-block rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-nutrition-ink">
           RECUPERACIÓN · DESCANSO
         </span>
         <h2
@@ -36,7 +36,7 @@ export function ReactiveRestSlide({ profile }: { profile: ScenarioProfile }) {
               Presupuesto recalculado
             </h3>
           </div>
-          <span className="rounded-full bg-domain-nutrition/12 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
+          <span className="rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-nutrition-ink">
             Base de descanso
           </span>
         </div>
