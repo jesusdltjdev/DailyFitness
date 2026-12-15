@@ -20,6 +20,12 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Pruebas de la API**: *fuzz* con Schemathesis (#275), segunda tanda de pruebas de propiedades del dominio (#263) y ejecutor de `eval-rag` con límite de ritmo y reanudable para el plan gratuito de Groq (#286).
 - **Vista móvil**: pasada de accesibilidad con axe, teclado y objetivos táctiles (#266); mensaje de límite con tiempo de espera y pruebas de los estados de error (#276); carga diferida de pantallas con presupuesto de tamaño del *bundle* (#268); activos de la demo reproducibles con *script* de captura (#280).
 - **Dependency review** en las PR (#278) y comprobación de los correos de autor de los *commits* (`tools/check-commit-emails.sh`) (#269).
+- **Pruebas de la API y de la web**: tabla *red-team* del filtro no-MDR de salida (#318); cobertura de los servicios de niveles, carreras, historial y rutinas (#319); tercera tanda de pruebas de propiedades del dominio, 19 propiedades (#321); tercera pasada de mutación sobre `records` (51,7 % a 100 %) y `strength_records` (42,5 % a 95,0 %) (#327); pruebas unitarias de utilidades de fecha, ayudantes del *briefing*, textos de evidencia, *steppers* y accesibilidad de los modales (#317).
+- **Pruebas e2e de la vista móvil**: Salud, Nutrición y Live Gym (#333); *reflow* a 320 px, colores forzados, texto grande y contraste (#328).
+- **Documentación de la API**: descripción de las 38 rutas que no la tenían y ejemplos en los esquemas del contrato OpenAPI, sin cambios de comportamiento (#322).
+- **Documentación**: diagramas de arquitectura en Mermaid (`docs/core/ARQUITECTURA_DIAGRAMAS.md`) (#320) y ADR-014 a ADR-018 (presupuesto compartido de la demo, gobernador de *tokens* por minuto, paginador de Entreno, versión única, monitorización sintética) (#315).
+- **Seguridad y cadena de suministro**: licencias de terceros en `NOTICE` y `pip-audit` con lista de riesgos aceptados (#325); la guarda de privacidad detecta además rutas `.fitlog`, correos, coordenadas, IBAN, teléfonos y datos de perfil de Garmin (#329).
+- **Desarrollo local**: *scripts* `doctor` y `up` para preparar el entorno con un solo comando y sección «Inicio rápido» en `CONTRIBUTING.md` (#331).
 
 ### Cambiado
 
@@ -30,11 +36,18 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Gobernanza**: fusiones con correo *noreply* (#269) y sin `--author-email` en los comandos de fusión, que impedía la fusión automática (#279).
 - **CI**: flujos endurecidos (#262). **Dependencias**: `uvicorn[standard]` (#240) y `@types/node` (#260).
 - Por defecto `LIVE_DAILY_BUDGET_PER_IP` pasa de 5 a 20 llamadas (#277).
+- **CI más rápida**: caché de Playwright y de capas de imagen, y las PR que solo tocan documentación omiten los pasos pesados (los *checks* requeridos siguen informando) (#324).
+- **Pruebas independientes de la fecha real**: e2e con reloj congelado, `VITEST_FAKE_NOW` para Vitest y `PYTEST_FAKE_TODAY` para las pruebas unitarias de la API (#326); aserciones débiles reforzadas tras una revisión de calidad de las pruebas (#335).
+- **Rendimiento de la primera carga**: el color de fondo se pinta antes del JavaScript y el presupuesto del *bundle* de entrada es más estricto (#330).
+- **Documentación**: guía de la demo corregida para cambiar de rutina desde el menú de la tarjeta de gimnasio (#301), cifras de versión y migraciones al día (#302) y tercera auditoría de honestidad (cifras de pruebas, ADR 013-018, llamadas de IA de la demo, puertas de auditoría) (#334).
 - **Entreno: «Sesiones de hoy» como pager con puntos**: running y gimnasio del mismo día se deslizan en horizontal con dos puntos (el gimnasio es la segunda sesión); la tarjeta de gimnasio pasa a ser breve, con el botón «Empezar entrenamiento», y «…» abre «Elegir otra rutina»; la tarjeta grande con el mapa corporal se ve ahora en el detalle de la rutina. Con una sola sesión no hay puntos (#299).
 
 ### Corregido
 
 - **Filtro no-MDR más amplio y guarda de privacidad**; los *endpoints* sin estado quedan documentados (#270).
+- **Filtro no-MDR de salida endurecido**: bloquea unidades de dosis, pastillas, antibióticos, recetas y afirmaciones de producto sanitario o de validación clínica, y las variantes de selección y U+034F ya no parten un término (#318).
+- **Filtro no-MDR**: ya no rechaza cifras en ml (por ejemplo «60 ml por kilo y minuto» o «500 ml de agua») como si fueran una dosis (#332).
+- **Seguridad de la CI**: la saneación de `tools/check-doc-links.mjs` se repite hasta estabilizarse (CodeQL) y las imágenes base de Docker se fijan por *digest* (#323).
 - **Filtro no-MDR**: deja de bloquear «frecuencia cardiaca» y resiste los trucos con Unicode (#292).
 - **Resumen de errores del proveedor**: se ocultan también fragmentos de la clave (cualquier tramo de 8 o más caracteres compartidos, sin distinguir mayúsculas), claves partidas por caracteres de control o de ancho cero, credenciales *Basic*, `Bearer:`/`bearer=` y claves de Google `AIza`; solo se analizan los primeros 1000 caracteres (#294).
 - **Primer día**: «Empezar sesión» en la tarjeta del Día 1 abre la sesión de hoy (gimnasio en vivo o sesión previa de running), no el *briefing* (#297).

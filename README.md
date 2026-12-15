@@ -430,7 +430,7 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.6.0** ([notas](CHANGELOG.md)), preparada el 2026-12-14. La API y la web de producción se desplegaron desde `main` en `b7e5bc3` (2026-12-14), con la migración 017 aplicada en Neon; a 2026-12-15 la etiqueta `v0.6.0` aún no existe (la última publicada es `v0.5.0`). Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.6.0** ([notas](CHANGELOG.md)). La API y la web de producción se desplegaron desde `main` en `b7e5bc3` (2026-12-14), con la migración 017 aplicada en Neon. Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); los de por defecto en el código son 200 y 20; las variables de Vercel no se han vuelto a leer hoy): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo. La dirección pública <https://dailyfitness-sigma.vercel.app> es fija (figura en el CV del propietario) y no debe cambiar nunca: pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
 
