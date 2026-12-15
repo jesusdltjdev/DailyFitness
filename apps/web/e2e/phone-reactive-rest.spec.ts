@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { assertClosedInputsAndNoEmojis, openShowcase, selectTab, trackErrors } from "./helpers";
 
 const REST_TITLE = "Día de descanso total";

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const SHORT_VIEWPORT = { width: 1024, height: 600 } as const;
 

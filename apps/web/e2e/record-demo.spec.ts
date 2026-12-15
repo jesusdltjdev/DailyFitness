@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./fixtures";
 import { openShowcase, selectTab } from "./helpers";
 
 // Records the README demo video. Never runs in CI: it needs RECORD_DEMO=1 and

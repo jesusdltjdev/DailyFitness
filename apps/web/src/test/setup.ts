@@ -31,3 +31,10 @@ vi.mock("react", async (importOriginal) => {
 beforeAll(async () => {
   await Promise.all(pendingLoads);
 });
+
+// Date-independence proof: `VITEST_FAKE_NOW=2026-12-07T10:00:00 pnpm vitest run` freezes only `Date`
+// (timers stay real) so the whole suite can be replayed on any weekday.
+const fakeNow = process.env.VITEST_FAKE_NOW;
+if (fakeNow) {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(fakeNow) });
+}
