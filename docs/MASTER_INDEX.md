@@ -14,6 +14,7 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `CHANGELOG.md` y `scripts/release/changelog.py` — historial SemVer (`v0.1.0` a `v0.6.0`; la etiqueta `v0.6.0` aún no existe) y script stdlib de notas — al preparar una *release* o consultar versiones
 - `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
 - `docs/core/00-RECORRIDO-DE-ARQUITECTURA.md` — recorrido de 10 minutos: diagrama, *guardrails* con su prueba, flujo, verificación y lo no construido — para orientarse antes de tocar nada
+- `docs/core/ARQUITECTURA_DIAGRAMAS.md` — seis diagramas Mermaid (despliegue, `prescribe-demo`, grafo, RAG, modelo de datos, maqueta móvil) con sus fuentes en el código — para entender el sistema de un vistazo
 - `docs/learning/00-mapa.md` — guía de estudio del propietario: mapa y ciclo de una petición, una guía por capa, 40 preguntas de entrevista, glosario y 10 ejercicios — para aprender o defender el proyecto (no para agentes)
 - `docs/core/adr/README.md` — índice de los ADR 001-013 con estado y decisión en una línea — al buscar o añadir un ADR
 - `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` — arquitectura del Web MVP — decisiones de arquitectura, infra, CORS/BYOK o RAG
