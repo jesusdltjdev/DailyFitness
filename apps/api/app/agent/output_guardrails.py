@@ -47,19 +47,30 @@ MEDICAL_TERMS = re.compile(
     r"|disease|disorder|syndrome|medicat|\bdrugs?\b|treatment|therap|infection|arrhythm"
     r"|\bfever\b|hypertens|anxiety|depression|\bcardiac\b|heart (?:disease|condition)"
     r"|diabet|\basma\b|asthma|c[aá]ncer|tumou?r|epilep|insulin"
-    r"|dolor\s+(?:en\s+el\s+)?pecho|dolor\s+tor[aá]cic|chest\s+pain",
+    r"|dolor\s+(?:en\s+el\s+)?pecho|dolor\s+tor[aá]cic|chest\s+pain"
+    # Dosage, pills and prescriptions; "dosis" alone stays coaching vocabulary.
+    r"|\d\s*(?:mg|mcg|µg|ml)\b|\bdosage\b|antibi[oó]tic|antibiotic|p[ií]ldora|comprimido"
+    r"|\bpastillas?\s+(?:antes|para)|\bpills?\b|receta\s+m[eé]dica|\bprescription\b"
+    # Medical-device and clinical-validation claims (non-MDR boundary).
+    r"|dispositivo\s+m[eé]dic|medical\s+device|cl[ií]nicamente\s+(?:validad|probad|demostrad)"
+    r"|clinically\s+(?:validated|proven|tested)",
     re.IGNORECASE,
 )
+
+
+def _is_invisible(ch: str) -> bool:
+    """Format characters, variation selectors and the combining grapheme joiner."""
+    return unicodedata.category(ch) == "Cf" or "︀" <= ch <= "️" or ch == "͏"
 
 
 def mentions_medical_terms(text: str) -> bool:
     """The NON_MDR check on a canonical form of the text.
 
-    NFKC composes decomposed accents and folds full-width letters; invisible format
-    characters (zero-width, soft hyphen) are dropped. None of them can split a term past it.
+    NFKC composes decomposed accents and folds full-width letters; invisible characters
+    (zero-width, soft hyphen, variation selectors) are dropped. None can split a term past it.
     """
     canonical = unicodedata.normalize("NFKC", text)
-    visible = "".join(ch for ch in canonical if unicodedata.category(ch) != "Cf")
+    visible = "".join(ch for ch in canonical if not _is_invisible(ch))
     return MEDICAL_TERMS.search(visible) is not None
 
 
