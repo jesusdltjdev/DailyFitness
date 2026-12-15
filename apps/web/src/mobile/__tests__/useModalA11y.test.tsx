@@ -1,0 +1,89 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useModalA11y } from "../useModalA11y";
+
+afterEach(cleanup);
+
+function Dialog({ onClose, label }: { onClose: () => void; label: string }) {
+  const ref = useModalA11y<HTMLDivElement>(onClose);
+  return (
+    <div ref={ref} role="dialog" aria-label={label}>
+      <button type="button">Primero</button>
+      <button type="button">Último</button>
+    </div>
+  );
+}
+
+function Host({ onClose }: { onClose: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Abrir
+      </button>
+      {open && (
+        <Dialog
+          label="Hoja"
+          onClose={() => {
+            onClose();
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+describe("useModalA11y", () => {
+  it("moves focus to the first focusable element on open", () => {
+    render(<Dialog onClose={vi.fn()} label="Hoja" />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Primero" }));
+  });
+
+  it("calls onClose on Escape", () => {
+    const onClose = vi.fn();
+    render(<Dialog onClose={onClose} label="Hoja" />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("wraps Tab from the last element to the first", () => {
+    render(<Dialog onClose={vi.fn()} label="Hoja" />);
+    screen.getByRole("button", { name: "Último" }).focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Primero" }));
+  });
+
+  it("wraps Shift+Tab from the first element to the last", () => {
+    render(<Dialog onClose={vi.fn()} label="Hoja" />);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Último" }));
+  });
+
+  it("only the innermost dialog reacts to Escape", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    render(
+      <>
+        <Dialog onClose={outer} label="Externa" />
+        <Dialog onClose={inner} label="Interna" />
+      </>,
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("returns focus to the opener when closed", () => {
+    const onClose = vi.fn();
+    render(<Host onClose={onClose} />);
+    const opener = screen.getByRole("button", { name: "Abrir" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog", { name: "Hoja" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+});

@@ -5,7 +5,7 @@ Siglas que aparecen en esta guía y en los documentos del repositorio. Entre par
 | Sigla | Significado | En este proyecto |
 | :--- | :--- | :--- |
 | ACWR | *Acute:Chronic Workload Ratio*, cociente de carga aguda y crónica | EWMA de 7 y 28 días (`app/domain/training_load.py`) |
-| ADR | *Architecture Decision Record*, registro de decisión de arquitectura | `docs/core/adr/` (001-012) |
+| ADR | *Architecture Decision Record*, registro de decisión de arquitectura | `docs/core/adr/` (001-013) |
 | AI Act | Reglamento (UE) 2024/1689 de Inteligencia Artificial | Art. 50: aviso de IA (`AI_NOTICE`), doc 09 §6 |
 | API | *Application Programming Interface* | `apps/api` (FastAPI) |
 | AST | *Abstract Syntax Tree*, árbol sintáctico | Test de pureza del dominio |

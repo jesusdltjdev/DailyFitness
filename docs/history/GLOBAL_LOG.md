@@ -18,6 +18,10 @@
 
 ---
 
+## [2026-12-15] — ADR-014 a ADR-018: decisiones recientes sin registro
+- **Qué se cambió:** cinco ADR nuevos (presupuesto compartido de la demo, gobernador TPM, paginador de Entreno, versión única, monitorización sintética) e índice. Sin cambios de código.
+- **Pendiente:** ADR-017 queda como propuesta hasta que exista un *check* automático de versiones.
+
 ## [2026-12-14] — Arranque local verificado desde un clon limpio y comprobación de salud de la API en Compose
 - **Qué se cambió:** `compose.yaml` con `healthcheck` en `api` (`/health`); `API_PORT` y `WEB_PORT` en `.env.example`; sección «Arranque local» del README con puertos, comprobación con `curl` y limpieza.
 - **Archivos afectados:** `compose.yaml`, `.env.example`, `README.md`.

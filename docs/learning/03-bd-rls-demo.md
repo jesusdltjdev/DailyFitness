@@ -1,6 +1,6 @@
 # 03. Base de datos, RLS y Demo de solo lectura
 
-Archivos: `apps/api/db/migrations/` (001 a 016), `apps/api/db/seed_base.sql`, `apps/api/db/seed_demo_prescriptions.sql`, `apps/api/app/db/`. Especificación: [doc 03, esquema y RLS](../backend/03-DATABASE_SCHEMA_RLS.md).
+Archivos: `apps/api/db/migrations/` (001 a 017), `apps/api/db/seed_base.sql`, `apps/api/db/seed_demo_prescriptions.sql`, `apps/api/app/db/`. Especificación: [doc 03, esquema y RLS](../backend/03-DATABASE_SCHEMA_RLS.md).
 
 ## Qué hace
 

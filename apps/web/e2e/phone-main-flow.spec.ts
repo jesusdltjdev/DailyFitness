@@ -202,10 +202,13 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       testGuide(page).getByText(/Objetivo 10K \(18 abr 2027\) · 5 días\/sem · Gimnasio/),
     ).toBeVisible();
 
-    // Strength today with gym: "Empezar sesión" opens the live gym view (not the briefing)
-    // and Volver returns to the Resumen day-one card.
+    // "Empezar sesión" opens today's session (live gym on a strength day, running pre-session
+    // on a run day; the plan follows the real weekday) and never the briefing.
+    // Volver returns to the Resumen day-one card.
     await phone.getByRole("button", { name: "Empezar sesión" }).click();
-    await expect(phone.getByTestId("live-gym-view")).toBeVisible();
+    await expect(
+      phone.getByTestId("live-gym-view").or(phone.getByTestId("running-pre-session-detail")),
+    ).toBeVisible();
     await expect(phone.getByTestId("briefing-flow")).toHaveCount(0);
     await phone.getByRole("button", { name: /Volver/ }).click();
     await expect(phone.getByTestId("state-01-calibration")).toBeVisible();
