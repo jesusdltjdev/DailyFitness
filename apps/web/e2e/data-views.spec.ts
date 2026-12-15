@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   assertClosedInputsAndNoEmojis,
   MOBILE_AI_NOTICE,

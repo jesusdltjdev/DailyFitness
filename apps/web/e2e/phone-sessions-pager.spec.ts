@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { openShowcase, selectTab, trackErrors } from "./helpers";
 
 test.describe("Entreno sessions pager (running + gym today)", () => {

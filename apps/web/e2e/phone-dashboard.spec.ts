@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { assertClosedInputsAndNoEmojis, openShowcase, selectTab, trackErrors } from "./helpers";
 
 test.describe("Demo tabs live dashboard reads (CU-01, RF-01)", () => {

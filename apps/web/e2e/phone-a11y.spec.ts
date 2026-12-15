@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { test } from "./fixtures";
 import { openShowcase, selectTab } from "./helpers";
 
 const BLOCKING_IMPACTS = ["serious", "critical"];

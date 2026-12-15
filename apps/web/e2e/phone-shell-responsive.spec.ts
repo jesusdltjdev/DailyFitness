@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { assertClosedInputsAndNoEmojis, selectTab, trackErrors } from "./helpers";
 
 const IPHONE_ASPECT_RATIO = 390 / 844;
