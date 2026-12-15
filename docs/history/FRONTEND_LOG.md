@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-15] — Guía de la demo: cambio de rutina tras el pager
+
+- El paso 3 de la guía de pruebas de la demo (`scenarios.ts`) ya no manda a «Elegir otra rutina» en Entreno a secas: indica deslizar a la sesión de gimnasio, pulsar «···» y elegir la rutina.
+
 ## [2026-12-14] — Documentación e imágenes tras el pager de Entreno
 
 - `movil-portada.webp` y la demo (`demo-movil.webp` y `.mp4`, ~60 s) se regrabaron con la pantalla Entreno como pager (puntos visibles y deslizamiento a la tarjeta de gimnasio); `record-demo.spec.ts` añade ese tramo y usa `exact: true` en «Briefing de hoy». README, `04-UI_UX_GUIDELINES.md` y `08-GRABAR_LA_DEMO.md` describen el pager; `CHANGELOG.md` pasa el pager y las correcciones #292, #294, #297 y #298 a `[0.6.0]`.
