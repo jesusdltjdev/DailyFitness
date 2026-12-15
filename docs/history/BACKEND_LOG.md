@@ -4,6 +4,8 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-15] — Guardia de privacidad endurecida (`tools/privacy-guard.sh`): `.fitlog`, correos reales, pares latitud/longitud, IBAN, teléfonos, URL de Garmin Connect con id y claves JSON de perfil Garmin (`userProfilePk`, `displayName`…), con lista de excepciones documentada y pruebas positivas y negativas en `test_privacy_guard.py`; cero falsos positivos en el árbol actual.
+
 ## [2026-12-15] — Red team del filtro no-MDR: 106 casos ES/EN en `tests/unit/agent/test_guardrail_redteam.py` (diagnóstico, medicación y dosis, dispositivo médico, trucos Unicode, inyección en el borrador, falsos positivos); el filtro bloquea ahora dosis en mg/ml, pastillas, antibióticos, receta médica, «dispositivo médico», «clínicamente validado» y descarta selectores de variación y CGJ.
 ## [2026-12-14] — Re-auditoría de seguridad: el resumen de errores del proveedor LLM oculta también trozos de la clave (8 caracteres seguidos, sin distinguir mayúsculas, aunque vengan partidos por caracteres de control o invisibles), credenciales `Basic`, `Bearer:`/`bearer=` y claves `AIza…`, y solo examina los primeros 1000 caracteres del cuerpo; pruebas adversariales en `test_llm_error_redaction.py`.
 ## [2026-12-14] — Re-auditoría de seguridad: el filtro no-MDR deja de bloquear «frecuencia cardiaca» (`cardiac` solo como palabra inglesa), corrige la regla «lesión cardiaca» (no casaba con tilde), normaliza el texto (NFKC, sin caracteres invisibles) antes de buscar y añade diabetes, asma, cáncer, tumor, epilepsia, insulina y dolor en el pecho.
