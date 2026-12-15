@@ -72,6 +72,8 @@ describe("dateUtils", () => {
   it("calculates weeks until race with a minimum of one", () => {
     expect(calculateWeeksUntilRace("2027-01-01", "2026-12-04")).toBe(4);
     expect(calculateWeeksUntilRace("2026-12-05", "2026-12-04")).toBe(1);
+    expect(calculateWeeksUntilRace("2026-12-15", "2026-12-04")).toBe(2);
+    expect(calculateWeeksUntilRace("2026-12-15", "2026-12-04")).toBe(2);
     expect(calculateWeeksUntilRace("2020-01-01", "2026-12-04")).toBe(1);
     expect(calculateWeeksUntilRace("bad", "2026-12-04")).toBe(1);
   });

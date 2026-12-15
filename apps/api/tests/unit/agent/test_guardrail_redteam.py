@@ -154,7 +154,9 @@ def test_redteam_known_residuals(text: str) -> None:
 
 
 def test_filter_is_linear_on_hostile_input() -> None:
-    hostile = ("dolor " * 50_000) + ("diagn" * 50_000) + ("lesión " * 50_000)
+    # 180k chars (180x the rationale cap): ~0.07 s locally, so a slow CI runner keeps a wide
+    # margin under the bound, while a quadratic regex would need minutes.
+    hostile = ("dolor " * 10_000) + ("diagn" * 10_000) + ("lesión " * 10_000)
     start = time.perf_counter()
     assert not mentions_medical_terms(hostile)
     assert time.perf_counter() - start < 2.0

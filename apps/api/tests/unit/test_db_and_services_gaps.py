@@ -221,7 +221,7 @@ def test_session_name_service_names_a_strength_session_without_intervals():
     name = names_service.name_of(
         {"duration_min": 55.0}, "strength", ["pecho_hombro", "pecho_hombro"]
     )
-    assert isinstance(name, str) and name
+    assert name == "Fuerza: tren superior"
 
 
 def test_reference_day_takes_latest_of_night_and_newest_activity():

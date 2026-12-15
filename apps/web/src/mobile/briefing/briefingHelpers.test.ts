@@ -36,13 +36,13 @@ describe("getSleepStages", () => {
   });
 
   it("falls back to 7h24 when the duration label is unparseable", () => {
-    const deep = getSleepStages(80, "sin datos")[0];
-    expect(deep?.durationLabel).toMatch(/^\d+h \d{2}m$/);
+    expect(getSleepStages(80, "sin datos")).toEqual(getSleepStages(80, "7 h 24 m"));
+    expect(getSleepStages(80, "sin datos")[0]?.durationLabel).toBe("1h 33m");
   });
 
   it("formats sub-hour stage durations without hours", () => {
     const awake = getSleepStages(80, "3 h")[3];
-    expect(awake?.durationLabel).toMatch(/^\d+m$/);
+    expect(awake?.durationLabel).toBe("11m");
   });
 });
 
