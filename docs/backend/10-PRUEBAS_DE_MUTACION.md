@@ -30,5 +30,7 @@ Medidas del 2026-12-14 (primera pasada en #281 y segunda en #290), ejecutadas a 
 | `fitness_score` | 86 | 93,0 % | 100 % | 0 |
 | `plan_skeleton` | 43 | 62,8 % | 97,7 % | 1 |
 | `cold_start_plan` | 231 | 74,9 % | 96,5 % | 8 |
+| `records` (tercera pasada, 2026-12-15) | 29 | 51,7 % | 100 % | 0 |
+| `strength_records` (tercera pasada, 2026-12-15) | 40 | 42,5 % | 95,0 % | 2 |
 
-Las puntuaciones se miden con los ficheros de prueba propios de cada módulo (`tests/unit/domain/test_mutation_*.py` más las pruebas existentes), no con toda la suite. Quedan sin mutar `plan_quality`, `strength_records`, `records`, `run_detail`, `history`, `grade_adjusted_pace`, `interval_detection`, `running_efficiency`, `session_names`, `routine_names`, `body_composition`, `health_bands`, `numeric` y `models`.
+Las puntuaciones se miden con los ficheros de prueba propios de cada módulo (`tests/unit/domain/test_mutation_*.py` más las pruebas existentes), no con toda la suite. `plan_quality` se midió en la tercera pasada (80,2 %, 96 mutantes) sin añadir pruebas. Quedan sin mutar `run_detail`, `history`, `grade_adjusted_pace`, `interval_detection`, `running_efficiency`, `session_names`, `routine_names`, `body_composition`, `health_bands`, `numeric` y `models`.
