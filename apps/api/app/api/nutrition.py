@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/v1/nutrition", tags=["nutrition"])
 def recalculate(
     body: RecalculateRequest, pool: Pool, settings: AppSettings
 ) -> NutritionRecalculation:
+    """Recalculate calorie and macro targets from the stored profile and today's activity."""
     with rls_transaction(
         pool, user_id=body.user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

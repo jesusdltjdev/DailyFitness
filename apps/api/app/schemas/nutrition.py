@@ -12,7 +12,9 @@ from app.schemas.base import StrictModel
 class RecalculateRequest(StrictModel):
     """Closed inputs only (RF-05). `planned_workout` restores the planned session."""
 
-    user_id: str = Field(pattern=r"^[a-z0-9-]{3,48}$")
+    user_id: str = Field(
+        pattern=r"^[a-z0-9-]{3,48}$", description="Profile identifier.", examples=["demo-runner"]
+    )
     plan_variant: PlanVariant
 
 

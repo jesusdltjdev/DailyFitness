@@ -177,6 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", operation_id="getHealth", tags=["system"])
     def get_health() -> HealthResponse:
+        """Liveness probe: returns 200 while the process is up."""
         return HealthResponse(status="ok")
 
     @app.get(

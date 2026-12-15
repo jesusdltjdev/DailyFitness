@@ -47,6 +47,7 @@ CLOCK_SKEW = timedelta(minutes=10)
 
 @router.get("/exercises", operation_id="listExercises")
 def list_exercises() -> ExerciseCatalog:
+    """List the closed catalogue of strength exercises."""
     return ExerciseCatalog(
         exercises=[
             ExerciseInfo(
@@ -67,6 +68,7 @@ def list_exercises() -> ExerciseCatalog:
     responses={404: {"description": "Unknown or hidden profile"}},
 )
 def list_sessions(user_id: UserId, pool: Pool, settings: AppSettings) -> StrengthSessionList:
+    """List the athlete's logged strength sessions, newest first."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
@@ -88,6 +90,7 @@ def list_sessions(user_id: UserId, pool: Pool, settings: AppSettings) -> Strengt
 def log_session(
     user_id: UserId, body: StrengthSessionRequest, pool: Pool, settings: AppSettings
 ) -> None:
+    """Log a strength session with its sets. Returns no content on success."""
     if body.started_at > datetime.now(UTC) + CLOCK_SKEW:
         raise HTTPException(422, "SESSION_IN_THE_FUTURE")
     with rls_transaction(
@@ -173,6 +176,7 @@ def _history(user_id: str, pool: Pool, settings: AppSettings) -> list[DatedSet]:
     responses={404: {"description": "Unknown or hidden profile"}},
 )
 def exercise_history(user_id: UserId, pool: Pool, settings: AppSettings) -> ExerciseHistoryList:
+    """Return the history of one exercise for the athlete: sets, volume and records."""
     return ExerciseHistoryList(
         exercises=[
             ExerciseHistoryItem(

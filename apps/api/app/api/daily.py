@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/v1/daily", tags=["daily"])
     responses={422: {"description": "Unknown field, closed choice out of range or invalid combo"}},
 )
 def decide(body: DailyDecisionRequest) -> DailyDecision:
+    """Compute today's training decision (go, adapt or rest) from the submitted recovery signals."""
     try:
         result = decide_daily(
             saved_kind=body.saved_kind,

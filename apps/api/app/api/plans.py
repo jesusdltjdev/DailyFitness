@@ -48,6 +48,7 @@ router = APIRouter(prefix="/api/v1/plans", tags=["plans"])
     responses={422: {"description": "Unknown field, closed choice out of range or invalid combo"}},
 )
 def preview_plan(body: PlanPreviewRequest) -> PlanPreview:
+    """Preview a running plan for the submitted goal without storing it."""
     safety = decision_for_flags(tuple(body.safety_flags)) if body.safety_flags else None
     try:
         plan = build_cold_start_plan(_answers(body), body.today, safety)
@@ -112,6 +113,7 @@ def _preview(plan: ColdStartPlan) -> PlanPreview:
     responses={422: {"description": "Unknown field, value out of range or past race"}},
 )
 def advance(body: PlanAdvanceRequest) -> PlanAdvance:
+    """Advance the plan by one step according to the completed sessions."""
     try:
         advanced = advance_plan(_advance_input(body))
     except ValueError:
@@ -164,6 +166,7 @@ def _advance(advanced: AdvancedPlan) -> PlanAdvance:
     responses={422: {"description": "Unknown field, repeated day or the missed day is no run"}},
 )
 def replace_missed_run(body: ReplaceMissedRequest) -> ReplaceMissed:
+    """Reschedule a missed run onto another day of the week while keeping the weekly load."""
     try:
         decision = replace_missed(
             sessions=[_week_session(session) for session in body.sessions],

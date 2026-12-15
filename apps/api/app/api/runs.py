@@ -27,6 +27,7 @@ def _summary(row: dict) -> RunSummary:
 
 @router.get("", operation_id="listRuns")
 def list_runs(user_id: UserId, pool: Pool, settings: AppSettings) -> RunList:
+    """List the athlete's runs, newest first."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
@@ -40,6 +41,7 @@ def list_runs(user_id: UserId, pool: Pool, settings: AppSettings) -> RunList:
     responses={404: {"description": "Unknown or hidden run"}},
 )
 def get_run(user_id: UserId, run_id: UUID, pool: Pool, settings: AppSettings) -> Run:
+    """Return one run with its summary and intervals."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

@@ -376,11 +376,15 @@ export type DisciplineLevel = {
     origin: LevelOrigin | null;
     /**
      * Changed On
+     *
+     * Day of the last change.
      */
     changed_on: string | null;
     previous_level: AthleteLevel | null;
     /**
      * Can Undo
+     *
+     * True while the last automatic change can be undone.
      */
     can_undo: boolean;
 };
@@ -539,6 +543,8 @@ export type FuelingProfile = 'rest' | 'strength_or_easy_run' | 'moderate_enduran
 export type GarminSyncRequest = {
     /**
      * Days
+     *
+     * Days of history to sync.
      */
     days?: 7 | 14 | 28;
 };
@@ -549,10 +555,14 @@ export type GarminSyncRequest = {
 export type GarminSyncResult = {
     /**
      * From Date
+     *
+     * First synced day.
      */
     from_date: string;
     /**
      * To Date
+     *
+     * Last synced day.
      */
     to_date: string;
     /**
@@ -565,11 +575,15 @@ export type GarminSyncResult = {
     biometric_days_without_data: number;
     /**
      * Workouts Upserted
+     *
+     * Workouts inserted or updated.
      */
     workouts_upserted: number;
     workouts_skipped: SkippedWorkouts;
     /**
      * Hr Max Updated
+     *
+     * True if the maximum heart rate was raised.
      */
     hr_max_updated: boolean;
 };
@@ -742,6 +756,8 @@ export type HealthBand = 'green' | 'amber' | 'red';
 export type HealthResponse = {
     /**
      * Status
+     *
+     * Always ok while the process is up.
      */
     status: 'ok';
 };
@@ -1677,26 +1693,38 @@ export type PreviewWeek = {
 export type Problem = {
     /**
      * Type
+     *
+     * Problem type URI.
      */
     type?: string;
     /**
      * Title
+     *
+     * HTTP status phrase.
      */
     title: string;
     /**
      * Status
+     *
+     * HTTP status code.
      */
     status: number;
     /**
      * Detail
+     *
+     * Stable machine code or short message; never echoes request values.
      */
     detail: string;
     /**
      * Request Id
+     *
+     * Value of the X-Request-ID header.
      */
     request_id?: string | null;
     /**
      * Errors
+     *
+     * Per-field validation failures (422 only).
      */
     errors?: Array<ProblemField> | null;
 };
@@ -1709,10 +1737,14 @@ export type Problem = {
 export type ProblemField = {
     /**
      * Loc
+     *
+     * Path to the offending field.
      */
     loc: Array<string | number>;
     /**
      * Type
+     *
+     * Validation rule that failed.
      */
     type: string;
 };
@@ -1895,10 +1927,14 @@ export type RateSessionRequest = {
 export type ReadyResponse = {
     /**
      * Status
+     *
+     * Always ready when dependencies answer.
      */
     status: 'ready';
     /**
      * Live Demo
+     *
+     * State of the live demo: off, ok or misconfigured.
      */
     live_demo: 'off' | 'ok' | 'misconfigured';
 };
@@ -1911,6 +1947,8 @@ export type ReadyResponse = {
 export type RecalculateRequest = {
     /**
      * User Id
+     *
+     * Profile identifier.
      */
     user_id: string;
     plan_variant: PlanVariant;

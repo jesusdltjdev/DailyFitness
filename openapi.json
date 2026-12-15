@@ -11,6 +11,7 @@
           "users"
         ],
         "summary": "List Profiles",
+        "description": "List the athlete profiles visible to the caller (demo profiles are read-only).",
         "operationId": "listProfiles",
         "responses": {
           "200": {
@@ -131,6 +132,7 @@
           "users"
         ],
         "summary": "Get Dashboard",
+        "description": "Return the dashboard payload for one athlete: decision, load and plan.",
         "operationId": "getDashboard",
         "parameters": [
           {
@@ -255,6 +257,7 @@
           "users"
         ],
         "summary": "Get Biometrics",
+        "description": "Return the latest biometric snapshot (resting heart rate, HRV, sleep) for one athlete.",
         "operationId": "getBiometrics",
         "parameters": [
           {
@@ -379,6 +382,7 @@
           "users"
         ],
         "summary": "Get Levels",
+        "description": "Return the current level (1-3) per discipline for one athlete.",
         "operationId": "getAthleteLevels",
         "parameters": [
           {
@@ -765,6 +769,7 @@
           "users"
         ],
         "summary": "Get Profile",
+        "description": "Return the stored athlete profile.",
         "operationId": "getProfile",
         "parameters": [
           {
@@ -887,6 +892,7 @@
           "users"
         ],
         "summary": "Update Profile",
+        "description": "Replace the athlete profile with the submitted closed-choice values.",
         "operationId": "updateProfile",
         "parameters": [
           {
@@ -1013,6 +1019,7 @@
           "users"
         ],
         "summary": "Set Goal",
+        "description": "Set the athlete's primary goal. Returns no content on success.",
         "operationId": "setGoal",
         "parameters": [
           {
@@ -1132,6 +1139,7 @@
           "users"
         ],
         "summary": "Get Weight Log",
+        "description": "Return the athlete's logged body-weight entries, newest first.",
         "operationId": "getWeightLog",
         "parameters": [
           {
@@ -1254,6 +1262,7 @@
           "users"
         ],
         "summary": "Log Weight",
+        "description": "Log a body-weight entry for the athlete.",
         "operationId": "logWeight",
         "parameters": [
           {
@@ -1380,6 +1389,7 @@
           "users"
         ],
         "summary": "Get Training Goal",
+        "description": "Return the athlete's training goal (race distance, date and target).",
         "operationId": "getTrainingGoal",
         "parameters": [
           {
@@ -1502,6 +1512,7 @@
           "users"
         ],
         "summary": "Set Training Goal",
+        "description": "Set the athlete's training goal.",
         "operationId": "setTrainingGoal",
         "parameters": [
           {
@@ -1628,6 +1639,7 @@
           "coach"
         ],
         "summary": "Prescribe Live",
+        "description": "Generate a coaching prescription with the cloud model from identifier-free inputs.",
         "operationId": "prescribeLive",
         "parameters": [
           {
@@ -1749,6 +1761,7 @@
           "coach"
         ],
         "summary": "Get Prescription",
+        "description": "Return the stored prescription for a profile and variant.",
         "operationId": "getPrescription",
         "parameters": [
           {
@@ -2005,6 +2018,7 @@
           "nutrition"
         ],
         "summary": "Recalculate",
+        "description": "Recalculate calorie and macro targets from the stored profile and today's activity.",
         "operationId": "recalculateNutrition",
         "requestBody": {
           "content": {
@@ -2127,6 +2141,7 @@
           "plans"
         ],
         "summary": "Preview Plan",
+        "description": "Preview a running plan for the submitted goal without storing it.",
         "operationId": "previewPlan",
         "requestBody": {
           "content": {
@@ -2249,6 +2264,7 @@
           "plans"
         ],
         "summary": "Advance",
+        "description": "Advance the plan by one step according to the completed sessions.",
         "operationId": "advancePlan",
         "requestBody": {
           "content": {
@@ -2371,6 +2387,7 @@
           "plans"
         ],
         "summary": "Replace Missed Run",
+        "description": "Reschedule a missed run onto another day of the week while keeping the weekly load.",
         "operationId": "replaceMissedRun",
         "requestBody": {
           "content": {
@@ -2493,6 +2510,7 @@
           "daily"
         ],
         "summary": "Decide",
+        "description": "Compute today's training decision (go, adapt or rest) from the submitted recovery signals.",
         "operationId": "decideDaily",
         "requestBody": {
           "content": {
@@ -2615,6 +2633,7 @@
           "strength"
         ],
         "summary": "List Exercises",
+        "description": "List the closed catalogue of strength exercises.",
         "operationId": "listExercises",
         "responses": {
           "200": {
@@ -2735,6 +2754,7 @@
           "strength"
         ],
         "summary": "List Sessions",
+        "description": "List the athlete's logged strength sessions, newest first.",
         "operationId": "listStrengthSessions",
         "parameters": [
           {
@@ -2857,6 +2877,7 @@
           "strength"
         ],
         "summary": "Log Session",
+        "description": "Log a strength session with its sets. Returns no content on success.",
         "operationId": "logStrengthSession",
         "parameters": [
           {
@@ -3098,6 +3119,7 @@
           "strength"
         ],
         "summary": "Exercise History",
+        "description": "Return the history of one exercise for the athlete: sets, volume and records.",
         "operationId": "listExerciseHistory",
         "parameters": [
           {
@@ -3357,6 +3379,7 @@
           "routines"
         ],
         "summary": "List Routines",
+        "description": "List the athlete's saved strength routines in display order.",
         "operationId": "listRoutines",
         "parameters": [
           {
@@ -3479,6 +3502,7 @@
           "routines"
         ],
         "summary": "Create",
+        "description": "Create a routine. An athlete can hold at most 10 routines (409 otherwise).",
         "operationId": "createRoutine",
         "parameters": [
           {
@@ -3597,6 +3621,7 @@
           "routines"
         ],
         "summary": "Update",
+        "description": "Replace the content of an existing routine.",
         "operationId": "updateRoutine",
         "parameters": [
           {
@@ -3731,6 +3756,7 @@
           "routines"
         ],
         "summary": "Delete",
+        "description": "Delete a routine. Returns no content on success.",
         "operationId": "deleteRoutine",
         "parameters": [
           {
@@ -3850,6 +3876,7 @@
           "routines"
         ],
         "summary": "Reorder",
+        "description": "Set the display order of the athlete's routines.",
         "operationId": "reorderRoutines",
         "parameters": [
           {
@@ -4103,6 +4130,7 @@
           "routines"
         ],
         "summary": "Suggestions",
+        "description": "Suggest routines for the athlete based on level and recent training.",
         "operationId": "listRoutineSuggestions",
         "parameters": [
           {
@@ -4227,6 +4255,7 @@
           "runs"
         ],
         "summary": "List Runs",
+        "description": "List the athlete's runs, newest first.",
         "operationId": "listRuns",
         "parameters": [
           {
@@ -4359,6 +4388,7 @@
           "runs"
         ],
         "summary": "Get Run",
+        "description": "Return one run with its summary and intervals.",
         "operationId": "getRun",
         "parameters": [
           {
@@ -4741,6 +4771,7 @@
           "history"
         ],
         "summary": "Get History",
+        "description": "Return the read-only training history and the weekly summary.",
         "operationId": "getHistory",
         "parameters": [
           {
@@ -4865,6 +4896,7 @@
           "progression"
         ],
         "summary": "Get Progression",
+        "description": "Return strength progression per exercise for the athlete.",
         "operationId": "getProgression",
         "parameters": [
           {
@@ -4989,6 +5021,7 @@
           "training-plan"
         ],
         "summary": "Get Training Plan",
+        "description": "Return the stored training plan for the athlete.",
         "operationId": "getTrainingPlan",
         "parameters": [
           {
@@ -5113,6 +5146,7 @@
           "training-plan"
         ],
         "summary": "Generate Plan",
+        "description": "Generate and store a training plan for the athlete. Returns 502 if the provider fails.",
         "operationId": "generateTrainingPlan",
         "parameters": [
           {
@@ -5234,6 +5268,7 @@
           "garmin"
         ],
         "summary": "Sync",
+        "description": "Trigger a sync of the athlete's linked watch data. Returns 502 if the provider fails.",
         "operationId": "syncGarmin",
         "requestBody": {
           "content": {
@@ -5351,6 +5386,7 @@
           "system"
         ],
         "summary": "Get Health",
+        "description": "Liveness probe: returns 200 while the process is up.",
         "operationId": "getHealth",
         "responses": {
           "200": {
@@ -6187,7 +6223,11 @@
                 "type": "null"
               }
             ],
-            "title": "Changed On"
+            "title": "Changed On",
+            "description": "Day of the last change.",
+            "examples": [
+              "2026-12-08"
+            ]
           },
           "previous_level": {
             "anyOf": [
@@ -6201,7 +6241,11 @@
           },
           "can_undo": {
             "type": "boolean",
-            "title": "Can Undo"
+            "title": "Can Undo",
+            "description": "True while the last automatic change can be undone.",
+            "examples": [
+              true
+            ]
           }
         },
         "additionalProperties": false,
@@ -6543,7 +6587,11 @@
               28
             ],
             "title": "Days",
-            "default": 14
+            "description": "Days of history to sync.",
+            "default": 14,
+            "examples": [
+              14
+            ]
           }
         },
         "additionalProperties": false,
@@ -6555,12 +6603,20 @@
           "from_date": {
             "type": "string",
             "format": "date",
-            "title": "From Date"
+            "title": "From Date",
+            "description": "First synced day.",
+            "examples": [
+              "2026-12-01"
+            ]
           },
           "to_date": {
             "type": "string",
             "format": "date",
-            "title": "To Date"
+            "title": "To Date",
+            "description": "Last synced day.",
+            "examples": [
+              "2026-12-14"
+            ]
           },
           "biometric_days_upserted": {
             "type": "integer",
@@ -6572,14 +6628,22 @@
           },
           "workouts_upserted": {
             "type": "integer",
-            "title": "Workouts Upserted"
+            "title": "Workouts Upserted",
+            "description": "Workouts inserted or updated.",
+            "examples": [
+              9
+            ]
           },
           "workouts_skipped": {
             "$ref": "#/components/schemas/SkippedWorkouts"
           },
           "hr_max_updated": {
             "type": "boolean",
-            "title": "Hr Max Updated"
+            "title": "Hr Max Updated",
+            "description": "True if the maximum heart rate was raised.",
+            "examples": [
+              false
+            ]
           }
         },
         "additionalProperties": false,
@@ -6965,7 +7029,11 @@
           "status": {
             "type": "string",
             "const": "ok",
-            "title": "Status"
+            "title": "Status",
+            "description": "Always ok while the process is up.",
+            "examples": [
+              "ok"
+            ]
           }
         },
         "additionalProperties": false,
@@ -8866,19 +8934,32 @@
           "type": {
             "type": "string",
             "title": "Type",
+            "description": "Problem type URI.",
             "default": "about:blank"
           },
           "title": {
             "type": "string",
-            "title": "Title"
+            "title": "Title",
+            "description": "HTTP status phrase.",
+            "examples": [
+              "Not Found"
+            ]
           },
           "status": {
             "type": "integer",
-            "title": "Status"
+            "title": "Status",
+            "description": "HTTP status code.",
+            "examples": [
+              404
+            ]
           },
           "detail": {
             "type": "string",
-            "title": "Detail"
+            "title": "Detail",
+            "description": "Stable machine code or short message; never echoes request values.",
+            "examples": [
+              "DEMO_READ_ONLY"
+            ]
           },
           "request_id": {
             "anyOf": [
@@ -8889,7 +8970,11 @@
                 "type": "null"
               }
             ],
-            "title": "Request Id"
+            "title": "Request Id",
+            "description": "Value of the X-Request-ID header.",
+            "examples": [
+              "3f2a9c1e5b7d"
+            ]
           },
           "errors": {
             "anyOf": [
@@ -8903,7 +8988,8 @@
                 "type": "null"
               }
             ],
-            "title": "Errors"
+            "title": "Errors",
+            "description": "Per-field validation failures (422 only)."
           }
         },
         "additionalProperties": false,
@@ -8929,11 +9015,22 @@
               ]
             },
             "type": "array",
-            "title": "Loc"
+            "title": "Loc",
+            "description": "Path to the offending field.",
+            "examples": [
+              [
+                "body",
+                "days"
+              ]
+            ]
           },
           "type": {
             "type": "string",
-            "title": "Type"
+            "title": "Type",
+            "description": "Validation rule that failed.",
+            "examples": [
+              "literal_error"
+            ]
           }
         },
         "type": "object",
@@ -9263,7 +9360,11 @@
           "status": {
             "type": "string",
             "const": "ready",
-            "title": "Status"
+            "title": "Status",
+            "description": "Always ready when dependencies answer.",
+            "examples": [
+              "ready"
+            ]
           },
           "live_demo": {
             "type": "string",
@@ -9272,7 +9373,11 @@
               "ok",
               "misconfigured"
             ],
-            "title": "Live Demo"
+            "title": "Live Demo",
+            "description": "State of the live demo: off, ok or misconfigured.",
+            "examples": [
+              "ok"
+            ]
           }
         },
         "additionalProperties": false,
@@ -9288,7 +9393,11 @@
           "user_id": {
             "type": "string",
             "pattern": "^[a-z0-9-]{3,48}$",
-            "title": "User Id"
+            "title": "User Id",
+            "description": "Profile identifier.",
+            "examples": [
+              "demo-runner"
+            ]
           },
           "plan_variant": {
             "$ref": "#/components/schemas/PlanVariant"
