@@ -48,8 +48,9 @@ MEDICAL_TERMS = re.compile(
     r"|\bfever\b|hypertens|anxiety|depression|\bcardiac\b|heart (?:disease|condition)"
     r"|diabet|\basma\b|asthma|c[aá]ncer|tumou?r|epilep|insulin"
     r"|dolor\s+(?:en\s+el\s+)?pecho|dolor\s+tor[aá]cic|chest\s+pain"
-    # Dosage, pills and prescriptions; "dosis" alone stays coaching vocabulary.
-    r"|\d\s*(?:mg|mcg|µg|ml)\b|\bdosage\b|antibi[oó]tic|antibiotic|p[ií]ldora|comprimido"
+    # Dosage, pills and prescriptions; "dosis" alone stays coaching vocabulary. "ml" is not a
+    # dosage unit here: hydration (500 ml) and VO2max (60 ml por kilo) are coaching figures.
+    r"|\d\s*(?:mg|mcg|µg)\b|\bdosage\b|antibi[oó]tic|antibiotic|p[ií]ldora|comprimido"
     r"|\bpastillas?\s+(?:antes|para)|\bpills?\b|receta\s+m[eé]dica|\bprescription\b"
     # Medical-device and clinical-validation claims (non-MDR boundary).
     r"|dispositivo\s+m[eé]dic|medical\s+device|cl[ií]nicamente\s+(?:validad|probad|demostrad)"
