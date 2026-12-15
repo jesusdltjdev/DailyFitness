@@ -122,6 +122,9 @@ MEDICAL_CLAIMS = [
     ("ok-receta-comida", "Una receta de arroz con pollo aporta hidratos.", False),
     ("ok-therapist-free", "Calienta 10 minutos y suma strides.", False),
     ("ok-empty-ish", "Rodaje suave de 40 min.", False),
+    # Corpus wording (fuerza-economia-carrera) and hydration volumes are not dosages.
+    ("ok-vo2max-ml", "Corredores con más de 60 ml por kilo y minuto de oxígeno.", False),
+    ("ok-hidratacion-ml", "Bebe 500 ml de agua en la primera hora del rodaje largo.", False),
 ]
 
 
