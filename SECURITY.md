@@ -25,8 +25,8 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 ## Política de secretos y datos personales
 
 * **Cero secretos en el repositorio:** nunca se versionan claves de API, claves BYOK, archivos `.env`, volcados de base de datos ni sesiones o exportaciones biométricas (`.fit`, `.gpx`, `.tcx`).
-* **Guarda automática en CI:** cada *pull request* ejecuta [`tools/privacy-guard.sh`](tools/privacy-guard.sh) (job `privacy`), que falla ante archivos prohibidos o patrones con forma de credencial.
-* **Demo pública aislada:** la demo desplegada solo contiene perfiles sintéticos de solo lectura protegidos por *Row Level Security* (RLS), no admite claves BYOK ni llamadas a proveedores de IA, y excluye el perfil personal.
+* **Guarda automática en CI:** cada *pull request* ejecuta [`tools/privacy-guard.sh`](tools/privacy-guard.sh) (job `privacy`), que falla ante archivos prohibidos, patrones con forma de credencial o datos personales con forma reconocible (correos, coordenadas, IBAN, teléfonos, identificadores de Garmin).
+* **Demo pública aislada:** la demo desplegada solo contiene perfiles sintéticos de solo lectura protegidos por *Row Level Security* (RLS), no admite claves BYOK y excluye el perfil personal. La única llamada a un proveedor de IA es `POST /api/v1/coach/prescribe-demo`, solo si el interruptor del servidor `ENABLE_LIVE_DEMO` está activado (apagado por defecto en el código): la clave vive en el servidor, el *prompt* lleva solo cifras inventadas sin identificadores y hay presupuesto diario y respaldo al *snapshot*.
 
 ## Auditoría y documentación de seguridad
 
@@ -36,7 +36,7 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 ## Cadena de suministro
 
 * Las acciones de GitHub se fijan por SHA de *commit* y las imágenes base de Docker por *digest* (con la etiqueta en un comentario), los *workflows* usan permisos mínimos y Dependabot propone actualizaciones semanales con *cooldown* de 3 días (`npm`, `uv`, `github-actions`, `docker`, `docker-compose`).
-* Los *workflows* `security.yml` (`pip-audit`, `pnpm audit`, OpenSSF Scorecard) informan sin bloquear; cada *release* adjunta SBOM CycloneDX. Detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
+* En `security.yml`, `pip-audit` falla ante avisos con versión corregida y ante los aceptados sin corrección cuya fecha de aceptación ha caducado (no es un *check* obligatorio del *ruleset*), y `pnpm audit` y OpenSSF Scorecard solo informan; cada *release* adjunta SBOM CycloneDX. Detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
 
 ## Avisos conocidos
 

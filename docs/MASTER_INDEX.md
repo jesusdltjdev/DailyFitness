@@ -11,12 +11,12 @@ Basta con esta lista (`ruta — qué es — cuándo leerlo`); el resto del índi
 - `SECURITY.md` — política de seguridad y reporte privado — al cambiar controles de seguridad o divulgación
 - `CONTRIBUTING.md` — guía breve de ramas, *commits*, DoD y PRs — al cambiar el flujo de contribución
 - `.github/` — CI (`ci.yml`), `codeql.yml`, `security.yml`, `release.yml`, `deploy.yml`, `dependency-review.yml`, `synthetic-monitoring.yml`, `dependabot.yml`, `CODEOWNERS`, plantilla de PR e `ISSUE_TEMPLATE/` — al tocar automatización, lanzamientos o gobernanza de GitHub
-- `CHANGELOG.md` y `scripts/release/changelog.py` — historial SemVer (`v0.1.0` a `v0.6.0`; la etiqueta `v0.6.0` aún no existe) y script stdlib de notas — al preparar una *release* o consultar versiones
+- `CHANGELOG.md` y `scripts/release/changelog.py` — historial SemVer (`v0.1.0` a `v0.6.0`; a 2026-12-15 la última etiqueta publicada es `v0.5.0`) y script stdlib de notas — al preparar una *release* o consultar versiones
 - `docs/core/02-REQUIREMENTS_AND_USE_CASES.md` — requisitos y casos de uso — antes de endpoints, UI, aceptación o `eval-rag`
 - `docs/core/00-RECORRIDO-DE-ARQUITECTURA.md` — recorrido de 10 minutos: diagrama, *guardrails* con su prueba, flujo, verificación y lo no construido — para orientarse antes de tocar nada
 - `docs/core/ARQUITECTURA_DIAGRAMAS.md` — seis diagramas Mermaid (despliegue, `prescribe-demo`, grafo, RAG, modelo de datos, maqueta móvil) con sus fuentes en el código — para entender el sistema de un vistazo
 - `docs/learning/00-mapa.md` — guía de estudio del propietario: mapa y ciclo de una petición, una guía por capa, 40 preguntas de entrevista, glosario y 10 ejercicios — para aprender o defender el proyecto (no para agentes)
-- `docs/core/adr/README.md` — índice de los ADR 001-013 con estado y decisión en una línea — al buscar o añadir un ADR
+- `docs/core/adr/README.md` — índice de los ADR 001-018 con estado y decisión en una línea — al buscar o añadir un ADR
 - `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` — arquitectura del Web MVP — decisiones de arquitectura, infra, CORS/BYOK o RAG
 - `docs/core/adr/ADR-004..012` — decisiones posteriores del Web MVP (alojamiento Vercel/Neon, *snapshots* Demo, protección API, niveles, mapas OSM (ADR-008, sustituido), *auto-merge*/Postgres compartido, intervalos y GAP, maqueta móvil conectada, objetivo y cadencia del plan) — antes de cambiar despliegue, seguridad, niveles, mapas, CI, análisis de carrera, la maqueta o el plan
 - `docs/core/02-DOMAIN_MATH_ENGINE.md` — motor matemático y nivel del atleta — al tocar `app/domain/` o sus tests
@@ -55,7 +55,7 @@ No cargar: `docs/design/backups/`, `docs/design/ai-prompts/` (salvo consulta pun
 
 ---
 
-**Última actualización:** 2026-12-14  
+**Última actualización:** 2026-12-15  
 **Alcance activo:** Web MVP (`React 19 + Vite 8 + TS 7` · `Python 3.14 + FastAPI + LangGraph` · `Neon Free UE pgvector HNSW`)  
 **Alcance móvil futuro:** `ADR-003` (Expo / React Native sobre el back-end FastAPI), diseñado y sin implementar.
 
@@ -104,7 +104,7 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | `docs/frontend/06-COMPONENT_SPECS.md` | Front-End | Mapeo de los 32 tokens a Tailwind v4 (`@theme inline`) y arquitectura de vistas. | Vigente (v1.0) | 2026-12-07 | Al maquetar o ampliar pantallas en `apps/web`. |
 | `docs/backend/03-DATABASE_SCHEMA_RLS.md` | Back-End / BD | **SSOT de Persistencia y Búsqueda Vectorial:** DDL PostgreSQL 17 (Neon UE), `pgvector 0.8.7` HNSW (`384d`), `query_template_embeddings`, `match_knowledge_chunks` RRF, RLS `SET LOCAL` compatible con PgBouncer, inmutabilidad Demo y `seed.sql`. | Vigente (v1.2) | 2026-12-08 | **Obligatorio** antes de escribir migraciones SQL, repositorios Psycopg o el *Hybrid Retriever*. |
 | `docs/backend/05-HEALTH_SYNC_CONTRACTS.md` | Back-End | Contrato de `POST /api/v1/garmin/sync` contra la **Garmin Personal API** (`personal-garmin`): correspondencia de campos, errores, limitaciones y verificación en vivo pendiente. | Vigente (v1.1) | 2026-12-08 | Antes de tocar `app/garmin/` o la sincronización. |
-| `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` | GenAI / RAG | Corpus y *chunking* de `knowledge/`, grafo `LangGraph` de 4 nodos, recuperación híbrida, *guardrails*, trazas Langfuse EU y resultados `EVAL-01..EVAL-10` (con LLM falso; proveedor real pendiente). | Vigente (v1.1) | 2026-12-08 | Antes de tocar la ingesta, `app/agent/` u observabilidad, y al publicar métricas en `README.md`. |
+| `docs/backend/08-RAG_ARCHITECTURE_EVAL.md` | GenAI / RAG | Corpus y *chunking* de `knowledge/`, grafo `LangGraph` de 4 nodos, recuperación híbrida, *guardrails*, trazas Langfuse EU y resultados `EVAL-01..EVAL-14` (con LLM falso y con el modelo local; proveedor en la nube pendiente). | Vigente (v1.1) | 2026-12-08 | Antes de tocar la ingesta, `app/agent/` u observabilidad, y al publicar métricas en `README.md`. |
 | `docs/infra/07-TESTING_AND_CI.md` | Infra/QA | Entorno local con `compose.yaml`, PostgreSQL compartido de los *workers*, comandos de Definition of Done y jobs de CI (incluidos `DB-01..DB-08` y *drift gate* OpenAPI). | Vigente (v1.1) | 2026-12-08 | Antes de probar como *worker*, o al configurar o ampliar `.github/workflows/ci.yml` y suites E2E. |
 | `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` | Infra/Seguridad | Auditoría de seguridad y privacidad de la demo pública (web y API en Vercel) y guía de publicación (`tag → release → deploy` con aprobación manual, *smoke checks*, *rollback* y política de migraciones). | Vigente (v1.2) | 2026-12-08 | Antes de cambiar `vercel.json`, CORS, middleware, abrir rutas nuevas o publicar una versión. |
 | `.env.example` | Infra/Git | Plantilla segura con variables vacías Web MVP (Neon runtime/owner, `ENABLE_PERSONAL_PROFILE=false`, CORS, Langfuse EU, `LLM_LOCAL_BASE_URL`, `VITE_API_BASE_URL`). | Activo | 2026-12-06 | Al configurar entorno local, `.worktreeinclude` o añadir nuevas variables de entorno. |
@@ -126,6 +126,12 @@ Para preservar precisión y cuota en todos los agentes (**Gemini / Antigravity**
 | `ADR-010` | `docs/core/adr/ADR-010-run-interval-detection-and-display-gap.md` | Detección de intervalos en dos niveles (vueltas FIT + velocidad) con marca manual reversible y GAP estrictamente informativo. | Aceptado | 2026-12-08 | PR #88, PR #104, PR #106, `docs/core/13-RUN_ANALYSIS_RESEARCH.md` |
 | `ADR-011` | `docs/core/adr/ADR-011-maqueta-movil-conectada.md` | La web es la maqueta del iPhone, conectada a la API; *endpoints* de la demo *stateless* y solo el perfil personal local persiste. Resuelve `ADR-003` §4. | Aceptado | 2026-12-13 | `ADR-003`, `ADR-005`, `ADR-006`, `CU-05` |
 | `ADR-012` | `docs/core/adr/ADR-012-objetivo-fecha-y-cadencia-del-plan.md` | Objetivo cerrado, fecha de carrera opcional, bloques 3+1 hacia atrás, puesta a punto, plazos mínimos (convenciones) y cadencia del plan. | Aceptado | 2026-12-13 | `ADR-007`, `ADR-011`, `doc 10` §4 y §10 |
+| `ADR-013` | `docs/core/adr/ADR-013-proveedor-ue-version-oficial.md` | Proveedor de IA solo UE para la versión oficial: comparativa con fuentes y recomendación provisional (Mistral); decisión abierta del propietario. | Propuesta (sin decidir) | 2026-12-14 | `ADR-003`, `ADR-005`, `docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md` |
+| `ADR-014` | `docs/core/adr/ADR-014-presupuesto-diario-compartido-demo-en-vivo.md` | Presupuesto diario de la demo en vivo compartido en PostgreSQL (migración 017), por día y cliente con HMAC; nunca bloquea ni da 5xx. | Aceptado | 2026-12-15 | PR #289, PR #284 |
+| `ADR-015` | `docs/core/adr/ADR-015-gobernador-tpm-y-respaldo-con-snapshot.md` | Gobernador de *tokens* por minuto (ventana de 60 s por instancia) con códigos de motivo; toda negativa cae al *snapshot*. | Aceptado | 2026-12-15 | PR #277, PR #261 |
+| `ADR-016` | `docs/core/adr/ADR-016-entreno-sesiones-de-hoy-como-paginador.md` | Entreno: las sesiones de hoy como paginador (`SessionsPager`) con la tarjeta de gimnasio del *briefing*. | Aceptado | 2026-12-15 | PR #299 |
+| `ADR-017` | `docs/core/adr/ADR-017-version-unica-del-producto.md` | Versión única del producto en cinco archivos; falta un *check* automático. | Propuesta (parcialmente aplicada) | 2026-12-15 | PR #269, PR #291 |
+| `ADR-018` | `docs/core/adr/ADR-018-monitorizacion-sintetica-de-la-demo.md` | Monitorización sintética de la demo pública: humo cada 6 h con una sola petición de IA e incidencia automática. | Aceptado | 2026-12-15 | PR #287 |
 
 ### 1.3 Referencias Legacy (Coexistencia)
 

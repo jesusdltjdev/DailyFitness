@@ -15,7 +15,7 @@ Un mutante está **muerto** si alguna prueba falla; **vivo** si todas pasan. Un 
 
 ### Resultados
 
-Medidas del 2026-12-14 (primera pasada en #281 y segunda en #290), ejecutadas a mano y no en la CI; no se han repetido para `v0.6.0`.
+Medidas del 2026-12-14 (primera pasada en #281 y segunda en #290) y del 2026-12-15 (tercera pasada en #327), ejecutadas a mano y no en la CI; las dos primeras no se han repetido para `v0.6.0`.
 
 | Módulo | Mutantes | Antes | Después | Vivos (todos equivalentes) |
 |---|---|---|---|---|
