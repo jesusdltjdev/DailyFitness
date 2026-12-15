@@ -17,5 +17,10 @@ Registro de decisiones de arquitectura. Cada fila enlaza al ADR completo; la col
 | [011](ADR-011-maqueta-movil-conectada.md) | Maqueta móvil conectada | Aceptado | La web es la maqueta del iPhone, conectada a la API; los *endpoints* de la demo son *stateless* |
 | [012](ADR-012-objetivo-fecha-y-cadencia-del-plan.md) | Objetivo, fecha de carrera y cadencia del plan | Aceptado | Objetivo cerrado, fecha opcional y plan rodante con descarga; sin texto libre |
 | [013](ADR-013-proveedor-ue-version-oficial.md) | Proveedor de IA solo UE para la versión oficial | Propuesta (sin decidir) | Comparativa con fuentes; recomendación provisional Mistral; decisión abierta del propietario |
+| [014](ADR-014-presupuesto-diario-compartido-demo-en-vivo.md) | Presupuesto diario compartido de la demo en vivo | Aceptado | Contador en PostgreSQL (migración 017) por día y cliente con HMAC; el presupuesto nunca bloquea ni da 5xx |
+| [015](ADR-015-gobernador-tpm-y-respaldo-con-snapshot.md) | Gobernador de tokens por minuto y respaldo con *snapshot* | Aceptado | Ventana de 60 s por instancia y códigos de motivo; toda negativa cae al *snapshot* |
+| [016](ADR-016-entreno-sesiones-de-hoy-como-paginador.md) | Entreno: sesiones de hoy como paginador | Aceptado | `SessionsPager` con tarjeta de gimnasio del *briefing*; detalle por `routineDetailId` |
+| [017](ADR-017-version-unica-del-producto.md) | Versión única del producto | Propuesta (parcialmente aplicada) | Un número en cinco archivos; falta un *check* automático |
+| [018](ADR-018-monitorizacion-sintetica-de-la-demo.md) | Monitorización sintética de la demo pública | Aceptado | Humo cada 6 h con una sola petición de IA e incidencia automática |
 
 Visión de conjunto: [Recorrido de arquitectura](../00-RECORRIDO-DE-ARQUITECTURA.md).
