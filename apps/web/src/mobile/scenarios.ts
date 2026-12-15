@@ -370,7 +370,8 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       },
       {
         title: "3. Cambio de rutina de gimnasio",
-        detail: "En Entreno, desliza a la sesión de gimnasio, pulsa «···» y elige «Elegir otra rutina»; comprueba que el cambio vale solo para esa sesión.",
+        detail:
+          "En Entreno, desliza a la sesión de gimnasio, pulsa «···» y elige «Elegir otra rutina»; comprueba que el cambio vale solo para esa sesión.",
       },
     ],
   },
