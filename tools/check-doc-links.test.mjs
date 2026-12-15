@@ -5,6 +5,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { checkTree, extractCodePaths, extractLinks, headingSlugs, resolveTarget, slugify } from "./check-doc-links.mjs";
 
+test("slugify strips nested tags that could reassemble after one pass", () => {
+  assert.equal(slugify("a <<b>b>c"), "a-bc");
+  assert.equal(slugify("x <scr<i>ipt>y"), "x-ipty");
+});
+
 test("slugify follows GitHub rules", () => {
   assert.equal(slugify("Sección con tilde"), "sección-con-tilde");
   assert.equal(slugify("1. Entorno local"), "1-entorno-local");

@@ -35,5 +35,5 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 
 ## Cadena de suministro
 
-* Las acciones de GitHub se fijan por SHA de *commit*, los *workflows* usan permisos mínimos y Dependabot propone actualizaciones semanales con *cooldown* de 3 días (`npm`, `uv`, `github-actions`, `docker`, `docker-compose`).
+* Las acciones de GitHub se fijan por SHA de *commit* y las imágenes base de Docker por *digest* (con la etiqueta en un comentario), los *workflows* usan permisos mínimos y Dependabot propone actualizaciones semanales con *cooldown* de 3 días (`npm`, `uv`, `github-actions`, `docker`, `docker-compose`).
 * Los *workflows* `security.yml` (`pip-audit`, `pnpm audit`, OpenSSF Scorecard) informan sin bloquear; cada *release* adjunta SBOM CycloneDX. Detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).

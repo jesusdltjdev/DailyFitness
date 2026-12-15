@@ -37,12 +37,21 @@ export function stripFences(text) {
   });
 }
 
+// Apply a replacement until the text stops changing, so nested input such as "<<b>b>" cannot reassemble a tag.
+function replaceUntilStable(text, pattern, replacement) {
+  let previous;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(pattern, replacement);
+  } while (current !== previous);
+  return current;
+}
+
 function plainHeadingText(raw) {
-  return raw
-    .replace(/\s+#+\s*$/, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .trim();
+  const noTrailingHashes = raw.replace(/\s+#+\s*$/, "");
+  const noLinks = replaceUntilStable(noTrailingHashes, /!?\[([^\]]*)\]\([^)]*\)/g, "$1");
+  return replaceUntilStable(noLinks, /<[^>]+>/g, "").trim();
 }
 
 // GitHub-style slug: lowercase, drop everything but letters, digits, spaces, "-" and "_", spaces -> "-".
