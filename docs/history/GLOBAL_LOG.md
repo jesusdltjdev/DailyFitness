@@ -18,6 +18,9 @@
 
 ---
 
+## [2026-12-15] — Registro de cambios 0.6.0 al día y README sin frases que caducan al etiquetar
+- **Qué se cambió:** `CHANGELOG.md` [0.6.0] recoge las PR #301-#335 que faltaban; el README deja de decir que la etiqueta `v0.6.0` aún no existe. Solo documentación.
+
 ## [2026-12-15] — Licencias de terceros en NOTICE y `pip-audit` con lista de aceptación
 - **Qué se cambió:** sección «Licencias de terceros» en `NOTICE` generada con `tools/gen-third-party-notices.mjs` (psycopg LGPL-3.0; garmin-fit-sdk propietaria, redistribución sin verificar); el *job* `pip-audit` de `security.yml` falla ante avisos con corrección y tolera los cuatro de `orjson` hasta 2027-03-15; nota en `SECURITY.md`.
 - **Archivos afectados:** `NOTICE`, `SECURITY.md`, `.github/workflows/security.yml`, `tools/gen-third-party-notices.mjs`.
