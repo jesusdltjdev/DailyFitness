@@ -37,3 +37,7 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 
 * Las acciones de GitHub se fijan por SHA de *commit*, los *workflows* usan permisos mínimos y Dependabot propone actualizaciones semanales con *cooldown* de 3 días (`npm`, `uv`, `github-actions`, `docker`, `docker-compose`).
 * Los *workflows* `security.yml` (`pip-audit`, `pnpm audit`, OpenSSF Scorecard) informan sin bloquear; cada *release* adjunta SBOM CycloneDX. Detalle en [`docs/infra/07-TESTING_AND_CI.md`](docs/infra/07-TESTING_AND_CI.md).
+
+## Avisos conocidos
+
+* **`orjson 3.13.0` (PYSEC-2026-4403 a 4406):** dependencia transitiva (`langgraph` → `langchain-core` → `langsmith`) sin versión corregida publicada. Riesgo aceptado hasta el 2027-03-15: el código de la API no importa `langsmith` ni activa su trazado (no hay variables `LANGSMITH_*` ni `LANGCHAIN_*` en el código, `compose.yaml` ni `.env.example`; la observabilidad opcional usa Langfuse) y la API no llama a `orjson` directamente. El *job* `pip-audit` de `security.yml` lo tolera solo hasta esa fecha y falla ante cualquier aviso con corrección disponible. Licencias de terceros: [`NOTICE`](NOTICE).

@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   pip-audit:
-    name: pip-audit (report only)
+    name: pip-audit (not a required check)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,18 +37,47 @@ jobs:
           version: "0.12.0"
       - name: Audit locked Python dependencies
         working-directory: apps/api
+        # Fails on any advisory that has a fixed version. Advisories with no fix
+        # version are accepted only through the list below: each entry needs a
+        # reason and an expiry date, and an expired entry fails the job again.
+        env:
+          # id|expiry (YYYY-MM-DD)|reason
+          ACCEPTED_NO_FIX: |
+            PYSEC-2026-4403|2027-03-15|orjson 3.13.0, transitive (langgraph > langchain-core > langsmith); no fixed release; SECURITY.md
+            PYSEC-2026-4404|2027-03-15|orjson 3.13.0, same as above
+            PYSEC-2026-4405|2027-03-15|orjson 3.13.0, same as above
+            PYSEC-2026-4406|2027-03-15|orjson 3.13.0, same as above
         run: |
           uv export --locked --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          status=0
-          uvx pip-audit==2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip \
-            --progress-spinner off | tee "$RUNNER_TEMP/pip-audit.txt" || status=$?
-          {
-            echo "### pip-audit (production dependencies)"
-            echo '```text'
-            cat "$RUNNER_TEMP/pip-audit.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$status" -ne 0 ]; then echo "::warning::pip-audit reported findings (exit $status). Report only."; fi
+          uvx pip-audit==2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip             --progress-spinner off -f json -o "$RUNNER_TEMP/pip-audit.json" || true
+          python3 - "$RUNNER_TEMP/pip-audit.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import datetime, json, os, sys
+
+          accepted = {}
+          for line in os.environ["ACCEPTED_NO_FIX"].splitlines():
+              if line.strip():
+                  vuln_id, expiry, reason = line.strip().split("|", 2)
+                  accepted[vuln_id] = (datetime.date.fromisoformat(expiry), reason)
+          today = datetime.date.today()
+          failures, tolerated = [], []
+          for dep in json.load(open(sys.argv[1], encoding="utf-8"))["dependencies"]:
+              for vuln in dep.get("vulns", []):
+                  label = f"{dep['name']} {dep['version']}: {vuln['id']}"
+                  if vuln["fix_versions"]:
+                      failures.append(f"{label} (fix available: {', '.join(vuln['fix_versions'])})")
+                  elif vuln["id"] in accepted and accepted[vuln["id"]][0] >= today:
+                      tolerated.append(f"{label} (accepted until {accepted[vuln['id']][0]})")
+                  else:
+                      failures.append(f"{label} (no fix, not accepted or acceptance expired)")
+          print("### pip-audit (production dependencies)")
+          print(f"Accepted without fix: {len(tolerated)}")
+          for item in tolerated:
+              print(f"- {item}")
+          print(f"Failing: {len(failures)}")
+          for item in failures:
+              print(f"- {item}")
+          sys.exit(1 if failures else 0)
+          PY
 
   pnpm-audit:
     name: pnpm audit (report only)

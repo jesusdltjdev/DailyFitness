@@ -18,6 +18,11 @@
 
 ---
 
+## [2026-12-15] — Licencias de terceros en NOTICE y `pip-audit` con lista de aceptación
+- **Qué se cambió:** sección «Licencias de terceros» en `NOTICE` generada con `tools/gen-third-party-notices.mjs` (psycopg LGPL-3.0; garmin-fit-sdk propietaria, redistribución sin verificar); el *job* `pip-audit` de `security.yml` falla ante avisos con corrección y tolera los cuatro de `orjson` hasta 2027-03-15; nota en `SECURITY.md`.
+- **Archivos afectados:** `NOTICE`, `SECURITY.md`, `.github/workflows/security.yml`, `tools/gen-third-party-notices.mjs`.
+- **Pendiente:** leer los términos de Garmin FIT; actualizar dependencias en otro lote.
+
 ## [2026-12-15] — ADR-014 a ADR-018: decisiones recientes sin registro
 - **Qué se cambió:** cinco ADR nuevos (presupuesto compartido de la demo, gobernador TPM, paginador de Entreno, versión única, monitorización sintética) e índice. Sin cambios de código.
 - **Pendiente:** ADR-017 queda como propuesta hasta que exista un *check* automático de versiones.
