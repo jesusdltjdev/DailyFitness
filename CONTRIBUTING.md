@@ -4,6 +4,25 @@ Gracias por el interés en **DailyFitness**. Este repositorio sigue reglas estri
 
 > **Licencia:** proyecto propietario, todos los derechos reservados ([`LICENSE`](LICENSE)). No se aceptan contribuciones externas sin un acuerdo previo por escrito.
 
+## Inicio rápido
+
+Un solo comando levanta la base de datos (Docker), la API y la web con valores locales por defecto:
+
+```bash
+# Linux / macOS
+scripts/dev/doctor.sh && scripts/dev/up.sh
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File scripts/dev/doctor.ps1
+powershell -ExecutionPolicy Bypass -File scripts/dev/up.ps1
+```
+
+* **`doctor`** comprueba Python 3.14 (vía `uv`), `uv`, Node 22+, `pnpm`, que Docker esté en marcha y que los puertos estén libres, e imprime la solución exacta de cada fallo.
+* **`up`** ejecuta `doctor`, arranca Postgres con `compose.yaml`, aplica las migraciones, instala dependencias si faltan y lanza la API y la web. Al terminar muestra las URL (web `http://localhost:5173`, API `http://localhost:8000`, documentación `/docs`).
+* **Puertos:** cámbialos con `DB_PORT`, `API_PORT` y `WEB_PORT` (por ejemplo `API_PORT=8001 scripts/dev/up.sh`).
+* **Parar:** `Ctrl+C` detiene la API y la web; la base de datos sigue activa hasta `docker compose down`.
+* Solo se usan datos sintéticos y credenciales locales sin valor; nunca escribas claves reales en estos scripts.
+
 ## Ramas y *commits*
 
 * **Sin *push* directo a `main`:** trabaja siempre en ramas cortas de corte vertical (por ejemplo `feat/cu-02-domain-math`, `fix/web-a11y`, `docs/readme-update`).
