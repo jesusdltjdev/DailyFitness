@@ -27,6 +27,7 @@ router = APIRouter(prefix="/api/v1/users/{user_id}/history", tags=["history"])
     responses={404: {"description": "Unknown or hidden profile"}},
 )
 def get_history(user_id: UserId, pool: Pool, settings: AppSettings) -> History:
+    """Return the read-only training history and the weekly summary."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

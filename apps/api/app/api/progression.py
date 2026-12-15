@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/v1/users/{user_id}/progression", tags=["progress
     responses={404: {"description": "Unknown or hidden profile"}},
 )
 def get_progression(user_id: UserId, pool: Pool, settings: AppSettings) -> Progression:
+    """Return strength progression per exercise for the athlete."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

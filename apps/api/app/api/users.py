@@ -39,6 +39,7 @@ UserId = Annotated[str, Path(pattern=r"^[a-z0-9-]{3,48}$")]
 
 @router.get("", operation_id="listProfiles")
 def list_profiles(pool: Pool, settings: AppSettings) -> ProfileList:
+    """List the athlete profiles visible to the caller (demo profiles are read-only)."""
     with rls_transaction(pool, enable_personal_profile=settings.personal_profile_enabled) as conn:
         users = fetch_users(conn)
     return ProfileList(
@@ -55,6 +56,7 @@ def list_profiles(pool: Pool, settings: AppSettings) -> ProfileList:
     responses={404: {"description": "Unknown or hidden profile, or no data yet"}},
 )
 def get_dashboard(user_id: UserId, pool: Pool, settings: AppSettings) -> Dashboard:
+    """Return the dashboard payload for one athlete: decision, load and plan."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
@@ -72,6 +74,7 @@ def get_dashboard(user_id: UserId, pool: Pool, settings: AppSettings) -> Dashboa
     responses={404: {"description": "Unknown or hidden profile, or no data yet"}},
 )
 def get_biometrics(user_id: UserId, pool: Pool, settings: AppSettings) -> BiometricsOverview:
+    """Return the latest biometric snapshot (resting heart rate, HRV, sleep) for one athlete."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
@@ -93,6 +96,7 @@ def get_biometrics(user_id: UserId, pool: Pool, settings: AppSettings) -> Biomet
     responses={404: {"description": "Unknown or hidden profile"}},
 )
 def get_levels(user_id: UserId, pool: Pool, settings: AppSettings) -> AthleteLevels:
+    """Return the current level (1-3) per discipline for one athlete."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

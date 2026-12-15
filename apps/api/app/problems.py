@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -20,19 +20,28 @@ REQUEST_ID_HEADER = "X-Request-ID"
 class ProblemField(BaseModel):
     """Where a validation failed and which rule; never the submitted value."""
 
-    loc: list[str | int]
-    type: str
+    loc: list[str | int] = Field(
+        description="Path to the offending field.", examples=[["body", "days"]]
+    )
+    type: str = Field(description="Validation rule that failed.", examples=["literal_error"])
 
 
 class Problem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    type: str = "about:blank"
-    title: str
-    status: int
-    detail: str
-    request_id: str | None = None
-    errors: list[ProblemField] | None = None
+    type: str = Field(default="about:blank", description="Problem type URI.")
+    title: str = Field(description="HTTP status phrase.", examples=["Not Found"])
+    status: int = Field(description="HTTP status code.", examples=[404])
+    detail: str = Field(
+        description="Stable machine code or short message; never echoes request values.",
+        examples=["DEMO_READ_ONLY"],
+    )
+    request_id: str | None = Field(
+        default=None, description="Value of the X-Request-ID header.", examples=["3f2a9c1e5b7d"]
+    )
+    errors: list[ProblemField] | None = Field(
+        default=None, description="Per-field validation failures (422 only)."
+    )
 
 
 # Declared on every router so the generated client has typed errors.

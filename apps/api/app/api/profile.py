@@ -84,6 +84,7 @@ def _log_weight(conn: Connection, history: AthleteHistory, entry: WeightEntryReq
 
 @router.get("/{user_id}/profile", operation_id="getProfile", responses=NOT_FOUND)
 def get_profile(user_id: UserId, pool: Pool, settings: AppSettings) -> ProfileDetail:
+    """Return the stored athlete profile."""
     with _athlete(pool, settings, user_id) as (conn, history):
         return build_profile(history, hrv_metric_locked=has_hrv_readings(conn, user_id))
 
@@ -92,6 +93,7 @@ def get_profile(user_id: UserId, pool: Pool, settings: AppSettings) -> ProfileDe
 def update_profile(
     user_id: UserId, body: ProfileUpdate, pool: Pool, settings: AppSettings
 ) -> ProfileDetail:
+    """Replace the athlete profile with the submitted closed-choice values."""
     with _writable_athlete(pool, settings, user_id) as (conn, history):
         locked = has_hrv_readings(conn, user_id)
         check_profile_update(history, body, hrv_metric_locked=locked)
@@ -104,6 +106,7 @@ def update_profile(
 
 @router.put("/{user_id}/goal", operation_id="setGoal", status_code=204, responses=WRITE_ERRORS)
 def set_goal(user_id: UserId, body: GoalRequest, pool: Pool, settings: AppSettings) -> None:
+    """Set the athlete's primary goal. Returns no content on success."""
     with _writable_athlete(pool, settings, user_id) as (conn, history):
         check_goal(history, body.goal_delta_kcal)
         save_goal(conn, user_id, body.goal_delta_kcal)
@@ -111,6 +114,7 @@ def set_goal(user_id: UserId, body: GoalRequest, pool: Pool, settings: AppSettin
 
 @router.get("/{user_id}/weight-log", operation_id="getWeightLog", responses=NOT_FOUND)
 def get_weight_log(user_id: UserId, pool: Pool, settings: AppSettings) -> WeightHistory:
+    """Return the athlete's logged body-weight entries, newest first."""
     with _athlete(pool, settings, user_id) as (conn, history):
         return build_weight_history(history.user, fetch_weight_log(conn, user_id))
 
@@ -119,6 +123,7 @@ def get_weight_log(user_id: UserId, pool: Pool, settings: AppSettings) -> Weight
 def log_weight(
     user_id: UserId, body: WeightEntryRequest, pool: Pool, settings: AppSettings
 ) -> WeightHistory:
+    """Log a body-weight entry for the athlete."""
     with _writable_athlete(pool, settings, user_id) as (conn, history):
         _log_weight(conn, history, body)
         return build_weight_history(history.user, fetch_weight_log(conn, user_id))
@@ -131,6 +136,7 @@ def _goal_settings(history: AthleteHistory, goal: TrainingGoal | None) -> Traini
 
 @router.get("/{user_id}/training-goal", operation_id="getTrainingGoal", responses=NOT_FOUND)
 def get_training_goal(user_id: UserId, pool: Pool, settings: AppSettings) -> TrainingGoalSettings:
+    """Return the athlete's training goal (race distance, date and target)."""
     with _athlete(pool, settings, user_id) as (conn, history):
         return _goal_settings(history, fetch_training_goal(conn, user_id))
 
@@ -139,6 +145,7 @@ def get_training_goal(user_id: UserId, pool: Pool, settings: AppSettings) -> Tra
 def set_training_goal(
     user_id: UserId, body: TrainingGoalRequest, pool: Pool, settings: AppSettings
 ) -> TrainingGoalSettings:
+    """Set the athlete's training goal."""
     with _writable_athlete(pool, settings, user_id) as (conn, history):
         save_training_goal(conn, user_id, body)
         return _goal_settings(history, fetch_training_goal(conn, user_id))

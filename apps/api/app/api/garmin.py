@@ -34,6 +34,7 @@ Transport = Annotated[httpx.BaseTransport | None, Depends(get_transport)]
 def sync(
     body: GarminSyncRequest, pool: Pool, settings: AppSettings, transport: Transport
 ) -> GarminSyncResult:
+    """Trigger a sync of the athlete's linked watch data. Returns 502 if the provider fails."""
     api_key = settings.garmin_personal_api_token.get_secret_value()
     if not api_key:
         raise HTTPException(503, "GARMIN_NOT_CONFIGURED")

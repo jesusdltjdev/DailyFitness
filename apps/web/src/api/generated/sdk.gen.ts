@@ -20,21 +20,29 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 /**
  * List Profiles
+ *
+ * List the athlete profiles visible to the caller (demo profiles are read-only).
  */
 export const listProfiles = <ThrowOnError extends boolean = false>(options?: Options<ListProfilesData, ThrowOnError>): RequestResult<ListProfilesResponses, ListProfilesErrors, ThrowOnError> => (options?.client ?? client).get<ListProfilesResponses, ListProfilesErrors, ThrowOnError>({ url: '/api/v1/users', ...options });
 
 /**
  * Get Dashboard
+ *
+ * Return the dashboard payload for one athlete: decision, load and plan.
  */
 export const getDashboard = <ThrowOnError extends boolean = false>(options: Options<GetDashboardData, ThrowOnError>): RequestResult<GetDashboardResponses, GetDashboardErrors, ThrowOnError> => (options.client ?? client).get<GetDashboardResponses, GetDashboardErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/dashboard', ...options });
 
 /**
  * Get Biometrics
+ *
+ * Return the latest biometric snapshot (resting heart rate, HRV, sleep) for one athlete.
  */
 export const getBiometrics = <ThrowOnError extends boolean = false>(options: Options<GetBiometricsData, ThrowOnError>): RequestResult<GetBiometricsResponses, GetBiometricsErrors, ThrowOnError> => (options.client ?? client).get<GetBiometricsResponses, GetBiometricsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/biometrics', ...options });
 
 /**
  * Get Levels
+ *
+ * Return the current level (1-3) per discipline for one athlete.
  */
 export const getAthleteLevels = <ThrowOnError extends boolean = false>(options: Options<GetAthleteLevelsData, ThrowOnError>): RequestResult<GetAthleteLevelsResponses, GetAthleteLevelsErrors, ThrowOnError> => (options.client ?? client).get<GetAthleteLevelsResponses, GetAthleteLevelsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/levels', ...options });
 
@@ -61,11 +69,15 @@ export const undoLevelChange = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Get Profile
+ *
+ * Return the stored athlete profile.
  */
 export const getProfile = <ThrowOnError extends boolean = false>(options: Options<GetProfileData, ThrowOnError>): RequestResult<GetProfileResponses, GetProfileErrors, ThrowOnError> => (options.client ?? client).get<GetProfileResponses, GetProfileErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/profile', ...options });
 
 /**
  * Update Profile
+ *
+ * Replace the athlete profile with the submitted closed-choice values.
  */
 export const updateProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateProfileData, ThrowOnError>): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/profile',
@@ -78,6 +90,8 @@ export const updateProfile = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Set Goal
+ *
+ * Set the athlete's primary goal. Returns no content on success.
  */
 export const setGoal = <ThrowOnError extends boolean = false>(options: Options<SetGoalData, ThrowOnError>): RequestResult<SetGoalResponses, SetGoalErrors, ThrowOnError> => (options.client ?? client).put<SetGoalResponses, SetGoalErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/goal',
@@ -90,11 +104,15 @@ export const setGoal = <ThrowOnError extends boolean = false>(options: Options<S
 
 /**
  * Get Weight Log
+ *
+ * Return the athlete's logged body-weight entries, newest first.
  */
 export const getWeightLog = <ThrowOnError extends boolean = false>(options: Options<GetWeightLogData, ThrowOnError>): RequestResult<GetWeightLogResponses, GetWeightLogErrors, ThrowOnError> => (options.client ?? client).get<GetWeightLogResponses, GetWeightLogErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/weight-log', ...options });
 
 /**
  * Log Weight
+ *
+ * Log a body-weight entry for the athlete.
  */
 export const logWeight = <ThrowOnError extends boolean = false>(options: Options<LogWeightData, ThrowOnError>): RequestResult<LogWeightResponses, LogWeightErrors, ThrowOnError> => (options.client ?? client).put<LogWeightResponses, LogWeightErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/weight-log',
@@ -107,11 +125,15 @@ export const logWeight = <ThrowOnError extends boolean = false>(options: Options
 
 /**
  * Get Training Goal
+ *
+ * Return the athlete's training goal (race distance, date and target).
  */
 export const getTrainingGoal = <ThrowOnError extends boolean = false>(options: Options<GetTrainingGoalData, ThrowOnError>): RequestResult<GetTrainingGoalResponses, GetTrainingGoalErrors, ThrowOnError> => (options.client ?? client).get<GetTrainingGoalResponses, GetTrainingGoalErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/training-goal', ...options });
 
 /**
  * Set Training Goal
+ *
+ * Set the athlete's training goal.
  */
 export const setTrainingGoal = <ThrowOnError extends boolean = false>(options: Options<SetTrainingGoalData, ThrowOnError>): RequestResult<SetTrainingGoalResponses, SetTrainingGoalErrors, ThrowOnError> => (options.client ?? client).put<SetTrainingGoalResponses, SetTrainingGoalErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/training-goal',
@@ -124,6 +146,8 @@ export const setTrainingGoal = <ThrowOnError extends boolean = false>(options: O
 
 /**
  * Prescribe Live
+ *
+ * Generate a coaching prescription with the cloud model from identifier-free inputs.
  */
 export const prescribeLive = <ThrowOnError extends boolean = false>(options: Options<PrescribeLiveData, ThrowOnError>): RequestResult<PrescribeLiveResponses, PrescribeLiveErrors, ThrowOnError> => (options.client ?? client).post<PrescribeLiveResponses, PrescribeLiveErrors, ThrowOnError>({
     url: '/api/v1/coach/prescribe',
@@ -136,6 +160,8 @@ export const prescribeLive = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Get Prescription
+ *
+ * Return the stored prescription for a profile and variant.
  */
 export const getPrescription = <ThrowOnError extends boolean = false>(options: Options<GetPrescriptionData, ThrowOnError>): RequestResult<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError> => (options.client ?? client).get<GetPrescriptionResponses, GetPrescriptionErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/prescription', ...options });
 
@@ -157,6 +183,8 @@ export const prescribeDemo = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Recalculate
+ *
+ * Recalculate calorie and macro targets from the stored profile and today's activity.
  */
 export const recalculateNutrition = <ThrowOnError extends boolean = false>(options: Options<RecalculateNutritionData, ThrowOnError>): RequestResult<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError> => (options.client ?? client).post<RecalculateNutritionResponses, RecalculateNutritionErrors, ThrowOnError>({
     url: '/api/v1/nutrition/recalculate',
@@ -169,6 +197,8 @@ export const recalculateNutrition = <ThrowOnError extends boolean = false>(optio
 
 /**
  * Preview Plan
+ *
+ * Preview a running plan for the submitted goal without storing it.
  */
 export const previewPlan = <ThrowOnError extends boolean = false>(options: Options<PreviewPlanData, ThrowOnError>): RequestResult<PreviewPlanResponses, PreviewPlanErrors, ThrowOnError> => (options.client ?? client).post<PreviewPlanResponses, PreviewPlanErrors, ThrowOnError>({
     url: '/api/v1/plans/preview',
@@ -181,6 +211,8 @@ export const previewPlan = <ThrowOnError extends boolean = false>(options: Optio
 
 /**
  * Advance
+ *
+ * Advance the plan by one step according to the completed sessions.
  */
 export const advancePlan = <ThrowOnError extends boolean = false>(options: Options<AdvancePlanData, ThrowOnError>): RequestResult<AdvancePlanResponses, AdvancePlanErrors, ThrowOnError> => (options.client ?? client).post<AdvancePlanResponses, AdvancePlanErrors, ThrowOnError>({
     url: '/api/v1/plans/advance',
@@ -193,6 +225,8 @@ export const advancePlan = <ThrowOnError extends boolean = false>(options: Optio
 
 /**
  * Replace Missed Run
+ *
+ * Reschedule a missed run onto another day of the week while keeping the weekly load.
  */
 export const replaceMissedRun = <ThrowOnError extends boolean = false>(options: Options<ReplaceMissedRunData, ThrowOnError>): RequestResult<ReplaceMissedRunResponses, ReplaceMissedRunErrors, ThrowOnError> => (options.client ?? client).post<ReplaceMissedRunResponses, ReplaceMissedRunErrors, ThrowOnError>({
     url: '/api/v1/plans/replace-missed',
@@ -205,6 +239,8 @@ export const replaceMissedRun = <ThrowOnError extends boolean = false>(options: 
 
 /**
  * Decide
+ *
+ * Compute today's training decision (go, adapt or rest) from the submitted recovery signals.
  */
 export const decideDaily = <ThrowOnError extends boolean = false>(options: Options<DecideDailyData, ThrowOnError>): RequestResult<DecideDailyResponses, DecideDailyErrors, ThrowOnError> => (options.client ?? client).post<DecideDailyResponses, DecideDailyErrors, ThrowOnError>({
     url: '/api/v1/daily/decision',
@@ -217,16 +253,22 @@ export const decideDaily = <ThrowOnError extends boolean = false>(options: Optio
 
 /**
  * List Exercises
+ *
+ * List the closed catalogue of strength exercises.
  */
 export const listExercises = <ThrowOnError extends boolean = false>(options?: Options<ListExercisesData, ThrowOnError>): RequestResult<ListExercisesResponses, ListExercisesErrors, ThrowOnError> => (options?.client ?? client).get<ListExercisesResponses, ListExercisesErrors, ThrowOnError>({ url: '/api/v1/exercises', ...options });
 
 /**
  * List Sessions
+ *
+ * List the athlete's logged strength sessions, newest first.
  */
 export const listStrengthSessions = <ThrowOnError extends boolean = false>(options: Options<ListStrengthSessionsData, ThrowOnError>): RequestResult<ListStrengthSessionsResponses, ListStrengthSessionsErrors, ThrowOnError> => (options.client ?? client).get<ListStrengthSessionsResponses, ListStrengthSessionsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/strength-sessions', ...options });
 
 /**
  * Log Session
+ *
+ * Log a strength session with its sets. Returns no content on success.
  */
 export const logStrengthSession = <ThrowOnError extends boolean = false>(options: Options<LogStrengthSessionData, ThrowOnError>): RequestResult<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError> => (options.client ?? client).post<LogStrengthSessionResponses, LogStrengthSessionErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/strength-sessions',
@@ -253,6 +295,8 @@ export const rateStrengthSession = <ThrowOnError extends boolean = false>(option
 
 /**
  * Exercise History
+ *
+ * Return the history of one exercise for the athlete: sets, volume and records.
  */
 export const listExerciseHistory = <ThrowOnError extends boolean = false>(options: Options<ListExerciseHistoryData, ThrowOnError>): RequestResult<ListExerciseHistoryResponses, ListExerciseHistoryErrors, ThrowOnError> => (options.client ?? client).get<ListExerciseHistoryResponses, ListExerciseHistoryErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/exercise-history', ...options });
 
@@ -272,11 +316,15 @@ export const summarizeStrengthSession = <ThrowOnError extends boolean = false>(o
 
 /**
  * List Routines
+ *
+ * List the athlete's saved strength routines in display order.
  */
 export const listRoutines = <ThrowOnError extends boolean = false>(options: Options<ListRoutinesData, ThrowOnError>): RequestResult<ListRoutinesResponses, ListRoutinesErrors, ThrowOnError> => (options.client ?? client).get<ListRoutinesResponses, ListRoutinesErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/routines', ...options });
 
 /**
  * Create
+ *
+ * Create a routine. An athlete can hold at most 10 routines (409 otherwise).
  */
 export const createRoutine = <ThrowOnError extends boolean = false>(options: Options<CreateRoutineData, ThrowOnError>): RequestResult<CreateRoutineResponses, CreateRoutineErrors, ThrowOnError> => (options.client ?? client).post<CreateRoutineResponses, CreateRoutineErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/routines',
@@ -289,11 +337,15 @@ export const createRoutine = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Delete
+ *
+ * Delete a routine. Returns no content on success.
  */
 export const deleteRoutine = <ThrowOnError extends boolean = false>(options: Options<DeleteRoutineData, ThrowOnError>): RequestResult<DeleteRoutineResponses, DeleteRoutineErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRoutineResponses, DeleteRoutineErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/routines/{routine_id}', ...options });
 
 /**
  * Update
+ *
+ * Replace the content of an existing routine.
  */
 export const updateRoutine = <ThrowOnError extends boolean = false>(options: Options<UpdateRoutineData, ThrowOnError>): RequestResult<UpdateRoutineResponses, UpdateRoutineErrors, ThrowOnError> => (options.client ?? client).put<UpdateRoutineResponses, UpdateRoutineErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/routines/{routine_id}',
@@ -306,6 +358,8 @@ export const updateRoutine = <ThrowOnError extends boolean = false>(options: Opt
 
 /**
  * Reorder
+ *
+ * Set the display order of the athlete's routines.
  */
 export const reorderRoutines = <ThrowOnError extends boolean = false>(options: Options<ReorderRoutinesData, ThrowOnError>): RequestResult<ReorderRoutinesResponses, ReorderRoutinesErrors, ThrowOnError> => (options.client ?? client).put<ReorderRoutinesResponses, ReorderRoutinesErrors, ThrowOnError>({
     url: '/api/v1/users/{user_id}/routine-order',
@@ -325,16 +379,22 @@ export const startRoutine = <ThrowOnError extends boolean = false>(options: Opti
 
 /**
  * Suggestions
+ *
+ * Suggest routines for the athlete based on level and recent training.
  */
 export const listRoutineSuggestions = <ThrowOnError extends boolean = false>(options: Options<ListRoutineSuggestionsData, ThrowOnError>): RequestResult<ListRoutineSuggestionsResponses, ListRoutineSuggestionsErrors, ThrowOnError> => (options.client ?? client).get<ListRoutineSuggestionsResponses, ListRoutineSuggestionsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/routine-suggestions', ...options });
 
 /**
  * List Runs
+ *
+ * List the athlete's runs, newest first.
  */
 export const listRuns = <ThrowOnError extends boolean = false>(options: Options<ListRunsData, ThrowOnError>): RequestResult<ListRunsResponses, ListRunsErrors, ThrowOnError> => (options.client ?? client).get<ListRunsResponses, ListRunsErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/runs', ...options });
 
 /**
  * Get Run
+ *
+ * Return one run with its summary and intervals.
  */
 export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/runs/{run_id}', ...options });
 
@@ -361,21 +421,29 @@ export const setRunInterval = <ThrowOnError extends boolean = false>(options: Op
 
 /**
  * Get History
+ *
+ * Return the read-only training history and the weekly summary.
  */
 export const getHistory = <ThrowOnError extends boolean = false>(options: Options<GetHistoryData, ThrowOnError>): RequestResult<GetHistoryResponses, GetHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetHistoryResponses, GetHistoryErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/history', ...options });
 
 /**
  * Get Progression
+ *
+ * Return strength progression per exercise for the athlete.
  */
 export const getProgression = <ThrowOnError extends boolean = false>(options: Options<GetProgressionData, ThrowOnError>): RequestResult<GetProgressionResponses, GetProgressionErrors, ThrowOnError> => (options.client ?? client).get<GetProgressionResponses, GetProgressionErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/progression', ...options });
 
 /**
  * Get Training Plan
+ *
+ * Return the stored training plan for the athlete.
  */
 export const getTrainingPlan = <ThrowOnError extends boolean = false>(options: Options<GetTrainingPlanData, ThrowOnError>): RequestResult<GetTrainingPlanResponses, GetTrainingPlanErrors, ThrowOnError> => (options.client ?? client).get<GetTrainingPlanResponses, GetTrainingPlanErrors, ThrowOnError>({ url: '/api/v1/users/{user_id}/training-plan', ...options });
 
 /**
  * Generate Plan
+ *
+ * Generate and store a training plan for the athlete. Returns 502 if the provider fails.
  */
 export const generateTrainingPlan = <ThrowOnError extends boolean = false>(options: Options<GenerateTrainingPlanData, ThrowOnError>): RequestResult<GenerateTrainingPlanResponses, GenerateTrainingPlanErrors, ThrowOnError> => (options.client ?? client).post<GenerateTrainingPlanResponses, GenerateTrainingPlanErrors, ThrowOnError>({
     url: '/api/v1/training-plan/generate',
@@ -388,6 +456,8 @@ export const generateTrainingPlan = <ThrowOnError extends boolean = false>(optio
 
 /**
  * Sync
+ *
+ * Trigger a sync of the athlete's linked watch data. Returns 502 if the provider fails.
  */
 export const syncGarmin = <ThrowOnError extends boolean = false>(options: Options<SyncGarminData, ThrowOnError>): RequestResult<SyncGarminResponses, SyncGarminErrors, ThrowOnError> => (options.client ?? client).post<SyncGarminResponses, SyncGarminErrors, ThrowOnError>({
     url: '/api/v1/garmin/sync',
@@ -400,6 +470,8 @@ export const syncGarmin = <ThrowOnError extends boolean = false>(options: Option
 
 /**
  * Get Health
+ *
+ * Liveness probe: returns 200 while the process is up.
  */
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/health', ...options });
 

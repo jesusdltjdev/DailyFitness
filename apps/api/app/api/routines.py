@@ -75,6 +75,7 @@ def _find(routines: list[Routine], routine_id: UUID) -> Routine:
 
 @router.get("/routines", operation_id="listRoutines", responses=NOT_FOUND)
 def list_routines(user_id: UserId, pool: Pool, settings: AppSettings) -> RoutineList:
+    """List the athlete's saved strength routines in display order."""
     with _profile(pool, settings, user_id) as conn:
         return RoutineList(routines=fetch_routines(conn, user_id))
 
@@ -86,6 +87,7 @@ def list_routines(user_id: UserId, pool: Pool, settings: AppSettings) -> Routine
     responses=WRITE_ERRORS | {409: {"description": "The athlete already has 10 routines"}},
 )
 def create(user_id: UserId, body: RoutineRequest, pool: Pool, settings: AppSettings) -> Routine:
+    """Create a routine. An athlete can hold at most 10 routines (409 otherwise)."""
     with _writable(pool, settings, user_id) as conn:
         routines = fetch_routines(conn, user_id)
         if len(routines) >= MAX_ROUTINES:
@@ -103,6 +105,7 @@ def update(
     pool: Pool,
     settings: AppSettings,
 ) -> Routine:
+    """Replace the content of an existing routine."""
     with _writable(pool, settings, user_id) as conn:
         routines = fetch_routines(conn, user_id)
         current = _find(routines, routine_id)
@@ -119,6 +122,7 @@ def update(
     responses=WRITE_ERRORS,
 )
 def delete(user_id: UserId, routine_id: UUID, pool: Pool, settings: AppSettings) -> None:
+    """Delete a routine. Returns no content on success."""
     with _writable(pool, settings, user_id) as conn:
         _find(fetch_routines(conn, user_id), routine_id)
         delete_routine(conn, user_id, routine_id)
@@ -132,6 +136,7 @@ def delete(user_id: UserId, routine_id: UUID, pool: Pool, settings: AppSettings)
 def reorder(
     user_id: UserId, body: RoutineOrderRequest, pool: Pool, settings: AppSettings
 ) -> RoutineList:
+    """Set the display order of the athlete's routines."""
     with _writable(pool, settings, user_id) as conn:
         stored = [r.routine_id for r in fetch_routines(conn, user_id)]
         if sorted(body.routine_ids) != sorted(stored):
@@ -157,6 +162,7 @@ def start(user_id: UserId, routine_id: UUID, pool: Pool, settings: AppSettings) 
 
 @router.get("/routine-suggestions", operation_id="listRoutineSuggestions", responses=NOT_FOUND)
 def suggestions(user_id: UserId, pool: Pool, settings: AppSettings) -> RoutineSuggestions:
+    """Suggest routines for the athlete based on level and recent training."""
     with _profile(pool, settings, user_id) as conn:
         history = fetch_history(conn, user_id)
     if history is None:

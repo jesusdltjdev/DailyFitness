@@ -123,6 +123,7 @@ def prescribe_live(
     # Never validated beyond presence, so a 422 can never echo it back.
     x_llm_api_key: Annotated[str, Header()] = "",
 ) -> DailyPrescription:
+    """Generate a coaching prescription with the cloud model from identifier-free inputs."""
     try:
         llm = build_llm_client(x_llm_provider, x_llm_api_key, settings)
     except ProviderNotAllowedError:
@@ -165,6 +166,7 @@ def get_prescription(
     settings: AppSettings,
     plan_variant: Annotated[PlanVariant, Query()] = "planned_workout",
 ) -> DailyPrescription:
+    """Return the stored prescription for a profile and variant."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:

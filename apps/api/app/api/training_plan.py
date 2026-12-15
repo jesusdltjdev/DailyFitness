@@ -25,6 +25,7 @@ router = APIRouter(tags=["training-plan"])
     responses={404: {"description": "No stored plan for this profile"}},
 )
 def get_training_plan(user_id: UserId, pool: Pool, settings: AppSettings) -> TrainingPlan:
+    """Return the stored training plan for the athlete."""
     with rls_transaction(
         pool, user_id=user_id, enable_personal_profile=settings.personal_profile_enabled
     ) as conn:
@@ -54,6 +55,7 @@ def generate_plan(
     # Never validated beyond presence, so a 422 can never echo it back.
     x_llm_api_key: Annotated[str, Header()] = "",
 ) -> TrainingPlan:
+    """Generate and store a training plan for the athlete. Returns 502 if the provider fails."""
     try:
         llm = build_llm_client(x_llm_provider, x_llm_api_key, settings)
     except ProviderNotAllowedError:
