@@ -231,39 +231,53 @@ def test_distance_steps_take_longer_at_a_slower_pace(distance, speed):
 
 
 @FIXED
-@given(
-    st.lists(st.floats(500, 30000), min_size=1, max_size=8),
-    st.lists(st.floats(5, 200), min_size=1, max_size=8),
-)
-def test_recent_run_speed_is_bounded_by_the_extreme_ratios(distances, minutes):
-    speed = recent_run_speed(tuple(distances), tuple(minutes))
+@given(st.lists(st.tuples(st.floats(500, 30000), st.floats(5, 200)), min_size=1, max_size=8))
+def test_recent_run_speed_is_bounded_by_the_extreme_ratios(runs):
+    distances, minutes = zip(*runs, strict=True)
+    ratios = [d / m for d, m in runs]
+    speed = recent_run_speed(distances, minutes)
     assert speed is not None
-    assert speed > 0
-    assert speed == recent_run_speed(tuple(distances), tuple(minutes))
+    assert min(ratios) - 0.05 <= speed <= max(ratios) + 0.05
+
+
+def strength_set(weight, reps, *, per_hand=False, pair=False, warmup=False):
+    return StrengthSetInput(
+        exercise_id="x",
+        primary_group=MuscleGroup.PECHO_HOMBRO,
+        secondary_groups=(),
+        weight_kg=weight,
+        reps=reps,
+        is_warmup=warmup,
+        load_convention="per_hand" if per_hand else "total_load",
+        is_bilateral_pair=pair,
+    )
+
+
+SET_ROWS = st.lists(
+    st.tuples(st.floats(0, 200), st.integers(1, 12), st.booleans(), st.booleans(), st.booleans()),
+    max_size=12,
+)
 
 
 @FIXED
-@given(
-    st.lists(
-        st.tuples(st.floats(0, 200), st.integers(1, 12), st.booleans(), st.booleans()),
-        max_size=12,
-    )
-)
-def test_session_volume_is_non_negative_and_per_hand_pairs_double(rows):
+@given(SET_ROWS)
+def test_session_volume_ignores_warmups_and_counts_working_sets(rows):
     sets = tuple(
-        StrengthSetInput(
-            exercise_id="x",
-            primary_group=MuscleGroup.CHEST
-            if hasattr(MuscleGroup, "CHEST")
-            else list(MuscleGroup)[0],
-            secondary_groups=(),
-            weight_kg=w,
-            reps=r,
-            load_convention="per_hand" if hand else "total_load",
-            is_bilateral_pair=pair,
-        )
-        for w, r, hand, pair in rows
+        strength_set(w, r, per_hand=hand, pair=pair, warmup=warm) for w, r, hand, pair, warm in rows
     )
+    working = tuple(s for s in sets if not s.is_warmup)
     tonnage, count = compute_session_volume(sets)
     assert tonnage >= 0
-    assert count >= 0
+    assert count == len(working)
+    assert tonnage == compute_session_volume(working)[0]
+
+
+@FIXED
+@given(st.floats(0.5, 200), st.integers(1, 12))
+def test_session_volume_doubles_only_per_hand_pairs(weight, reps):
+    single = compute_session_volume((strength_set(weight, reps),))[0]
+    pair = compute_session_volume((strength_set(weight, reps, per_hand=True, pair=True),))[0]
+    one_hand = compute_session_volume((strength_set(weight, reps, per_hand=True),))[0]
+    assert single == round_half_up(weight * reps, 1)
+    assert pair == round_half_up(2 * weight * reps, 1)
+    assert one_hand == single
