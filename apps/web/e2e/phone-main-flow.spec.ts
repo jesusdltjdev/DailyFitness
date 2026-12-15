@@ -1,5 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   assertClosedInputsAndNoEmojis,
   MOBILE_AI_NOTICE,
