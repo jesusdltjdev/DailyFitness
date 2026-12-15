@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib";
 
 const DIST_ASSETS = fileURLToPath(new URL("../dist/assets/", import.meta.url));
 const BUDGET_KB = {
-  entry: 145, // the `index-*.js` chunk loaded on first paint
+  entry: 135, // the `index-*.js` chunk loaded on first paint
   chunk: 26, // any lazy-loaded screen chunk
   totalJs: 290, // every JS chunk together
   css: 14,
