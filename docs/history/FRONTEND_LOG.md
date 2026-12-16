@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-16] — Entreno vuelve a sus dos tarjetas; el pager es para el Resumen
+
+- La pestaña Entreno recupera el estado previo a #299: tarjeta de running y tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios, «Elegir otra rutina») por separado, sin pager ni puntos. Se retiran `entrenoSessionPage` y `selectedRoutineDetailId` del estado simulado; `SessionsPager` y su prueba se conservan para reutilizarlos en la tarjeta «Entrenamiento» del Resumen. Guía de la demo, README, guía UI/UX y capturas actualizados.
+
 ## [2026-12-15] — Guía de la demo: cambio de rutina tras el pager
 
 - El paso 3 de la guía de pruebas de la demo (`scenarios.ts`) ya no manda a «Elegir otra rutina» en Entreno a secas: indica deslizar a la sesión de gimnasio, pulsar «···» y elegir la rutina.

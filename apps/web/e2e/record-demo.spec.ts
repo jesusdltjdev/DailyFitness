@@ -35,18 +35,6 @@ async function nextSlide(phone: Locator, page: Page, ms = 2600) {
   await beat(page, ms);
 }
 
-// Entreno shows today's sessions as a pager: running first, gym brief card on dot 2.
-async function swipeToGymSession(phone: Locator, page: Page) {
-  const secondDot = phone.getByRole("button", { name: "Ir a la sesión 2 de 2" });
-  await secondDot.scrollIntoViewIfNeeded();
-  await beat(page, 2200);
-  await secondDot.click();
-  await expect(phone.getByRole("button", { name: "Empezar entrenamiento" })).toBeVisible();
-  await beat(page, 3000);
-  await phone.getByRole("button", { name: "Ir a la sesión 1 de 2" }).click();
-  await beat(page, 1500);
-}
-
 async function assertCleanFrame(phone: Locator) {
   const text = (await phone.textContent()) ?? "";
   expect(text).not.toMatch(/error|cargando/i);
@@ -66,7 +54,6 @@ test("record demo: hybrid athlete briefing, evidence drawer and missed session",
   for (const tab of ["Salud", "Entreno", "Nutrición", "Resumen"]) {
     await selectTab(phone, tab);
     await beat(page, 2200);
-    if (tab === "Entreno") await swipeToGymSession(phone, page);
   }
 
   // Briefing up to the Coach slide, then the Evidence Drawer.
