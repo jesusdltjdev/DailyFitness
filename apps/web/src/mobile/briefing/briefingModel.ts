@@ -180,6 +180,30 @@ export function resolveStartSessionTarget(
   return "running_pre_session";
 }
 
+interface TrainingSlides {
+  running: boolean;
+  gym: boolean;
+}
+
+/**
+ * Which slides the Resumen "Entrenamiento" card pages through: the running (or rest) slide
+ * unless today is strength-only, plus a gym preview on any training day with a gym routine.
+ */
+export function resolveTrainingSlides(
+  todayItem: DayPlanItem | null,
+  { isRestMode, hasGymRoutine }: StartSessionContext,
+): TrainingSlides {
+  const isTrainingDay =
+    todayItem !== null &&
+    todayItem.status !== "missed" &&
+    todayItem.status !== "rest" &&
+    todayItem.sessionType !== "rest";
+  return {
+    running: isRestMode || todayItem?.sessionType !== "strength",
+    gym: !isRestMode && hasGymRoutine && isTrainingDay,
+  };
+}
+
 export function getDecisionStatusLabel(briefing: DailyBriefingState): string {
   const labels: Record<BriefingDecision, string> = {
     pending: "Pendiente",

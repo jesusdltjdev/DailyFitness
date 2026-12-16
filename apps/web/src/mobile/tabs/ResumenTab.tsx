@@ -3,7 +3,9 @@ import {
   getDecisionStatusLabel,
   getLatestAlternativeLog,
   getTodayPlanItem,
+  MUSCLE_GROUP_LABELS,
   resolveStartSessionTarget,
+  resolveTrainingSlides,
 } from "../briefing/briefingModel";
 import {
   DASHBOARD_NETWORK_ERROR_MESSAGE,
@@ -17,10 +19,12 @@ import { useMockStore } from "../MockStoreContext";
 import { DayOneCalibrationCard } from "../onboarding/DayOneCalibrationCard";
 import {
   CANONICAL_MOCK_DATE,
+  type GymRoutine,
   isDemoScenario,
   MOBILE_AI_NOTICE,
   type SessionLogEntry,
 } from "../types";
+import { SessionsPager } from "./SessionsPager";
 import {
   AppleIcon,
   BoltIcon,
@@ -398,6 +402,53 @@ function RecentActivityPill({ sessionLogs }: { sessionLogs: SessionLogEntry[] })
   );
 }
 
+function GymPreviewSlide({ routine, onOpen }: { routine: GymRoutine; onOpen: () => void }) {
+  const firstExercise = routine.exercises[0];
+  return (
+    <button
+      type="button"
+      data-testid="resumen-training-gym-slide"
+      onClick={onOpen}
+      className="flex w-full flex-1 flex-col rounded-[24px] p-4 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[#B54708]">
+          <DumbbellIcon className="h-4 w-4 text-[#E06500]" />
+          <span className="text-[13px] font-bold">Entrenamiento</span>
+        </div>
+        <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
+          Hoy
+          <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+        </span>
+      </div>
+      <p className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary">
+        Gimnasio · {routine.name}
+      </p>
+      <p className="mt-0.5 text-[12px] text-[#5A5A60]">{routine.durationMin} min</p>
+      {routine.muscleGroups.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1" aria-label="Grupos musculares">
+          {routine.muscleGroups.slice(0, 3).map((group) => (
+            <li
+              key={group}
+              className="rounded-full bg-[#FDEBD9] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#B54708]"
+            >
+              {MUSCLE_GROUP_LABELS[group]}
+            </li>
+          ))}
+        </ul>
+      )}
+      {firstExercise && (
+        <p className="mt-2 text-[11.5px] text-[#5A5A60]">
+          {firstExercise.name} · {firstExercise.sets}×{firstExercise.reps}
+        </p>
+      )}
+      <span className="mt-auto pt-2 text-[12px] font-semibold text-[#B54708]">
+        Abrir entrenamiento
+      </span>
+    </button>
+  );
+}
+
 export function ResumenTab() {
   const {
     state,
@@ -407,6 +458,7 @@ export function ResumenTab() {
     resetScenario,
     reloadDashboard,
     recalculateDayNutrition,
+    setResumenTrainingPage,
   } = useMockStore();
   const {
     activeScenarioId,
@@ -420,6 +472,7 @@ export function ResumenTab() {
     nutritionRecalculateError,
     nutritionRecalculateLastVariant,
   } = state;
+  const resumenTrainingPage = state.resumenTrainingPage ?? 0;
   const isRecalculating = nutritionRecalculateStatus === "submitting";
   const activeRoutine = profile.savedRoutines.find((r) => r.id === profile.activeRoutineId);
   const todayItem =
@@ -441,6 +494,11 @@ export function ResumenTab() {
     : briefing.decision === "kept_plan"
       ? briefing.storedPlanTitle
       : briefing.proposedTitle;
+
+  const { running: showRunningSlide, gym: showGymSlide } = resolveTrainingSlides(
+    getTodayPlanItem(profile.week1Days),
+    { isRestMode, hasGymRoutine: profile.hasGymAccess && activeRoutine !== undefined },
+  );
 
   const isDayOneCalibration = activeScenarioId === "onboarding" && profile.onboardingCompleted;
   const isDemo = isDemoScenario(activeScenarioId);
@@ -517,108 +575,128 @@ export function ResumenTab() {
           onOpenCalendar={() => setDetail("consistency_calendar")}
         />
 
-        {/* Entrenamiento de hoy card -> pushes Detail_Entreno_Running_Previo */}
-        <button
-          type="button"
-          onClick={() =>
-            setDetail("running_pre_session", {
-              returnTo: "resumen",
-              runningPreviewId: null,
-            })
-          }
-          className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        {/* Entrenamiento de hoy card: running slide + gym preview slide (dots only with two) */}
+        <div
+          data-testid="resumen-training-card"
+          className="rounded-[24px] bg-white pb-1 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
         >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[#005EC4]">
-              <RunnerIcon className="h-4 w-4" />
-              <span className="text-[13px] font-bold">Entrenamiento</span>
-            </div>
-            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
-              Hoy
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
-            </span>
-          </div>
+          <SessionsPager
+            slides={[
+              ...(showRunningSlide
+                ? [
+                    {
+                      key: "running",
+                      content: (
+                        <button
+                          type="button"
+                          data-testid="resumen-training-running-slide"
+                          onClick={() =>
+                            setDetail("running_pre_session", {
+                              returnTo: "resumen",
+                              runningPreviewId: null,
+                            })
+                          }
+                          className="w-full flex-1 rounded-[24px] p-4 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 text-[#005EC4]">
+                              <RunnerIcon className="h-4 w-4" />
+                              <span className="text-[13px] font-bold">Entrenamiento</span>
+                            </div>
+                            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
+                              Hoy
+                              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+                            </span>
+                          </div>
 
-          <p
-            data-testid="resumen-today-title"
-            className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary"
-          >
-            {activeTitle}
-          </p>
-          <p className="mt-0.5 text-[12px] text-[#5A5A60]">
-            {isRestMode
-              ? "Descanso reactivo · Sin combustible de entreno"
-              : (todayItem?.subtitle ?? briefing.rationale)}
-          </p>
+                          <p
+                            data-testid="resumen-today-title"
+                            className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary"
+                          >
+                            {activeTitle}
+                          </p>
+                          <p className="mt-0.5 text-[12px] text-[#5A5A60]">
+                            {isRestMode
+                              ? "Descanso reactivo · Sin combustible de entreno"
+                              : (todayItem?.subtitle ?? briefing.rationale)}
+                          </p>
 
-          {!isRestMode && briefing.affectedDetail && (
-            <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
-              {briefing.affectedDetail}
-            </p>
-          )}
+                          {!isRestMode && briefing.affectedDetail && (
+                            <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
+                              {briefing.affectedDetail}
+                            </p>
+                          )}
 
-          {isRestMode ? (
-            <p className="mt-2.5 inline-block rounded-full bg-[#E9F8EE] px-2.5 py-1 text-[11px] font-semibold text-[#157A34]">
-              Sin sesiones hoy · Presupuesto recalculado
-            </p>
-          ) : (
-            <>
-              {/* Structured interval intensity block bars */}
-              <div className="mt-3 flex h-[34px] items-end gap-1" aria-hidden="true">
-                <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
-                <div
-                  className={`h-[32px] flex-1 rounded-[4px] ${
-                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                  }`}
-                />
-                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-                <div
-                  className={`h-[32px] flex-1 rounded-[4px] ${
-                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                  }`}
-                />
-                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-                <div
-                  className={`h-[32px] flex-1 rounded-[4px] ${
-                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                  }`}
-                />
-                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-                <div
-                  className={`h-[32px] flex-1 rounded-[4px] ${
-                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                  }`}
-                />
-                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
-                <div
-                  className={`h-[32px] flex-1 rounded-[4px] ${
-                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
-                  }`}
-                />
-                <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
-              </div>
-
-              <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1C1C1E]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#D1D1D6]" />
-              </div>
-
-              {activeRoutine && profile.hasGymAccess && (
-                <div className="mt-2.5 flex items-center justify-between border-t border-border-hairline pt-2">
-                  <div className="flex items-center gap-1.5">
-                    <DumbbellIcon className="h-3.5 w-3.5 text-[#E06500]" />
-                    <span className="text-[11.5px] font-semibold text-[#B54708]">
-                      Gimnasio · {activeRoutine.name}
-                    </span>
-                  </div>
-                  <span className="tabular-nums text-[11px] font-medium text-[#6C6C72]">
-                    {activeRoutine.durationMin} min
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-        </button>
+                          {isRestMode ? (
+                            <p className="mt-2.5 inline-block rounded-full bg-[#E9F8EE] px-2.5 py-1 text-[11px] font-semibold text-[#157A34]">
+                              Sin sesiones hoy · Presupuesto recalculado
+                            </p>
+                          ) : (
+                            <>
+                              {/* Structured interval intensity block bars */}
+                              <div
+                                className="mt-3 flex h-[34px] items-end gap-1"
+                                aria-hidden="true"
+                              >
+                                <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
+                                <div
+                                  className={`h-[32px] flex-1 rounded-[4px] ${
+                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                  }`}
+                                />
+                                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                                <div
+                                  className={`h-[32px] flex-1 rounded-[4px] ${
+                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                  }`}
+                                />
+                                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                                <div
+                                  className={`h-[32px] flex-1 rounded-[4px] ${
+                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                  }`}
+                                />
+                                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                                <div
+                                  className={`h-[32px] flex-1 rounded-[4px] ${
+                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                  }`}
+                                />
+                                <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
+                                <div
+                                  className={`h-[32px] flex-1 rounded-[4px] ${
+                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                  }`}
+                                />
+                                <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
+                              </div>
+                            </>
+                          )}
+                        </button>
+                      ),
+                    },
+                  ]
+                : []),
+              ...(showGymSlide && activeRoutine
+                ? [
+                    {
+                      key: "gym",
+                      content: (
+                        <GymPreviewSlide
+                          routine={activeRoutine}
+                          onOpen={() => setDetail("live_gym", { returnTo: "resumen" })}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+            page={resumenTrainingPage}
+            onPageChange={setResumenTrainingPage}
+            label="Entrenamiento de hoy"
+            testId="resumen-training-pager"
+          />
+        </div>
 
         {isRestMode && (
           <section

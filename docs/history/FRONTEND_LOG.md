@@ -5,9 +5,10 @@
 
 ---
 
-## [2026-12-16] — Entreno vuelve a sus dos tarjetas; el pager es para el Resumen
+## [2026-12-16] — Resumen: tarjeta «Entrenamiento» como pager
 
-- La pestaña Entreno recupera el estado previo a #299: tarjeta de running y tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios, «Elegir otra rutina») por separado, sin pager ni puntos. Se retiran `entrenoSessionPage` y `selectedRoutineDetailId` del estado simulado; `SessionsPager` y su prueba se conservan para reutilizarlos en la tarjeta «Entrenamiento» del Resumen. Guía de la demo, README, guía UI/UX y capturas actualizados.
+- `ResumenTab.tsx`: la tarjeta deja de ser un único `<button>`; reutiliza `SessionsPager` (nuevas props `label` y `testId`) con la diapositiva de running (misma acción que antes) y una vista previa de gimnasio (`GymPreviewSlide`, abre `live_gym` con `returnTo: "resumen"`). `resolveTrainingSlides` decide las diapositivas (solo fuerza → solo gimnasio; una sesión → sin puntos). La página seleccionada vive en el store (`resumenTrainingPage`, acción `SET_RESUMEN_TRAINING_PAGE`) y se reinicia al cambiar de escenario.
+- Pruebas: `ResumenTrainingPager.test.tsx`, `resolveTrainingSlides` y `phone-resumen-pager.spec.ts`.
 
 ## [2026-12-15] — Guía de la demo: cambio de rutina tras el pager
 

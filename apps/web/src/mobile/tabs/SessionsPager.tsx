@@ -16,6 +16,9 @@ interface SessionsPagerProps {
   slides: PagerSlide[];
   page: number;
   onPageChange: (page: number) => void;
+  /** Accessible name of the carousel region. */
+  label?: string;
+  testId?: string;
 }
 
 const DRAG_THRESHOLD_PX = 6;
@@ -37,7 +40,13 @@ function clampPage(page: number, count: number): number {
  * slide; with a single slide the content renders as-is. Native scrolling handles touch; mouse drag
  * is added for the desktop showcase.
  */
-export function SessionsPager({ slides, page, onPageChange }: SessionsPagerProps) {
+export function SessionsPager({
+  slides,
+  page,
+  onPageChange,
+  label = "Sesiones de hoy",
+  testId = "entreno-sessions-pager",
+}: SessionsPagerProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
@@ -132,7 +141,7 @@ export function SessionsPager({ slides, page, onPageChange }: SessionsPagerProps
     <div className="space-y-2">
       <section
         aria-roledescription="carrusel"
-        aria-label="Sesiones de hoy"
+        aria-label={label}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: arrow keys change the page
         tabIndex={0}
         onKeyDown={handleKeyDown}
@@ -140,7 +149,7 @@ export function SessionsPager({ slides, page, onPageChange }: SessionsPagerProps
       >
         <div
           ref={scrollerRef}
-          data-testid="entreno-sessions-pager"
+          data-testid={testId}
           onScroll={handleScroll}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
