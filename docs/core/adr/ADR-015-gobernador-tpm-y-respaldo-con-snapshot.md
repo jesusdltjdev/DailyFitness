@@ -26,4 +26,4 @@ El nivel gratuito de Groq limita los tokens por minuto además de las llamadas d
 
 - Menos 429 y menos llamadas desperdiciadas; la web enseña el tiempo de espera cuando corresponde (PR #276).
 - Con varias instancias el límite real puede superarse; el 429 del proveedor sigue siendo la última barrera y también cae al *snapshot*.
-- **Sin verificar:** el valor de 6000 tokens por ejecución es una observación en Groq, no un contrato; no se ha contrastado con el proveedor UE de `ADR-013`.
+- **Sin verificar:** el valor de 6000 tokens por ejecución es una observación en Groq, no un contrato; no se ha contrastado con el proveedor UE que se elija según `ADR-013`.

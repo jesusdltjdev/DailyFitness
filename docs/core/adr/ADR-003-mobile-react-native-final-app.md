@@ -20,7 +20,7 @@ La app final es para el usuario medio con reloj. Necesita leer Apple Salud y Hea
 | Back-end | El actual: **FastAPI + LangGraph + PostgreSQL/`pgvector` en la UE**. No se usa Supabase |
 | Cálculos | Solo en el servidor (`apps/api/app/domain/`). No se reescriben en TypeScript |
 | Salud | `@kingstinct/react-native-healthkit` (iOS) y `react-native-health-connect` (Android) tras una interfaz `HealthDataSource` |
-| IA | Proveedor **solo de la UE** con clave solo en el servidor (candidato: **Mistral** UE; elección final abierta antes de `v1.0.0`). Sin Gemini y sin BYOK |
+| IA | Proveedor **solo de la UE** con clave solo en el servidor (candidato: **Mistral** UE; elección diferida hasta el primer disparador de `ADR-013`). Sin Gemini y sin BYOK |
 | Garmin Personal API | Solo para el propietario y la demo |
 | Usuarios | Mayores de 18. Responsable del tratamiento: la empresa |
 
@@ -111,7 +111,7 @@ packages/     Cliente de API generado y tokens
 
 ## 9. Pruebas
 
-Las pruebas del propietario usan un proveedor **gratuito**. El proveedor local ya funciona y los datos no salen del equipo. El plan gratuito de Mistral no permite usar la API (HTTP 402; exige crédito de pago). Nota 2026-12-14: la demo pública usa **Groq** (EE. UU., plan gratuito) solo con datos inventados; la app final mantiene Mistral UE u otro proveedor solo de la UE, decisión abierta antes de `v1.0.0`. Nunca enviar datos reales ni de otros usuarios a Groq.
+Las pruebas del propietario usan un proveedor **gratuito**. El proveedor local ya funciona y los datos no salen del equipo. El plan gratuito de Mistral no permite usar la API (HTTP 402; exige crédito de pago). Nota 2026-12-14: la demo pública usa **Groq** (EE. UU., plan gratuito) solo con datos inventados; la app final mantendrá Mistral UE u otro proveedor solo de la UE: la política está en `ADR-013` (2026-12-16) y la elección concreta se difiere hasta el primer disparador. Nunca enviar datos reales ni de otros usuarios a Groq.
 
 ## 10. Pendiente de decidir
 

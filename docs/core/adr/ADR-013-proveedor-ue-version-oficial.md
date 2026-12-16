@@ -1,18 +1,32 @@
-# ADR-013: Proveedor de IA solo de la UE para la versión oficial
+# ADR-013: Política del proveedor de IA: Groq en la demo, proveedor de la UE antes del uso real
 
 | Campo | Valor |
 | :--- | :--- |
-| **Estado** | **Propuesta (sin decidir)** |
-| **Fecha** | 2026-12-14 |
+| **Estado** | **Aceptada (política); elección de proveedor diferida** |
+| **Fecha** | 2026-12-16 (propuesta inicial: 2026-12-14) |
 | **Responsable** | `jesusdltjdev` (decide) |
 | **Relación** | `ADR-003` (proveedor de IA en servidor), `ADR-005` (*snapshots*), `doc 09` (privacidad y cumplimiento UE, borrador) |
 | **Fuentes** | Páginas de cada proveedor, leídas el 2026-12-14 (URL en cada fila). Donde no pude confirmar una cifra en la página del proveedor, pone **no verificado** |
 
-> Este documento es una propuesta de investigación. **No afirma cumplimiento del RGPD ni del Reglamento de IA**: el proveedor sigue siendo una decisión abierta del propietario y el `README.md` lo seguirá diciendo así.
+> **Este documento no afirma cumplimiento del RGPD ni del Reglamento de IA.** La política de abajo fija *cuándo* hay que cambiar de proveedor y *qué* debe cumplir; el proveedor concreto sigue sin elegirse y el `README.md` lo dice así.
+
+## Decisión (2026-12-16)
+
+El propietario decidió que la regla depende de los datos que se procesan, no de la fecha de la versión:
+
+1. **Demo pública:** puede usar **Groq** (EE. UU., plan gratuito) porque solo envía **datos inventados y sin identificadores** (perfiles Demo de solo lectura, sin claves BYOK, nunca desde un perfil personal).
+2. **Uso real:** antes de procesar a ningún usuario real ni datos personales o de salud reales, el proveedor de IA se **migra a uno alojado en la UE** con contrato de encargado (DPA), **sin entrenamiento con los datos de la API** y salida estricta `json_schema`.
+3. **Elección diferida:** el proveedor concreto se elegirá en ese momento con la tabla comparativa de §3, que se conserva como referencia con sus marcas **no verificado** (precios, límites y condiciones cambian: reconfirmarlos ese día). La recomendación de §4 es provisional y no obliga.
+4. **Disparadores que fuerzan la migración** (el primero que ocurra):
+   - el primer usuario real;
+   - las cuentas de usuario ([#311](https://github.com/jesusdltjdev/DailyFitness/issues/311));
+   - datos de Garmin que salgan del equipo local (hoy son de uso solo local).
+
+Mientras no ocurra ningún disparador, el diseño actual (proveedor de servidor agnóstico, presupuesto diario, interruptor de apagado y respaldo al *snapshot*) es suficiente y no hay trabajo pendiente en el código.
 
 ## 1. Contexto
 
-La demo pública usa Groq (EE. UU., plan gratuito) para el Coach en vivo, con cifras inventadas y sin identificadores. La **versión oficial** debe usar un proveedor alojado en la UE para poder decir con honestidad que el tratamiento ocurre en la UE (RGPD; el aviso del art. 50 del Reglamento de IA ya se muestra).
+La demo pública usa Groq (EE. UU., plan gratuito) para el Coach en vivo, con cifras inventadas y sin identificadores. El **uso real** con datos personales debe usar un proveedor alojado en la UE para poder decir con honestidad que el tratamiento ocurre en la UE (RGPD; el aviso del art. 50 del Reglamento de IA ya se muestra).
 
 El servidor ya es agnóstico: `LIVE_PROVIDER=groq|mistral`, cliente compatible con OpenAI y salida estricta `json_schema`, clave solo en servidor, presupuesto diario, interruptor de apagado y respaldo al *snapshot*. El plan gratuito de Mistral del propietario devolvió HTTP 402: la documentación lo confirma (sin saldo prepagado, las llamadas de modelo fallan con 402, código 2314; ver fila Mistral, «Gratis»).
 
@@ -45,7 +59,7 @@ Supuesto de coste: una ejecución en vivo ≈ 4 500 tokens, repartidos 3 500 de 
 | **Fricción de alta** | Baja: el código ya lo soporta; falta añadir saldo | **no verificado** | Baja para probar; cuenta Public Cloud para clave: no verificado | Cuenta IONOS Cloud + DCD; no verificado | Media-alta: aprobación manual |
 | **RGPD / Schrems** | Sede en Francia (no verificado hoy); subencargados que pueden estar fuera de la región (texto del propio anuncio; lista en trust.mistral.ai, **no leída**) | Matriz, sede y subencargados: **no verificado** | Sede y subencargados: **no verificado** | Sede y subencargados: **no verificado** (lista de precios menciona entidades de Alemania, España y Francia) | Se presenta como parte de Schwarz Digits (página oficial); subencargados: **no verificado** |
 
-## 4. Recomendación (provisional)
+## 4. Recomendación (provisional; no obliga)
 
 **Mistral con `Mistral Small 4` en el endpoint de la UE, pagando saldo prepagado**, y OVHcloud (gpt-oss-20b) o STACKIT como alternativa si se quiere el mismo modelo.
 
@@ -64,19 +78,19 @@ Qué lo cambiaría:
 
 ## 5. Consecuencias
 
-- Hasta decidir, la demo sigue con Groq y el README y el aviso del art. 50 no cambian.
+- Hasta que ocurra un disparador, la demo sigue con Groq y el README y el aviso del art. 50 no cambian.
 - Cambiar de modelo obliga a repetir la evaluación de *guardrails* y a medir latencia: ninguna cifra de este ADR sustituye esa medición.
 - Mistral y los demás cobran por token y por reintento (IONOS lo confirma; en el resto no verificado): el presupuesto diario existente sigue siendo necesario.
 - Los precios cambian: reconfirmar el día del cambio.
 
-## 6. Decisión abierta para el propietario
+## 6. Qué se decidirá al ocurrir un disparador
 
 1. **Proveedor**: Mistral (recomendado), OVHcloud, STACKIT, Scaleway u otro.
 2. **Presupuesto** mensual máximo (referencia: ≈ 3–4 $/mes con 100 ejecuciones al día).
 3. **Quién paga** y con qué método (tarjeta personal, saldo prepagado).
 4. Si acepta o no subencargados fuera de la UE descritos por el proveedor.
 
-## 7. Qué cambia en el código (no se toca ahora)
+## 7. Qué cambiará en el código al migrar (no se toca ahora)
 
 - `apps/api/app/config.py`: ampliar `live_provider: Literal["groq", "mistral"]` con el nuevo valor (solo si no es Mistral); añadir `<proveedor>_api_key` y `<proveedor>_model`; actualizar `live_demo_key`, la selección de clave y el comentario del límite TPM.
 - `apps/api/app/agent/llm.py`: entrada en `BASE_URLS` (lista cerrada de URL base), alta en `SERVER_KEY_PROVIDERS`, nombre del campo de semilla en `live_client` (`seed_field`), modelo por defecto.
@@ -84,7 +98,7 @@ Qué lo cambiaría:
 - `.env.example` y documentación (`doc 09`, README solo cuando se decida).
 - Pruebas: `tests/unit/test_mistral_provider.py` y `test_live_budget_tpm.py` como plantilla para el proveedor nuevo; mapeo de errores 402/429/5xx.
 
-## 8. Lista *go / no-go* para cambiar producción
+## 8. Lista *go / no-go* para el uso real
 
 - [ ] Evaluación de *guardrails* y `eval-rag` repetida con el modelo nuevo (no basta con la del modelo local).
 - [ ] Latencia p95 medida contra el objetivo de 8 s (hoy solo medida con el modelo local).

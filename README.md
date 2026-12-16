@@ -21,13 +21,19 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 </div>
 
+> [!TIP]
+> **Para quien revisa el proyecto:** en 2 minutos, con enlaces, puedes comprobar requisitos, diseño, ADR, contrato, pruebas, CI, seguridad y trazabilidad en [**Verifica la metodología en 2 minutos**](#verifica-la-metodología-en-2-minutos).
+> **English:** [summary and methodology at a glance](#english-summary).
+> **Límites honestos:** lo que no está verificado, en el bloque «Sin verificar» de [Estado del proyecto](#estado-del-proyecto).
+
 ## English summary
 
 **DailyFitness** is a hybrid running, strength, recovery and nutrition coach. It builds a rolling 4-week plan toward a race date, gives a safety-aware suggestion for each day, and re-places a missed session instead of dropping it.
 
-- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped live call that is off by default: Groq in the demo, with invented data only; an EU-only provider for the official release). If a draft breaks a safety rule twice, a deterministic session is served instead.
-- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. The official release will use an EU-only provider (open decision). The older desktop view was retired in v0.5.0.
-- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-16 (v0.6.1 code): 1,941 API tests pass (410 more need a database and are skipped in a plain local run; 5 expected failures; with the shared test database 2,328 pass), 312 web unit tests, 99 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured by hand on 2026-12-14 and 2026-12-15 in #281, #290 and #327) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 95-100 % on twelve more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped live call that is off by default: Groq in the demo, with invented data only; an EU-hosted provider is required before any real use with personal data, see [ADR-013](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)). If a draft breaks a safety rule twice, a deterministic session is served instead.
+- **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. Before any real user or personal health data is processed, the provider must be migrated to an EU-hosted one (policy in [ADR-013](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), accepted 2026-12-16); the concrete provider is deliberately not chosen yet and nothing here claims GDPR or AI Act compliance. The older desktop view was retired in v0.5.0.
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-16 (v0.6.1 code): 1,941 API tests pass (410 more need a database and are skipped in a plain local run; 5 expected failures; with the shared test database 2,328 pass), 312 web unit tests, 99.9 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured by hand on 2026-12-14 and 2026-12-15 in #281, #290 and #327) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 95-100 % on twelve more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Methodology at a glance:** requirements and use cases (16 functional and 11 non-functional requirements, 11 use cases), a design phase in Penpot with 32 W3C design tokens, 18 ADRs, a contract-first API, a quality gate on `main` (five required checks), CodeQL and dependency review, and one use case traced end to end from requirement to release. Every claim links to its evidence in [Verifica la metodología en 2 minutos](#verifica-la-metodología-en-2-minutos) (Spanish table; links and file names are language-neutral).
 - **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [architecture diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
 
@@ -44,6 +50,38 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 | 2 | Elige **Carlos · Atleta híbrido**; en **Resumen** desliza la tarjeta **Entrenamiento** a la sesión 2 (punto 2); en **Entreno** → **Empezar entrenamiento** | Vista previa del gimnasio y, en Entreno, las tarjetas de running y gimnasio por separado; gimnasio en vivo: series, pesos y descanso |
 | 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
 | 4 | Elige **Atleta Óptimo**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
+
+## Verifica la metodología en 2 minutos
+
+Cada fila afirma algo concreto, enlaza la evidencia y dice cómo comprobarlo. Las cifras se contaron el 2026-12-16 con el código de `v0.6.1`; las que dependen de un comando llevan el comando.
+
+| Qué se afirma | Evidencia | Cómo comprobarlo |
+| :--- | :--- | :--- |
+| **Requisitos y casos de uso** antes del código | [`02-REQUIREMENTS_AND_USE_CASES.md`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md): 16 requisitos funcionales (`RF-01` a `RF-16`; `RF-06` quedó superado por [`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md)), 11 no funcionales (`RNF-01` a `RNF-11`) y 11 casos de uso (`CU-01` a `CU-11`). `CU-01` a `CU-10` llevan criterio *Given / When / Then* y tabla `Caso \| Entrada \| Esperado`; `CU-11` es un esbozo | Abrir el documento; `grep -c '^\| \*\*RF-' docs/core/02-REQUIREMENTS_AND_USE_CASES.md` devuelve 16 (`RNF`: 11) |
+| **Fase de diseño** previa a la implementación | Diseño en Penpot (archivo `DailyFitness_iOS26_Light`, **no es público**); lo público es [`tokens/dailyfitness.tokens.json`](tokens/dailyfitness.tokens.json) (32 tokens W3C), las especificaciones en [`docs/design/`](docs/design), el [registro de diseño](docs/history/DESIGN_LOG.md), la [hoja de componentes](docs/assets/screenshots/diseno-componentes.webp) de más abajo y la etiqueta [`v0.1.0-design-freeze`](https://github.com/jesusdltjdev/DailyFitness/releases/tag/v0.1.0-design-freeze) (cierre de la fase de diseño, 2026-12-02; *pre-release*, no es una versión de producto) | Contar los `$value` del JSON de tokens (32); abrir la hoja de componentes |
+| **Decisiones de arquitectura** registradas | [Índice de ADR](docs/core/adr/README.md): 18 ADR. 14 aceptados (`ADR-003` como diseño sin implementar y `ADR-013` como política con la elección de proveedor diferida), 3 sustituidos (`ADR-001`, `ADR-008` y `ADR-016` en la pestaña Entreno) y 1 propuesto (`ADR-017`, parcialmente aplicado) | Columna «Estado» del índice |
+| **Contrato primero**: la API manda y el cliente se genera | [`openapi.json`](openapi.json), exportado desde FastAPI; el job `contracts` de [`ci.yml`](.github/workflows/ci.yml) lo vuelve a exportar, regenera el cliente TypeScript y falla si `git diff` no queda vacío | Pestaña *Checks* de cualquier PR fusionada (por ejemplo [#341](https://github.com/jesusdltjdev/DailyFitness/pull/341)): comprobación `contracts` |
+| **Pruebas y cobertura** | 1941 pruebas de la API (410 necesitan base de datos y se omiten en una ejecución local simple; 5 fallos esperados) y 312 de la web; cobertura del dominio puro 99,9 % con mínimo exigido del 90 %; pruebas de mutación del dominio, a demanda y no en la CI ([guía](docs/backend/10-PRUEBAS_DE_MUTACION.md)); *fuzz* de la API con Schemathesis ([guía](docs/backend/09-FUZZING_API.md)) | `cd apps/api && uv run pytest -q` y `cd apps/web && pnpm vitest run` (ver [Pruebas](#pruebas)) |
+| **Puerta de calidad** en `main` | Un *ruleset* de `main` exige cinco *checks*: `api`, `web`, `contracts`, `compose` y `privacy`, definidos en [`ci.yml`](.github/workflows/ci.yml) ([`ADR-009`](docs/core/adr/ADR-009-auto-merge-and-shared-worker-postgres.md)). El job `docs` (enlaces y rutas citadas) también corre en cada PR, pero no es obligatorio | El *ruleset* solo lo ve quien administra el repositorio; cualquier PR fusionada muestra en *Checks* las cinco comprobaciones en verde |
+| **Seguridad y cadena de suministro** | [CodeQL](.github/workflows/codeql.yml); [revisión de dependencias](.github/workflows/dependency-review.yml) en las PR; [`security.yml`](.github/workflows/security.yml) con `pip-audit`, `pnpm audit` y OpenSSF Scorecard (informativos, no obligatorios); guarda de privacidad [`tools/privacy-guard.sh`](tools/privacy-guard.sh) (job `privacy`); SBOM CycloneDX generados por [`release.yml`](.github/workflows/release.yml); [`SECURITY.md`](SECURITY.md) y [auditoría del despliegue](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md). No hay certificación ni auditoría externa | Pestaña *Actions*; los dos `.cdx.json` de la [release v0.6.0](https://github.com/jesusdltjdev/DailyFitness/releases/tag/v0.6.0) |
+| **Trazabilidad** de requisito a *release* | Un caso de uso seguido de punta a punta: [tabla de abajo](#un-caso-de-uso-de-punta-a-punta-cu-10) | `gh pr view 184`, o seguir los enlaces |
+| **Gobernanza y uso de IA** | [`AGENTS.md`](AGENTS.md) (límites de arquitectura, ramas, *Definition of Done*) y [`CONTRIBUTING.md`](CONTRIBUTING.md). Producto, requisitos y decisiones son del autor; el diseño lo dirige el autor con ayuda de agentes de IA; los agentes (Claude Code y Gemini) implementan el código detrás de las puertas de la CI | Leer ambos archivos; ver [Cómo se construyó](#cómo-se-construyó) |
+| **Límites honestos** | Bloques «Sin verificar» y «Limitaciones conocidas» de [Estado del proyecto](#estado-del-proyecto): sin verificar la evaluación RAG con el proveedor en vivo, la latencia en la nube ni el respaldo semántico de las citas; la app nativa no existe | Abrir los desplegables de esa sección |
+
+### Un caso de uso de punta a punta: `CU-10`
+
+Recolocación de una sesión de carrera no realizada, con cada eslabón enlazado.
+
+| Eslabón | Evidencia |
+| :--- | :--- |
+| Caso de uso y criterio de aceptación | [`CU-10`](docs/core/02-REQUIREMENTS_AND_USE_CASES.md#cu-10--recolocación-de-una-sesión-no-realizada), con tabla `Caso \| Entrada \| Esperado` de 6 filas |
+| *Issue* | [#162](https://github.com/jesusdltjdev/DailyFitness/issues/162) «CU-10: Re-place a missed session» (cerrado) |
+| Decisión | [`ADR-012`](docs/core/adr/ADR-012-objetivo-fecha-y-cadencia-del-plan.md) (objetivo, fecha y cadencia del plan; impacta en `CU-06` a `CU-10`) y [`ADR-011`](docs/core/adr/ADR-011-maqueta-movil-conectada.md) (demo *stateless*) |
+| Diseño | Tableros de Penpot `DB_05f_Sesion_No_Realizada` y `DB_05f_Sesion_No_Realizada_Descartada` (verificados el 2026-12-13, según el propio caso de uso); resultado en la demo: [`03-sesion-no-realizada.webp`](docs/assets/demo/03-sesion-no-realizada.webp) |
+| PR (fusionadas el 2026-12-13) | [#171](https://github.com/jesusdltjdev/DailyFitness/pull/171) dominio puro · [#184](https://github.com/jesusdltjdev/DailyFitness/pull/184) *endpoint* `POST /api/v1/plans/replace-missed` · [#193](https://github.com/jesusdltjdev/DailyFitness/pull/193) vista móvil |
+| Pruebas | [`test_cu10_replace_missed_schema.py`](apps/api/tests/unit/test_cu10_replace_missed_schema.py) · [`test_cu10_replace_missed.py`](apps/api/tests/integration/test_cu10_replace_missed.py) · [`MissedSessionSlide.test.tsx`](apps/web/src/mobile/briefing/MissedSessionSlide.test.tsx) |
+| Registro de cambios | [`CHANGELOG.md`](CHANGELOG.md), versión `0.4.0`: «Maqueta móvil conectada a la API (`CU-06` a `CU-10`)» y «Plan de entrenamiento con objetivo de carrera» |
+| *Release* | [`v0.4.0`](https://github.com/jesusdltjdev/DailyFitness/releases/tag/v0.4.0) (las tres PR están en esa etiqueta) |
 
 ## Una vista, un proyecto
 
@@ -80,12 +118,14 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 | Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
 | Inicio 5K (`demo-inicio`) | Principiante con objetivo de 5K | Plan de 5K para principiante, con sus sesiones precalculadas |
 
-Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. La versión oficial usará un proveedor solo de la UE (decisión abierta, no una afirmación de cumplimiento).
+Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. Antes de procesar usuarios o datos personales reales habrá que migrar a un proveedor alojado en la UE ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), política aceptada el 2026-12-16): el proveedor concreto se elegirá entonces y esto no es una afirmación de cumplimiento.
 
 <sub>Capturas de la interfaz de `v0.6.1` con perfiles Demo inventados, tomadas el 16 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Índice
 
+- [Verifica la metodología en 2 minutos](#verifica-la-metodología-en-2-minutos)
+  - [Un caso de uso de punta a punta: `CU-10`](#un-caso-de-uso-de-punta-a-punta-cu-10)
 - [Aspectos destacados](#aspectos-destacados)
 - [Funcionalidades](#funcionalidades)
 - [Arquitectura](#arquitectura)
@@ -445,7 +485,7 @@ Versión actual: **v0.6.1** ([notas](CHANGELOG.md)). Lo último desplegado en pr
 <details>
 <summary><strong>Sin verificar</strong></summary>
 
-- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro) aún no se han medido a escala ni con una evaluación `eval-rag` completa (el *runner* para Groq existe, [doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md), pero **no se ha ejecutado** y no hay resultados); los modelos por defecto de Gemini y OpenAI no están confirmados.
+- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro, elegido al ocurrir un disparador de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)) aún no se han medido a escala ni con una evaluación `eval-rag` completa (el *runner* para Groq existe, [doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md), pero **no se ha ejecutado** y no hay resultados); los modelos por defecto de Gemini y OpenAI no están confirmados.
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Latencia de los *endpoints* deterministas públicos medida (2026-12-13, commit `6b760ff`, 30 llamadas por *endpoint*, 1 por segundo): mediana de 150 a 263 ms y p95 de 355 a 516 ms, todo 200; solo desde una conexión doméstica y una ejecución, sin comprobar el arranque en frío de Vercel ni de Neon (§7.8 del doc 08). Sin medir desde otras regiones ni con el Modo Live.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
@@ -578,7 +618,7 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 - **Solo lectura por diseño.** La API usa un rol sin privilegios con *Row Level Security*: los perfiles Demo no se pueden modificar.
 - **Sin claves en reposo.** La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
 - **Minimización.** El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
-- **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse.
+- **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse. Que datos de Garmin salgan del equipo es uno de los disparadores de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md): antes habría que migrar a un proveedor alojado en la UE.
 - **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).
 - **Almacenamiento del navegador.** la maqueta móvil no guarda nada en el navegador.
 
@@ -636,6 +676,7 @@ DailyFitness/
 ## Hoja de ruta
 
 - **Siguiente:** medir el Coach en vivo (Groq en la demo) a escala (sin medir todavía). Cada versión se etiqueta y publica con `release.yml`; las publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases).
+- **Antes del uso real:** migrar el proveedor de IA a uno alojado en la UE cuando ocurra el primer disparador (primer usuario real, cuentas [#311](https://github.com/jesusdltjdev/DailyFitness/issues/311) o datos de Garmin fuera del equipo); la elección del proveedor está diferida ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)).
 - **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia del Modo Live y de la base en el hardware de Neon (la de los *endpoints* deterministas ya está medida, §7.8 del doc 08).
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
 

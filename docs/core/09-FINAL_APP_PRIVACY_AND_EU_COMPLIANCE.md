@@ -74,8 +74,8 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 * La integración actual con Gemini usa la API para desarrolladores. Según las fuentes consultadas no ofrece residencia en la UE ni retención cero, y conserva las peticiones un tiempo para control de abusos.
 * **Para la app final no se usa Gemini** (decidido el 2026-12-07).
-* **Candidato para la app final: Mistral** (empresa francesa) con el punto de acceso de la UE (`api.eu.mistral.ai`), contrato de encargado, plan de pago (sin entrenamiento) y retención cero solicitada por escrito. La elección final del proveedor UE sigue abierta (ver más abajo). Sin retención cero, las fuentes indican 30 días. Las pruebas del propietario usan un proveedor gratuito (`ADR-003` §9).
-* **Demo pública (distinto de la app final):** el proveedor en vivo es **Groq**, alojado en EE. UU., aceptable solo porque la demo envía **datos inventados** (sin datos personales, sin claves BYOK, filas Demo de solo lectura) y nunca desde perfiles personales; con plan gratuito y respaldo al *snapshot*. La versión oficial usará un proveedor **solo de la UE** (Mistral UE con crédito de pago u otro anfitrión UE). **Decisión abierta antes de `v1.0.0`**, no una afirmación de cumplimiento. El plan gratuito de Mistral no permite usar la API (HTTP 402).
+* **Candidato para la app final: Mistral** (empresa francesa) con el punto de acceso de la UE (`api.eu.mistral.ai`), contrato de encargado, plan de pago (sin entrenamiento) y retención cero solicitada por escrito. La política está decidida en `ADR-013` (2026-12-16): proveedor alojado en la UE antes de cualquier uso real; la elección concreta se difiere hasta un disparador (primer usuario real, cuentas o datos de Garmin fuera del equipo local). Sin retención cero, las fuentes indican 30 días. Las pruebas del propietario usan un proveedor gratuito (`ADR-003` §9).
+* **Demo pública (distinto de la app final):** el proveedor en vivo es **Groq**, alojado en EE. UU., aceptable solo porque la demo envía **datos inventados** (sin datos personales, sin claves BYOK, filas Demo de solo lectura) y nunca desde perfiles personales; con plan gratuito y respaldo al *snapshot*. Antes de procesar usuarios o datos personales reales hay que migrar a un proveedor **alojado en la UE** con DPA, sin entrenamiento con datos de API y `json_schema` estricto (política de `ADR-013`, 2026-12-16; Mistral UE con crédito de pago u otro anfitrión UE). **La elección concreta se difiere hasta ese momento** y no es una afirmación de cumplimiento. El plan gratuito de Mistral no permite usar la API (HTTP 402).
 * **Antes de confirmarlo:** firmar el contrato, revisar subencargados fuera de la UE y superar `eval-rag` y los *guardrails* con el modelo elegido.
 * Las trazas (Langfuse) de usuarios reales siguen desactivadas hasta que exista contrato y base legal.
 
@@ -111,10 +111,10 @@ Añadir un campo exige justificar su utilidad, actualizar esta tabla, el test y 
 
 ## 9. Decisiones y huecos antes de lanzar
 
-Decidido (2026-12-07): responsable la empresa, solo mayores de 18, sin Gemini y React Native (`ADR-003`). Proveedor de IA de la app final: solo de la UE, con Mistral UE como candidato; sin cerrar.
+Decidido (2026-12-07): responsable la empresa, solo mayores de 18, sin Gemini y React Native (`ADR-003`). Proveedor de IA de la app final: solo de la UE (política de `ADR-013`, 2026-12-16), con Mistral UE como candidato; la elección concreta se difiere hasta el primer disparador.
 
 Pendiente:
-1. Elegir el proveedor de IA solo de la UE (candidato: Mistral), firmar su contrato y fijar el presupuesto por usuario.
+1. Al ocurrir un disparador de `ADR-013` (primer usuario real, cuentas o datos de Garmin fuera del equipo local): elegir el proveedor de IA solo de la UE (candidato: Mistral), firmar su contrato y fijar el presupuesto por usuario.
 2. Proveedor de identidad.
 3. Cuentas de usuario y autenticación (no existen).
 4. Sincronización con Apple Salud y Health Connect (no existe).

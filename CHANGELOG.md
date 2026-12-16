@@ -4,6 +4,11 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Cambiado
+
+- **ADR-013 pasa a política aceptada**: la demo puede usar Groq porque solo envía datos inventados y sin identificadores; antes de procesar usuarios o datos personales reales se migra a un proveedor alojado en la UE con DPA, sin entrenamiento con datos de API y `json_schema` estricto, y la elección concreta se difiere hasta un disparador (primer usuario real, cuentas #311 o datos de Garmin fuera del equipo). El README, el doc 09, el doc 12 y los índices dejan de llamarla «decisión abierta».
+- **README**: nueva sección «Verifica la metodología en 2 minutos» (requisitos, diseño, ADR, contrato, pruebas, puerta de calidad, seguridad, gobernanza, límites y la trazabilidad de `CU-10` de punta a punta), un aviso breve para quien revisa el proyecto en la cabecera y la viñeta «Methodology at a glance» en el resumen en inglés.
+
 ## [0.6.1] - 2026-12-16
 
 Corrige la ubicación del paginador de sesiones de `0.6.0` y actualiza las capturas y la grabación de la demo.
