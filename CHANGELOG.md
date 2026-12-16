@@ -8,6 +8,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Resumen: la tarjeta «Entrenamiento» es un pager**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie.
 
+### Corregido
+
+- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin pager ni puntos; el pager de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí.
+
 ## [0.6.0] - 2026-12-14
 
 Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.
@@ -46,6 +50,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Documentación**: guía de la demo corregida para cambiar de rutina desde el menú de la tarjeta de gimnasio (#301), cifras de versión y migraciones al día (#302) y tercera auditoría de honestidad (cifras de pruebas, ADR 013-018, llamadas de IA de la demo, puertas de auditoría) (#334).
 - **Entreno: «Sesiones de hoy» como pager con puntos**: running y gimnasio del mismo día se deslizan en horizontal con dos puntos (el gimnasio es la segunda sesión); la tarjeta de gimnasio pasa a ser breve, con el botón «Empezar entrenamiento», y «…» abre «Elegir otra rutina»; la tarjeta grande con el mapa corporal se ve ahora en el detalle de la rutina. Con una sola sesión no hay puntos (#299).
 
+
 ### Corregido
 
 - **Filtro no-MDR más amplio y guarda de privacidad**; los *endpoints* sin estado quedan documentados (#270).
@@ -83,6 +88,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Escritorio retirado**: se elimina la vista de escritorio anterior (≈ 12 500 líneas), sus pruebas E2E y dependencias (`recharts`), y se ajusta la CSP de imágenes (#230, #244, #245, #248, #249).
 - **CI y cadena de suministro**: acciones fijadas por SHA, flujo de seguridad, SBOM y Dependabot agrupado (#214), más actualizaciones de dependencias (#238, #239, #241, #242).
 
+
 ### Corregido
 
 - **Gráficos de la vista móvil**: el eje muestra los últimos 7 días terminando hoy y los datos son fieles a la API (#255).
@@ -106,6 +112,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Prueba E2E del flujo principal conectado** de la vista móvil con Playwright (#199).
 - **Configuración de entrenamiento (`CU-11`)**: de solo lectura en los perfiles Demo y revalidada con `POST /api/v1/plans/preview` en el escenario de alta; también el resumen de la actividad alternativa y el estado del Día 1 (#182).
 
+
 ### Corregido
 
 - **Calidad del plan**: descarga en un primer bloque largo (bloques de 3+1 semanas), días de calidad en las semanas de carga y día de gimnasio ligero de tren superior en lugar de descanso cuando choca con el primer día de calidad (#192, #201).
@@ -124,6 +131,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 ### Añadido
 
 - **Vista previa al compartir la demo**: etiquetas Open Graph e imagen `og.png` (1280×640).
+
 
 ### Corregido
 
@@ -157,6 +165,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 - **Récords y nombres en Historial**: detección de récords personales (PRs) y nombres generados automáticamente para cada sesión en Historial (#96).
 - **Flujo de publicación y lanzamientos**: `CHANGELOG.md`, `scripts/release/changelog.py`, flujo de *GitHub Release* (`.github/workflows/release.yml`) y despliegue manual con aprobación en entorno `production` (`.github/workflows/deploy.yml`).
 
+
 ### Corregido
 
 - **Coach Demo y descanso elegido**: redacción clara del descanso elegido, reparación determinista del plan antes de aplicar la plantilla y regeneración de *snapshots* Demo (#108).
@@ -186,6 +195,7 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Endurecimiento de producción**: cabeceras de seguridad en API y web (`apps/web/vercel.json` con CSP), límite de cuerpo de 64 KiB (`413`), CORS restringido, ocultación de `/docs`, `/redoc` y `/openapi.json` en producción, caché CDN de 5 min con `Vary: Origin`, `tools/privacy-guard.sh`, listas blancas en `.dockerignore`/`.gcloudignore` y auditoría de seguridad (`doc 12`) (#50, #79, #91, #93).
 - **Dependencias**: parches de seguridad para `cross-spawn` y `js-yaml` (#92).
+
 
 ### Corregido
 

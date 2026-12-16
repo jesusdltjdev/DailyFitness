@@ -176,8 +176,6 @@ export function createInitialMockState(
     selectedRunHistoryId: null,
     selectedGymHistoryId: null,
     selectedRunningPreviewId: null,
-    selectedRoutineDetailId: null,
-    entrenoSessionPage: 0,
     resumenTrainingPage: 0,
     profile,
     baseNutrition: structuredClone(profile.nutrition),
@@ -278,7 +276,6 @@ export function createMockStoreReducer(
           selectedRunHistoryId: null,
           selectedGymHistoryId: null,
           selectedRunningPreviewId: null,
-          selectedRoutineDetailId: null,
         };
 
       case "SET_OVERLAY":
@@ -300,12 +297,7 @@ export function createMockStoreReducer(
             action.runningPreviewId !== undefined
               ? action.runningPreviewId
               : state.selectedRunningPreviewId,
-          // A routine deep link only lives for the detail it was opened with.
-          selectedRoutineDetailId: action.routineDetailId ?? null,
         };
-
-      case "SET_ENTRENO_SESSION_PAGE":
-        return { ...state, entrenoSessionPage: action.page };
 
       case "SET_RESUMEN_TRAINING_PAGE":
         return { ...state, resumenTrainingPage: action.page };
@@ -996,7 +988,6 @@ export interface SetDetailOptions {
   runHistoryId?: string | null;
   gymHistoryId?: string | null;
   runningPreviewId?: string | null;
-  routineDetailId?: string | null;
 }
 
 export interface MockStoreContextValue {
@@ -1006,7 +997,6 @@ export interface MockStoreContextValue {
   setActiveTab: (tab: MobileTab) => void;
   setOverlay: (overlay: MobileOverlay) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
-  setEntrenoSessionPage: (page: number) => void;
   setResumenTrainingPage: (page: number) => void;
   loadMissedSessionAdjustment: () => Promise<boolean>;
   loadPrescription: (planVariant?: ApiPlanVariant) => Promise<boolean>;
@@ -1147,16 +1137,11 @@ export function MockStoreProvider({
       runHistoryId: options?.runHistoryId,
       gymHistoryId: options?.gymHistoryId,
       runningPreviewId: options?.runningPreviewId,
-      routineDetailId: options?.routineDetailId,
     });
   }, []);
 
   const setResumenTrainingPage = useCallback((page: number) => {
     dispatch({ type: "SET_RESUMEN_TRAINING_PAGE", page });
-  }, []);
-
-  const setEntrenoSessionPage = useCallback((page: number) => {
-    dispatch({ type: "SET_ENTRENO_SESSION_PAGE", page });
   }, []);
 
   const loadMissedSessionAdjustment = useCallback(async (): Promise<boolean> => {
@@ -1446,7 +1431,6 @@ export function MockStoreProvider({
       setActiveTab,
       setOverlay,
       setDetail,
-      setEntrenoSessionPage,
       setResumenTrainingPage,
       loadMissedSessionAdjustment,
       loadPrescription,
@@ -1476,7 +1460,6 @@ export function MockStoreProvider({
       setActiveTab,
       setOverlay,
       setDetail,
-      setEntrenoSessionPage,
       setResumenTrainingPage,
       loadMissedSessionAdjustment,
       loadPrescription,
