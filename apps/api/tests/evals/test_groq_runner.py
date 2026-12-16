@@ -115,6 +115,21 @@ def test_a_second_429_is_recorded_and_the_case_is_retried_next_run(tmp_path: Pat
     assert groq_runner.finished_ids(records) == set()
 
 
+def test_a_non_429_failure_keeps_the_scrubbed_provider_message(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400, json={"error": {"type": "invalid_request_error", "message": "bad schema"}}
+        )
+
+    lines: list[str] = []
+    runner, _, _ = make_runner(tmp_path, httpx.MockTransport(handler), lines=lines)
+    runner.run(EVAL_CASES[:1])
+    record = groq_runner.read_records(runner.results)[0]
+    assert record["error"] == "provider_error"
+    assert record["error_detail"].startswith("LLM_HTTP_400: invalid_request_error")
+    assert any("LLM_HTTP_400" in line for line in lines)
+
+
 def test_request_cap_stops_the_run_and_keeps_the_results(tmp_path: Path) -> None:
     lines: list[str] = []
     runner, _, seen = make_runner(tmp_path, max_requests=2, lines=lines)

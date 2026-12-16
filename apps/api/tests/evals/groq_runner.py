@@ -133,7 +133,7 @@ class Runner:
 
     def run_case(self, case: EvalCase, budget: BudgetedTransport, today: str) -> dict[str, Any]:
         record: dict[str, Any] = {"eval_id": case.eval_id, "date": today}
-        requests_before, tokens, error = budget.used, 0, None
+        requests_before, tokens, error, detail = budget.used, 0, None, ""
         for _ in range(MAX_ATTEMPTS):
             ticket = self.wait_for_window()
             llm = self.build_client(budget)
@@ -147,7 +147,7 @@ class Runner:
                     error = "provider_429"
                     self.say(f"{case.eval_id}: rate limited, waiting for the provider")
                     continue
-                error = "provider_error"
+                error, detail = "provider_error", str(failure)
                 break
             except RequestCapReachedError:
                 self.governor.settle(ticket, sum(llm.usage.values()))
@@ -164,7 +164,9 @@ class Runner:
             "requests": budget.used - requests_before,
             "error": error,
         }
-        self.say(f"{case.eval_id}: {error or 'ok'} ({tokens} tokens)")
+        if detail:
+            record["error_detail"] = detail
+        self.say(f"{case.eval_id}: {error or 'ok'} ({tokens} tokens) {detail}".rstrip())
         return record
 
     def wait_for_window(self) -> Any:
