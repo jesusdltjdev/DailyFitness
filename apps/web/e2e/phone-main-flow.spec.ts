@@ -125,9 +125,14 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     await expect(phone.getByText(/Sin gimnasio/)).toBeVisible();
     await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
 
-    // Rest day today: no "Empezar sesión"; the briefing stays reachable from the same slot.
-    await expect(phone.getByRole("button", { name: "Empezar sesión" })).toHaveCount(0);
-    await expect(phone.getByRole("button", { name: "Ver briefing" })).toBeVisible();
+    // The server plan follows the real weekday, so today can be a rest day or a session day.
+    // Rest day: no "Empezar sesión" and the briefing stays reachable from the same slot.
+    // Session day: "Empezar sesión" is the single entry to today's session.
+    await expect(
+      phone
+        .getByRole("button", { name: "Empezar sesión" })
+        .or(phone.getByRole("button", { name: "Ver briefing" })),
+    ).toHaveCount(1);
 
     // --- Pass 2: Focus "Híbrido (Running + Fuerza)", 10K without "Plazo corto" ---
     await phone.getByRole("button", { name: "Repetir configuración inicial" }).click();
