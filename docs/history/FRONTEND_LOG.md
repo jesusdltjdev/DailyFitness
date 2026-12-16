@@ -4,6 +4,12 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-16] — README rehecho para quien revisa el proyecto
+
+- Cabecera con el bloque «Para quien revisa el proyecto» (qué es, demo, dónde está la prueba, uso de IA, límites) antes de la portada; índice compacto antes de «Pruébala en un minuto»; «Cómo se construyó» sube tras la demo; resumen en inglés con una viñeta sobre el uso de IA.
+- El material largo (flujo de una petición, grafo y *flags*, RAG, modelo de datos y RLS, canal de CI, tablas de `eval-rag`, arranque local y pruebas completas) pasa tal cual a `docs/core/14-DETALLE-TECNICO.md`, con un enlace de una línea en el README. «Sin verificar» y «Limitaciones conocidas» siguen en el README sin cambios.
+- Se corrige una afirmación: no todas las PR cierran un *issue* (0 de las últimas 60 fusionadas), así que «cada cambio va de *issue* a PR» pasa a «el trabajo se planifica en *issues*», con `CU-10` como ejemplo completo. Solo documentación.
+
 ## [2026-12-16] — Preparación de `v0.6.1`: capturas y demo al día
 
 - `movil-portada.webp` (Resumen, Resumen deslizado a la vista previa de gimnasio, Entreno con las dos tarjetas y Nutrición) y la demo (`demo-movil.webp` y `.mp4`, ~64 s, más las imágenes fijas) se volvieron a tomar con datos inventados; `record-demo.spec.ts` añade el deslizamiento de la tarjeta «Entrenamiento» del Resumen y el desplazamiento a las dos tarjetas de Entreno. Versión única `0.6.1` y `CHANGELOG` `[0.6.1]`.
