@@ -4,6 +4,10 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-16] — Preparación de `v0.6.1`: capturas y demo al día
+
+- `movil-portada.webp` (Resumen, Resumen deslizado a la vista previa de gimnasio, Entreno con las dos tarjetas y Nutrición) y la demo (`demo-movil.webp` y `.mp4`, ~64 s, más las imágenes fijas) se volvieron a tomar con datos inventados; `record-demo.spec.ts` añade el deslizamiento de la tarjeta «Entrenamiento» del Resumen y el desplazamiento a las dos tarjetas de Entreno. Versión única `0.6.1` y `CHANGELOG` `[0.6.1]`.
+
 
 ## [2026-12-16] — Resumen: tarjeta «Entrenamiento» como pager
 

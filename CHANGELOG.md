@@ -4,13 +4,20 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-16
+
+Corrige la ubicación del paginador de sesiones de `0.6.0` y actualiza las capturas y la grabación de la demo.
+
 ### Cambiado
 
-- **Resumen: la tarjeta «Entrenamiento» es un pager**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie.
+- **Resumen: la tarjeta «Entrenamiento» es un paginador**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie (#338).
+- **Capturas y grabación de la demo**: `movil-portada.webp`, `demo-movil.webp` y `.mp4` y las imágenes fijas se han vuelto a tomar con el código de esta versión (deslizamiento de la tarjeta «Entrenamiento» del Resumen a la vista previa de gimnasio y vuelta, y pestaña Entreno con las dos tarjetas completas), con datos inventados; el guion `record-demo.spec.ts` incluye ese tramo.
 
 ### Corregido
 
-- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin pager ni puntos; el pager de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí.
+- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin paginador ni puntos; el paginador de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí (#339).
+- **Gimnasio en vivo**: el temporizador de descanso vuelve a empezar con el tiempo de recuperación completo al marcar una serie como OK (#337).
+- **Pruebas e2e**: la prueba del alta ya no supone que el plan de aviso corto tenga un día de descanso hoy, así que no depende del día de la semana (#340).
 
 ## [0.6.0] - 2026-12-14
 
@@ -206,7 +213,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.3.1...v0.4.0

@@ -35,6 +35,21 @@ async function nextSlide(phone: Locator, page: Page, ms = 2600) {
   await beat(page, ms);
 }
 
+async function swipeTrainingCard(phone: Locator, page: Page, direction: "left" | "right") {
+  const rect = await phone.getByTestId("resumen-training-pager").boundingBox();
+  if (!rect) throw new Error("training pager has no box");
+  const y = rect.y + rect.height / 2;
+  const [from, to] =
+    direction === "left"
+      ? [rect.x + rect.width - 30, rect.x + 30]
+      : [rect.x + 30, rect.x + rect.width - 30];
+  await page.mouse.move(from, y);
+  await page.mouse.down();
+  await page.mouse.move((from + to) / 2, y, { steps: 6 });
+  await page.mouse.move(to, y, { steps: 6 });
+  await page.mouse.up();
+}
+
 async function assertCleanFrame(phone: Locator) {
   const text = (await phone.textContent()) ?? "";
   expect(text).not.toMatch(/error|cargando/i);
@@ -50,11 +65,28 @@ test("record demo: hybrid athlete briefing, evidence drawer and missed session",
   await assertCleanFrame(phone);
   await still(page, "01-resumen");
 
-  // Carlos (demo-optimo): tour of the main tabs.
+  // Carlos (demo-optimo): tour of the main tabs. Entreno shows both detailed cards.
   for (const tab of ["Salud", "Entreno", "Nutrición", "Resumen"]) {
     await selectTab(phone, tab);
     await beat(page, 2200);
+    if (tab === "Entreno") {
+      await phone
+        .getByText("Sesiones de hoy")
+        .first()
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await beat(page, 2600);
+    }
   }
+
+  // Resumen "Entrenamiento" card: swipe to the gym preview (dot 2) and back.
+  const dot1 = phone.getByRole("button", { name: "Ir a la sesión 1 de 2" });
+  const dot2 = phone.getByRole("button", { name: "Ir a la sesión 2 de 2" });
+  await swipeTrainingCard(phone, page, "left");
+  await expect(dot2).toHaveAttribute("aria-current", "true");
+  await beat(page, 3000);
+  await swipeTrainingCard(phone, page, "right");
+  await expect(dot1).toHaveAttribute("aria-current", "true");
+  await beat(page, 2000);
 
   // Briefing up to the Coach slide, then the Evidence Drawer.
   await openBriefing(phone, page);

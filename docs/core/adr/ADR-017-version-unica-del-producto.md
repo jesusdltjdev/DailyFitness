@@ -14,7 +14,7 @@ API, web y contrato tenían versiones que divergían (`0.5.0`, `0.5.1`). Una dem
 
 ## 2. Decisión
 
-Un solo número de versión (hoy `0.6.0`) que se cambia a la vez en: `apps/api/pyproject.toml`, `apps/api/uv.lock`, `apps/api/app/main.py`, `apps/web/package.json` y `openapi.json`. La versión de `openapi.json` es la que declara FastAPI, así que el *check* `contracts` (exportar y `git diff --exit-code`) detecta una discrepancia entre `main.py` y el contrato. El `CHANGELOG.md` se genera de *Conventional Commits* con `scripts/release/changelog.py`. La etiqueta y la *release* las crea el propietario.
+Un solo número de versión (hoy `0.6.1`) que se cambia a la vez en: `apps/api/pyproject.toml`, `apps/api/uv.lock`, `apps/api/app/main.py`, `apps/web/package.json` y `openapi.json`. La versión de `openapi.json` es la que declara FastAPI, así que el *check* `contracts` (exportar y `git diff --exit-code`) detecta una discrepancia entre `main.py` y el contrato. El `CHANGELOG.md` se genera de *Conventional Commits* con `scripts/release/changelog.py`. La etiqueta y la *release* las crea el propietario.
 
 ## 3. Consecuencias
 
