@@ -194,6 +194,20 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     expect(set1Toggle.getAttribute("aria-pressed")).toBe("true");
     expect(within(liveView).getByTestId("live-gym-progress").textContent).toBe("1/16 series");
 
+    // Completing a set restarts the rest at the exercise's full recovery time (120 s) and runs it
+    expect(within(liveView).getByText("Descanso · 02:00")).toBeDefined();
+    expect(within(liveView).getByRole("button", { name: "Pausar descanso" })).toBeDefined();
+
+    // Un-checking the set does not touch the running rest
+    fireEvent.click(within(liveView).getByRole("button", { name: "-15s" }));
+    expect(within(liveView).getByText("Descanso · 01:45")).toBeDefined();
+    fireEvent.click(set1Toggle);
+    expect(set1Toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(within(liveView).getByText("Descanso · 01:45")).toBeDefined();
+    fireEvent.click(set1Toggle);
+    expect(within(liveView).getByText("Descanso · 02:00")).toBeDefined();
+    expect(within(liveView).getByTestId("live-gym-progress").textContent).toBe("1/16 series");
+
     // Add a set to the first exercise
     const [firstAddSetButton] = within(liveView).getAllByRole("button", {
       name: "+ Añadir serie",
