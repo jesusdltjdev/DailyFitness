@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createScenarioProfile } from "../scenarios";
 import type { DayPlanItem } from "../types";
-import { resolveStartSessionTarget } from "./briefingModel";
+import { resolveStartSessionTarget, resolveTrainingSlides } from "./briefingModel";
 
 const base = createScenarioProfile("onboarding").week1Days[0] as DayPlanItem;
 const day = (patch: Partial<DayPlanItem>): DayPlanItem => ({ ...base, ...patch });
@@ -29,5 +29,38 @@ describe("resolveStartSessionTarget", () => {
     ["no item", null, ctx, null],
   ] as const)("%s", (_name, item, context, expected) => {
     expect(resolveStartSessionTarget(item, context)).toBe(expected);
+  });
+});
+
+describe("resolveTrainingSlides", () => {
+  it.each([
+    ["run + gym", day({ status: "today", sessionType: "run" }), ctx, { running: true, gym: true }],
+    [
+      "hybrid + gym",
+      day({ status: "today", sessionType: "hybrid" }),
+      ctx,
+      { running: true, gym: true },
+    ],
+    [
+      "run, no gym routine",
+      day({ status: "today", sessionType: "run" }),
+      { ...ctx, hasGymRoutine: false },
+      { running: true, gym: false },
+    ],
+    [
+      "strength only",
+      day({ status: "today", sessionType: "strength" }),
+      ctx,
+      { running: false, gym: true },
+    ],
+    ["rest day", day({ status: "today", sessionType: "rest" }), ctx, { running: true, gym: false }],
+    [
+      "reactive rest",
+      day({ status: "today", sessionType: "run" }),
+      { ...ctx, isRestMode: true },
+      { running: true, gym: false },
+    ],
+  ] as const)("%s", (_name, item, context, expected) => {
+    expect(resolveTrainingSlides(item, context)).toEqual(expected);
   });
 });

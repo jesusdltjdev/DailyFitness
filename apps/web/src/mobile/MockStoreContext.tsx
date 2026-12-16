@@ -178,6 +178,7 @@ export function createInitialMockState(
     selectedRunningPreviewId: null,
     selectedRoutineDetailId: null,
     entrenoSessionPage: 0,
+    resumenTrainingPage: 0,
     profile,
     baseNutrition: structuredClone(profile.nutrition),
     nutritionGoalMode: "cut",
@@ -305,6 +306,9 @@ export function createMockStoreReducer(
 
       case "SET_ENTRENO_SESSION_PAGE":
         return { ...state, entrenoSessionPage: action.page };
+
+      case "SET_RESUMEN_TRAINING_PAGE":
+        return { ...state, resumenTrainingPage: action.page };
 
       case "DECIDE_BRIEFING": {
         const { decision } = action;
@@ -1003,6 +1007,7 @@ export interface MockStoreContextValue {
   setOverlay: (overlay: MobileOverlay) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
   setEntrenoSessionPage: (page: number) => void;
+  setResumenTrainingPage: (page: number) => void;
   loadMissedSessionAdjustment: () => Promise<boolean>;
   loadPrescription: (planVariant?: ApiPlanVariant) => Promise<boolean>;
   decideBriefing: (
@@ -1144,6 +1149,10 @@ export function MockStoreProvider({
       runningPreviewId: options?.runningPreviewId,
       routineDetailId: options?.routineDetailId,
     });
+  }, []);
+
+  const setResumenTrainingPage = useCallback((page: number) => {
+    dispatch({ type: "SET_RESUMEN_TRAINING_PAGE", page });
   }, []);
 
   const setEntrenoSessionPage = useCallback((page: number) => {
@@ -1438,6 +1447,7 @@ export function MockStoreProvider({
       setOverlay,
       setDetail,
       setEntrenoSessionPage,
+      setResumenTrainingPage,
       loadMissedSessionAdjustment,
       loadPrescription,
       decideBriefing,
@@ -1467,6 +1477,7 @@ export function MockStoreProvider({
       setOverlay,
       setDetail,
       setEntrenoSessionPage,
+      setResumenTrainingPage,
       loadMissedSessionAdjustment,
       loadPrescription,
       decideBriefing,

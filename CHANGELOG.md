@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Cambiado
+
+- **Resumen: la tarjeta «Entrenamiento» es un pager**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie.
+
 ## [0.6.0] - 2026-12-14
 
 Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.

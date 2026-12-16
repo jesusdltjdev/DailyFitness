@@ -537,6 +537,8 @@ export interface MockStoreState {
   selectedRunningPreviewId?: string | null;
   selectedRoutineDetailId?: string | null;
   entrenoSessionPage?: number;
+  /** Selected slide of the Resumen "Entrenamiento" pager; survives opening a detail. */
+  resumenTrainingPage?: number;
   profile: ScenarioProfile;
   baseNutrition: NutritionSnapshot;
   nutritionGoalMode: NutritionGoalMode;
@@ -579,6 +581,7 @@ export type MockStoreAction =
       routineDetailId?: string | null;
     }
   | { type: "SET_ENTRENO_SESSION_PAGE"; page: number }
+  | { type: "SET_RESUMEN_TRAINING_PAGE"; page: number }
   | { type: "DECIDE_BRIEFING"; decision: Exclude<BriefingDecision, "pending"> }
   | { type: "START_DAILY_DECISION" }
   | {
