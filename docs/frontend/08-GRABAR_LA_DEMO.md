@@ -31,7 +31,7 @@ Si el Coach muestra `coach-prescription-error`, la API no admite el origen de la
 
 | Qué se ve | Qué decir |
 | :--- | :--- |
-| Carlos (perfil Demo): Resumen, Salud, Entreno (con el deslizamiento a la sesión de gimnasio, punto 2) y Nutrición | «DailyFitness es un entrenador híbrido de running y fuerza. Todo lo que ves usa datos inventados.» |
+| Carlos (perfil Demo): Resumen, Salud, Entreno y Nutrición | «DailyFitness es un entrenador híbrido de running y fuerza. Todo lo que ves usa datos inventados.» |
 | Briefing diario y diapositiva del Coach | «Cada día un briefing decide qué toca, con reglas deterministas; el Coach solo lo explica.» |
 | Hoja «Evidencia utilizada» | «Cada recomendación enseña su evidencia: estudios con su DOI. Orientación deportiva, no consejo médico.» |
 | Menú, Elena con sesión no realizada, «Semana reorganizada» y «Entendido» | «Si fallo una sesión, no se acumula carga: el plan la recoloca y avisa de lo que no cambia.» |

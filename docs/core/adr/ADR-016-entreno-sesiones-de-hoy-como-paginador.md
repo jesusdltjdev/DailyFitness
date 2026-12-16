@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | :--- | :--- |
-| **Estado** | Aceptado |
+| **Estado** | Sustituido en la pestaña Entreno el 2026-12-16 (la pestaña vuelve a mostrar las tarjetas de running y gimnasio por separado); `SessionsPager` se conserva para la tarjeta «Entrenamiento» del Resumen |
 | **Fecha** | 2026-12-15 |
 | **Responsable** | `jesusdltjdev` |
 | **Relación** | `ADR-011`, `ADR-007` |
-| **Referencias** | PR #299; `apps/web/src/mobile/tabs/SessionsPager.tsx`; `apps/web/src/mobile/tabs/EntrenoTab.tsx`; `apps/web/e2e/phone-sessions-pager.spec.ts` |
+| **Referencias** | PR #299; `apps/web/src/mobile/tabs/SessionsPager.tsx` |
 
 ## 1. Contexto
 

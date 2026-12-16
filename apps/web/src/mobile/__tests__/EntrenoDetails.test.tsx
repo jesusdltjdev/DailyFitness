@@ -24,8 +24,11 @@ describe("EntrenoDetails (Polish Slice C)", () => {
 
     fireEvent.click(within(tablist).getByRole("tab", { name: "Entreno" }));
 
-    // Running + gym today: gym brief card lives on the second slide of the pager
-    expect(within(phone).getByTestId("entreno-sessions-pager")).toBeDefined();
+    // Frontal + Posterior SVG muscle map renders inside Tren Superior A gym card
+    const muscleMapWrapper = within(phone).getByTestId("entreno-gym-muscle-map");
+    expect(
+      within(muscleMapWrapper).getByRole("img", { name: "Mapa muscular frontal y posterior" }),
+    ).toBeDefined();
 
     // Tap Running · Hoy card -> pushes Detail_Entreno_Running_Previo full-screen (no bottom tab bar)
     fireEvent.click(within(phone).getByTestId("entreno-running-today-card"));
@@ -134,14 +137,9 @@ describe("EntrenoDetails (Polish Slice C)", () => {
     fireEvent.click(within(exerciseDetail).getByRole("button", { name: "Volver a Volver" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Seleccionar para hoy" }));
 
-    // Back on Entreno with Tren Inferior A active (gym brief is the second pager slide)
-    fireEvent.click(within(phone).getByRole("button", { name: "Ir a la sesión 2 de 2" }));
+    // Back on Entreno with Tren Inferior A active
     expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
-    expect(
-      within(within(phone).getByTestId("entreno-gym-brief-card")).getByRole("button", {
-        name: /Tren Inferior A/,
-      }),
-    ).toBeDefined();
+    expect(within(phone).getByRole("heading", { name: "Tren Inferior A" })).toBeDefined();
     assertGuardrails(container);
   });
 
@@ -202,7 +200,6 @@ describe("EntrenoDetails (Polish Slice C)", () => {
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
     fireEvent.click(within(tablist).getByRole("tab", { name: "Entreno" }));
-    fireEvent.click(within(phone).getByRole("button", { name: "Ir a la sesión 2 de 2" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Empezar entrenamiento" }));
 
     const live = within(phone).getByTestId("live-gym-view");

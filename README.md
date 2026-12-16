@@ -17,7 +17,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
-<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: resumen diario, Entreno con las sesiones de hoy en un pager (running y, al deslizar, la tarjeta breve de gimnasio, con dos puntos) y nutrición" width="100%"/></a>
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: resumen diario, Entreno con la tarjeta de running y la de gimnasio, y nutrición" width="100%"/></a>
 
 </div>
 
@@ -41,7 +41,7 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 | | Haz esto | Qué verás |
 | :---: | :--- | :--- |
 | 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: la sesión de series se rebaja a rodaje suave y el plan guardado no cambia |
-| 2 | Elige **Carlos · Atleta híbrido**, pestaña **Entreno** → desliza a la segunda sesión (punto 2, «Gimnasio») → **Empezar entrenamiento** | Gimnasio en vivo: series, pesos y descanso |
+| 2 | Elige **Carlos · Atleta híbrido**, pestaña **Entreno** → **Empezar entrenamiento** | Gimnasio en vivo: series, pesos y descanso |
 | 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
 | 4 | Elige **Atleta Óptimo**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
 
@@ -53,7 +53,7 @@ La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-
 
 ### Recorrido en 60 segundos
 
-<p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno (con el deslizamiento de running a la tarjeta de gimnasio) y nutrición de Carlos, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
+<p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno y nutrición de Carlos, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
 
 <sub>Grabación de ~60 s con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Para volver a grabarla, consulta [«Grabar la demo»](docs/frontend/08-GRABAR_LA_DEMO.md), que incluye el guion de voz.</sub>
 
@@ -126,7 +126,7 @@ Pantallas de la maqueta móvil:
 | Resumen y Daily Briefing | *Fitness Score* (30 % descanso, 30 % nutrición, 40 % actividad), sesión del Coach, constancia, sueño, VHR y nutrición |
 | Coach IA | Sesión del día, aviso de IA y cajón con los fragmentos de evidencia citados |
 | Salud | Sueño, VHR, FC en reposo y otras constantes con sus bandas de referencia |
-| Entreno y Calendario | Sesiones de hoy en un pager (running y, si hay doble sesión, tarjeta breve de gimnasio), sesión estructurada (pasos, ejercicios, series y cargas), progresión y plan de 4 semanas |
+| Entreno y Calendario | Sesión estructurada (pasos, ejercicios, series y cargas), progresión y plan de 4 semanas |
 | Carreras e Historial | Actividades, resumen semanal y detalle de carrera con parciales |
 | Gimnasio en vivo | Rutinas, series con peso y repeticiones, descanso y `sRPE`; en la demo no se guardan |
 | Nutrición | Presupuesto de energía y macronutrientes del día y balance semanal |

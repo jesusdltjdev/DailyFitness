@@ -2,16 +2,14 @@ import { expect, test } from "@playwright/test";
 import { assertClosedInputsAndNoEmojis, openShowcase, selectTab, trackErrors } from "./helpers";
 
 // The demo showcase pins "today" to a strength day (Sáb 5 dic) with a second gym session, so the
-// brief card on slide 2 is deterministic and never depends on the real weekday.
+// gym card on the Entreno tab is deterministic and never depends on the real weekday.
 
 test.describe("Live Gym flow", () => {
-  test("brief card -> log a set -> rest timer -> finish -> summary -> Volver", async ({ page }) => {
+  test("Entreno -> log a set -> rest timer -> finish -> summary -> Volver", async ({ page }) => {
     const errors = trackErrors(page);
     const phone = await openShowcase(page);
     await selectTab(phone, "Entreno");
 
-    await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
-    await expect(phone.getByTestId("entreno-gym-brief-card")).toBeVisible();
     await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();
 
     const live = phone.getByTestId("live-gym-view");
@@ -62,7 +60,6 @@ test.describe("Live Gym flow", () => {
   test("Volver from Live Gym leaves without saving a session", async ({ page }) => {
     const phone = await openShowcase(page);
     await selectTab(phone, "Entreno");
-    await phone.getByRole("button", { name: "Ir a la sesión 2 de 2" }).click();
     await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();
     await expect(phone.getByTestId("live-gym-view")).toBeVisible();
 

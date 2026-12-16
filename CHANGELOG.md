@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Corregido
+
+- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin pager ni puntos; el pager de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí.
+
 ## [0.6.0] - 2026-12-14
 
 Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que nunca se etiquetaron ni se publicaron, se fusionan aquí.

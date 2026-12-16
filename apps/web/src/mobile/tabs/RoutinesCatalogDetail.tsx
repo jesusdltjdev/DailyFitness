@@ -268,7 +268,6 @@ function ExerciseDetailSubView({
 function RoutineDetailSubView({
   routine,
   isActive,
-  backLabel,
   onBack,
   onSelectExercise,
   onSelectForToday,
@@ -276,7 +275,6 @@ function RoutineDetailSubView({
 }: {
   routine: GymRoutine;
   isActive: boolean;
-  backLabel: string;
   onBack: () => void;
   onSelectExercise: (exercise: GymExercise) => void;
   onSelectForToday: () => void;
@@ -287,7 +285,7 @@ function RoutineDetailSubView({
   return (
     <div data-testid="routine-detail-view" className="space-y-3 pb-3">
       <DetailBackBar
-        backLabel={backLabel}
+        backLabel="Rutinas"
         title="Rutina"
         onBack={onBack}
         rightContent={
@@ -422,10 +420,7 @@ export function RoutinesCatalogDetail() {
 
   const [mainTab, setMainTab] = useState<CatalogMainTab>("running");
   const [runFilter, setRunFilter] = useState<RunningFilterId>("suave_z2");
-  const directRoutineId = state.selectedRoutineDetailId ?? null;
-  const [selectedRoutine, setSelectedRoutine] = useState<GymRoutine | null>(
-    () => profile.savedRoutines.find((routine) => routine.id === directRoutineId) ?? null,
-  );
+  const [selectedRoutine, setSelectedRoutine] = useState<GymRoutine | null>(null);
   const [selectedExercise, setSelectedExercise] = useState<GymExercise | null>(null);
   const [clonedBanner, setClonedBanner] = useState<string | null>(null);
 
@@ -440,15 +435,7 @@ export function RoutinesCatalogDetail() {
       <RoutineDetailSubView
         routine={selectedRoutine}
         isActive={profile.activeRoutineId === selectedRoutine.id}
-        backLabel={directRoutineId === selectedRoutine.id ? "Entreno" : "Rutinas"}
-        onBack={() => {
-          // Opened straight from the Entreno session card: back returns there, not to the catalog.
-          if (directRoutineId === selectedRoutine.id) {
-            setDetail(null, { routineDetailId: null });
-          } else {
-            setSelectedRoutine(null);
-          }
-        }}
+        onBack={() => setSelectedRoutine(null)}
         onSelectExercise={(exercise) => setSelectedExercise(exercise)}
         onSelectForToday={() => {
           if (!profile.savedRoutines.some((r) => r.id === selectedRoutine.id)) {

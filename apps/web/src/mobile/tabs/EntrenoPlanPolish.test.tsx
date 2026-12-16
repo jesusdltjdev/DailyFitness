@@ -302,7 +302,7 @@ describe("Proportional workout structure bar (widths sum to 100 % and match pres
     expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);
   });
 
-  it("hybrid / gym session: hybrid/API block segments strictly sum to 100 %", () => {
+  it("hybrid / gym session: gym card bar and hybrid/API block segments strictly sum to 100 %", () => {
     const profile = createScenarioProfile("hybrid_optimal");
     const routine = profile.savedRoutines[0];
     expect(routine).toBeDefined();
@@ -413,5 +413,15 @@ describe("Proportional workout structure bar (widths sum to 100 % and match pres
       },
     ]);
     expect(sumSegmentWidths(apiIntervals)).toBeCloseTo(100, 5);
+
+    // Rendered gym structure bar on EntrenoTab sums to 100%
+    render(
+      <MockStoreProvider initialScenarioId="hybrid_optimal">
+        <EntrenoTab />
+      </MockStoreProvider>,
+    );
+    const gymBar = screen.getByTestId("entreno-gym-structure-bar");
+    const gymWidths = readRenderedSegmentWidths(gymBar);
+    expect(gymWidths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);
   });
 });

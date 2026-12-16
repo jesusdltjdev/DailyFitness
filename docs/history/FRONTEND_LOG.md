@@ -5,9 +5,9 @@
 
 ---
 
-## [2026-12-16] — Gimnasio en vivo: el descanso se reinicia al marcar una serie
+## [2026-12-16] — Entreno vuelve a sus dos tarjetas; el pager es para el Resumen
 
-- Al pulsar OK en una serie, el temporizador de descanso vuelve al tiempo de recuperación completo del ejercicio (p. ej. 120 s) y arranca solo; antes la marca se leía dentro de la función de actualización de React y el reinicio no se aplicaba. Desmarcar una serie no toca el descanso en curso. Prueba en `CoreTabs.test.tsx`.
+- La pestaña Entreno recupera el estado previo a #299: tarjeta de running y tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios, «Elegir otra rutina») por separado, sin pager ni puntos. Se retiran `entrenoSessionPage` y `selectedRoutineDetailId` del estado simulado; `SessionsPager` y su prueba se conservan para reutilizarlos en la tarjeta «Entrenamiento» del Resumen. Guía de la demo, README, guía UI/UX y capturas actualizados.
 
 ## [2026-12-15] — Guía de la demo: cambio de rutina tras el pager
 
