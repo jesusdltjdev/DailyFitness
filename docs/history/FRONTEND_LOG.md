@@ -5,6 +5,10 @@
 
 ---
 
+## [2026-12-16] — Gimnasio en vivo: el descanso se reinicia al marcar una serie
+
+- Al pulsar OK en una serie, el temporizador de descanso vuelve al tiempo de recuperación completo del ejercicio (p. ej. 120 s) y arranca solo; antes la marca se leía dentro de la función de actualización de React y el reinicio no se aplicaba. Desmarcar una serie no toca el descanso en curso. Prueba en `CoreTabs.test.tsx`.
+
 ## [2026-12-15] — Guía de la demo: cambio de rutina tras el pager
 
 - El paso 3 de la guía de pruebas de la demo (`scenarios.ts`) ya no manda a «Elegir otra rutina» en Entreno a secas: indica deslizar a la sesión de gimnasio, pulsar «···» y elegir la rutina.

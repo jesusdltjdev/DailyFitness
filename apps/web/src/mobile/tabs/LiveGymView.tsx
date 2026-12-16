@@ -148,23 +148,28 @@ export function LiveGymView({
   };
 
   const toggleSetCompleted = (exercise: GymExercise, setId: string) => {
-    let becameCompleted = false;
+    // Read the current value from the rendered state: a flag set inside the updater below
+    // would still be false when the code after it runs (React runs updaters later).
+    const currentRow = liveExercises
+      .find((item) => item.exercise.id === exercise.id)
+      ?.sets.find((row) => row.id === setId);
+    const becameCompleted = currentRow !== undefined && !currentRow.completed;
     setLiveExercises((prev) =>
       prev.map((item) => {
         if (item.exercise.id !== exercise.id) return item;
         return {
           ...item,
-          sets: item.sets.map((row) => {
-            if (row.id !== setId) return row;
-            becameCompleted = !row.completed;
-            return { ...row, completed: !row.completed };
-          }),
+          sets: item.sets.map((row) =>
+            row.id === setId ? { ...row, completed: !row.completed } : row,
+          ),
         };
       }),
     );
     if (becameCompleted) {
+      // Completing a set restarts the rest at the full recovery time of that exercise.
       setRestTargetSeconds(exercise.restSec);
       setRestSeconds(exercise.restSec);
+      setRestPaused(false);
     }
   };
 
