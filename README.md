@@ -17,7 +17,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
-<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: resumen diario, Entreno con la tarjeta de running y la de gimnasio, y nutrición" width="100%"/></a>
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: Resumen con la tarjeta Entrenamiento (running), la misma tarjeta deslizada a la vista previa de gimnasio, Entreno con las tarjetas de running y de gimnasio por separado, y Nutrición" width="100%"/></a>
 
 </div>
 
@@ -27,7 +27,7 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 - **Architecture:** a pure, deterministic Python domain engine sets the binding safety limits; stateless FastAPI endpoints serve it to a React iPhone mock-up through a typed client generated from `openapi.json`; the Coach is a LangGraph RAG workflow over Neon Postgres (`pgvector` HNSW + full-text search fused with RRF) that cites its evidence, run with a local LLM (and, in the public demo, a budget-capped live call that is off by default: Groq in the demo, with invented data only; an EU-only provider for the official release). If a draft breaks a safety rule twice, a deterministic session is served instead.
 - **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. The official release will use an EU-only provider (open decision). The older desktop view was retired in v0.5.0.
-- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-15 (commit `1d29e56`, v0.6.0 code): 1,938 API tests pass (410 more need a database and are skipped in a plain local run; 5 expected failures), 306 web unit tests, 99 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured by hand on 2026-12-14 and 2026-12-15 in #281, #290 and #327) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 95-100 % on twelve more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). Run on 2026-12-16 (v0.6.1 code): 1,941 API tests pass (410 more need a database and are skipped in a plain local run; 5 expected failures; with the shared test database 2,328 pass), 312 web unit tests, 99 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured by hand on 2026-12-14 and 2026-12-15 in #281, #290 and #327) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 95-100 % on twelve more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [architecture diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [ADR index](docs/core/adr/README.md) · run locally with `docker compose up --build`. Product, design and acceptance criteria are the author's; AI agents (Claude Code, Gemini) implement behind the CI gates.
 
@@ -41,7 +41,7 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 | | Haz esto | Qué verás |
 | :---: | :--- | :--- |
 | 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: la sesión de series se rebaja a rodaje suave y el plan guardado no cambia |
-| 2 | Elige **Carlos · Atleta híbrido**, pestaña **Entreno** → **Empezar entrenamiento** | Gimnasio en vivo: series, pesos y descanso |
+| 2 | Elige **Carlos · Atleta híbrido**; en **Resumen** desliza la tarjeta **Entrenamiento** a la sesión 2 (punto 2); en **Entreno** → **Empezar entrenamiento** | Vista previa del gimnasio y, en Entreno, las tarjetas de running y gimnasio por separado; gimnasio en vivo: series, pesos y descanso |
 | 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
 | 4 | Elige **Atleta Óptimo**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
 
@@ -53,7 +53,7 @@ La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-
 
 ### Recorrido en 60 segundos
 
-<p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno y nutrición de Carlos, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
+<p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno (tarjetas de running y gimnasio) y nutrición de Carlos, deslizamiento de la tarjeta Entrenamiento del Resumen a la vista previa de gimnasio y de vuelta, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
 
 <sub>Grabación de ~60 s con datos inventados, sin audio y sin modelo local: el Coach sirve *snapshots* precalculados. Para volver a grabarla, consulta [«Grabar la demo»](docs/frontend/08-GRABAR_LA_DEMO.md), que incluye el guion de voz.</sub>
 
@@ -82,7 +82,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. La versión oficial usará un proveedor solo de la UE (decisión abierta, no una afirmación de cumplimiento).
 
-<sub>Capturas de la interfaz de `v0.6.0` con perfiles Demo inventados, tomadas el 14 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
+<sub>Capturas de la interfaz de `v0.6.1` con perfiles Demo inventados, tomadas el 16 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Índice
 
@@ -430,7 +430,7 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.6.0** ([notas](CHANGELOG.md)). La API y la web de producción se desplegaron desde `main` en `b7e5bc3` (2026-12-14), con la migración 017 aplicada en Neon. Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.6.1** ([notas](CHANGELOG.md)). Lo último desplegado en producción es `b7e5bc3` (2026-12-14, código de `v0.6.0`), con la migración 017 aplicada en Neon; `v0.6.1` aún no se ha desplegado. Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); los de por defecto en el código son 200 y 20; las variables de Vercel no se han vuelto a leer hoy): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo. La dirección pública <https://dailyfitness-sigma.vercel.app> es fija (figura en el CV del propietario) y no debe cambiar nunca: pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
 
