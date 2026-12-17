@@ -12,6 +12,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Corregido
 
+- **El cajón «Evidencia utilizada» muestra el `chunk_id` y la relevancia de cada cita** (RF-10 / CU-04): un apartado plegable «Detalles técnicos» (cerrado por defecto, accesible con teclado) enseña el identificador del fragmento en monoespaciado y «Relevancia 0,87» con una línea que la explica, sin jerga de RRF. El README ya no promete una puntuación RRF visible.
+
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
 
 ## [0.6.1] - 2026-12-16
