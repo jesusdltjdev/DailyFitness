@@ -16,15 +16,15 @@ from app.domain.models import AthleteLevel
 from app.domain.numeric import round_half_up
 from app.domain.periodization import (
     BLOCK_WEEKS,
-    BUILD_FACTORS,
     BUILD_WEEKS_PER_BLOCK,
     DELOAD_FACTOR,
     WEEK_DAYS,
+    BuildFactors,
     Goal,
     WeekKind,
     periodize,
 )
-from app.domain.plan_rules import LEVEL_RULES, week_volume_factors
+from app.domain.plan_rules import LEVEL_RULES, level_build_factors, week_volume_factors
 from app.domain.training_load import AcwrStatus
 
 type AdvanceReason = Literal[
@@ -165,22 +165,26 @@ def _appended_week(
     """The week that enters the outline, 4 weeks after the next one."""
     start = head.start + timedelta(weeks=BLOCK_WEEKS)
     if plan.race_date is None:
-        return (_rolling_week(start, head, rest),)
-    skeleton = periodize(plan.goal, head.start, plan.race_date).weeks
+        return (_rolling_week(start, head, rest, level_build_factors(plan.level)),)
+    skeleton = periodize(
+        plan.goal, head.start, plan.race_date, level_build_factors(plan.level)
+    ).weeks
     if len(skeleton) <= BLOCK_WEEKS:
         return ()
     week = skeleton[BLOCK_WEEKS]
     return (WeekOutline(start, week.kind, week.volume_factor),)
 
 
-def _rolling_week(start: date, head: WeekOutline, rest: list[WeekOutline]) -> WeekOutline:
+def _rolling_week(
+    start: date, head: WeekOutline, rest: list[WeekOutline], build_factors: BuildFactors
+) -> WeekOutline:
     """Without a race the blocks repeat: 3 load weeks, then a deload."""
     streak = 0
     for week in (head, *rest):
         streak = streak + 1 if week.kind == "build" else 0
     if streak >= BUILD_WEEKS_PER_BLOCK:
         return WeekOutline(start, "deload", DELOAD_FACTOR)
-    return WeekOutline(start, "build", BUILD_FACTORS[streak])
+    return WeekOutline(start, "build", build_factors[streak])
 
 
 __all__ = ["WEEK_DAYS", "advance_plan"]

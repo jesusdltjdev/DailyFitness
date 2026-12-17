@@ -33,6 +33,7 @@ from app.domain.plan_rules import (
     WEEK_DAYS,
     WEEKDAYS,
     blocked_kinds_today,
+    level_build_factors,
     planned_run_minutes,
 )
 
@@ -183,7 +184,7 @@ def build_cold_start_plan(
     answers: ColdStartAnswers, today: date, safety: SafetyDecision | None = None
 ) -> ColdStartPlan:
     """4-week outline from `today` plus the 7 detailed days starting today."""
-    skeleton = periodize(answers.goal, today, answers.race_date)
+    skeleton = periodize(answers.goal, today, answers.race_date, level_build_factors(answers.level))
     weeks = _outline(skeleton)
     template, routines = _week_template(answers, today.weekday())
     blocked = blocked_kinds_today(safety) if safety is not None else frozenset()
