@@ -3,10 +3,10 @@
 > **Área:** `apps/web` (React 19, Vite, TypeScript estricto, Tailwind v4, cliente generado desde OpenAPI)  
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
+---
 ## [2026-12-18] — Aviso Art. 50: `RNF-05` alineado con el texto único de la maqueta (F-004)
 - Claude Code (worker), rama `fix/mobile-ai-notice-wording`: la ronda 2 de QA reportó que la vista móvil no mostraba la variante «Propuesta generada con IA…» de `RNF-05`. Verificado: la unificación fue deliberada (#273, 2026-12-14; el aviso móvil es idéntico al `ai_disclaimer` de la API y al README) y `RNF-05` estaba obsoleto, así que se corrige el requisito en lugar de reintroducir dos textos. `copyConsistency.test.ts` comprueba además que README, `RNF-05` y `06-COMPONENT_SPECS` citan `MOBILE_AI_NOTICE` y que no reaparece la variante antigua; el *fixture* de `mockDataSource` usa la constante en vez de repetir la cadena. Sin cambios visibles en la UI.
 
----
 ## [2026-12-18] — Espacio antes de `%` unificado en los textos de la app
 
 - Doce textos de `apps/web/src/mobile` escribían «91%» donde el resto de la app usa «91 %» (convención es-ES): `dashboardMapper` (eficiencia de sueño), `BriefingDataSlides` (eficiencia y fases de sueño), `SleepDetailView`, `WeightDetailView` (grasa y agua corporal), `HrvDetailView` (delta de VFC), `NutricionTab` (progreso del objetivo) y `ResumenTab` (pesos de descanso, nutrición y actividad); además `SaludTab` (grasa corporal), que no estaba en el informe. Se usa el espacio normal, igual que el resto de la app (no hay ningún espacio duro en el código).
