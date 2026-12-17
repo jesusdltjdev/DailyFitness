@@ -31,240 +31,313 @@ async function advanceBriefingToSlide(
   }
 }
 
-test.describe("Connected phone main flow against live FastAPI + Vite", () => {
-  test("onboarding (run short-notice + hybrid normal), 4-week plan preview, and weekly advance with reason chips", async ({
-    page,
-  }) => {
-    const errors = trackErrors(page);
-    const phone = await openShowcase(page, /Onboarding \(8 pasos\)/);
-    const next = phone.getByRole("button", { name: "Continuar" });
+type WeekdayKey = "L" | "M" | "X" | "J" | "V" | "S" | "D";
+type TodayVariant = "session day" | "rest day";
 
-    // --- Pass 1: Focus "Running", 10K with short-notice race date ("Plazo corto") ---
-    await expect(phone.getByText("Bienvenido a DailyFitness")).toBeVisible();
-    await expectStep(phone, 1);
-    await phone.getByRole("button", { name: "Empezar configuración" }).click();
+const WEEKDAY_ORDER: readonly WeekdayKey[] = ["L", "M", "X", "J", "V", "S", "D"];
+const WEEKDAY_BY_JS_DAY: readonly WeekdayKey[] = ["D", "L", "M", "X", "J", "V", "S"];
+const WEEKDAY_NAME: Record<WeekdayKey, string> = {
+  L: "Lunes",
+  M: "Martes",
+  X: "Miércoles",
+  J: "Jueves",
+  V: "Viernes",
+  S: "Sábado",
+  D: "Domingo",
+};
+// The onboarding starts with these days; the hybrid pass builds on them.
+const DEFAULT_DAYS: readonly WeekdayKey[] = ["L", "X", "V", "S"];
+const HYBRID_BASE_DAYS: readonly WeekdayKey[] = ["L", "M", "X", "V", "S"];
 
-    await expectStep(phone, 2);
-    const runFocusButton = phone.getByRole("button", { name: /^Running / });
-    await runFocusButton.click();
-    await expect(runFocusButton).toHaveAttribute("aria-pressed", "true");
-    await next.click();
+/** The weekday the browser sends as "today" to the plan preview; the server builds on it. */
+async function browserWeekday(page: Page): Promise<WeekdayKey> {
+  const jsDay = await page.evaluate(() => new Date().getDay());
+  return WEEKDAY_BY_JS_DAY[jsDay] as WeekdayKey;
+}
 
-    await expectStep(phone, 3);
-    await phone.getByRole("button", { name: /^10K / }).click();
-    await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
-    const shortDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-    // Navigate from Abril 2027 back to Enero 2027 so 10K lead time is 7 weeks (< 8 sem minimum).
-    for (let i = 0; i < 3; i += 1) {
-      await shortDateDialog.getByRole("button", { name: "Mes anterior" }).click();
+interface Availability {
+  days: ReadonlySet<WeekdayKey>;
+  longRun: WeekdayKey;
+}
+
+/**
+ * Availability that makes today a session day (today is offered and is the long-run day) or a
+ * rest day (today is not offered) whatever the real weekday is: the plan follows the real date.
+ */
+function hybridAvailability(variant: TodayVariant, today: WeekdayKey): Availability {
+  const days = new Set(HYBRID_BASE_DAYS);
+  if (variant === "session day") {
+    days.add(today);
+    return { days, longRun: today };
+  }
+  days.delete(today);
+  return { days, longRun: today === "S" ? "V" : "S" };
+}
+
+async function applyAvailability(phone: Locator, { days, longRun }: Availability) {
+  for (const day of WEEKDAY_ORDER) {
+    if (days.has(day) !== DEFAULT_DAYS.includes(day)) {
+      await phone.getByRole("button", { name: `${WEEKDAY_NAME[day]} (${day})` }).click();
     }
-    await expect(shortDateDialog.getByText("Enero 2027")).toBeVisible();
-    await shortDateDialog.getByRole("button", { name: "Domingo, 24 ene 2027" }).click();
-    await expect(
-      shortDateDialog
-        .getByRole("status")
-        .getByText(/Plazo corto · 7 semanas \(mín\. recomendado 8 sem\)/),
-    ).toBeVisible();
-    await expect(
-      shortDateDialog.getByText("Ninguna semana superará el +10 % de volumen."),
-    ).toBeVisible();
-    await shortDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
-    await expect(shortDateDialog).toHaveCount(0);
-    await expect(phone.getByText("Plazo corto · 7 semanas (mín. 8 sem)")).toBeVisible();
-    await next.click();
+  }
+  await expect(phone.getByText(`${days.size} días/sem`)).toBeVisible();
+  await phone.getByRole("button", { name: WEEKDAY_NAME[longRun], exact: true }).click();
+}
 
-    await expectStep(phone, 4);
-    await phone.getByRole("button", { name: "Domingo (D)" }).click();
-    await expect(phone.getByText("5 días/sem")).toBeVisible();
-    await phone.getByRole("button", { name: "Domingo", exact: true }).click();
-    await expect(phone.getByRole("button", { name: "Domingo", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    const gymFieldsetRun = phone.getByRole("group", { name: "Acceso a gimnasio" });
-    await gymFieldsetRun.getByRole("button", { name: "No", exact: true }).click();
-    await expect(gymFieldsetRun.getByRole("button", { name: "No", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await next.click();
+test.describe("Connected phone main flow against live FastAPI + Vite", () => {
+  for (const variant of ["session day", "rest day"] as const) {
+    test(`onboarding (run short-notice + hybrid normal), 4-week plan preview, and weekly advance with reason chips (today is a ${variant})`, async ({
+      page,
+    }) => {
+      const errors = trackErrors(page);
+      const phone = await openShowcase(page, /Onboarding \(8 pasos\)/);
+      const next = phone.getByRole("button", { name: "Continuar" });
 
-    await expectStep(phone, 5);
-    await next.click();
+      // --- Pass 1: Focus "Running", 10K with short-notice race date ("Plazo corto") ---
+      await expect(phone.getByText("Bienvenido a DailyFitness")).toBeVisible();
+      await expectStep(phone, 1);
+      await phone.getByRole("button", { name: "Empezar configuración" }).click();
 
-    await expectStep(phone, 6);
-    await phone.getByRole("button", { name: /^Principiante / }).click();
-    await next.click();
+      await expectStep(phone, 2);
+      const runFocusButton = phone.getByRole("button", { name: /^Running / });
+      await runFocusButton.click();
+      await expect(runFocusButton).toHaveAttribute("aria-pressed", "true");
+      await next.click();
 
-    await expectStep(phone, 7);
-    await phone.getByRole("button", { name: /^0–10 km\/sem / }).click();
-    await next.click();
+      await expectStep(phone, 3);
+      await phone.getByRole("button", { name: /^10K / }).click();
+      await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
+      const shortDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
+      // Navigate from Abril 2027 back to Enero 2027 so 10K lead time is 7 weeks (< 8 sem minimum).
+      for (let i = 0; i < 3; i += 1) {
+        await shortDateDialog.getByRole("button", { name: "Mes anterior" }).click();
+      }
+      await expect(shortDateDialog.getByText("Enero 2027")).toBeVisible();
+      await shortDateDialog.getByRole("button", { name: "Domingo, 24 ene 2027" }).click();
+      await expect(
+        shortDateDialog
+          .getByRole("status")
+          .getByText(/Plazo corto · 7 semanas \(mín\. recomendado 8 sem\)/),
+      ).toBeVisible();
+      await expect(
+        shortDateDialog.getByText("Ninguna semana superará el +10 % de volumen."),
+      ).toBeVisible();
+      await shortDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
+      await expect(shortDateDialog).toHaveCount(0);
+      await expect(phone.getByText("Plazo corto · 7 semanas (mín. 8 sem)")).toBeVisible();
+      await next.click();
 
-    await expectStep(phone, 8);
-    await assertClosedInputsAndNoEmojis(page);
-    await assertNoMesocicloJargon(page);
+      await expectStep(phone, 4);
+      await phone.getByRole("button", { name: "Domingo (D)" }).click();
+      await expect(phone.getByText("5 días/sem")).toBeVisible();
+      await phone.getByRole("button", { name: "Domingo", exact: true }).click();
+      await expect(phone.getByRole("button", { name: "Domingo", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      const gymFieldsetRun = phone.getByRole("group", { name: "Acceso a gimnasio" });
+      await gymFieldsetRun.getByRole("button", { name: "No", exact: true }).click();
+      await expect(gymFieldsetRun.getByRole("button", { name: "No", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await next.click();
 
-    const shortPreviewPromise = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/v1/plans/preview") && response.request().method() === "POST",
-    );
-    await phone.getByRole("button", { name: "Crear plan inicial" }).click();
-    const shortPreviewRes = await shortPreviewPromise;
-    expect(shortPreviewRes.status()).toBe(200);
-    const shortPreviewBody = (await shortPreviewRes.json()) as {
-      flags: { short_notice: boolean };
-      weeks: unknown[];
-      days: unknown[];
-    };
-    expect(shortPreviewBody.flags.short_notice).toBe(true);
-    expect(shortPreviewBody.weeks).toHaveLength(4);
-    expect(shortPreviewBody.days).toHaveLength(7);
+      await expectStep(phone, 5);
+      await next.click();
 
-    await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
-    await expect(phone.getByText("Plazo corto hasta la carrera")).toBeVisible();
-    await expect(phone.getByText(/Sin gimnasio/)).toBeVisible();
-    await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
+      await expectStep(phone, 6);
+      await phone.getByRole("button", { name: /^Principiante / }).click();
+      await next.click();
 
-    // The server plan follows the real weekday, so today can be a rest day or a session day.
-    // Rest day: no "Empezar sesión" and the briefing stays reachable from the same slot.
-    // Session day: "Empezar sesión" is the single entry to today's session.
-    await expect(
-      phone
-        .getByRole("button", { name: "Empezar sesión" })
-        .or(phone.getByRole("button", { name: "Ver briefing" })),
-    ).toHaveCount(1);
+      await expectStep(phone, 7);
+      await phone.getByRole("button", { name: /^0–10 km\/sem / }).click();
+      await next.click();
 
-    // --- Pass 2: Focus "Híbrido (Running + Fuerza)", 10K without "Plazo corto" ---
-    await phone.getByRole("button", { name: "Repetir configuración inicial" }).click();
-    await expectStep(phone, 1);
-    await phone.getByRole("button", { name: "Empezar configuración" }).click();
+      await expectStep(phone, 8);
+      await assertClosedInputsAndNoEmojis(page);
+      await assertNoMesocicloJargon(page);
 
-    await expectStep(phone, 2);
-    const hybridFocusButton = phone.getByRole("button", { name: /Híbrido \(Running \+ Fuerza\)/ });
-    await hybridFocusButton.click();
-    await expect(hybridFocusButton).toHaveAttribute("aria-pressed", "true");
-    await next.click();
+      const shortPreviewPromise = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/v1/plans/preview") &&
+          response.request().method() === "POST",
+      );
+      await phone.getByRole("button", { name: "Crear plan inicial" }).click();
+      const shortPreviewRes = await shortPreviewPromise;
+      expect(shortPreviewRes.status()).toBe(200);
+      const shortPreviewBody = (await shortPreviewRes.json()) as {
+        flags: { short_notice: boolean };
+        weeks: unknown[];
+        days: unknown[];
+      };
+      expect(shortPreviewBody.flags.short_notice).toBe(true);
+      expect(shortPreviewBody.weeks).toHaveLength(4);
+      expect(shortPreviewBody.days).toHaveLength(7);
 
-    await expectStep(phone, 3);
-    await phone.getByRole("button", { name: /^10K / }).click();
-    await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
-    const normalDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-    await expect(normalDateDialog.getByText("Abril 2027")).toBeVisible();
-    await normalDateDialog.getByRole("button", { name: "Domingo, 18 abr 2027" }).click();
-    await expect(normalDateDialog.getByText(/Plan en bloques de 4 semanas/)).toBeVisible();
-    await expect(normalDateDialog.getByText(/Plazo corto/)).toHaveCount(0);
-    await normalDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
-    await expect(normalDateDialog).toHaveCount(0);
-    await expect(phone.getByText("19 semanas · bloques de 4 semanas")).toBeVisible();
-    await next.click();
+      await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
+      await expect(phone.getByText("Plazo corto hasta la carrera")).toBeVisible();
+      await expect(phone.getByText(/Sin gimnasio/)).toBeVisible();
+      await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
 
-    await expectStep(phone, 4);
-    await phone.getByRole("button", { name: "Martes (M)" }).click();
-    await expect(phone.getByText("5 días/sem")).toBeVisible();
-    await phone.getByRole("button", { name: "Sábado", exact: true }).click();
-    const gymFieldsetHybrid = phone.getByRole("group", { name: "Acceso a gimnasio" });
-    await gymFieldsetHybrid.getByRole("button", { name: "Sí", exact: true }).click();
-    await expect(
-      gymFieldsetHybrid.getByRole("button", { name: "Sí", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await next.click();
+      // The server plan follows the real weekday, so today can be a rest day or a session day.
+      // Rest day: no "Empezar sesión" and the briefing stays reachable from the same slot.
+      // Session day: "Empezar sesión" is the single entry to today's session.
+      await expect(
+        phone
+          .getByRole("button", { name: "Empezar sesión" })
+          .or(phone.getByRole("button", { name: "Ver briefing" })),
+      ).toHaveCount(1);
 
-    await expectStep(phone, 5);
-    await next.click();
+      // --- Pass 2: Focus "Híbrido (Running + Fuerza)", 10K without "Plazo corto" ---
+      await phone.getByRole("button", { name: "Repetir configuración inicial" }).click();
+      await expectStep(phone, 1);
+      await phone.getByRole("button", { name: "Empezar configuración" }).click();
 
-    await expectStep(phone, 6);
-    await phone.getByRole("button", { name: /^Intermedio / }).click();
-    await next.click();
+      await expectStep(phone, 2);
+      const hybridFocusButton = phone.getByRole("button", {
+        name: /Híbrido \(Running \+ Fuerza\)/,
+      });
+      await hybridFocusButton.click();
+      await expect(hybridFocusButton).toHaveAttribute("aria-pressed", "true");
+      await next.click();
 
-    await expectStep(phone, 7);
-    await phone.getByRole("button", { name: /^10–25 km\/sem / }).click();
-    await next.click();
+      await expectStep(phone, 3);
+      await phone.getByRole("button", { name: /^10K / }).click();
+      await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
+      const normalDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
+      await expect(normalDateDialog.getByText("Abril 2027")).toBeVisible();
+      await normalDateDialog.getByRole("button", { name: "Domingo, 18 abr 2027" }).click();
+      await expect(normalDateDialog.getByText(/Plan en bloques de 4 semanas/)).toBeVisible();
+      await expect(normalDateDialog.getByText(/Plazo corto/)).toHaveCount(0);
+      await normalDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
+      await expect(normalDateDialog).toHaveCount(0);
+      await expect(phone.getByText("19 semanas · bloques de 4 semanas")).toBeVisible();
+      await next.click();
 
-    await expectStep(phone, 8);
-    const hybridPreviewPromise = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/v1/plans/preview") && response.request().method() === "POST",
-    );
-    await phone.getByRole("button", { name: "Crear plan inicial" }).click();
-    const hybridPreviewRes = await hybridPreviewPromise;
-    expect(hybridPreviewRes.status()).toBe(200);
-    const hybridPreviewBody = (await hybridPreviewRes.json()) as {
-      flags: { short_notice: boolean };
-      weeks: unknown[];
-      days: unknown[];
-      gym_routines: string[];
-      block_count: number;
-    };
-    expect(hybridPreviewBody.flags.short_notice).toBe(false);
-    expect(hybridPreviewBody.weeks).toHaveLength(4);
-    expect(hybridPreviewBody.days).toHaveLength(7);
-    expect(hybridPreviewBody.gym_routines.length).toBeGreaterThan(0);
-    expect(hybridPreviewBody.block_count).toBeGreaterThanOrEqual(4);
+      await expectStep(phone, 4);
+      // The server plan follows the real weekday: force today to be a session day or a rest day.
+      const availability = hybridAvailability(variant, await browserWeekday(page));
+      await applyAvailability(phone, availability);
+      const gymFieldsetHybrid = phone.getByRole("group", { name: "Acceso a gimnasio" });
+      await gymFieldsetHybrid.getByRole("button", { name: "Sí", exact: true }).click();
+      await expect(
+        gymFieldsetHybrid.getByRole("button", { name: "Sí", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await next.click();
 
-    await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
-    await expect(phone.getByText("Plazo corto hasta la carrera")).toHaveCount(0);
-    await expect(
-      testGuide(page).getByText(/Objetivo 10K \(18 abr 2027\) · 5 días\/sem · Gimnasio/),
-    ).toBeVisible();
+      await expectStep(phone, 5);
+      await next.click();
 
-    // "Empezar sesión" opens today's session (live gym on a strength day, running pre-session
-    // on a run day; the plan follows the real weekday) and never the briefing.
-    // Volver returns to the Resumen day-one card.
-    await phone.getByRole("button", { name: "Empezar sesión" }).click();
-    await expect(
-      phone.getByTestId("live-gym-view").or(phone.getByTestId("running-pre-session-detail")),
-    ).toBeVisible();
-    await expect(phone.getByTestId("briefing-flow")).toHaveCount(0);
-    await phone.getByRole("button", { name: /Volver/ }).click();
-    await expect(phone.getByTestId("state-01-calibration")).toBeVisible();
+      await expectStep(phone, 6);
+      await phone.getByRole("button", { name: /^Intermedio / }).click();
+      await next.click();
 
-    // --- Plan preview (4 weeks, 7 detailed days, blocks, no "mesociclo") ---
-    await phone.getByRole("button", { name: "Ver plan" }).click();
-    await expect(phone.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
-    await phone.getByRole("button", { name: /Ver 4 sem/ }).click();
+      await expectStep(phone, 7);
+      await phone.getByRole("button", { name: /^10–25 km\/sem / }).click();
+      await next.click();
 
-    const plan = phone.getByRole("dialog", { name: "Plan de 4 semanas" });
-    await expect(plan.getByRole("heading", { name: /Bloque 1 de \d+ · 10K/ })).toBeVisible();
-    await expect(plan.getByTestId("monthly-plan-block-strip").getByRole("listitem")).toHaveCount(
-      hybridPreviewBody.block_count,
-    );
-    await expect(plan.getByText("Semana 1 · Próximos 7 días")).toBeVisible();
-    await expect(plan.getByText("Siguientes 3 semanas · Solo esquema")).toBeVisible();
-    await expect(plan.locator("[data-week-phase]")).toHaveCount(3);
-    await expect(plan.getByTestId("monthly-plan-taper-banner")).toBeVisible();
-    await expect(plan.getByRole("heading", { name: "Detalle de los 7 días" })).toBeVisible();
-    await expect(
-      plan.locator("section", { hasText: "Detalle de los 7 días" }).locator("> div"),
-    ).toHaveCount(7);
-    await assertNoMesocicloJargon(page);
-    await assertClosedInputsAndNoEmojis(page);
+      await expectStep(phone, 8);
+      const hybridPreviewPromise = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/v1/plans/preview") &&
+          response.request().method() === "POST",
+      );
+      await phone.getByRole("button", { name: "Crear plan inicial" }).click();
+      const hybridPreviewRes = await hybridPreviewPromise;
+      expect(hybridPreviewRes.status()).toBe(200);
+      const hybridPreviewBody = (await hybridPreviewRes.json()) as {
+        flags: { short_notice: boolean };
+        weeks: unknown[];
+        days: unknown[];
+        gym_routines: string[];
+        block_count: number;
+      };
+      expect(hybridPreviewBody.flags.short_notice).toBe(false);
+      expect(hybridPreviewBody.weeks).toHaveLength(4);
+      expect(hybridPreviewBody.days).toHaveLength(7);
+      expect(hybridPreviewBody.gym_routines.length).toBeGreaterThan(0);
+      expect(hybridPreviewBody.block_count).toBeGreaterThanOrEqual(4);
 
-    // --- «Avanzar semana» (POST /api/v1/plans/advance + reason chips) ---
-    const advancePromise = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/v1/plans/advance") && response.request().method() === "POST",
-    );
-    await plan.getByRole("button", { name: "Avanzar semana" }).click();
-    const advanceRes = await advancePromise;
-    expect(advanceRes.status()).toBe(200);
-    const advanceBody = (await advanceRes.json()) as {
-      next_week: { reasons: string[] };
-      outline: unknown[];
-    };
-    expect(advanceBody.next_week.reasons.length).toBeGreaterThan(0);
+      await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
+      await expect(phone.getByText("Plazo corto hasta la carrera")).toHaveCount(0);
+      await expect(
+        testGuide(page).getByText(
+          new RegExp(
+            `Objetivo 10K \\(18 abr 2027\\) · ${availability.days.size} días/sem · Gimnasio`,
+          ),
+        ),
+      ).toBeVisible();
 
-    const advanceSummary = plan.getByTestId("weekly-advance-summary");
-    await expect(advanceSummary).toBeVisible();
-    await expect(advanceSummary.getByText(/Avance aplicado ·/)).toBeVisible();
-    await expect(advanceSummary.getByText(/Volumen \d+ %/)).toBeVisible();
-    const reasonChips = plan.getByTestId("weekly-advance-reason-chip");
-    expect(advanceBody.next_week.reasons).toContain("short_history");
-    await expect(reasonChips).toHaveCount(advanceBody.next_week.reasons.length);
-    await expect(plan.getByText("Poco historial · Sin inventar línea base")).toBeVisible();
-    await assertNoMesocicloJargon(page);
-    await assertClosedInputsAndNoEmojis(page);
-    errors.assertNoErrors();
-  });
+      const startSession = phone.getByRole("button", { name: "Empezar sesión" });
+      const openBriefing = phone.getByRole("button", { name: "Ver briefing" });
+      if (variant === "session day") {
+        // Today is the long-run day: "Empezar sesión" is the single entry and opens the running
+        // pre-session (never the briefing). Volver returns to the Resumen day-one card.
+        await expect(openBriefing).toHaveCount(0);
+        await startSession.click();
+        await expect(phone.getByTestId("running-pre-session-detail")).toBeVisible();
+        await expect(phone.getByTestId("briefing-flow")).toHaveCount(0);
+        await phone.getByRole("button", { name: /Volver/ }).click();
+      } else {
+        // Today is not an available day: there is nothing to start, and the same slot opens the
+        // briefing. Closing it returns to the Resumen day-one card.
+        await expect(startSession).toHaveCount(0);
+        await openBriefing.click();
+        await expect(phone.getByTestId("briefing-flow")).toBeVisible();
+        await phone.getByRole("button", { name: "Cerrar briefing" }).click();
+      }
+      await expect(phone.getByTestId("state-01-calibration")).toBeVisible();
+
+      // --- Plan preview (4 weeks, 7 detailed days, blocks, no "mesociclo") ---
+      await phone.getByRole("button", { name: "Ver plan" }).click();
+      await expect(phone.getByRole("heading", { name: "Entrenamiento" })).toBeVisible();
+      await phone.getByRole("button", { name: /Ver 4 sem/ }).click();
+
+      const plan = phone.getByRole("dialog", { name: "Plan de 4 semanas" });
+      await expect(plan.getByRole("heading", { name: /Bloque 1 de \d+ · 10K/ })).toBeVisible();
+      await expect(plan.getByTestId("monthly-plan-block-strip").getByRole("listitem")).toHaveCount(
+        hybridPreviewBody.block_count,
+      );
+      await expect(plan.getByText("Semana 1 · Próximos 7 días")).toBeVisible();
+      await expect(plan.getByText("Siguientes 3 semanas · Solo esquema")).toBeVisible();
+      await expect(plan.locator("[data-week-phase]")).toHaveCount(3);
+      await expect(plan.getByTestId("monthly-plan-taper-banner")).toBeVisible();
+      await expect(plan.getByRole("heading", { name: "Detalle de los 7 días" })).toBeVisible();
+      await expect(
+        plan.locator("section", { hasText: "Detalle de los 7 días" }).locator("> div"),
+      ).toHaveCount(7);
+      await assertNoMesocicloJargon(page);
+      await assertClosedInputsAndNoEmojis(page);
+
+      // --- «Avanzar semana» (POST /api/v1/plans/advance + reason chips) ---
+      const advancePromise = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/v1/plans/advance") &&
+          response.request().method() === "POST",
+      );
+      await plan.getByRole("button", { name: "Avanzar semana" }).click();
+      const advanceRes = await advancePromise;
+      expect(advanceRes.status()).toBe(200);
+      const advanceBody = (await advanceRes.json()) as {
+        next_week: { reasons: string[] };
+        outline: unknown[];
+      };
+      expect(advanceBody.next_week.reasons.length).toBeGreaterThan(0);
+
+      const advanceSummary = plan.getByTestId("weekly-advance-summary");
+      await expect(advanceSummary).toBeVisible();
+      await expect(advanceSummary.getByText(/Avance aplicado ·/)).toBeVisible();
+      await expect(advanceSummary.getByText(/Volumen \d+ %/)).toBeVisible();
+      const reasonChips = plan.getByTestId("weekly-advance-reason-chip");
+      expect(advanceBody.next_week.reasons).toContain("short_history");
+      await expect(reasonChips).toHaveCount(advanceBody.next_week.reasons.length);
+      await expect(plan.getByText("Poco historial · Sin inventar línea base")).toBeVisible();
+      await assertNoMesocicloJargon(page);
+      await assertClosedInputsAndNoEmojis(page);
+      errors.assertNoErrors();
+    });
+  }
 
   test("missed session covers both moved and dropped variants through Elena (demo-inicio)", async ({
     page,

@@ -4,6 +4,11 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-17] — Prueba e2e del flujo principal independiente del día de la semana
+
+- `phone-main-flow.spec.ts`: la prueba de incorporación se ejecuta dos veces («día de sesión» y «día de descanso»). El servidor construye el plan con la fecha real del navegador (admite ±1 día), así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» y no «Empezar sesión». Cada variante fuerza el caso con las respuestas del paso 4 (hoy es el día de tirada larga u hoy no está entre los días disponibles) y comprueba lo que debe verse: «Empezar sesión» abre la pre-sesión de running; «Ver briefing» abre el briefing.
+- Auditoría del resto de `e2e/` y de vitest: sin más suposiciones de día de la semana (los specs con reloj fijo usan `fixtures.ts`; vitest repetido con `VITEST_FAKE_NOW` en domingo, lunes y miércoles). Pendiente conocido: las fechas de carrera fijas (24 ene, 18 y 25 abr 2027) caducan frente a la fecha real del servidor.
+
 ## [2026-12-16] — README rehecho para quien revisa el proyecto
 
 - Cabecera con el bloque «Para quien revisa el proyecto» (qué es, demo, dónde está la prueba, uso de IA, límites) antes de la portada; índice compacto antes de «Pruébala en un minuto»; «Cómo se construyó» sube tras la demo; resumen en inglés con una viñeta sobre el uso de IA.
