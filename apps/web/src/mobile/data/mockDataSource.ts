@@ -20,16 +20,17 @@ import type {
 } from "../../api/client";
 import { addDaysIso, CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { createScenarioProfile } from "../scenarios";
-import type {
-  CoachPrescription,
-  DailyBriefingState,
-  DailyDecisionOutcome,
-  MissedSessionAdjustment,
-  OnboardingPayload,
-  PlanPreview,
-  ScenarioId,
-  ScenarioProfile,
-  WeeklyAdvanceResult,
+import {
+  type CoachPrescription,
+  type DailyBriefingState,
+  type DailyDecisionOutcome,
+  type MissedSessionAdjustment,
+  MOBILE_AI_NOTICE,
+  type OnboardingPayload,
+  type PlanPreview,
+  type ScenarioId,
+  type ScenarioProfile,
+  type WeeklyAdvanceResult,
 } from "../types";
 import { mapApiDailyDecisionToOutcome, mapDecideDailyInputToRequest } from "./dailyDecisionMapper";
 import { DEMO_DASHBOARD_FIXTURES } from "./dashboardFixtures";
@@ -536,7 +537,7 @@ function buildFixtureApiPrescription(input: GetPrescriptionInput): ApiDailyPresc
     coach_rationale: isFatigue
       ? "Tus señales de recuperación (VHR y sueño) están por debajo del umbral de seguridad; priorizamos recuperación y evitamos intensidad Z4–Z5."
       : "Tus indicadores de recuperación y carga semanal están equilibrados, por lo que conviene mantener la sesión prevista hoy.",
-    ai_disclaimer: "Generado por IA · Orientación deportiva, no consejo médico",
+    ai_disclaimer: MOBILE_AI_NOTICE,
     llm_provider: "local_openai_compatible",
     llm_model: "fixture-coach",
     template_keys: [isFatigue ? "veto_critical_hrv_sleep" : "optimal_quality_running"],
