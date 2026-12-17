@@ -148,7 +148,7 @@ function SheetHarness({
 }
 
 describe("EvidenceSheet (CU-04, RF-10)", () => {
-  it("renders cited chunks in plain es-ES with DOI/PubMed links, glossary, Art. 50 notice, and hides raw RRF jargon", () => {
+  it("renders cited chunks in plain es-ES with DOI/PubMed links, glossary, Art. 50 notice, and keeps raw RRF jargon out of the visible text", () => {
     render(<SheetHarness />);
     const opener = screen.getByRole("button", { name: "Ver evidencia utilizada" });
     opener.focus();
@@ -194,6 +194,30 @@ describe("EvidenceSheet (CU-04, RF-10)", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps chunk_id and relevance in a collapsed «Detalles técnicos» disclosure per item (RF-10)", () => {
+    render(<SheetHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver evidencia utilizada" }));
+
+    const disclosures = screen.getAllByTestId("evidence-technical-details") as HTMLDetailsElement[];
+    expect(disclosures).toHaveLength(2);
+    for (const disclosure of disclosures) {
+      expect(disclosure.open).toBe(false);
+      expect(within(disclosure).getByText("Detalles técnicos").tagName).toBe("SUMMARY");
+    }
+
+    const [first, second] = disclosures as [HTMLDetailsElement, HTMLDetailsElement];
+    first.open = true;
+    expect(first.open).toBe(true);
+    expect(second.open).toBe(false);
+    expect(within(first).getByTestId("evidence-chunk-id").textContent).toBe(
+      "gestion-carga-coi/evitar-los-picos-bruscos-de-carga",
+    );
+    expect(within(first).getByTestId("evidence-relevance").textContent).toBe("Relevancia 0,87");
+    expect(within(first).getByText(/más cerca de 1/)).toBeDefined();
+    expect(within(second).getByTestId("evidence-relevance").textContent).toBe("Relevancia 0,89");
+    expect(screen.getByRole("dialog").textContent).not.toContain("RRF");
   });
 
   it("shows an honest empty state when the prescription has no citations", () => {

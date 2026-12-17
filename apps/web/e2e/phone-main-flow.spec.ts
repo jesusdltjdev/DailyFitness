@@ -468,6 +468,16 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     const sheetText = (await evidenceSheet.textContent()) ?? "";
     expect(sheetText).not.toContain("pgvector");
     expect(sheetText).not.toContain("RRF");
+
+    // RF-10: chunk_id and relevance live in a per-citation «Detalles técnicos» disclosure, collapsed by default
+    const firstChunkId = prescriptionBody.citations[0]?.chunk_id ?? "";
+    const firstDetails = evidenceSheet.getByTestId("evidence-technical-details").first();
+    await expect(firstDetails.getByTestId("evidence-chunk-id")).toBeHidden();
+    await firstDetails.getByText("Detalles técnicos").click();
+    await expect(firstDetails.getByTestId("evidence-chunk-id")).toHaveText(firstChunkId);
+    await expect(firstDetails.getByTestId("evidence-relevance")).toHaveText(
+      /^Relevancia \d,\d{2}$/,
+    );
     await assertClosedInputsAndNoEmojis(page);
 
     await evidenceSheet.getByRole("button", { name: "Cerrar", exact: true }).click();

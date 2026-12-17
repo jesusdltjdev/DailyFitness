@@ -171,7 +171,7 @@ Los controles críticos se imponen por código y verificación automática, no p
 | :--- | :--- |
 | **El modelo no decide la seguridad** | Los límites de zona, RPE y volumen los calcula el dominio **antes** del *prompt* y se vuelven a comprobar **después** sobre el borrador. Si falla dos veces, se sirve una sesión determinista. |
 | **El modelo no calcula** | El LLM elige tipo de sesión, pasos y ejercicios de un catálogo cerrado. Pulsaciones, cargas, duración y nutrición las calcula el código. |
-| **Evidencia trazable** | Cada sesión cita los fragmentos del corpus que la respaldan, con su puntuación RRF, visibles en el cajón «Evidencia utilizada». |
+| **Evidencia trazable** | Cada sesión cita los fragmentos del corpus que la respaldan, con su identificador y su relevancia, en el apartado «Detalles técnicos» (plegado por defecto) del cajón «Evidencia utilizada». |
 | **RAG híbrido sin *embeddings* en caliente** | Consultas por plantilla ya vectorizadas offline; búsqueda vectorial HNSW y de texto completo fusionadas con *Reciprocal Rank Fusion* dentro de PostgreSQL. |
 | **Aislamiento en la base de datos** | Rol sin privilegios y *Row Level Security*: los perfiles Demo son de solo lectura por política SQL, no por convención. |
 | **Contrato primero** | `openapi.json` se exporta desde FastAPI y el cliente TypeScript se genera de él; la CI falla si divergen. |

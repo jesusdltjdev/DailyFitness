@@ -16,6 +16,16 @@ export interface EvidenceSheetProps {
   onRetry: () => void;
 }
 
+const RELEVANCE_FORMAT = new Intl.NumberFormat("es-ES", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Plain es-ES label for the retrieval similarity of a cited chunk (RF-10), e.g. "Relevancia 0,87". */
+function formatRelevanceLabel(cosineSimilarity: number): string {
+  return `Relevancia ${RELEVANCE_FORMAT.format(cosineSimilarity)}`;
+}
+
 const CARD =
   "rounded-[22px] border border-border-hairline bg-surface-card p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]";
 
@@ -191,6 +201,45 @@ export function EvidenceSheet({
                           ))}
                         </div>
                       )}
+                      <details
+                        data-testid="evidence-technical-details"
+                        className="group pt-1.5 text-[11.5px] text-[#5A5A60]"
+                      >
+                        <summary className="inline-flex min-h-[32px] cursor-pointer list-none items-center gap-1 rounded-full py-1 font-semibold text-[#005EC4] [&::-webkit-details-marker]:hidden">
+                          <span
+                            aria-hidden="true"
+                            className="inline-block transition-transform group-open:rotate-90"
+                          >
+                            ›
+                          </span>
+                          Detalles técnicos
+                        </summary>
+                        <dl className="mt-1 space-y-1 rounded-[12px] bg-[#F2F2F7] px-2.5 py-2">
+                          <div>
+                            <dt className="font-semibold text-[#1C1C1E]">
+                              Identificador del fragmento
+                            </dt>
+                            <dd
+                              data-testid="evidence-chunk-id"
+                              className="mt-0.5 select-all break-all font-mono text-[10.5px] text-[#3A3A3C]"
+                            >
+                              {citation.chunk_id}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt
+                              data-testid="evidence-relevance"
+                              className="font-semibold text-[#1C1C1E]"
+                            >
+                              {formatRelevanceLabel(citation.cosine_similarity)}
+                            </dt>
+                            <dd className="mt-0.5 leading-snug">
+                              Cuanto más cerca de 1, más se parece el fragmento a la consulta del
+                              Coach.
+                            </dd>
+                          </div>
+                        </dl>
+                      </details>
                     </article>
                   );
                 })}
