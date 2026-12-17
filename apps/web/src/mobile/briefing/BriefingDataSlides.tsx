@@ -546,7 +546,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
           )}
           <p className="mt-1 truncate text-[11.5px] font-medium text-text-secondary">
             {totalMins > 0
-              ? `${windowLabel} · Eficiencia ${efficiency}%`
+              ? `${windowLabel} · Eficiencia ${efficiency} %`
               : "Sincroniza tu reloj para medir fases"}
           </p>
           <p className="truncate text-[10.5px] font-medium text-text-muted">
@@ -588,7 +588,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
               <div key={stage.key} className="space-y-1 p-2.5">
                 <div className="flex items-center justify-between text-[11.5px] font-semibold">
                   <span className="text-text-secondary">{stage.label}</span>
-                  <span className="tabular-nums text-text-muted">{stage.percent}%</span>
+                  <span className="tabular-nums text-text-muted">{stage.percent} %</span>
                 </div>
                 <p className="text-[16px] font-bold leading-tight tabular-nums text-text-primary">
                   {stage.durationLabel}
@@ -611,7 +611,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
               <div key={stage.key} className="space-y-1 p-2.5">
                 <div className="flex items-center justify-between text-[11.5px] font-semibold">
                   <span className="text-text-secondary">{stage.label}</span>
-                  <span className="tabular-nums text-text-muted">{stage.percent}%</span>
+                  <span className="tabular-nums text-text-muted">{stage.percent} %</span>
                 </div>
                 <p className="text-[16px] font-bold leading-tight tabular-nums text-text-primary">
                   {stage.durationLabel}

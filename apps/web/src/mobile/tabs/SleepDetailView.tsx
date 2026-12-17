@@ -249,7 +249,7 @@ export function SleepDetailView() {
             {durationLabel}
           </p>
           <p className="mt-1.5 text-[12px] font-medium text-text-secondary">
-            {effPct != null ? `Eficiencia ${effPct}%` : "Sin eficiencia"} · {bedtimeWindow}{" "}
+            {effPct != null ? `Eficiencia ${effPct} %` : "Sin eficiencia"} · {bedtimeWindow}{" "}
             <span className="text-text-muted">(ilustrativo)</span>
           </p>
         </div>

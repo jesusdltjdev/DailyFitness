@@ -4,6 +4,11 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Espacio antes de `%` unificado en los textos de la app
+
+- Doce textos de `apps/web/src/mobile` escribían «91%» donde el resto de la app usa «91 %» (convención es-ES): `dashboardMapper` (eficiencia de sueño), `BriefingDataSlides` (eficiencia y fases de sueño), `SleepDetailView`, `WeightDetailView` (grasa y agua corporal), `HrvDetailView` (delta de VFC), `NutricionTab` (progreso del objetivo) y `ResumenTab` (pesos de descanso, nutrición y actividad); además `SaludTab` (grasa corporal), que no estaba en el informe. Se usa el espacio normal, igual que el resto de la app (no hay ningún espacio duro en el código).
+- Sin ayudante `formatEsPercent`: son literales sueltos y el hallazgo de la triple `formatEsOneDecimal` es otro tema. Pruebas actualizadas: `DashboardTabsApi.test.tsx` y `phone-dashboard.spec.ts`.
+
 ## [2026-12-18] — Cajón de evidencia: «Detalles técnicos» con `chunk_id` y relevancia
 
 - `EvidenceSheet.tsx`: cada cita lleva un `<details>` «Detalles técnicos», cerrado por defecto y accesible con teclado y lector de pantalla, con el `chunk_id` (monoespaciado, seleccionable) y «Relevancia 0,87» (similitud coseno en es-ES) más una línea que la explica. La lectura normal sigue sin jerga de RRF. Hallazgo F-002 de la ronda de QA nocturna (RF-10 / CU-04).

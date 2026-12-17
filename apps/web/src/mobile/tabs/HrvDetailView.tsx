@@ -78,7 +78,7 @@ export function HrvDetailView() {
 
   const deviationDisplay =
     deltaPct != null && Math.abs(deltaPct) >= 10
-      ? `${deltaPct > 0 ? "+" : "−"}${Math.abs(deltaPct)}%`
+      ? `${deltaPct > 0 ? "+" : "−"}${Math.abs(deltaPct)} %`
       : deltaMs != null
         ? `${formatSignedIntegerEs(deltaMs)} ms`
         : "—";

@@ -16,7 +16,7 @@ test.describe("Demo tabs live dashboard reads (CU-01, RF-01)", () => {
     // 1. demo-optimo: Resumen, Salud, Nutrición
     await expect(phone.getByTestId("fitness-score-value")).toHaveText("88");
     await expect(phone.getByText("7 h 52 m")).toBeVisible();
-    await expect(phone.getByText("Eficiencia 91%")).toBeVisible();
+    await expect(phone.getByText("Eficiencia 91 %")).toBeVisible();
 
     await selectTab(phone, "Salud");
     await expect(phone.getByText("Hoy, 5 dic")).toBeVisible();
@@ -62,7 +62,7 @@ test.describe("Demo tabs live dashboard reads (CU-01, RF-01)", () => {
     await inicioPromise;
 
     await expect(phone.getByText("7 h 20 m")).toBeVisible();
-    await expect(phone.getByText("Eficiencia 88%")).toBeVisible();
+    await expect(phone.getByText("Eficiencia 88 %")).toBeVisible();
 
     const storageKeys = await page.evaluate(() => ({
       local: window.localStorage.length,
