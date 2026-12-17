@@ -20,7 +20,13 @@ from app.domain.cold_start_plan import (
 )
 from app.domain.models import AthleteLevel
 from app.domain.periodization import Goal, WeekKind, periodize
-from app.domain.plan_rules import LEVEL_RULES, PLAN_WEEKS, WEEK_DAYS, week_volume_factors
+from app.domain.plan_rules import (
+    LEVEL_RULES,
+    PLAN_WEEKS,
+    WEEK_DAYS,
+    level_build_factors,
+    week_volume_factors,
+)
 
 # Quality days a build week aims for (2 only for an experienced runner with this many run days
 # or more), and a deload or taper week (it keeps intensity and cuts volume). The level caps
@@ -98,7 +104,8 @@ def build_plan_skeleton(
     """The 4 weeks from `start` (a Monday). Today's weekday gets no quality run."""
     if start.weekday() != 0:
         raise ValueError("the plan starts on a Monday")
-    periods = periodize(answers.goal, start, answers.race_date).weeks[:PLAN_WEEKS]
+    build_factors = level_build_factors(answers.level)
+    periods = periodize(answers.goal, start, answers.race_date, build_factors).weeks[:PLAN_WEEKS]
     if len(periods) < PLAN_WEEKS:
         raise ValueError("the race is less than 4 weeks after the plan start")
     weeks = []

@@ -142,6 +142,12 @@ def blocked_kinds_today(safety: SafetyDecision) -> frozenset[str]:
     return INTENSITY_KINDS if safety.max_allowed_zone != "Z5" else frozenset()
 
 
+def level_build_factors(level: AthleteLevel) -> tuple[float, float, float]:
+    """Volume factors of the 3 build weeks of a block for this level (the deload is fixed)."""
+    first, second, third, _ = LEVEL_RULES[level].week_factors
+    return first, second, third
+
+
 def week_volume_factors(
     acwr_status: str, level: AthleteLevel = "experienced"
 ) -> tuple[float, float, float, float]:

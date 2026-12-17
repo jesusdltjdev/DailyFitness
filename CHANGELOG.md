@@ -12,6 +12,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Corregido
 
+- **Progresión semanal del principiante (RF-03)**: el esqueleto de periodización usaba la misma curva (1,0 / 1,05 / 1,1 / 0,7) para todos los niveles; ahora el principiante sigue la documentada en la sección 4.1 del doc 10 (1,0 / 1,0 / 1,05 / 0,7) en la vista previa del plan, el esqueleto de 4 semanas, los bloques de carrera y el semanal que avanza el plan, con el tope del ACWR sin cambios y sin tocar a intermedio ni con experiencia. Las instantáneas de demostración (`seed_demo_prescriptions.sql`, generadas con el modelo local) no se han regenerado.
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
 
 ## [0.6.1] - 2026-12-16
