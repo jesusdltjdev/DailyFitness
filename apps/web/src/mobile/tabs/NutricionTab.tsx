@@ -589,7 +589,7 @@ export function NutricionTab() {
               </span>
             </div>
             <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-domain-nutrition-ink">
-              {goalCfg.label} · {progressPct}%
+              {goalCfg.label} · {progressPct} %
               <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </span>
           </button>

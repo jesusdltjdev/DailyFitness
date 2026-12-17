@@ -439,7 +439,7 @@ export function WeightDetailView() {
           <div className="rounded-[14px] bg-surface-subtle p-3">
             <p className="text-[11.5px] font-semibold text-domain-strength-ink">% Grasa corporal</p>
             <p className="tabular-nums mt-1 text-[20px] font-extrabold leading-none text-text-primary">
-              {formatEsOneDecimal(latest.bodyFatPct)}%
+              {formatEsOneDecimal(latest.bodyFatPct)} %
             </p>
             <p className="mt-1 text-[11px] text-text-secondary">
               {formatEsOneDecimal(fatMassKg)} kg · Saludable
@@ -469,7 +469,7 @@ export function WeightDetailView() {
           <div className="rounded-[14px] bg-surface-subtle p-3">
             <p className="text-[11.5px] font-semibold text-domain-running-ink">Agua corporal</p>
             <p className="tabular-nums mt-1 text-[20px] font-extrabold leading-none text-text-primary">
-              {formatEsOneDecimal(weightIllustrative.bodyWaterPct)}%
+              {formatEsOneDecimal(weightIllustrative.bodyWaterPct)} %
             </p>
             <p className="mt-1 text-[11px] text-text-secondary">
               {formatEsOneDecimal(weightIllustrative.bodyWaterKg)} kg · Normal
@@ -502,7 +502,7 @@ export function WeightDetailView() {
                   {formatEsOneDecimal(entry.weightKg)} kg
                 </span>
                 <span className="ml-2 text-[11.5px] text-text-secondary">
-                  {formatEsOneDecimal(entry.bodyFatPct)}% grasa · {entry.source}
+                  {formatEsOneDecimal(entry.bodyFatPct)} % grasa · {entry.source}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">

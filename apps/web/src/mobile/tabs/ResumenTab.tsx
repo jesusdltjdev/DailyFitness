@@ -171,7 +171,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
             <div className="space-y-0.5">
               <div className="flex items-center justify-between text-[12px]">
                 <span className="font-medium text-text-secondary">
-                  Descanso ({Math.round(weights.rest * 100)}%)
+                  Descanso ({Math.round(weights.rest * 100)} %)
                 </span>
                 <span className="tabular-nums font-bold text-text-primary">
                   {rest != null ? rest : "—"}
@@ -188,7 +188,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
             <div className="space-y-0.5">
               <div className="flex items-center justify-between text-[12px]">
                 <span className="font-medium text-text-secondary">
-                  Nutrición ({Math.round(weights.nutrition * 100)}%)
+                  Nutrición ({Math.round(weights.nutrition * 100)} %)
                 </span>
                 <span className="tabular-nums font-bold text-text-primary">
                   {nutrition != null ? nutrition : "—"}
@@ -207,7 +207,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
             <div className="space-y-0.5">
               <div className="flex items-center justify-between text-[12px]">
                 <span className="font-medium text-text-secondary">
-                  Actividad ({Math.round(weights.activity * 100)}%)
+                  Actividad ({Math.round(weights.activity * 100)} %)
                 </span>
                 <span className="tabular-nums font-bold text-text-primary">
                   {activity != null ? activity : "—"}

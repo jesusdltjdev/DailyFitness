@@ -4,6 +4,11 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Espacio antes de `%` unificado en los textos de la app
+
+- Doce textos de `apps/web/src/mobile` escribían «91%» donde el resto de la app usa «91 %» (convención es-ES): `dashboardMapper` (eficiencia de sueño), `BriefingDataSlides` (eficiencia y fases de sueño), `SleepDetailView`, `WeightDetailView` (grasa y agua corporal), `HrvDetailView` (delta de VFC), `NutricionTab` (progreso del objetivo) y `ResumenTab` (pesos de descanso, nutrición y actividad); además `SaludTab` (grasa corporal), que no estaba en el informe. Se usa el espacio normal, igual que el resto de la app (no hay ningún espacio duro en el código).
+- Sin ayudante `formatEsPercent`: son literales sueltos y el hallazgo de la triple `formatEsOneDecimal` es otro tema. Pruebas actualizadas: `DashboardTabsApi.test.tsx` y `phone-dashboard.spec.ts`.
+
 ## [2026-12-17] — Prueba e2e del flujo principal independiente del día de la semana
 
 - `phone-main-flow.spec.ts`: la prueba de incorporación se ejecuta dos veces («día de sesión» y «día de descanso»). El servidor construye el plan con la fecha real del navegador (admite ±1 día), así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» y no «Empezar sesión». Cada variante fuerza el caso con las respuestas del paso 4 (hoy es el día de tirada larga u hoy no está entre los días disponibles) y comprueba lo que debe verse: «Empezar sesión» abre la pre-sesión de running; «Ver briefing» abre el briefing.

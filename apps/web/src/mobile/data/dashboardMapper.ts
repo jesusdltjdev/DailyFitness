@@ -771,7 +771,7 @@ export function mapApiDashboardToView(
       durationLabel: apiValue(formatSleepDurationEs(todaySleepHours)),
       efficiencyPct: apiValue(todaySleepEff),
       efficiencyLabel: apiValue(
-        todaySleepEff != null ? `Eficiencia ${todaySleepEff}%` : "Sin datos",
+        todaySleepEff != null ? `Eficiencia ${todaySleepEff} %` : "Sin datos",
       ),
       avg7dHours: apiValue(avg7dSleepHours),
       avg7dLabel: apiValue(

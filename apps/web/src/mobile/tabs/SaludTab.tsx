@@ -620,7 +620,7 @@ export function SaludTab() {
                   </p>
                   <p className="mt-1 text-[11.5px] font-medium text-domain-nutrition-ink">
                     Tendencia {extras.weight.value.weeklyRateLabel} ·{" "}
-                    {formatDecimalEs(weightEntries[0]?.bodyFatPct ?? 14.8)}% grasa
+                    {formatDecimalEs(weightEntries[0]?.bodyFatPct ?? 14.8)} % grasa
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-domain-running-ink">

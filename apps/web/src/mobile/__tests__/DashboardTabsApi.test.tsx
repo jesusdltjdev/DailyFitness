@@ -80,7 +80,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(within(phone).getByTestId("fitness-status-badge").textContent).toBe("Óptimo");
     expect(within(phone).getByText("Sábado, 5 de diciembre de 2026")).toBeDefined();
     expect(within(phone).getByText("7 h 52 m")).toBeDefined();
-    expect(within(phone).getByText("Eficiencia 91%")).toBeDefined();
+    expect(within(phone).getByText("Eficiencia 91 %")).toBeDefined();
     expect(within(phone).getByText("62")).toBeDefined();
     expect(within(phone).getByText("Banco semanal: +94 kcal")).toBeDefined();
     expect(within(phone).getByText("Carga +492")).toBeDefined();
@@ -160,7 +160,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     fireEvent.click(within(errorCard).getByRole("button", { name: "Reintentar" }));
 
     expect(await within(phone).findByText("4 h 28 m")).toBeDefined();
-    expect(within(phone).getByText("Eficiencia 67%")).toBeDefined();
+    expect(within(phone).getByText("Eficiencia 67 %")).toBeDefined();
     expect(within(phone).getByText("32")).toBeDefined();
     expect(within(phone).getAllByText("Basal 44–50 ms").length).toBeGreaterThanOrEqual(1);
     expect(within(phone).getByText("1,56 · Pico de carga")).toBeDefined();
