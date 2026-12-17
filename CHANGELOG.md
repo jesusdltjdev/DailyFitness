@@ -11,6 +11,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **README**: nueva sección «Verifica la metodología en 2 minutos» (requisitos, diseño, ADR, contrato, pruebas, puerta de calidad, seguridad, gobernanza, límites y la trazabilidad de `CU-10` de punta a punta), un aviso breve para quien revisa el proyecto en la cabecera y la viñeta «Methodology at a glance» en el resumen en inglés.
 
 ### Corregido
+
 - **Espacio ante `%` unificado en el texto de la app** (hallazgo de copia de la ronda de QA): «Eficiencia 91 %», «−18 %», «Descanso (30 %)», porcentajes de sueño, composición corporal y objetivo de nutrición ya no omiten el espacio que usa el resto de la app (convención es-ES). Se actualizan las pruebas que lo fijaban.
 - **El cajón «Evidencia utilizada» muestra el `chunk_id` y la relevancia de cada cita** (RF-10 / CU-04): un apartado plegable «Detalles técnicos» (cerrado por defecto, accesible con teclado) enseña el identificador del fragmento en monoespaciado y «Relevancia 0,87» con una línea que la explica, sin jerga de RRF. El README ya no promete una puntuación RRF visible.
 - **Prueba del guardián de privacidad en Windows**: `test_privacy_guard.py` usaba el primer `bash` del `PATH`, que en Windows suele ser el lanzador de WSL y no abre rutas de Windows (20 pruebas fallaban con código 127); ahora busca el `bash` de Git for Windows (junto a `git` o en su carpeta de instalación) y solo se omite, con el motivo dicho, si no hay ninguno. En Linux y en la CI no cambia nada y la guardia comprueba lo mismo.
