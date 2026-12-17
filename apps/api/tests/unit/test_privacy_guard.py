@@ -1,14 +1,37 @@
 """tools/privacy-guard.sh against a throwaway git repo with a key built at runtime."""
 
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 GUARD = Path(__file__).resolve().parents[4] / "tools" / "privacy-guard.sh"
-BASH = shutil.which("bash")
-pytestmark = pytest.mark.skipif(BASH is None or not GUARD.exists(), reason="bash or guard missing")
+
+
+def _find_bash() -> str | None:
+    """A bash that can run the guard on this host.
+
+    On Windows `bash` on PATH is usually the WSL launcher, which cannot open Windows paths
+    (exit 127), so the bash of Git for Windows is used instead: the one next to `git`, or the
+    default install folders. Elsewhere it is the `bash` on PATH."""
+    if sys.platform != "win32":
+        return shutil.which("bash")
+    roots = [Path(os.environ.get(var, "")) / "Git" for var in ("ProgramFiles", "ProgramFiles(x86)")]
+    if git := shutil.which("git"):
+        roots = [*Path(git).resolve().parents, *roots]
+    return next(
+        (str(bash) for root in roots if (bash := root / "bin" / "bash.exe").is_file()), None
+    )
+
+
+BASH = _find_bash()
+pytestmark = pytest.mark.skipif(
+    BASH is None or not GUARD.exists(),
+    reason="no bash that runs the guard (Git for Windows bash on Windows) or guard missing",
+)
 
 ALLOWLIST = "# allowlist\n*\n!app\n"
 
@@ -36,7 +59,9 @@ def _repo(tmp_path: Path, extra: dict[str, str]) -> Path:
 
 def _run(repo: Path) -> subprocess.CompletedProcess[str]:
     assert BASH is not None
-    return subprocess.run([BASH, str(GUARD)], cwd=repo, capture_output=True, text=True, check=False)
+    return subprocess.run(
+        [BASH, GUARD.as_posix()], cwd=repo, capture_output=True, text=True, check=False
+    )
 
 
 def test_clean_repo_passes(tmp_path: Path) -> None:

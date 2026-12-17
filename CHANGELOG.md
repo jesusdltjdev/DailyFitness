@@ -12,6 +12,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Corregido
 
+- **Prueba del guardián de privacidad en Windows**: `test_privacy_guard.py` usaba el primer `bash` del `PATH`, que en Windows suele ser el lanzador de WSL y no abre rutas de Windows (20 pruebas fallaban con código 127); ahora busca el `bash` de Git for Windows (junto a `git` o en su carpeta de instalación) y solo se omite, con el motivo dicho, si no hay ninguno. En Linux y en la CI no cambia nada y la guardia comprueba lo mismo.
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
 
 ## [0.6.1] - 2026-12-16
