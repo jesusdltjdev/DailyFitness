@@ -373,6 +373,7 @@ Sin lectura, en calibración (`calibrating`, `cold_start`) o sin noches anterior
 | **Rodaje de intervalos o `< 45 min` en `Pa:Hr`** | Devolver `pa_hr_pct = None`, `pa_hr_status = "not_applicable"` sin lanzar excepción. |
 | **Fuerza con `reps == 1` o `reps > 10`** | `reps == 1` devuelve `weight_kg` exacto; `reps > 10` devuelve `e1rm_kg = None` (se contabiliza solo en `tonnage_kg` y `fractional_sets`). `reps <= 0` o `weight_kg < 0` lanza `DomainValidationError`. |
 | **`hr_max <= hr_rest` o diferencia `< 40 lpm`** | Lanzar `DomainValidationError`; nunca producir zonas invertidas o de amplitud negativa. |
+| **Valores no finitos (`NaN`, `±inf`)** | Las validaciones (`require_positive`, `require_non_negative`, `require_range`) los rechazan con el mismo `DomainValidationError` que un valor fuera de límites: un `NaN` da falso en toda comparación y, sin esta regla, saltaría las validaciones y los *guardrails* (auditoría 2026-12-18, O-7). La API ya los rechaza en la entrada; la regla protege la ingesta local de Garmin. |
 | **Falta `ffm_kg` para el suelo `RED-S`** | Aplicar respaldo conservador `27.0 * weight_kg + kcal_workout`. |
 
 ---

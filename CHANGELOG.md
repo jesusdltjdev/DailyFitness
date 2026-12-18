@@ -12,6 +12,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Corregido
 
+- **Las validaciones del dominio rechazan `NaN` e infinitos** (auditoría O-7): `require_positive`, `require_non_negative` y `require_range` dan el mismo `DomainValidationError` que a un valor fuera de límites. Antes un `NaN` pasaba (toda comparación con él es falsa) y, por ejemplo, una lectura de VFC `NaN` llegaba al cálculo. La API ya los rechazaba en la entrada; esto protege la ingesta local de Garmin. Regla añadida a la tabla de casos límite del doc 02.
 - **El aviso del Art. 50 es un único texto en la maqueta móvil** (hallazgo F-004 de la ronda 2 de QA): `RNF-05` pedía una variante «Propuesta generada con IA…» para la vista móvil que el código había unificado a propósito el 2026-12-14 (idéntica al `ai_disclaimer` de la API y al README); se corrige el requisito y una prueba (`copyConsistency.test.ts`) vigila que el README, `RNF-05` y `06-COMPONENT_SPECS` citen el mismo texto que `MOBILE_AI_NOTICE`.
 
 - **Espacio ante `%` unificado en el texto de la app** (hallazgo de copia de la ronda de QA): «Eficiencia 91 %», «−18 %», «Descanso (30 %)», porcentajes de sueño, composición corporal y objetivo de nutrición ya no omiten el espacio que usa el resto de la app (convención es-ES). Se actualizan las pruebas que lo fijaban.
