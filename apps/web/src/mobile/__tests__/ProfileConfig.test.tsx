@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { version as APP_VERSION } from "../../../package.json";
 import { mockDataSource, type PhoneDataSource } from "../data";
 import {
   createInitialMockState,
@@ -79,6 +80,9 @@ describe("Profile hub (Hub_Perfil_Ajustes)", () => {
     expect(within(hub).queryByRole("button", { name: /Apariencia/ })).toBeNull();
     expect(within(hub).getByText("Modo claro")).toBeDefined();
     assertNoFreeTextOrEmojis(container);
+
+    // The footer shows the single release version from package.json, never a hardcoded one.
+    expect(within(hub).getByText(`DailyFitness v${APP_VERSION}`)).toBeDefined();
 
     const logout = within(hub).getByRole("button", { name: "Cerrar sesión" });
     fireEvent.click(logout);
