@@ -4,6 +4,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-18
+
 ### Corregido
 
 - **El *briefing* y Resumen dan las mismas cifras del día**: con el mismo perfil Demo, Resumen mostraba «Sueño 7 h 52 m · Eficiencia 91 % · VHR 62 ms» (de la API) y el *briefing* «7 h 48 m · 95 % · 68 ms» (datos fijos de la maqueta). Al cargar `GET /api/v1/users/{id}/dashboard`, el perfil toma de la API el sueño, la eficiencia, la VHR, su rango basal, la FC en reposo, el ACWR y el Estado físico, como ya hacía con las kcal; la diapositiva de VHR usa la serie de 7 días, la media y el pico de 14 días de la API, y la ventana de sueño sale de la duración medida. Los datos fijos de Carlos, Sofía, Marcos y Elena pasan a ser iguales a la instantánea de la API (también los textos que citan esas cifras) y el «Ratio» de carga de Entreno sale del mismo ACWR. Pruebas nuevas por perfil comparan el *briefing* con Resumen y los datos fijos con la instantánea.
@@ -317,7 +319,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.5...v0.6.6
 [0.6.5]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...v0.6.3
