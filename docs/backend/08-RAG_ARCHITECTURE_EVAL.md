@@ -165,7 +165,7 @@ Las ejecuciones de perfiles Demo no escriben nada. `personal-garmin` (solo local
 
 ### 5.4 *Snapshots* Demo
 
-`db/seed_demo_prescriptions.sql` (prescripciones de 4 perfiles Demo y sus planes de 4 semanas; `demo-inicio` desde `v0.4.0`) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Compose lo carga en local y `scripts/setup_database.py` en Neon.
+`db/seed_demo_prescriptions.sql` (prescripciones de 4 perfiles Demo y sus planes de 4 semanas; `demo-inicio` desde `v0.4.0`) se genera con un modelo local; la versión actual es de `qwen3.5-9b-coach` sobre Ollama. Desde 2026-12-18 las filas de `demo-inicio` (plan y dos prescripciones) vienen de `qwen4-swift` sobre Basalt, regeneradas solo para ese perfil tras corregir su curva de volumen (doc 10 §4.1); la cabecera del fichero lo dice. Compose lo carga en local y `scripts/setup_database.py` en Neon.
 
 De la primera generación (2026-12-07, `qwen3.5:9b`, contexto 16384, RTX 5070):
 
