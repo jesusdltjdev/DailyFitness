@@ -83,7 +83,7 @@ Proyecto `dailyfitness-api`, que el 2026-12-08 no tenía configuración propia d
 
 | Campo | Valor |
 | :--- | :--- |
-| Condición | *Request Path* *starts with* `/api/` |
+| Condición | *Request Path* *starts with* `/` (todas las rutas; hasta el 2026-12-18 era `/api/`) |
 | Acción | *Rate Limit*, *Fixed Window* |
 | Ventana y límite | 120 peticiones cada 60 s |
 | Clave | IP |
@@ -95,7 +95,7 @@ Proyecto `dailyfitness-api`, que el 2026-12-08 no tenía configuración propia d
 
 ### 4.2 Lo que añade la aplicación (2026-12-14)
 
-La regla de §4.1 sigue siendo el único límite de frecuencia de borde: cubre `/api/*` (no `/health` ni `/ready`, que quedan fuera) y Hobby solo admite una regla de este tipo, así que no se añade una más estricta para `/api/v1/coach/*`. En la aplicación:
+La regla de §4.1 sigue siendo el único límite de frecuencia de borde: cubre todas las rutas del proyecto, incluidas `/health` y `/ready` (que hacen una consulta a la base de datos; desde el 2026-12-18, antes solo cubría `/api/*`), y Hobby solo admite una regla de este tipo, así que no se añade una más estricta para `/api/v1/coach/*`. En la aplicación:
 
 * **Caché del *snapshot*:** `prescribe-demo` guarda en memoria de la instancia el *snapshot* almacenado, 5 minutos y como máximo 16 entradas, con clave `(user_id, plan_variant)`. Una repetición sin ejecución en vivo no vuelve a leer el *snapshot* de la base (la comprobación del perfil demo sigue leyendo). No se guardan resultados en vivo ni respuestas `404`.
 * **Cuerpo sin tamaño declarado:** `POST`, `PUT` y `PATCH` sin `Content-Length`, o con `Transfer-Encoding` distinto de `identity`, devuelven `411 LENGTH_REQUIRED` (`problem+json`); antes pasaban sin el límite de 64 KiB. `GET` no cambia.

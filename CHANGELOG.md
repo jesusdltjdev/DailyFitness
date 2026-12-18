@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Seguridad
+
+- **El límite de frecuencia del *firewall* cubre todas las rutas de la API** (auditoría de seguridad, A-6): la regla de 120 peticiones por 60 s y por IP contaba solo `/api/*`; ahora cuenta también `/health`, `/ready` y las rutas inexistentes, que hacían una consulta a la base de datos sin límite. Publicada en Vercel el 2026-12-18; el JSON versionado y el doc 12 §4.1–4.2 reflejan la configuración real.
+
 ### Corregido
 
 - **Demo en vivo con Groq: el `400 json_validate_failed` ya no tira la ejecución a la primera**: la tanda de `eval-rag` del 2026-12-18 mostró `LLM_HTTP_400: invalid_request_error: json_validate_failed` en varios perfiles. Con Groq ese error se reintenta una vez con la misma petición (mismo hueco de reintento que un `429` o un `5xx`, cuenta contra el presupuesto, el peor caso sigue en 4 llamadas) y, si se repite, se sirve el *snapshot*; el registro guarda solo el código depurado, nunca `failed_generation`. La petición a Groq añade `max_completion_tokens = 4096` (auditoría A-4) y `reasoning_effort = "low"` en `openai/gpt-oss-*`, para que el razonamiento no agote la salida antes del JSON. El esquema estricto se genera del modelo Pydantic del borrador (`app/agent/strict_schema.py`) y es idéntico al anterior; Mistral y el modelo local no cambian. Pruebas sin red en `tests/unit/test_groq_structured_output.py`.

@@ -3,9 +3,9 @@
   "id": null,
   "value": {
     "name": "Rate limit /api",
-    "description": "120 requests per 60 s per IP on /api/*; 429 above that (docs/infra/12).",
+    "description": "120 requests per 60 s per IP on every path (incl. /health and /ready); 429 above that (docs/infra/12).",
     "active": true,
-    "conditionGroup": [{ "conditions": [{ "type": "path", "op": "pre", "value": "/api/" }] }],
+    "conditionGroup": [{ "conditions": [{ "type": "path", "op": "pre", "value": "/" }] }],
     "action": {
       "mitigate": {
         "action": "rate_limit",
