@@ -18,6 +18,7 @@ from app.agent.contracts import DailyPrescription
 from app.agent.llm import build_live_client
 from tests.integration.test_cu01_demo_metrics import OWNER_URL, client_for
 from tests.integration.test_cu03_coach_api import seeded, stored_rows  # noqa: F401
+from tests.unit.test_live_budget_store import DownStore
 from tests.unit.test_mistral_provider import Recorder
 
 pytestmark = pytest.mark.skipif(not OWNER_URL, reason="DATABASE_OWNER_URL not set")
@@ -197,3 +198,17 @@ def test_the_unused_calls_are_refunded(mistral: Recorder) -> None:
 
     # 6 calls: the 2nd run still fits only because the 1st gave back its 3 unused units.
     assert [r.json()["source_mode"] for r in runs[:2]] == ["live_server"] * 2
+
+
+def test_a_down_budget_store_serves_the_snapshot_without_calling_the_provider(
+    client: TestClient, mistral: Recorder, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Audit A-1: fail closed; the snapshot is still served, never a 5xx."""
+    client.app.state.live_budget.store = DownStore()  # type: ignore[attr-defined]
+    with caplog.at_level(logging.WARNING):
+        response = post(client)
+
+    assert response.status_code == 200
+    assert response.json()["source_mode"] == "precalculated"
+    assert mistral.requests == []
+    assert "live_fallback reason=budget_store_down" in caplog.text
