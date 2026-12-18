@@ -7,8 +7,7 @@ const MB = 1024 * 1024;
 
 describe("README demo assets stay within their size budget", () => {
   it.each([
-    ["demo-movil.webp", 3 * MB],
-    ["demo-movil.mp4", 8 * MB],
+    ["demo-corto.gif", 4 * MB],
     ["01-resumen.webp", 0.5 * MB],
     ["02-evidencia.webp", 0.5 * MB],
     ["03-sesion-no-realizada.webp", 0.5 * MB],
