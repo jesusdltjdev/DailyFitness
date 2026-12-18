@@ -31,6 +31,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Seguridad
 
+- **El presupuesto diario de la demo en vivo falla cerrado** (auditoría de seguridad A-1): si la tabla compartida `live_budget_usage` no respondía en 300 ms, cada instancia pasaba a su propio contador en memoria, y bastaba con ocupar el *pool* con peticiones simultáneas para que cada instancia gastase el tope global entero (una prueba con dos instancias admitía 4 ejecuciones con un tope de 2 y el contador compartido seguía en 0). Ahora la ejecución se rechaza con el nuevo motivo `budget_store_down` y se sirve el *snapshot*, sin 5xx. ADR-014 (nota del 2026-12-18), doc 12 §6.5, doc 08 y diagramas actualizados.
+
 - **La guarda de privacidad detecta claves de la API de Neon** (auditoría de seguridad 2026-12-18): `tools/privacy-guard.sh` buscaba URL de conexión de Neon con contraseña, pero no las claves `napi_…` de su API, que controlan todo el proyecto de base de datos (ramas, roles y contraseñas), no un solo usuario. Nueva forma en la lista de credenciales y caso en `test_privacy_guard.py`.
 
 ## [0.6.1] - 2026-12-16
