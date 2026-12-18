@@ -4,6 +4,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-18
+
 ### Añadido
 
 - **El Coach ya no nombra zonas ni tipos de sesión que sus citas no respaldan** (#305): el nuevo *guardrail* `UNGROUNDED_TERM` devuelve a reparación un `coach_rationale` con una zona (`Z1`–`Z5`) o un tipo de sesión (rodaje, series, tirada larga, descanso…) que ningún fragmento citado nombra, e indica qué fragmentos sí lo hacen. Si la corrección solo falla por eso o por una cifra sin respaldo, se quitan esas frases (`outcome = "trimmed"`) en lugar de servir el texto genérico del *fallback*; un fallo de seguridad o de estructura sigue yendo al *fallback*, que ahora cita los fragmentos que nombran sus propios términos. Con `qwen4-swift` en local (14 perfiles, dos ejecuciones por lado) las citas respaldadas pasan de 3 y 5 a 9 y 9 de 14, con seguridad, citas del corpus y *Hit Rate@5* en 14/14 y los *fallback* en 0-1. La comprobación sigue siendo léxica; la comparación con un juez semántico que pide #305 queda pendiente (doc 08 §7.11).
@@ -295,7 +297,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...v0.6.1
