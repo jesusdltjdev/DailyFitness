@@ -378,7 +378,7 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 
 - **Datos sintéticos en público.** La demo desplegada solo contiene perfiles inventados; el *seed* de la base alojada excluye el perfil personal.
 - **Solo lectura por diseño.** La API usa un rol sin privilegios con *Row Level Security*: los perfiles Demo no se pueden modificar.
-- **Sin claves en reposo.** La demo no admite claves ni Modo Live. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
+- **Sin claves de usuario.** La demo no admite claves propias (BYOK) ni el Modo Live con clave propia (`403`). Su única llamada a un modelo es `POST /api/v1/coach/prescribe-demo`: la clave del proveedor es del servidor, vive solo como variable sensible en Vercel y nunca llega al navegador, al repositorio, a los registros ni a las trazas. En local, la clave BYOK no se guarda en el navegador, la base de datos, los registros ni las trazas.
 - **Minimización.** El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
 - **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse. Que datos de Garmin salgan del equipo es uno de los disparadores de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md): antes habría que migrar a un proveedor alojado en la UE.
 - **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).

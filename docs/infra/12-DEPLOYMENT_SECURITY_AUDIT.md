@@ -74,7 +74,7 @@
    * La clave de caché incluye la URL completa y el `Origin`: quien añada parámetros aleatorios o cambie esa cabecera se salta la caché y llega a Neon.
    * Con tráfico continuo, cada URL se renueva cada 5 minutos, así que Neon puede no llegar a suspenderse.
    * El límite cuenta por IP y por región: no frena tráfico repartido entre muchas IP, y una sola IP por debajo del límite puede mantener Neon activo.
-3. **Errores 422.** Repiten la entrada del cliente (comportamiento por defecto de FastAPI). No filtran datos de otros usuarios ni la clave BYOK (esa cabecera no se valida), y el límite de 64 KiB acota su tamaño. Se puede eliminar el campo `input` de las respuestas si se quiere un contrato de error más estricto.
+3. **Errores 422.** Ya no repiten la entrada del cliente: desde la tercera tanda (§3.2) un `422` de validación responde `VALIDATION_ERROR` y `errors` lista solo `loc` y `type` de cada campo, nunca el valor enviado (`validation_problem` en `apps/api/app/problems.py`). Tampoco filtran datos de otros usuarios ni la clave BYOK (esa cabecera no se valida), y el límite de 64 KiB acota el cuerpo. *(Corregido el 2026-12-18, auditoría de seguridad A-9: este punto aún describía el comportamiento por defecto de FastAPI, que devolvía el campo `input`.)*
 4. **Previews y CSP.** La CSP de la web fija el host de la API de producción. Si una *preview* apuntase a otra API, habría que añadirla a `connect-src`.
 
 ### 4.1 Regla de límite de frecuencia (aplicada el 2026-12-08)
