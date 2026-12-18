@@ -1,5 +1,7 @@
 import { MuscleMapSvg } from "../briefing/briefingIcons";
+import { formatCompactWorkoutDateEs } from "../data/chartDateAxis";
 import { useMockStore } from "../MockStoreContext";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import type { MuscleGroupTag } from "../types";
 import { DEFAULT_GYM_HISTORY, GYM_HISTORY_RECORDS, SRPE_LABELS } from "./entrenoData";
 import { ChevronRightIcon, formatNumberEs, ShareIcon } from "./tabShared";
@@ -30,7 +32,7 @@ export function PostGymSummaryDetail() {
   const srpe: 6 | 7 | 8 | 9 | 10 = useLive && liveSession ? liveSession.srpe : baseRecord.srpe;
   const validSetsLabel = completedSets === 1 ? "1 serie válida" : `${completedSets} series válidas`;
   const dateSubtitle = useLive
-    ? `Vie, 4 dic · 18:15 — 19:03 · ${validSetsLabel}`
+    ? `${formatCompactWorkoutDateEs(CANONICAL_MOCK_DATE_ISO)} · 18:15 — 19:03 · ${validSetsLabel}`
     : `${baseRecord.dateRangeLabel} · ${validSetsLabel}`;
 
   const muscleGroups: MuscleGroupTag[] =

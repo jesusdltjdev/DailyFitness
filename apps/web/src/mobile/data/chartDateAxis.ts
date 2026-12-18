@@ -129,6 +129,13 @@ export function formatLongDateEs(isoDate: string): string {
   return `${weekday}, ${d.getUTCDate()} de ${month} de ${d.getUTCFullYear()}`;
 }
 
+export function formatLongDateNoYearEs(isoDate: string): string {
+  const d = parseIsoDateUtcNoon(isoDate);
+  const weekday = LONG_WEEKDAYS_SUN_FIRST[d.getUTCDay()] ?? "Sábado";
+  const month = LONG_MONTHS_ES[d.getUTCMonth()] ?? "diciembre";
+  return `${weekday}, ${d.getUTCDate()} de ${month}`;
+}
+
 export function formatWeekdayDayShortEs(isoDate: string): string {
   const d = parseIsoDateUtcNoon(isoDate);
   const weekday = LONG_WEEKDAYS_SUN_FIRST[d.getUTCDay()] ?? "Sábado";

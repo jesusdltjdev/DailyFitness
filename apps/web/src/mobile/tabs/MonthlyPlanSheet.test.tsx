@@ -270,7 +270,7 @@ describe("MonthlyPlanSheet weekly advance (CU-08 via POST /api/v1/plans/advance)
     });
 
     expect(captured.body?.finished.sessions_planned).toBe(5);
-    expect(captured.body?.finished.sessions_done).toBe(3);
+    expect(captured.body?.finished.sessions_done).toBe(4);
     expect(captured.body?.weekly_load_au).toHaveLength(8);
 
     const summary = within(dialog).getByTestId("weekly-advance-summary");

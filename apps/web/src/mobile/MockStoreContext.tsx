@@ -26,7 +26,8 @@ import {
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
   resolveDemoUserId,
 } from "./data";
-import { formatShortRaceDate } from "./onboarding/dateUtils";
+import { formatCompactWorkoutDateEs } from "./data/chartDateAxis";
+import { CANONICAL_MOCK_DATE_ISO, formatShortRaceDate } from "./onboarding/dateUtils";
 import { DEFAULT_STARTER_ROUTINES, DEMO_INICIO_MISSED_SESSION_REQUEST } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
@@ -679,7 +680,7 @@ export function createMockStoreReducer(
           profile: {
             ...state.profile,
             activeRoutineId: payload.routineId,
-            lastActivityLabel: `Vie, 4 dic · ${payload.durationMin} min · sRPE ${payload.srpe}`,
+            lastActivityLabel: `${formatCompactWorkoutDateEs(CANONICAL_MOCK_DATE_ISO)} · ${payload.durationMin} min · sRPE ${payload.srpe}`,
             lastGymSession: payload,
           },
           sessionLogs: appendLog(state.sessionLogs, {
