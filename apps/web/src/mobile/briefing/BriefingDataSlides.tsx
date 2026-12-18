@@ -1,5 +1,4 @@
-import { getWeekdayKeyFromIso } from "../data/chartDateAxis";
-import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
+import { formatLongDateNoYearEs, getWeekdayKeyFromIso } from "../data/chartDateAxis";
 import type { ScenarioProfile } from "../types";
 import {
   BoltIcon,
@@ -10,7 +9,6 @@ import {
   TrendUpIcon,
 } from "./briefingIcons";
 import {
-  BRIEFING_DATE_LABEL,
   getAcwrModel,
   getHrvChartModel,
   getSleepStages,
@@ -131,7 +129,14 @@ function ScoreSubBar({ label, value, color }: { label: string; value: number; co
   );
 }
 
-export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
+export function DayOverviewSlide({
+  profile,
+  todayIso,
+}: {
+  profile: ScenarioProfile;
+  /** The profile's today: the API as_of for demos, the device date for the user. */
+  todayIso: string;
+}) {
   const today = getTodayPlanItem(profile.week1Days);
   const greetingName = profile.isColdStart ? "" : `, ${profile.shortName}`;
   const scoreTone = getScoreTone(profile.fitness.total);
@@ -141,7 +146,9 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
     <div className="space-y-2">
       {/* Date & Greeting */}
       <div>
-        <p className="text-[12px] font-medium text-text-secondary">{BRIEFING_DATE_LABEL}</p>
+        <p className="text-[12px] font-medium text-text-secondary">
+          {formatLongDateNoYearEs(todayIso)}
+        </p>
         <h2 className="mt-0.5 text-[24px] font-bold leading-[1.15] tracking-[-0.02em] text-text-primary">
           Buenos días{greetingName}
         </h2>
@@ -205,7 +212,7 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
 
         <ol aria-label="Semana actual" className="grid grid-cols-7 gap-1">
           {profile.week1Days.map((day) => {
-            const isToday = day.dayKey === getWeekdayKeyFromIso(CANONICAL_MOCK_DATE_ISO);
+            const isToday = day.dayKey === getWeekdayKeyFromIso(todayIso);
             const isDone = day.status === "completed";
             const isPlanned = day.status === "planned";
             const isMissed = day.status === "missed";
