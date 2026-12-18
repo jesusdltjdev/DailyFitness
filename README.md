@@ -208,6 +208,14 @@ Los controles críticos se imponen por código y verificación automática, no p
 
 <sub>Hoja de componentes del sistema de diseño en Penpot.</sub>
 
+**Del diseño a la app.** El mismo panel de evidencias del Coach, primero como tablero de Penpot y después en la demo publicada:
+
+| Diseño en Penpot (2026-12-18) | App publicada (v0.6.2) |
+| :---: | :---: |
+| <img src="docs/assets/screenshots/diseno-penpot-evidencia.webp" alt="Tablero de Penpot Coach_Evidencia_Sheet: hoja «Evidencia utilizada» con un fragmento, su identificador y su relevancia" width="260"/> | <img src="docs/assets/demo/02-evidencia.webp" alt="La misma hoja «Evidencia utilizada» en la demo: fragmentos citados con sus DOI y «Detalles técnicos»" width="260"/> |
+
+<sub>El tablero usa textos de ejemplo de las pruebas; la captura de la derecha muestra los fragmentos que cita de verdad el escenario por defecto.</sub>
+
 ## Aspectos destacados
 
 | Principio | Qué significa |

@@ -10,6 +10,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Documentación
 
+- **«Del diseño a la app» en el README**: el panel de evidencias del Coach como tablero de Penpot junto a la misma pantalla en la demo, para que la fase de diseño se vea sin acceso al archivo de Penpot.
 - **La primera pantalla del README vende el proyecto en inglés** (resumen en inglés arriba, el resto sigue en español): frase de presentación, botón de la demo en vivo, GIF de 21 s (`demo-corto.gif`, 1,1 MB) con el recorrido Resumen, briefing, Coach con «Ver evidencia utilizada» y Entreno, bloque «Try it in 30 seconds», «What I built» con cifras, *stack* en palabras clave y tres capturas de `v0.6.2` (`movil-vistazo.webp`). El aviso del art. 50 y los límites quedan a la vista arriba; el detalle anterior baja a «English summary» y a la guía en español. Capturas, grabación de 60 s y la insignia de la demo se han vuelto a tomar con el código de `v0.6.2` (datos inventados).
 
 ### Corregido
