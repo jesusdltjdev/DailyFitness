@@ -128,7 +128,7 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(phone).getByRole("button", { name: /Vie 4 dic/i }));
     expect(within(phone).getByText("Tirada larga Z2 · 70 min")).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Volver a hoy" }));
-    expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
+    expect(within(phone).getByText("Sesión de calidad Z4 · 50 min")).toBeDefined();
 
     // Switch routine via Elegir otra rutina
     fireEvent.click(within(phone).getByRole("button", { name: "Elegir otra rutina" }));

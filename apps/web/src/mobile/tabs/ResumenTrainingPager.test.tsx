@@ -25,7 +25,9 @@ describe("Resumen training card pager", () => {
     const card = within(phone).getByTestId("resumen-training-card");
     expect(card.querySelectorAll('[aria-roledescription="diapositiva"]').length).toBe(2);
     expect(dot(phone, 1).getAttribute("aria-current")).toBe("true");
-    expect(within(card).getByTestId("resumen-today-title").textContent).toContain("Rodaje");
+    expect(within(card).getByTestId("resumen-today-title").textContent).toContain(
+      "Sesión de calidad",
+    );
     // The gym slide is inert while hidden, so only the running region is reachable.
     expect(within(card).queryByRole("button", { name: /Abrir entrenamiento/ })).toBeNull();
   });

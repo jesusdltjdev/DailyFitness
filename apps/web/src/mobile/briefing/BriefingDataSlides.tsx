@@ -38,7 +38,7 @@ function getScoreTone(score: number) {
   };
 }
 
-/** DB_01: Tri-Arco Fitness Score ring — number strictly centered, status conveyed via aria-label & badge. */
+/** DB_01: Tri-Arco Estado físico ring — number strictly centered, status conveyed via aria-label & badge. */
 function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: string }) {
   const r = 40;
   const cx = 50;
@@ -51,8 +51,8 @@ function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: strin
   const gap = C * 0.04;
   const ringAriaLabel =
     total > 0
-      ? `Fitness Score: ${total} sobre 100, ${statusLabel}`
-      : `Fitness Score: ${statusLabel}`;
+      ? `Estado físico: ${total} sobre 100, ${statusLabel}`
+      : `Estado físico: ${statusLabel}`;
 
   return (
     <div
@@ -177,12 +177,12 @@ export function DayOverviewSlide({
         </div>
       </div>
 
-      {/* Fitness Score Tri-Arco Card */}
+      {/* Estado físico Tri-Arco Card */}
       <section className={`${CARD} flex items-center gap-3`}>
         <TriArcoRing total={profile.fitness.total} statusLabel={profile.fitness.statusLabel} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
-            <h3 className="text-[13.5px] font-semibold text-text-primary">Fitness Score</h3>
+            <h3 className="text-[13.5px] font-semibold text-text-primary">Estado físico</h3>
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${scoreTone.pillClass}`}
             >

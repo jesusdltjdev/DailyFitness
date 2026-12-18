@@ -9,7 +9,7 @@ test.describe("Salud tab", () => {
     const phone = await openShowcase(page);
     await selectTab(phone, "Salud");
 
-    await phone.getByRole("button", { name: /Fitness Score · Descanso/ }).click();
+    await phone.getByRole("button", { name: /Estado físico · Descanso/ }).click();
     await expect(phone.getByTestId("sleep-detail-view")).toBeVisible();
     await expect(phone.getByText("7 h 52 m").first()).toBeVisible();
     await phone.getByRole("button", { name: "Volver a Salud" }).click();

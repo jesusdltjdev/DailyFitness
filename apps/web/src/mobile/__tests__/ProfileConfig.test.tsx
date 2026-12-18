@@ -130,7 +130,7 @@ describe("Settings detail screens", () => {
 
     expect(within(detail).getByRole("heading", { name: "Resumen semanal" })).toBeDefined();
     expect(within(detail).getByText("Semana del 30 nov al 6 dic")).toBeDefined();
-    expect(within(detail).getAllByText("Fitness Score medio").length).toBeGreaterThan(0);
+    expect(within(detail).getAllByText("Estado físico medio").length).toBeGreaterThan(0);
     expect(within(detail).getByText("38,4 km")).toBeDefined();
     expect(within(detail).getByText("7h 20m sueño")).toBeDefined();
     expect(within(detail).getByText("Balance +220 kcal")).toBeDefined();
