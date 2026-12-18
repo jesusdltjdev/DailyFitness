@@ -40,8 +40,10 @@ def mistral(monkeypatch: pytest.MonkeyPatch) -> Recorder:
 
 
 def live_client(**settings: Any) -> TestClient:
+    """As on Vercel: the client IP comes from x-real-ip (trusted proxy headers)."""
+    options: dict[str, Any] = {"trust_proxy_headers": True, **settings}
     return client_for(
-        app_env="production", enable_live_demo=True, mistral_api_key=SECRET, **settings
+        app_env="production", enable_live_demo=True, mistral_api_key=SECRET, **options
     )
 
 
@@ -212,3 +214,15 @@ def test_a_down_budget_store_serves_the_snapshot_without_calling_the_provider(
     assert response.json()["source_mode"] == "precalculated"
     assert mistral.requests == []
     assert "live_fallback reason=budget_store_down" in caplog.text
+
+
+def test_untrusted_ip_headers_cannot_buy_a_fresh_per_ip_budget(mistral: Recorder) -> None:
+    """Audit A-7: off Vercel, a forged x-real-ip must not count as another client."""
+    with live_client(
+        live_daily_budget=8, live_daily_budget_per_ip=4, trust_proxy_headers=False
+    ) as client:
+        first = post(client, **{"x-real-ip": "203.0.113.60"})
+        forged = post(client, **{"x-real-ip": "203.0.113.61"})
+
+    assert first.json()["source_mode"] == "live_server"
+    assert forged.json()["source_mode"] == "precalculated"

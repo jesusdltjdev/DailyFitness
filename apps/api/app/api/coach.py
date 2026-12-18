@@ -205,13 +205,16 @@ def budget_key(candidate: str) -> str | None:
     return str(address)
 
 
-def client_ip(request: Request) -> str:
-    """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the local fallback.
+def client_ip(request: Request, *, trust_proxy: bool) -> str:
+    """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the fallback.
 
-    A header that is not an address falls back to the socket peer."""
-    forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
-    if key := budget_key(forwarded.split(",")[0]):
-        return key
+    The headers count only when `trust_proxy` (on Vercel or TRUST_PROXY_HEADERS, audit A-7):
+    anywhere else a caller writes them and picks its own per-IP budget. A header that is not
+    an address falls back to the socket peer too."""
+    if trust_proxy:
+        forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
+        if key := budget_key(forwarded.split(",")[0]):
+            return key
     peer = request.client.host if request.client else "unknown"
     return budget_key(peer) or peer
 
@@ -304,7 +307,13 @@ def prescribe_demo(
     else:
         context = build_coach_context(history, body.plan_variant)
         if live := run_server_live(
-            context, pool, settings, tracer, budget, governor, client_ip(request)
+            context,
+            pool,
+            settings,
+            tracer,
+            budget,
+            governor,
+            client_ip(request, trust_proxy=settings.proxy_headers_trusted),
         ):
             return live
 
