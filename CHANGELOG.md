@@ -4,6 +4,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
 ### Documentación
 
 - **Primeros resultados de `eval-rag` con un modelo en la nube** (Groq, `openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18): 11 de 14 perfiles medidos; 11/11 superan los *guardrails*, citan solo el corpus y aciertan en *Hit Rate@5*; p95 de 2,2 s; **solo 2/11 con las citas respaldadas por el texto** (modelo local: 7/14). README y doc 08 §7.10 con la tabla, el antes y después del arreglo y lo que no demuestran (#303).
@@ -11,11 +13,13 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Seguridad
 
 - **El límite de frecuencia del *firewall* cubre todas las rutas de la API** (auditoría de seguridad, A-6): la regla de 120 peticiones por 60 s y por IP contaba solo `/api/*`; ahora cuenta también `/health`, `/ready` y las rutas inexistentes, que hacían una consulta a la base de datos sin límite. Publicada en Vercel el 2026-12-18; el JSON versionado y el doc 12 §4.1–4.2 reflejan la configuración real.
+- **Dependencia transitiva `semver` fijada en 7.8.6** (alerta de Dependabot, moderada): las versiones anteriores tenían un ReDoS al analizar rangos; se añade un *override* de pnpm como los de `cross-spawn` y `js-yaml` (#387).
 
 ### Corregido
 
 - **Demo en vivo con Groq: el `400 json_validate_failed` ya no tira la ejecución a la primera**: la tanda de `eval-rag` del 2026-12-18 mostró `LLM_HTTP_400: invalid_request_error: json_validate_failed` en varios perfiles. Con Groq ese error se reintenta una vez con la misma petición (mismo hueco de reintento que un `429` o un `5xx`, cuenta contra el presupuesto, el peor caso sigue en 4 llamadas) y, si se repite, se sirve el *snapshot*; el registro guarda solo el código depurado, nunca `failed_generation`. La petición a Groq añade `max_completion_tokens = 4096` (auditoría A-4) y `reasoning_effort = "low"` en `openai/gpt-oss-*`, para que el razonamiento no agote la salida antes del JSON. El esquema estricto se genera del modelo Pydantic del borrador (`app/agent/strict_schema.py`) y es idéntico al anterior; Mistral y el modelo local no cambian. Pruebas sin red en `tests/unit/test_groq_structured_output.py`.
 - **El regulador de tokens por minuto ya no se bloquea para siempre tras una ejecución grande**: el estimador usa el consumo real de la ejecución anterior; si esa ejecución pasaba del tope (8.356 tokens frente a 8.000 en la tanda de `eval-rag` del 2026-12-18), ninguna ejecución posterior cabía y la demo servía el *snapshot* (o el *runner* esperaba) indefinidamente. Ahora una ventana vacía siempre admite la ejecución; el `429` del proveedor sigue mandando. Prueba en `tests/unit/test_live_budget_tpm.py`.
+- **El pie del perfil muestra la versión real** (auditoría de paridad con Penpot): decía «DailyFitness v1.0» con el proyecto en 0.6.x; ahora lee la versión de `apps/web/package.json`, la única que se sube al publicar (#389).
 
 ## [0.6.1] - 2026-12-18
 
@@ -268,7 +272,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...v0.5.0
