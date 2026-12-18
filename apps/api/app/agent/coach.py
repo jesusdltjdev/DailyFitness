@@ -21,6 +21,7 @@ from app.agent.session_plans import (
     max_template_sets,
     planned_content,
 )
+from app.agent.strict_schema import strict_json_schema
 from app.domain.models import SafetyDecision, SafetyFlag
 from app.services.exercise_catalog import CATALOG
 
@@ -101,82 +102,14 @@ one optional sentence about sleep or food today. Never call it a scheduled or pl
 ("descanso programado"). Today's session is not moved to tomorrow and you do not know what \
 tomorrow holds: say nothing else about tomorrow."""
 
-_STEP_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["step_type", "duration_s", "distance_m", "zone", "target_rpe"],
-    "properties": {
-        "step_type": {
-            "type": "string",
-            "enum": ["warmup", "work", "recovery", "steady", "cooldown"],
-        },
-        "duration_s": {"type": ["integer", "null"]},
-        "distance_m": {"type": ["integer", "null"]},
-        "zone": {"type": "string", "enum": ["Z1", "Z2", "Z3", "Z4", "Z5"]},
-        "target_rpe": {"type": "integer"},
-    },
-}
-
-_SEGMENT_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["repeat_count", "steps"],
-    "properties": {
-        "repeat_count": {"type": "integer"},
-        "steps": {"type": "array", "items": _STEP_SCHEMA},
-    },
-}
-
-_EXERCISE_FIELDS = ("approach_sets", "sets", "reps_min", "reps_max", "target_rpe", "rest_s")
-_EXERCISE_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["exercise_id", *_EXERCISE_FIELDS],
-    "properties": {
-        "exercise_id": {"type": "string", "enum": list(CATALOG)},
-        **{name: {"type": "integer"} for name in _EXERCISE_FIELDS},
-    },
-}
-
-DRAFT_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": [
-        "decision_status",
-        "session_kind",
-        "session_title",
-        "run_segments",
-        "strength_exercises",
-        "mobility_min",
-        "coach_rationale",
-        "cited_chunk_ids",
-    ],
-    "properties": {
-        "decision_status": {
-            "type": "string",
-            "enum": ["maintain_plan", "modify_intensity", "active_recovery", "rest"],
-        },
-        "session_kind": {
-            "type": "string",
-            "enum": [
-                "rest",
-                "easy_run",
-                "quality_run",
-                "interval_run",
-                "long_run",
-                "strength",
-                "double_run_strength",
-                "mobility",
-            ],
-        },
-        "session_title": {"type": "string"},
-        "run_segments": {"type": "array", "items": _SEGMENT_SCHEMA},
-        "strength_exercises": {"type": "array", "items": _EXERCISE_SCHEMA},
-        "mobility_min": {"type": "integer"},
-        "coach_rationale": {"type": "string"},
-        "cited_chunk_ids": {"type": "array", "items": {"type": "string"}},
-    },
-}
+# Field order is the order the model writes them in: decide first, explain last.
+DRAFT_SCHEMA: dict[str, Any] = strict_json_schema(
+    CoachDraft, first=("decision_status", "session_kind", "session_title")
+)
+# The draft model accepts any id (the guardrails name a wrong one); the schema offers the catalog.
+DRAFT_SCHEMA["properties"]["strength_exercises"]["items"]["properties"]["exercise_id"]["enum"] = (
+    list(CATALOG)
+)
 
 
 def _round(value: float | None) -> float | None:
