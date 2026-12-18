@@ -238,7 +238,7 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
 * **Edición en la app (2026-12-08):** Perfil usa el mismo rango y los mismos límites; tampoco se puede salir del déficit con una proteína por encima del máximo nuevo (`422` `PROTEIN_ABOVE_GOAL_LIMIT`).
 * **Objetivo:** el único modelo es $\Delta_{\text{goal}}$ (`goal_delta_kcal`, $[-1000, 1000]$; negativo es definición, positivo es volumen). No hay peso objetivo.
 * **Peso y composición:** `weight_kg` es el del registro de peso más reciente por fecha. Si algún registro trae % graso, $\text{ffm\_kg} = \text{weight\_kg} \times (1 - \%\text{grasa}/100)$ con el último % conocido sobre el peso actual (se descarta si no queda en $(20, \text{weight\_kg})$), y el suelo `RED-S` pasa a calcularse con ella.
-* **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos.
+* **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos. En perfiles extremos (masa libre de grasa baja, objetivo calórico bajo y proteína alta), proteína y grasa mínima pueden sumar más que `kcal_today`; se mantienen ambos suelos y los macros superan entonces las kcal del día (comportamiento aceptado, auditoría 2026-12-18, O-6).
 * **Regla determinista de reconciliación calórica exacta ($4P + 4C + 9F = \text{Kcal}_{\text{today}}$):**
   1. `protein_g = protein_g_per_kg * weight_kg` y `fat_min_g = 0.7 * weight_kg`.
   2. `carbs_target_g = profile_cho_g_per_kg * weight_kg`.
