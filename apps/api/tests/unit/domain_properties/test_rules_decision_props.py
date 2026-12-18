@@ -6,6 +6,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from props_common import PROFILE, answers_for
 
+from app.agent.session_plans import session_limit_s
 from app.domain.cold_start_plan import RACE_FOCUSES, DayKind, week_slots
 from app.domain.daily_decision import Decision, decide_daily
 from app.domain.hrv_recovery import compute_hrv_recovery
@@ -195,4 +196,7 @@ def test_worse_inputs_never_loosen_the_safety_decision(a, b):
     better, bad = _decide(a), _decide(worse)
     assert ZONE_ORDER.index(bad.max_allowed_zone) <= ZONE_ORDER.index(better.max_allowed_zone)
     assert bad.max_allowed_rpe <= better.max_allowed_rpe
+    # Volume (audit O-2): the session time the coach may serve never grows with worse inputs.
+    for planned_s in (600, 1500, 2700, 4500, 9000):
+        assert session_limit_s(planned_s, bad) <= session_limit_s(planned_s, better)
     assert bad == _decide(worse)
