@@ -1,4 +1,9 @@
 # DAILYFITNESS_SPEC_SSOT_V2_AI_MIN
+
+> **Qué es:** la especificación de diseño de la Fase 2 en un formato comprimido para agentes de IA; no está pensada para leerse de corrido.
+> **Fuente canónica:** los tableros de iPhone en Penpot (conjunto de *tokens* `DailyFitness_iOS26_Light`) y `PENPOT_MCP_PLAYBOOK.md`; si algo no coincide, manda Penpot.
+> **Estado:** histórico de la fase de diseño (diciembre de 2026); los datos de ejemplo son inventados.
+
 META:iOS26_LightMode|Android16_M3_Parity|FullVersion_NoPaywall|DataFirst_NoTechJargon|es-ES_TildesReales|MockData:Carlos,carlos@ejemplo.com,73.4kg,178cm,Vie27Nov2026
 BASE_SSOT:01_DailyBriefing(9scr),02_Core_Tabs(24named_vs_25hdr_discrepancy),31_Tokens(DailyFitness_iOS26_Light),6_MasterComp(DF/VHR_7D_Lollipop,DF/HRV_4Zone_Bar,DF/Vitals_Range_Rail,DF/Run_Intervals_5x800,DF/Garmin_HR_Zones_Bar,DF/Modal_Sheet_Header),33_ExecutedBoards(11DB+Home,6Gym,6Run,10Salud+Nut).
 DELTA_NEW:24_NewBoards(12_P0,8_P1,4_P2)+8_ExpandedChartVariants+1_BuilderEditVariant+10_NewMasterComp(DF/...).

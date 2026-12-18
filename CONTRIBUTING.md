@@ -6,7 +6,7 @@ Gracias por el interés en **DailyFitness**. Este repositorio sigue reglas estri
 
 ## Inicio rápido
 
-Un solo comando levanta la base de datos (Docker), la API y la web con valores locales por defecto:
+Para solo probarla basta `docker compose up --build` (ver [README](README.md#arranque-local)); estos scripts son para desarrollar. Un solo comando levanta la base de datos (Docker), la API y la web con valores locales por defecto:
 
 ```bash
 # Linux / macOS

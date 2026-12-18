@@ -2,7 +2,7 @@
 
 > **Destino en repo:** `docs/design/TRAINING_SECTION.md` (este documento)  
 > **Consumidor:** Antigravity (Penpot MCP — `storage.dfSpec`, Apple Light Mode iOS 26)  
-> **Estado:** Aprobado para ejecución directa en Penpot  
+> **Estado:** Histórico: ejecutado en Penpot (nov 2026); la fuente vigente es el archivo de Penpot y `PENPOT_MCP_PLAYBOOK.md`  
 > **Decisiones cerradas:** `1A` (2 KPIs en paralelo bajo cada gráfica) · `2A` (5 primeros parciales + `Ver los 11 parciales ›`) · `3B` (Mapa maximizado 100 % limpio sin píldora inferior) · `4B` (Hero `8 semanas` + `Mejor: 14 sem` sin subtítulo explicativo)  
 > **Dataset consistente:** `Carlos` · `Vie, 27 nov` · `390 px` ancho · `borderRadius: 44` · `clipContent: true` · `marginX: 16` (`contentW: 358`) · `iOS_HomeIndicator` (`#C7C7CC`, `134x5`, `r: 2.5`)
 

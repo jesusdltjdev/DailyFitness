@@ -13,7 +13,7 @@ Live now · no sign-up, nothing to install · invented demo data only · the app
 
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
-[![Monitorización](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml)
+[![Synthetic monitoring](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/synthetic-monitoring.yml)
 [![Release](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/release.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/releases)
 [![License: All rights reserved](docs/assets/badges/license-proprietary.svg)](LICENSE)
 
@@ -25,7 +25,7 @@ Live now · no sign-up, nothing to install · invented demo data only · the app
 
 <a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/demo/demo-corto.gif" alt="21-second recording of the live demo on an iPhone mock-up: Resumen tab, daily briefing, Coach recommendation, the Evidence drawer with cited studies, and the Entreno tab with the running and gym cards" width="280"/></a>
 
-<sub>21 s, v0.6.2, invented data</sub>
+<sub>21 s, v0.6.4, invented data</sub>
 
 </td>
 <td valign="top">
@@ -33,8 +33,8 @@ Live now · no sign-up, nothing to install · invented demo data only · the app
 **Try it in 30 seconds**
 
 1. Open the **[live demo](https://dailyfitness-sigma.vercel.app)** (Carlos, a hybrid athlete, is pre-selected).
-2. Tap **Briefing** and step to the Coach slide, then **Ver evidencia utilizada**: the studies behind the advice.
-3. Pick **Sofía · Veto de seguridad** and open the briefing: poor sleep and critical HRV downgrade the intervals to an easy run, and the AI cannot override it.
+2. Tap **Briefing de hoy** and step to the Coach slide, then **Ver evidencia utilizada**: the studies behind the advice.
+3. Pick **Sofía · Veto de seguridad** and open the briefing: a 4 h 45 m night and an 18 % HRV drop force a rest day, and the AI cannot override it.
 
 Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 
@@ -43,8 +43,8 @@ Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 - **Role:** I own the product, requirements, ADRs, design and quality gates; AI coding agents (Claude Code, Gemini) implement inside them ([how it was built](#cómo-se-construyó)).
 - **Safety by construction:** a pure-Python domain engine (99.9 % coverage, 90 % enforced) bounds every session; the model proposes, the code re-checks.
 - **Tested and gated:** 2,500+ API tests and 400+ web tests; five required CI checks on `main`, CodeQL and a generated, contract-first API client.
-- **Evidence-backed RAG:** `pgvector` HNSW plus full-text search fused with RRF; every session cites its sources. Groq eval: 11/11 profiles pass the safety guardrails (p95 2.2 s), but only 2/11 cite text that truly supports the claim ([#305](https://github.com/jesusdltjdev/DailyFitness/issues/305)).
-- **Spec-driven delivery:** 16 functional and 11 non-functional requirements, 11 use cases, 18 ADRs, 32 W3C design tokens, 9 SemVer releases (`v0.1.0` to `v0.6.2`).
+- **Evidence-backed RAG:** `pgvector` HNSW plus full-text search fused with RRF; every session cites its sources. Groq eval: 11/11 profiles pass the safety guardrails (p95 2.2 s), but only 2/11 cite text that truly supports the claim ([#403](https://github.com/jesusdltjdev/DailyFitness/issues/403)).
+- **Spec-driven delivery:** 16 functional and 11 non-functional requirements, 11 use cases, 18 ADRs, 32 W3C design tokens, 11 SemVer releases (`v0.1.0` to `v0.6.4`).
 
 **Stack:** `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind 4` · `FastAPI` · `Python 3.14` · `Pydantic 2` · `PostgreSQL 17` · `pgvector` · `LangGraph` · `Vercel` · `Neon` · `GitHub Actions` · `Playwright` · `Docker Compose`
 
@@ -52,11 +52,11 @@ Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 </tr>
 </table>
 
-<p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-vistazo.webp" alt="Three DailyFitness screens on a simulated iPhone: Resumen with the fitness score and the day's training, a safety-veto briefing that replaces 5×800 m intervals with an easy run, and the Evidence drawer with cited studies and DOIs" width="100%"/></a></p>
+<p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-vistazo.webp" alt="Three DailyFitness screens on a simulated iPhone: Resumen with the Estado físico score and the day's training, a safety-veto briefing that turns the day into mandatory rest, and the Evidence drawer with cited studies and DOIs" width="100%"/></a></p>
 
-<sub>DailyFitness v0.6.2 screens, captured on 2026-12-18 (390×844, invented demo data).</sub>
+<sub>DailyFitness v0.6.4 screens, captured on 2026-12-18 (390×844, invented demo data).</sub>
 
-**For a technical review (3-5 minutes):** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [18 ADRs](docs/core/adr/README.md) · [claims with their evidence](#verifica-la-metodología-en-2-minutos) · [tests and `eval-rag` tables](docs/core/14-DETALLE-TECNICO.md) · [CI runs on `main`](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml?query=branch%3Amain) · [changelog](CHANGELOG.md) · [releases](https://github.com/jesusdltjdev/DailyFitness/releases) · run it locally with `docker compose up --build`.
+**For a technical review:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [18 ADRs](docs/core/adr/README.md) · [claims with their evidence](#verifica-la-metodología-en-2-minutos) · [tests and `eval-rag` tables](docs/core/14-DETALLE-TECNICO.md) · [CI runs on `main`](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml?query=branch%3Amain) · [changelog](CHANGELOG.md) · [releases](https://github.com/jesusdltjdev/DailyFitness/releases) · run it locally with `docker compose up --build`.
 
 > [!NOTE]
 > **Limits, stated up front.** The native iPhone app is not built; the web app is an interactive mock-up on a real API. The live Coach in the public demo runs on Groq (US-hosted) with invented data only, and an EU-hosted provider is required before any real personal data ([ADR-013](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)). Generated by AI (EU AI Act Art. 50 notice, exact text shown in the app: «Generado por IA · Orientación deportiva, no consejo médico»): sports guidance, **not medical advice**. More in [English summary](#english-summary) and [Estado del proyecto](#estado-del-proyecto).
@@ -69,7 +69,7 @@ Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 - **Try it:** **[dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)**. No login and invented data. The Coach prescription is a pre-generated snapshot by default; when the server-side live switch is on, it is generated live by Groq (US-hosted, free tier) from invented, identifier-free numbers, with a daily budget and a snapshot fallback. Before any real user or personal health data is processed, the provider must be migrated to an EU-hosted one (policy in [ADR-013](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), accepted 2026-12-16); the concrete provider is deliberately not chosen yet and nothing here claims GDPR or AI Act compliance. The older desktop view was retired in v0.5.0.
 - **Verified:** five required CI checks gate `main` (`api`, `web`, `contracts`, `compose`, `privacy`). More than 2,500 API tests pass against the CI database (a few skipped, 5 expected failures; without a database the integration tests are skipped) and more than 400 web unit tests, as in the [CI runs on `main`](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml?query=branch%3Amain), 99.9 % coverage of the domain package (90 % enforced); mutation testing of the pure domain (on demand, not in CI; measured by hand on 2026-12-14 and 2026-12-15 in #281, #290 and #327) is documented in [doc 10](docs/backend/10-PRUEBAS_DE_MUTACION.md): 90-100 % on the safety-critical modules and 95-100 % on twelve more. Deterministic endpoints measured at a p95 of 355-516 ms (2026-12-13, one home connection, no cold-start check; [doc 08 §7.8](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - **Methodology at a glance:** requirements and use cases (16 functional and 11 non-functional requirements, 11 use cases), a design phase in Penpot with 32 W3C design tokens, 18 ADRs, a contract-first API, a quality gate on `main` (five required checks), CodeQL and dependency review, and one use case traced end to end from requirement to release. Every claim links to its evidence in [Verifica la metodología en 2 minutos](#verifica-la-metodología-en-2-minutos) (Spanish table; links and file names are language-neutral).
-- **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only measured lexically on 13 cases (10 supported, no threshold).
+- **Limitation:** the native iPhone app is not built; some mock-up screens still use front-end sample data, and whether a citation truly supports the text is only checked lexically: 2/11 with Groq, 9/14 with the local model after #400; semantic support is not measured.
 - **More:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [architecture diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [ADR index](docs/core/adr/README.md) · [technical detail: request flow, graph, RAG, data model, eval tables](docs/core/14-DETALLE-TECNICO.md) · run locally with `docker compose up --build`.
 - **How it was built (AI use):** product, requirements, acceptance criteria and decisions are the author's; design is led by the author with help from AI agents; AI agents (Claude Code, Gemini) write the code behind the CI gates, and every merge needs the five required checks ([Cómo se construyó](#cómo-se-construyó)).
 
@@ -102,14 +102,14 @@ Abre **[la demo](https://dailyfitness-sigma.vercel.app)**. A la izquierda eliges
 
 | | Haz esto | Qué verás |
 | :---: | :--- | :--- |
-| 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: la sesión de series se rebaja a rodaje suave y el plan guardado no cambia |
+| 1 | Elige **Sofía · Veto de seguridad** y pulsa **Briefing de hoy** | Poco sueño y VHR baja: el veto confirma el descanso obligatorio y el plan guardado no cambia |
 | 2 | Elige **Carlos · Atleta híbrido**; en **Resumen** desliza la tarjeta **Entrenamiento** a la sesión 2 (punto 2); en **Entreno** → **Empezar entrenamiento** | Vista previa del gimnasio y, en Entreno, las tarjetas de running y gimnasio por separado; gimnasio en vivo: series, pesos y descanso |
 | 3 | Pulsa **Onboarding (8 pasos)** | Alta desde cero: objetivo, días disponibles y primer plan |
-| 4 | Elige **Atleta Óptimo**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
+| 4 | Elige **Carlos · Atleta híbrido**, pulsa **Briefing de hoy** → **Ver evidencia utilizada** | El Coach con los fragmentos científicos que cita |
 
 ## Verifica la metodología en 2 minutos
 
-Cada fila afirma algo concreto, enlaza la evidencia y dice cómo comprobarlo. Las cifras se contaron el 2026-12-16 con el código de `v0.6.1`; las que dependen de un comando llevan el comando.
+Cada fila afirma algo concreto, enlaza la evidencia y dice cómo comprobarlo. Las cifras se contaron el 2026-12-18 con el código de `v0.6.4`; las que dependen de un comando llevan el comando.
 
 | Qué se afirma | Evidencia | Cómo comprobarlo |
 | :--- | :--- | :--- |
@@ -155,7 +155,7 @@ La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-
 
 ### Un mal día: el veto de seguridad
 
-<img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 45 minutos, variabilidad cardíaca crítica, sobrecarga de entrenamiento y propuesta de rodaje suave en lugar de series" width="100%"/>
+<img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 45 minutos, variabilidad cardíaca crítica, sobrecarga de entrenamiento y descanso obligatorio por veto" width="100%"/>
 
 <details>
 <summary><strong>Ver el alta inicial y la pestaña Salud</strong></summary>
@@ -171,16 +171,16 @@ La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-
 
 Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hasta el 5 de diciembre de 2026 (`demo-inicio` se añadió en `v0.4.0`):
 
-| Perfil | Situación | Sesión precalculada |
-| :--- | :--- | :--- |
-| Atleta Óptimo (`demo-optimo`) | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
-| Fatiga / VHR Crítica (`demo-fatiga`) | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
-| Día Doble Sesión (`demo-doble`) | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
-| Inicio 5K (`demo-inicio`) | Principiante con objetivo de 5K | Plan de 5K para principiante, con sus sesiones precalculadas |
+| Perfil | En la demo | Situación | Sesión precalculada |
+| :--- | :--- | :--- | :--- |
+| Atleta Óptimo (`demo-optimo`) | Carlos | Recuperación y carga en rango | Mantiene el plan: intervalos en Z4 |
+| Fatiga / VHR Crítica (`demo-fatiga`) | Sofía | Poco sueño y pico de carga | Descanso, por los vetos de seguridad |
+| Día Doble Sesión (`demo-doble`) | Marcos | Carrera y fuerza el mismo día | Mantiene el plan: fuerza y carrera suave en Z2 |
+| Inicio 5K (`demo-inicio`) | Elena | Principiante con objetivo de 5K | Plan de 5K para principiante, con sus sesiones precalculadas |
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. Antes de procesar usuarios o datos personales reales habrá que migrar a un proveedor alojado en la UE ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), política aceptada el 2026-12-16): el proveedor concreto se elegirá entonces y esto no es una afirmación de cumplimiento.
 
-<sub>Capturas de la interfaz de `v0.6.2` con perfiles Demo inventados, tomadas el 18 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
+<sub>Capturas de la interfaz de `v0.6.4` con perfiles Demo inventados, tomadas el 18 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Cómo se construyó
 
@@ -210,7 +210,7 @@ Los controles críticos se imponen por código y verificación automática, no p
 
 **Del diseño a la app.** El mismo panel de evidencias del Coach, primero como tablero de Penpot y después en la demo publicada:
 
-| Diseño en Penpot (2026-12-18) | App publicada (v0.6.2) |
+| Diseño en Penpot (2026-12-18) | App publicada (v0.6.4) |
 | :---: | :---: |
 | <img src="docs/assets/screenshots/diseno-penpot-evidencia.webp" alt="Tablero de Penpot Coach_Evidencia_Sheet: hoja «Evidencia utilizada» con un fragmento, su identificador y su relevancia" width="260"/> | <img src="docs/assets/demo/02-evidencia.webp" alt="La misma hoja «Evidencia utilizada» en la demo: fragmentos citados con sus DOI y «Detalles técnicos»" width="260"/> |
 
@@ -310,7 +310,7 @@ flowchart LR
     INGEST -. "corpus y plantillas" .-> DB
 ```
 
-La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y usa la misma API a través de [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts); el diagrama es la arquitectura vigente; la vista de escritorio anterior se retiró en `v0.5.0`.
+La vista móvil vive en la misma SPA ([`apps/web/src/mobile`](apps/web/src/mobile)) y usa la misma API a través de [`apiDataSource.ts`](apps/web/src/mobile/data/apiDataSource.ts). El diagrama muestra la arquitectura vigente (la vista de escritorio se retiró en `v0.5.0`).
 
 **Principios de diseño**
 
@@ -354,7 +354,7 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 Versión actual: **v0.6.4** ([notas](CHANGELOG.md)). Lo último desplegado en producción es `b3cf2d4` (2026-12-18, etiqueta `v0.6.4`), con la migración 017 como última aplicada en Neon y los datos Demo al día (flujo `deploy.yml`, comprobaciones de humo superadas). Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
-**Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); los de por defecto en el código son 200 y 20; las variables de Vercel no se han vuelto a leer hoy): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo. La dirección pública <https://dailyfitness-sigma.vercel.app> es fija (figura en el CV del propietario) y no debe cambiar nunca: pertenece al proyecto de Vercel `dailyfitness`, que no se renombra, no se borra ni se recrea.
+**Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); por defecto en el código: 200 y 20): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo.
 
 **Implementado:** las pantallas anteriores, el motor determinista, el grafo RAG con *guardrails* y *fallback*, el registro de gimnasio y rutinas, la sincronización con Garmin (solo local), el prototipo móvil y la demo pública.
 
@@ -367,18 +367,18 @@ Versión actual: **v0.6.4** ([notas](CHANGELOG.md)). Lo último desplegado en pr
 <details>
 <summary><strong>Sin verificar</strong></summary>
 
-- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro, elegido al ocurrir un disparador de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)) no se han medido a escala; con Groq hay una evaluación `eval-rag` parcial (11 de 14 perfiles, 2026-12-16 a 2026-12-18, [doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)) en la que **solo 2 de 11 casos tienen las citas respaldadas por el texto** (el modelo local: 7 de 14 con `qwen3.5-9b-coach`; con el control de zonas y tipos de sesión de #400, 9 de 14 con `qwen4-swift`); el futuro proveedor UE no se ha medido; los modelos por defecto de Gemini y OpenAI no están confirmados.
+- La evaluación RAG con un modelo real solo se ha hecho con el modelo local; el proveedor en vivo de la demo (Groq, solo con datos inventados) y el futuro proveedor UE (Mistral u otro, elegido al ocurrir un disparador de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)) no se han medido a escala; con Groq hay una evaluación `eval-rag` parcial (11 de 14 perfiles, 2026-12-16 a 2026-12-18, [doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)) en la que **solo 2 de 11 casos tienen las citas respaldadas por el texto** (el modelo local: 7 de 14 con `qwen3.5-9b-coach`; con el control de zonas y tipos de sesión de #400, 9 de 14 con un segundo modelo local, `qwen4-swift`); el futuro proveedor UE no se ha medido; los modelos por defecto de Gemini y OpenAI no están confirmados.
 - Latencia del Modo Live medida solo con el modelo local (2026-12-13, commit `1425b50`, `qwen3.5-9b-coach` por Ollama, equipo local de desarrollo): 1 llamada en frío de 7,4 s y 19 en caliente con mediana 5,1 s, p95 11,1 s (mín. 1,3 s, máx. 11,1 s). Con el modelo local el p95 supera el objetivo de 8 s. Ningún proveedor en la nube se ha medido y el objetivo de 8 s es para la nube: allí, dos intentos de 25 s pueden superarlo con mucho. La llamada «en frío» no lo fue del todo (el modelo ya estaba cargado), así que no mide la primera carga.
 - Latencia de los *endpoints* deterministas públicos medida (2026-12-13, commit `6b760ff`, 30 llamadas por *endpoint*, 1 por segundo): mediana de 150 a 263 ms y p95 de 355 a 516 ms, todo 200; solo desde una conexión doméstica y una ejecución, sin comprobar el arranque en frío de Vercel ni de Neon (§7.8 del doc 08). Sin medir desde otras regiones ni con el Modo Live.
 - Las trazas a Langfuse solo se han probado con un transporte simulado.
-- El respaldo de las citas es solo léxico y sin umbral (10 de 13 casos con el modelo real en dos ejecuciones tras el cambio de *prompt* de 2026-12-14, antes 5-6 de 13); que una cita respalde de verdad el texto en sentido semántico no está medido.
+- El respaldo de las citas es solo léxico y sin umbral (cifras actuales en el primer punto de esta lista); que una cita respalde de verdad el texto en sentido semántico no está medido ([#403](https://github.com/jesusdltjdev/DailyFitness/issues/403)).
 - La precisión de HNSW (*recall@10*) solo se midió con vectores sintéticos (§7.6 del doc 08); con el corpus real y con el hardware de Neon Free no está medida.
 
 </details>
 
 **Evaluación RAG (`eval-rag`):** cinco ejecuciones sobre 10 y 14 perfiles sintéticos, solo con un LLM falso o con el modelo local, superaron los cuatro criterios (seguridad, esquema JSON, citas existentes y *Hit Rate@5*). La tabla, lo que esas cifras **no** demuestran y el *recall* de HNSW con vectores sintéticos están en el [detalle técnico §6](docs/core/14-DETALLE-TECNICO.md#6-evaluación-rag-eval-rag-y-sus-límites).
 
-También se ha ejecutado con un modelo en la nube (Groq, `openai/gpt-oss-20b`, plan gratuito, 2026-12-16 a 2026-12-18) sobre los 14 perfiles sintéticos: se midieron 11 (los otros 3 chocaron con los límites del plan gratuito o con `json_validate_failed`); los 11 superan los *guardrails* de seguridad, citan solo fragmentos del corpus y recuperan la evidencia esperada (*Hit Rate@5* 11/11), con una latencia p95 de 2,2 s. **Punto débil:** solo 2 de 11 tienen las citas respaldadas por el texto (el modelo local, 7 de 14 con `qwen3.5-9b-coach` y 9 de 14 con `qwen4-swift` tras el control de #400), seguimiento en [#305](https://github.com/jesusdltjdev/DailyFitness/issues/305). Son datos inventados, un único modelo y pocas tandas: indican que el *pipeline* funciona con un proveedor real, no miden la calidad de un entrenador ([doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
+También se ha ejecutado con un modelo en la nube (Groq, `openai/gpt-oss-20b`, plan gratuito, 2026-12-16 a 2026-12-18) sobre los 14 perfiles sintéticos: se midieron 11 (los otros 3 chocaron con los límites del plan gratuito o con `json_validate_failed`); los 11 superan los *guardrails* de seguridad, citan solo fragmentos del corpus y recuperan la evidencia esperada (*Hit Rate@5* 11/11), con una latencia p95 de 2,2 s. **Punto débil:** solo 2 de 11 tienen las citas respaldadas por el texto (el modelo local, 7 de 14 con `qwen3.5-9b-coach` y 9 de 14 con `qwen4-swift` tras el control de #400), seguimiento en [#403](https://github.com/jesusdltjdev/DailyFitness/issues/403). Son datos inventados, un único modelo y pocas tandas: indican que el *pipeline* funciona con un proveedor real, no miden la calidad de un entrenador ([doc 08 §7.10](docs/backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
 <details>
 <summary><strong>Limitaciones conocidas</strong></summary>
@@ -436,7 +436,7 @@ Las pruebas de base de datos y `eval-rag` necesitan `DATABASE_OWNER_URL` apuntan
 - **Minimización.** El *prompt* lleva métricas sin identificadores. Siguen siendo datos de salud: quitar el nombre no los anonimiza.
 - **Perfil personal solo en local.** Si su propietario elige un proveedor en la nube, esas métricas salen del equipo; no se envían a Langfuse. Que datos de Garmin salgan del equipo es uno de los disparadores de [`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md): antes habría que migrar a un proveedor alojado en la UE.
 - **Superficie pública acotada.** CSP estricta en la web, CORS cerrado, límite de tamaño de cuerpo y *rate limit* por IP en la API ([`ADR-006`](docs/core/adr/ADR-006-public-api-traffic-protection.md)).
-- **Almacenamiento del navegador.** la maqueta móvil no guarda nada en el navegador.
+- **Almacenamiento del navegador.** La maqueta no guarda datos en el navegador; solo la vitrina recuerda en `sessionStorage` que se cerró el recorrido guiado.
 
 Política de divulgación responsable: [`SECURITY.md`](SECURITY.md). Análisis de cumplimiento en la UE (borrador): [`docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md`](docs/core/09-FINAL_APP_PRIVACY_AND_EU_COMPLIANCE.md).
 
@@ -465,7 +465,7 @@ DailyFitness/
 
 ## Hoja de ruta
 
-- **Siguiente:** mejorar el respaldo de las citas del Coach en vivo ([#305](https://github.com/jesusdltjdev/DailyFitness/issues/305)) y completar los 3 perfiles de `eval-rag` que faltan con Groq. Cada versión se etiqueta y publica con `release.yml`; las publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases).
+- **Siguiente:** mejorar el respaldo de las citas del Coach en vivo ([#403](https://github.com/jesusdltjdev/DailyFitness/issues/403)) y completar los 3 perfiles de `eval-rag` que faltan con Groq. Cada versión se etiqueta y publica con `release.yml`; las publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases).
 - **Antes del uso real:** migrar el proveedor de IA a uno alojado en la UE cuando ocurra el primer disparador (primer usuario real, cuentas [#311](https://github.com/jesusdltjdev/DailyFitness/issues/311) o datos de Garmin fuera del equipo); la elección del proveedor está diferida ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)).
 - **Corto plazo:** respaldo semántico de las citas, *recall* de HNSW con el corpus real y la latencia del Modo Live y de la base en el hardware de Neon (la de los *endpoints* deterministas ya está medida, §7.8 del doc 08).
 - **App móvil:** React Native (Expo) sobre este mismo *back-end*, con Apple Salud y Health Connect. Su interfaz ya se puede probar en el prototipo web; la app nativa **no está implementada**: [`ADR-003`](docs/core/adr/ADR-003-mobile-react-native-final-app.md).
