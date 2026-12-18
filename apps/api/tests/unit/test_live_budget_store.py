@@ -1,4 +1,4 @@
-"""DailyBudget with a shared store: fallback to memory when it is down (invented data only)."""
+"""DailyBudget with a shared store: fails closed when it is down (invented data only)."""
 
 import logging
 from datetime import date
@@ -33,23 +33,29 @@ class RecordingStore:
         self.refunds.append(units)
 
 
-def test_a_store_that_is_down_falls_back_to_memory_and_logs_the_code(
+def test_a_store_that_is_down_fails_closed_and_logs_the_code(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    budget = DailyBudget(global_limit=8, per_client_limit=4, store=DownStore())
+    budget = DailyBudget(global_limit=8, per_client_limit=8, store=DownStore())
 
     with caplog.at_level(logging.WARNING, logger="app.services.live_budget"):
-        assert budget.reserve(IP, 4) is None
-        assert budget.reserve(IP, 4) == "budget_ip"  # the memory counter still enforces the cap
-    assert "reason=budget_store_down" in caplog.text
+        # Audit A-1: no per-instance memory counter, so the run serves the snapshot.
+        assert budget.reserve(IP, 4) == "budget_store_down"
+    assert "budget_store_unavailable detail=OperationalError" in caplog.text
     assert IP not in caplog.text
 
 
-def test_a_refund_of_memory_reserved_calls_stays_in_memory() -> None:
-    down = DailyBudget(global_limit=8, per_client_limit=8, store=DownStore())
-    down.reserve(IP, 4)
-    down.refund(IP, 3)  # store still down: must not raise
-    assert down._total == 1
+def test_instances_with_a_down_store_never_admit_a_run() -> None:
+    """Two serverless instances each used to spend the whole global cap from memory."""
+    instances = [DailyBudget(global_limit=8, per_client_limit=8, store=DownStore()) for _ in "ab"]
+
+    denials = [budget.reserve(f"203.0.113.{n}", 4) for n, budget in enumerate(instances * 2)]
+
+    assert denials == ["budget_store_down"] * 4
+
+
+def test_a_refund_while_the_store_is_down_never_raises() -> None:
+    DailyBudget(global_limit=8, per_client_limit=8, store=DownStore()).refund(IP, 3)
 
 
 def test_a_refund_of_store_reserved_calls_goes_to_the_store() -> None:

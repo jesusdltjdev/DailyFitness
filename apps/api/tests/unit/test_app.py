@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,33 @@ def test_bodies_under_the_limit_reach_the_router(client: TestClient) -> None:
     response = client.post("/health", content=b"{" + b" " * (MAX_BODY_BYTES - 2) + b"}")
 
     assert response.status_code == 405
+
+
+def test_an_unexpected_error_still_carries_every_header(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Audit A-5: a 500 used to skip every middleware (Starlette's outermost error handler)."""
+    app = create_app(Settings(cors_allowed_origins=ORIGIN))
+
+    @app.get("/api/v1/boom")
+    def boom() -> None:
+        raise RuntimeError("internal detail that must not reach the client")
+
+    with (
+        TestClient(app, raise_server_exceptions=False) as client,
+        caplog.at_level(logging.ERROR),
+    ):
+        response = client.get("/api/v1/boom", headers={"Origin": ORIGIN, "X-Request-Id": "r-500"})
+
+    assert response.status_code == 500
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["detail"] == "INTERNAL_ERROR"
+    assert "internal detail" not in response.text
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["content-security-policy"] == API_CSP
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-request-id"] == "r-500"
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+    # The traceback stays in the server log, as it did when Starlette logged it.
+    assert "unhandled_exception" in caplog.text and "RuntimeError" in caplog.text
