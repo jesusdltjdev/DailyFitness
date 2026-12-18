@@ -14,7 +14,7 @@ from app.agent.contracts import TrainingPlan
 from app.db.history import fetch_history
 from app.db.session import bind_rls_context
 from app.db.training_plans import fetch_latest_training_plan, upsert_training_plan
-from app.domain.plan_rules import spacing_violations
+from app.domain.plan_rules import LEVEL_RULES, spacing_violations
 from app.services.dashboard import build_coach_context
 from scripts.generate_demo_snapshots import DEMOS, OUTPUT
 from tests.integration.test_cu01_demo_metrics import OWNER_URL, SEED, app_role_url, client_for
@@ -53,6 +53,15 @@ def test_demo_month_has_28_days_inside_the_spacing_rules(client: TestClient, use
     focus = [week.focus for week in plan.weeks]
     assert plan.citations
     assert "deload" in focus or max(week.volume_factor for week in plan.weeks) <= 1.0
+
+
+def test_the_beginner_demo_follows_the_beginner_volume_curve(client: TestClient) -> None:
+    """F-003: the stored plan of demo-inicio uses 1.0 / 1.0 / 1.05 / 0.7 (doc 10 §4.1)."""
+    response = client.get("/api/v1/users/demo-inicio/training-plan")
+    assert response.status_code == 200, response.text
+    plan = TrainingPlan.model_validate(response.json())
+
+    assert tuple(week.volume_factor for week in plan.weeks) == LEVEL_RULES["beginner"].week_factors
 
 
 @pytest.mark.parametrize("user_id", DEMOS)
