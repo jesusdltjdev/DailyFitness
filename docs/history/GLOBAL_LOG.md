@@ -5,18 +5,26 @@
 
 ---
 
-## Plantilla de Entrada
+## [2026-12-18] — Versión `v0.6.4`: el razonamiento del Coach se ciñe a sus citas
+- **Qué se cambió:** el *guardrail* nuevo `UNGROUNDED_TERM` devuelve a reparación un `coach_rationale` que nombra una zona (`Z1`–`Z5`) o un tipo de sesión que ningún fragmento citado respalda; si la corrección solo falla por eso o por una cifra sin respaldo, se recortan esas frases (`outcome = "trimmed"`) en lugar de servir el *fallback* genérico (#400). Con `qwen4-swift` en local, las citas respaldadas pasan de 3 y 5 a 9 y 9 de 14, con seguridad, citas del corpus y *Hit Rate@5* en 14/14.
+- **Por qué se decidió así:** la evaluación con Groq mostró que solo 2 de 11 casos tenían citas respaldadas por el texto; el control léxico ataca el fallo más frecuente sin cambiar de modelo.
+- **Archivos afectados:** `apps/api/app/agent/`, sus pruebas, `CHANGELOG.md`, `README.md` y doc 08 §7.11.
+- **Pendiente:** la comprobación sigue siendo léxica; el juez semántico de citas en `eval-rag` es la puerta de `v1.0.0` (#403).
 
-```markdown
-## [YYYY-MM-DD] — Título breve del cambio o decisión
-- **Chat / Contexto origen:** (ej. Arquitectura / PM, Chat efímero: Setup CI)
-- **Qué se cambió:** Resumen conciso y verificable.
-- **Por qué se decidió así:** Razonamiento técnico o de producto.
-- **Archivos afectados:** Lista de rutas relativas.
-- **Ideas / Pendientes para futuros chats:** Próximos pasos concretos.
-```
+## [2026-12-18] — Versión `v0.6.3`: recorrido guiado de la demo y datos demo coherentes
+- **Qué se cambió:** recorrido de 60 s y bloque «Acerca del proyecto» en la vitrina de la demo (el cierre se recuerda solo en `sessionStorage`); primera pantalla del README en inglés con GIF de 21 s y «Del diseño a la app»; «Fitness Score» pasa a «Estado físico» en toda la app; los cuatro perfiles demo (Carlos, Sofía, Marcos y Elena) cuentan lo mismo que su plan guardado y la instantánea del Coach (Sofía: descanso obligatorio por veto), con la prueba `copyAndPlanConsistency.test.ts`.
+- **Por qué se decidió así:** una revisión de usabilidad de la demo encontró que la maqueta y el Coach contaban sesiones distintas para el mismo día.
+- **Archivos afectados:** `apps/web/src/mobile/` (vitrina, recorrido, escenarios), `README.md`, `CHANGELOG.md`.
 
----
+## [2026-12-18] — Versión `v0.6.2`: primeros resultados de `eval-rag` en la nube y *firewall* reforzado
+- **Qué se cambió:** primera evaluación `eval-rag` con Groq (`openai/gpt-oss-20b`, 11 de 14 perfiles: 11/11 superan los *guardrails*, p95 de 2,2 s, solo 2/11 con citas respaldadas; #303); el límite de frecuencia del *firewall* cubre todas las rutas de la API; `semver` fijado en 7.8.6 (#387); el `400 json_validate_failed` de Groq se reintenta una vez; el regulador de *tokens* por minuto ya no se bloquea tras una ejecución grande; el pie del perfil lee la versión real (#389).
+- **Por qué se decidió así:** medir el *pipeline* con un proveedor real antes de seguir mejorando el Coach y cerrar los hallazgos de la auditoría de seguridad.
+- **Archivos afectados:** `apps/api/app/agent/`, `apps/api/app/services/`, `apps/api/tests/evals/`, `apps/api/firewall/api-rate-limit.json`, `package.json`, doc 08 §7.10, doc 12 §4, `README.md`, `CHANGELOG.md`.
+
+## [2026-12-18] — Versión `v0.6.1`: arreglos de auditoría, barrido de *tokens* y paginador de sesiones
+- **Qué se cambió:** el paginador de sesiones vuelve a la tarjeta «Entrenamiento» del Resumen y Entreno recupera sus dos tarjetas; 583 colores literales de la maqueta pasan a *tokens* (de 1074 a 491, con `designTokenLeaks.test.ts`); el plan generado en vivo respeta los días disponibles (`UNAVAILABLE_DAY`); objetivos táctiles de 44×44 px, frontera de errores en la raíz y pruebas e2e sin fecha de caducidad; arreglos de las auditorías de dominio, seguridad y lógica web (presupuesto en vivo que falla cerrado, IPv6 agrupada por /64, cabeceras en los `500`, `NaN` rechazado en el dominio).
+- **Por qué se decidió así:** cerrar una ronda completa de auditorías y pruebas manuales antes de seguir con funciones nuevas.
+- **Archivos afectados:** `apps/web/src/mobile/`, `apps/api/app/`, `compose.yaml`, `.github/workflows/deploy.yml`, `tools/privacy-guard.sh`, docs 02, 10 y 12, `README.md`, `CHANGELOG.md`.
 
 ## [2026-12-15] — Registro de cambios 0.6.0 al día y README sin frases que caducan al etiquetar
 - **Qué se cambió:** `CHANGELOG.md` [0.6.0] recoge las PR #301-#335 que faltaban; el README deja de decir que la etiqueta `v0.6.0` aún no existe. Solo documentación.
@@ -147,4 +155,17 @@
 - **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `docs/history/GLOBAL_LOG.md`; Penpot (`00_Assets`, `02_Core_Tabs`, `04_Onboarding_y_Sistema`).
 - **Ideas / Pendientes para futuros chats:** Continuar con Bloque `P1` (`P1-01..08`) en Penpot o validar puerta de salida de diseño hacia Hito 1 (Expo + MMKV + Supabase).
 
-> Entradas anteriores al 2026-12-01: [`archive/GLOBAL_LOG-2026-11.md`](archive/GLOBAL_LOG-2026-11.md).
+> Las entradas anteriores al 2026-12-01 (fase Expo/Supabase y diseño oscuro) se eliminaron el 2026-12-18 junto con el material heredado.
+
+---
+
+## Plantilla de Entrada
+
+```markdown
+## [YYYY-MM-DD] — Título breve del cambio o decisión
+- **Chat / Contexto origen:** (ej. Arquitectura / PM, Chat efímero: Setup CI)
+- **Qué se cambió:** Resumen conciso y verificable.
+- **Por qué se decidió así:** Razonamiento técnico o de producto.
+- **Archivos afectados:** Lista de rutas relativas.
+- **Ideas / Pendientes para futuros chats:** Próximos pasos concretos.
+```

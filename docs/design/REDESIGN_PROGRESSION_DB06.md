@@ -2,7 +2,7 @@
 
 > **Destino en repo:** `docs/design/REDESIGN_PROGRESSION_DB06.md` (este documento)  
 > **Consumidor:** Antigravity (Penpot MCP — `storage.dfSpec`, Apple Light Mode iOS 26)  
-> **Estado:** Aprobado para ejecución directa en Penpot  
+> **Estado:** Histórico: ejecutado en Penpot (nov 2026); la fuente vigente es el archivo de Penpot y `PENPOT_MCP_PLAYBOOK.md`  
 > **Dataset consistente:** `Carlos` · `Vie, 27 nov` · `390 px` ancho · `borderRadius: 44` · `clipContent: true` · `marginX: 16` (`contentW: 358`) · `iOS_HomeIndicator` (`#C7C7CC`, `134x5`, `r: 2.5`)
 
 ---
