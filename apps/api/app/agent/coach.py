@@ -39,7 +39,8 @@ Hard rules:
 - The safety decision is binding. Never exceed max_allowed_zone or max_allowed_rpe in any \
 run step or exercise. "REST" means an empty session and decision_status "rest".
 - With SEVERE_BIOMETRIC_ANOMALY, VETO_Z4_Z5 or OVERLOAD_SPIKE, decision_status must be \
-"rest" or "active_recovery".
+"rest" or "active_recovery", and active recovery is Z1 only and lasts at most 20 minutes \
+(less when the planned session is short).
 - decision_status describes your session: "maintain_plan" keeps the planned session (use it \
 when the safety decision does not restrict it), "modify_intensity" trains with less intensity \
 or volume, "active_recovery" is only easy work (Z1-Z2, RPE <= 4), "rest" is empty.

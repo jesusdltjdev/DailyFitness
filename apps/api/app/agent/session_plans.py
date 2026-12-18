@@ -29,7 +29,7 @@ from app.agent.contracts import (
 from app.domain.athlete_level import SessionProfile
 from app.domain.models import AthleteLevel, MuscleGroup, SafetyDecision, SafetyFlag
 from app.domain.plan_rules import RUN_MIN
-from app.domain.safety_guardrails import P0_FLAGS
+from app.domain.safety_guardrails import LIMITS, P0_FLAGS
 from app.domain.session_targets import exercise_seconds, step_seconds
 from app.services.exercise_catalog import CATALOG
 
@@ -436,8 +436,25 @@ def planned_seconds(context: CoachContext, safety: SafetyDecision) -> int:
     return content_seconds(content, context.run_speed_m_per_min)
 
 
+# Under a P0 decision only active recovery or rest is served: at most 20 min (audit O-2), and
+# never more than the cut the mildest volume flag gives, so a worse readiness never allows a
+# longer session (the doc 02 limits table stays as it is). DailyFitness convention [P].
+P0_RECOVERY_MAX_S = 20 * 60
+P0_MIN_REDUCTION_PCT = max(
+    limit.volume_reduction_pct for flag, limit in LIMITS.items() if flag not in P0_FLAGS
+)
+
+
+def session_limit_s(planned_s: float, safety: SafetyDecision) -> float:
+    """Longest session the decision allows for a planned session of `planned_s` seconds."""
+    if not P0_FLAGS & set(safety.flags):
+        return planned_s * (1 - safety.volume_reduction_pct / 100)
+    reduction = max(safety.volume_reduction_pct, P0_MIN_REDUCTION_PCT)
+    return min(planned_s * (1 - reduction / 100), P0_RECOVERY_MAX_S)
+
+
 def volume_limit_s(context: CoachContext, safety: SafetyDecision) -> float:
-    return planned_seconds(context, safety) * (1 - safety.volume_reduction_pct / 100)
+    return session_limit_s(planned_seconds(context, safety), safety)
 
 
 def _reduced_run_seconds(context: CoachContext, safety: SafetyDecision) -> int:
