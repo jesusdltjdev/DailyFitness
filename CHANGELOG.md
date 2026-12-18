@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-18
+
+Corrige la ubicación del paginador de sesiones de `0.6.0`, actualiza las capturas y la grabación de la demo y recoge una ronda completa de auditorías (probador local, tres auditorías de dominio, seguridad y lógica web) con sus arreglos.
+
 ### Cambiado
 
 - **Barrido mecánico de colores a tokens en la maqueta móvil** (hallazgo F-010 de la ronda de QA visual): 583 literales hexadecimales de `apps/web/src/mobile` cuyo valor es exactamente el de un token (`bg-[#007AFF]` → `bg-domain-running`, `fill="#FFFFFF"` → `var(--color-surface-card)`, …) pasan a la clase o variable del token en 25 archivos; los literales bajan de 1074 a 491 y las 28 capturas de las pantallas principales son idénticas byte a byte antes y después. Una prueba nueva (`designTokenLeaks.test.ts`) impide que vuelvan literales con valor de token y que el total de literales suba por encima de 491.
@@ -13,6 +17,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **README rehecho para quien revisa el proyecto**: bloque «Para quien revisa el proyecto» en la primera pantalla, índice compacto y «Cómo se construyó» tras la demo; los diagramas detallados, las tablas de `eval-rag` y el arranque y las pruebas completos pasan sin cambios a `docs/core/14-DETALLE-TECNICO.md`, y la trazabilidad deja de afirmar que cada cambio cierra un *issue*.
 - **ADR-013 pasa a política aceptada**: la demo puede usar Groq porque solo envía datos inventados y sin identificadores; antes de procesar usuarios o datos personales reales se migra a un proveedor alojado en la UE con DPA, sin entrenamiento con datos de API y `json_schema` estricto, y la elección concreta se difiere hasta un disparador (primer usuario real, cuentas #311 o datos de Garmin fuera del equipo). El README, el doc 09, el doc 12 y los índices dejan de llamarla «decisión abierta».
 - **README**: nueva sección «Verifica la metodología en 2 minutos» (requisitos, diseño, ADR, contrato, pruebas, puerta de calidad, seguridad, gobernanza, límites y la trazabilidad de `CU-10` de punta a punta), un aviso breve para quien revisa el proyecto en la cabecera y la viñeta «Methodology at a glance» en el resumen en inglés.
+- **Resumen: la tarjeta «Entrenamiento» es un paginador**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie (#338).
+- **Capturas y grabación de la demo**: `movil-portada.webp`, `demo-movil.webp` y `.mp4` y las imágenes fijas se han vuelto a tomar con el código de esta versión (deslizamiento de la tarjeta «Entrenamiento» del Resumen a la vista previa de gimnasio y vuelta, y pestaña Entreno con las dos tarjetas completas), con datos inventados; el guion `record-demo.spec.ts` incluye ese tramo.
 
 ### Corregido
 
@@ -41,6 +47,9 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **Progresión semanal del principiante (RF-03)**: el esqueleto de periodización usaba la misma curva (1,0 / 1,05 / 1,1 / 0,7) para todos los niveles; ahora el principiante sigue la documentada en la sección 4.1 del doc 10 (1,0 / 1,0 / 1,05 / 0,7) en la vista previa del plan, el esqueleto de 4 semanas, los bloques de carrera y el semanal que avanza el plan, con el tope del ACWR sin cambios y sin tocar a intermedio ni con experiencia. La instantánea de `demo-inicio` se regenera aparte (ver «Corregido» más abajo).
 - **Con un aviso de seguridad P0, la recuperación activa del Coach es corta y en `Z1`** (auditoría O-2): el veto (0 % de recorte en la tabla del doc 02) dejaba servir una «recuperación activa» tan larga como la sesión prevista (75 min en `Z1`), mientras que un aviso más suave (`MODULATE_TO_Z2`) la limitaba a 60. Ahora, con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE`, la recuperación activa es solo `Z1`, dura 20 min como máximo y nunca más que el recorte del aviso de volumen más suave (nuevo código `P0_RECOVERY`). La tabla del doc 02 no cambia. La propiedad «entradas peores nunca aflojan la decisión» comprueba ahora también el volumen.
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
+- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin paginador ni puntos; el paginador de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí (#339).
+- **Gimnasio en vivo**: el temporizador de descanso vuelve a empezar con el tiempo de recuperación completo al marcar una serie como OK (#337).
+- **Pruebas e2e**: la prueba del alta ya no supone que el plan de aviso corto tenga un día de descanso hoy, así que no depende del día de la semana (#340).
 
 ### Seguridad
 
@@ -51,21 +60,6 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **Un `500` inesperado lleva ya todas las cabeceras** (auditoría de seguridad A-5): el manejador de errores de Starlette queda fuera de todos los *middlewares*, así que un `500` salía sin cabeceras de seguridad, sin `X-Request-ID`, sin `Cache-Control: no-store` y sin CORS, aunque el doc 12 decía lo contrario. El nuevo *middleware* más interno `catch_unexpected` lo convierte en el `problem+json` `INTERNAL_ERROR` y deja la traza solo en el registro.
 - **El presupuesto diario de la demo en vivo falla cerrado** (auditoría de seguridad A-1): si la tabla compartida `live_budget_usage` no respondía en 300 ms, cada instancia pasaba a su propio contador en memoria, y bastaba con ocupar el *pool* con peticiones simultáneas para que cada instancia gastase el tope global entero (una prueba con dos instancias admitía 4 ejecuciones con un tope de 2 y el contador compartido seguía en 0). Ahora la ejecución se rechaza con el nuevo motivo `budget_store_down` y se sirve el *snapshot*, sin 5xx. ADR-014 (nota del 2026-12-18), doc 12 §6.5, doc 08 y diagramas actualizados.
 - **La guarda de privacidad detecta claves de la API de Neon** (auditoría de seguridad 2026-12-18): `tools/privacy-guard.sh` buscaba URL de conexión de Neon con contraseña, pero no las claves `napi_…` de su API, que controlan todo el proyecto de base de datos (ramas, roles y contraseñas), no un solo usuario. Nueva forma en la lista de credenciales y caso en `test_privacy_guard.py`.
-
-## [0.6.1] - 2026-12-16
-
-Corrige la ubicación del paginador de sesiones de `0.6.0` y actualiza las capturas y la grabación de la demo.
-
-### Cambiado
-
-- **Resumen: la tarjeta «Entrenamiento» es un paginador**: la primera diapositiva es la sesión de running de hoy y, deslizando o con los puntos, aparece una vista previa de la sesión de gimnasio (rutina, minutos, hasta 3 grupos musculares, primer ejercicio y «Abrir entrenamiento», que abre Live Gym). Con una sola sesión hoy no hay puntos; la diapositiva seleccionada se conserva al volver de un detalle. Sustituye a los puntos decorativos y a la fila «Gimnasio · …» del pie (#338).
-- **Capturas y grabación de la demo**: `movil-portada.webp`, `demo-movil.webp` y `.mp4` y las imágenes fijas se han vuelto a tomar con el código de esta versión (deslizamiento de la tarjeta «Entrenamiento» del Resumen a la vista previa de gimnasio y vuelta, y pestaña Entreno con las dos tarjetas completas), con datos inventados; el guion `record-demo.spec.ts` incluye ese tramo.
-
-### Corregido
-
-- **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin paginador ni puntos; el paginador de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí (#339).
-- **Gimnasio en vivo**: el temporizador de descanso vuelve a empezar con el tiempo de recuperación completo al marcar una serie como OK (#337).
-- **Pruebas e2e**: la prueba del alta ya no supone que el plan de aviso corto tenga un día de descanso hoy, así que no depende del día de la semana (#340).
 
 ## [0.6.0] - 2026-12-14
 
