@@ -8,6 +8,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Documentación
 
+- **El README declara los colores hexadecimales heredados** fuera de los *tokens* de diseño (unos 490 en la maqueta móvil) en «Limitaciones conocidas», con la prueba `designTokenLeaks.test.ts` que impide que crezcan (#383).
 - **Primeros resultados de `eval-rag` con un modelo en la nube** (Groq, `openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18): 11 de 14 perfiles medidos; 11/11 superan los *guardrails*, citan solo el corpus y aciertan en *Hit Rate@5*; p95 de 2,2 s; **solo 2/11 con las citas respaldadas por el texto** (modelo local: 7/14). README y doc 08 §7.10 con la tabla, el antes y después del arreglo y lo que no demuestran (#303).
 
 ### Seguridad
