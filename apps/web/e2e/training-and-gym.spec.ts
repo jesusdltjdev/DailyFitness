@@ -3,6 +3,7 @@ import {
   assertClosedInputsAndNoEmojis,
   MOBILE_AI_NOTICE,
   openShowcase,
+  pickRaceDayFromToday,
   selectTab,
   testGuide,
   trackErrors,
@@ -31,7 +32,7 @@ test("8-step onboarding calls POST /api/v1/plans/preview and ends in Day-1 calib
   await phone.getByRole("button", { name: /10K/ }).click();
   await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
   const dateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-  await dateDialog.getByRole("button", { name: "Domingo, 18 abr 2027" }).click();
+  const raceLabel = await pickRaceDayFromToday(dateDialog, 134);
   await dateDialog.getByRole("button", { name: "Guardar fecha" }).click();
   await expect(dateDialog).toHaveCount(0);
   await next.click();
@@ -63,7 +64,7 @@ test("8-step onboarding calls POST /api/v1/plans/preview and ends in Day-1 calib
   await expect(phone.getByText("Plan inicial · Calibrando")).toBeVisible();
   await expect(phone.getByText(MOBILE_AI_NOTICE)).toBeVisible();
   await expect(
-    testGuide(page).getByText(/Objetivo 10K \(18 abr 2027\) · 5 días\/sem/),
+    testGuide(page).getByText(new RegExp(`Objetivo 10K \\(${raceLabel}\\) · 5 días/sem`)),
   ).toBeVisible();
 
   await phone.getByRole("button", { name: "Ver plan" }).click();

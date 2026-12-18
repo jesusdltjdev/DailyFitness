@@ -59,3 +59,63 @@ export async function assertClosedInputsAndNoEmojis(page: Page) {
   const text = (await page.locator("body").textContent()) ?? "";
   expect(EMOJI_PATTERN.test(text)).toBe(false);
 }
+
+const MONTH_NAMES_ES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+const SHORT_MONTHS_ES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+/**
+ * Picks the day `daysFromToday` after the machine's local today in the race-date sheet and
+ * returns its label as the app writes it ("18 abr 2027"). Specs that onboard against FastAPI run
+ * on the real clock, so a fixed race date would expire (the API needs a race date after today).
+ */
+export async function pickRaceDayFromToday(
+  dialog: Locator,
+  daysFromToday: number,
+): Promise<string> {
+  const target = new Date();
+  target.setHours(12, 0, 0, 0);
+  target.setDate(target.getDate() + daysFromToday);
+  const monthLabel = `${MONTH_NAMES_ES[target.getMonth()]} ${target.getFullYear()}`;
+  const previous = dialog.getByRole("button", { name: "Mes anterior" });
+  const next = dialog.getByRole("button", { name: "Mes siguiente" });
+  // Rewind to the first selectable month, then step forward to the target month.
+  for (let i = 0; i < 30 && (await previous.isEnabled()); i += 1) {
+    await previous.click();
+  }
+  for (
+    let i = 0;
+    i < 30 && (await dialog.getByText(monthLabel, { exact: true }).count()) === 0;
+    i += 1
+  ) {
+    await next.click();
+  }
+  const dayLabel = `${target.getDate()} ${SHORT_MONTHS_ES[target.getMonth()]} ${target.getFullYear()}`;
+  await dialog.getByRole("button", { name: new RegExp(`, ${dayLabel}$`) }).click();
+  return dayLabel;
+}

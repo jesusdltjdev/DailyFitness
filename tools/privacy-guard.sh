@@ -36,6 +36,7 @@ secret_patterns=(
   'github_pat_[A-Za-z0-9_]{40,}'
   'gsk_[A-Za-z0-9]{40,}'
   'vercel_[A-Za-z0-9]{24,}'
+  'napi_[A-Za-z0-9]{40,}'
   '-----BEGIN [A-Z ]*PRIVATE KEY-----'
   '[sp]k-lf-[0-9a-f]{8}-[0-9a-f]{4}'
   'eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.'
