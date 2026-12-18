@@ -52,21 +52,36 @@ function WorkoutZoneChart({
     >
       {/* Horizontal zone gridlines */}
       {[16, 50, 84].map((y) => (
-        <line key={y} x1={0} y1={y} x2={294} y2={y} stroke="#E5E5EA" strokeWidth="0.6" />
+        <line
+          key={y}
+          x1={0}
+          y1={y}
+          x2={294}
+          y2={y}
+          stroke="var(--color-border-hairline)"
+          strokeWidth="0.6"
+        />
       ))}
-      <line x1={0} y1={118} x2={294} y2={118} stroke="#E5E5EA" strokeWidth="0.8" />
+      <line
+        x1={0}
+        y1={118}
+        x2={294}
+        y2={118}
+        stroke="var(--color-border-hairline)"
+        strokeWidth="0.8"
+      />
 
       {/* Right zone axis */}
-      <text x={304} y={20} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={304} y={20} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         Z5
       </text>
-      <text x={304} y={54} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={304} y={54} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         Z3
       </text>
-      <text x={304} y={88} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={304} y={88} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         Z2
       </text>
-      <text x={304} y={120} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={304} y={120} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         Z1
       </text>
 
@@ -85,16 +100,37 @@ function WorkoutZoneChart({
       ))}
 
       {/* X-axis duration ticks */}
-      <text x={0} y={133} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={0} y={133} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         0'
       </text>
-      <text x={96} y={133} textAnchor="middle" fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text
+        x={96}
+        y={133}
+        textAnchor="middle"
+        fill="var(--color-text-muted)"
+        fontSize="10"
+        fontWeight="500"
+      >
         {mid1}
       </text>
-      <text x={198} y={133} textAnchor="middle" fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text
+        x={198}
+        y={133}
+        textAnchor="middle"
+        fill="var(--color-text-muted)"
+        fontSize="10"
+        fontWeight="500"
+      >
         {mid2}
       </text>
-      <text x={294} y={133} textAnchor="end" fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text
+        x={294}
+        y={133}
+        textAnchor="end"
+        fill="var(--color-text-muted)"
+        fontSize="10"
+        fontWeight="500"
+      >
         {totalLabel}
       </text>
     </svg>

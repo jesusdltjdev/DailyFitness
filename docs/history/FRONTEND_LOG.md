@@ -4,6 +4,10 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Barrido mecánico de hex a tokens en `src/mobile` (F-010)
+- Claude Code (worker), rama `chore/design-token-hex-sweep`: el informe contaba 320 hex que no son token; el recuento completo era 1070 literales (746 con valor de token, 324 sin él). Solo se tocó el subconjunto seguro: clases `bg|text|border|divide|ring|outline|from|via|to|fill|stroke-[#hex]` y atributos SVG `fill|stroke|stopColor="#hex"` cuyo valor es exactamente un token de `index.css` (469 clases + 113 atributos, 25 archivos) → 488 literales. Comprobado con las 28 capturas del recorrido principal a 390×844 con movimiento reducido: idénticas byte a byte antes y después.
+- Quedan 128 hex con valor de token en props y datos de JavaScript (`color="#007AFF"` de los iconos, `fill:` de gráficos SVG como objetos) y 360 sin token (azules `#EAF3FF` y `#005EC4`, rojos `#E02820`, fondos suaves de aviso…), que exigen decidir tokens nuevos o aceptar un cambio visual. `designTokenLeaks.test.ts` fija el techo en 488 y prohíbe literales con valor de token.
+
 ## [2026-12-18] — La trampa de foco no se salta los `<summary>` (auditoría de lógica web)
 - Claude Code (worker, Opus), rama `fix/focus-trap-summary`: `FOCUSABLE_SELECTOR` de `useModalA11y` añade `details > summary`. Comprobado en Chromium que en el cajón de evidencia de la demo los `summary` quedan entre enlaces DOI (la lista de referencias va al final) y ya se alcanzaban; el fallo aparece cuando ninguna cita tiene enlace: el único botón era a la vez primer y último elemento y Tab nunca salía de él. Prueba nueva en `useModalA11y.test.tsx` (falla en `main`); `phone-a11y.spec.ts` sin cambios y en verde.
 

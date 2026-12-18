@@ -275,7 +275,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#007AFF"
+          stroke="var(--color-domain-running)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeLinecap="round"
@@ -284,7 +284,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#E06500"
+          stroke="var(--color-domain-strength)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeDashoffset="-32.5"
@@ -294,7 +294,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#24A148"
+          stroke="var(--color-domain-nutrition)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeDashoffset="-65"
@@ -1353,7 +1353,7 @@ export function OnboardingFlow({
                 role="alert"
                 className="space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3.5 text-left"
               >
-                <p className="text-[13px] font-bold text-[#C41E16]">
+                <p className="text-[13px] font-bold text-macro-protein">
                   No se pudo crear tu plan inicial
                 </p>
                 <p className="text-[12px] leading-snug text-text-primary">{errorMessage}</p>
@@ -1365,7 +1365,7 @@ export function OnboardingFlow({
                   disabled={isSubmitting}
                   aria-busy={isSubmitting || undefined}
                   onClick={handleFinish}
-                  className="min-h-[44px] w-full rounded-full bg-[#C41E16] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] w-full rounded-full bg-macro-protein py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isSubmitting ? "Reintentando…" : "Reintentar"}
                 </button>

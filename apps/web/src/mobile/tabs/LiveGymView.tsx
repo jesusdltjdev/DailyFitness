@@ -217,7 +217,7 @@ export function LiveGymView({
           <button
             type="button"
             onClick={() => setFinishOpen(true)}
-            className="rounded-full bg-[#157A34] px-4 py-1.5 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#157A34]"
+            className="rounded-full bg-macro-carbs px-4 py-1.5 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-macro-carbs"
           >
             Finalizar
           </button>
@@ -446,7 +446,7 @@ export function LiveGymView({
                             ? "bg-domain-nutrition text-white"
                             : isActiveRow
                               ? "border-[1.5px] border-domain-running-ink bg-surface-card text-transparent"
-                              : "bg-[#E5E5EA] text-transparent"
+                              : "bg-border-hairline text-transparent"
                         }`}
                       >
                         <svg
@@ -494,7 +494,7 @@ export function LiveGymView({
             Reordenar
           </button>
         </div>
-        <p className="mt-1 text-[11px] text-[#6C6C72]">
+        <p className="mt-1 text-[11px] text-text-muted">
           Los cambios estructurales se preguntan al finalizar
         </p>
       </div>
@@ -581,7 +581,7 @@ export function LiveGymView({
                   });
                   setFinishOpen(false);
                 }}
-                className="rounded-[14px] bg-[#157A34] py-2.5 text-[12.5px] font-bold text-white"
+                className="rounded-[14px] bg-macro-carbs py-2.5 text-[12.5px] font-bold text-white"
               >
                 Guardar sesión
               </button>
