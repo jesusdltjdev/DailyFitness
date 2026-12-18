@@ -4,7 +4,7 @@ import {
   DASHBOARD_NETWORK_ERROR_MESSAGE,
   formatCompactWorkoutDateEs,
   formatIntegerEs,
-  WORKOUT_DISCIPLINE_LABELS,
+  workoutDisciplineLabel,
 } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
@@ -80,7 +80,7 @@ function summarizeApiWorkoutsForDay(
   const hasStrength = workouts.some((w) => w.discipline === "strength");
   const kind: CalendarDayKind = hasRun && hasStrength ? "dual" : hasRun ? "run" : "strength";
   const badge = kind === "dual" ? "Doble" : kind === "run" ? "Running" : "Fuerza";
-  const title = workouts.map((w) => WORKOUT_DISCIPLINE_LABELS[w.discipline]).join(" + ");
+  const title = workouts.map((w) => workoutDisciplineLabel(w.discipline)).join(" + ");
   const totalMin = workouts.reduce((sum, w) => sum + w.duration_min, 0);
   const totalDistM = workouts.reduce((sum, w) => sum + (w.distance_m ?? 0), 0);
   const detailParts: string[] = [];
@@ -179,7 +179,7 @@ function buildMonthFromWorkouts(
         id: `${w.date}-${w.discipline}-${w.duration_min}-${w.distance_m ?? 0}`,
         kind: (w.discipline === "strength" ? "strength" : "run") as "run" | "strength",
         dateShort: formatCompactWorkoutDateEs(w.date),
-        title: WORKOUT_DISCIPLINE_LABELS[w.discipline],
+        title: workoutDisciplineLabel(w.discipline),
         metrics: parts.join(" · "),
       };
     });
