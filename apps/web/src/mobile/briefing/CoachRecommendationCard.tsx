@@ -71,7 +71,7 @@ export function CoachRecommendationCard({
           <button
             type="button"
             onClick={onOpenEvidence}
-            className="rounded-full bg-surface-card px-3 py-2 text-[12.5px] font-semibold text-text-primary shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle"
+            className="min-h-[44px] rounded-full bg-surface-card px-3 py-2 text-[12.5px] font-semibold text-text-primary shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle"
           >
             Ver evidencia utilizada
           </button>
@@ -141,7 +141,7 @@ export function CoachRecommendationCard({
       <button
         type="button"
         onClick={onOpenEvidence}
-        className="w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="min-h-[44px] w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         Ver evidencia utilizada
       </button>

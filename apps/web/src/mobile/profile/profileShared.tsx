@@ -40,7 +40,7 @@ export function SettingsNavBar({
         type="button"
         onClick={onBack}
         aria-label={backAriaLabel}
-        className="-ml-1 flex items-center gap-0.5 justify-self-start whitespace-nowrap text-[16px] font-medium text-[#0066DB] hover:opacity-80"
+        className="hit-area relative -ml-1 flex items-center gap-0.5 justify-self-start whitespace-nowrap text-[16px] font-medium text-[#0066DB] hover:opacity-80"
       >
         <ChevronLeftIcon />
         {backLabel}
@@ -111,7 +111,7 @@ export function ToggleSwitch({ label, checked, onChange, disabled = false }: Tog
       onClick={() => {
         if (!disabled) onChange(!checked);
       }}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+      className={`hit-area relative h-7 w-12 shrink-0 rounded-full transition-colors ${
         checked ? "bg-[#24A148]" : "bg-[#E5E5EA]"
       } ${disabled ? "cursor-not-allowed opacity-55" : ""}`}
     >
@@ -255,8 +255,8 @@ export function ValueRow({ label, value, onClick, disabled = false }: ValueRowPr
         if (!disabled) onClick();
       }}
       aria-label={`${label} ${value}`}
-      className={`flex w-full items-center justify-between gap-3 py-2.5 text-left ${
-        disabled ? "cursor-not-allowed opacity-65" : ""
+      className={`flex min-h-11 w-full items-center justify-between gap-3 py-2.5 text-left ${
+        disabled ? "cursor-not-allowed" : ""
       }`}
     >
       <span className="text-[14px] font-medium text-text-primary">{label}</span>{" "}
