@@ -38,6 +38,9 @@ QUALITY_DOSE_FROM_WEEKS = (0, 7, 14)
 # No run longer than 110 % of the longest run of the 30 days before it (doc 11 section 2.2).
 RUN_CAP_DAYS = 30
 RUN_CAP_RATIO = 1.1
+# Recorded runs shorter than this are no evidence for the cap (an accidental start or a
+# warm-up file), and the cap never drops below it (DailyFitness convention [P], audit O-4).
+MIN_CAP_RUN_MIN = 10.0
 
 type ChangeReason = Literal["consistency", "sustained_consistency", "inactivity"]
 
@@ -171,14 +174,15 @@ type DatedMinutes = tuple[tuple[date, float], ...]
 
 
 def max_run_minutes(recorded: DatedMinutes, planned: DatedMinutes, day: date) -> float | None:
-    """110 % of the longest run in the 30 days before `day`, in whole minutes; None without
-    a recorded run in that window. Planned runs of the same plan count once there is one."""
+    """110 % of the longest run in the 30 days before `day`, in whole minutes and never under
+    10; None without a recorded run of 10+ minutes in that window. Planned runs of the same
+    plan count once there is one."""
     since = day - timedelta(days=RUN_CAP_DAYS)
-    recorded_in = [m for d, m in recorded if since <= d < day]
+    recorded_in = [m for d, m in recorded if since <= d < day and m >= MIN_CAP_RUN_MIN]
     if not recorded_in:
         return None
     longest = max(recorded_in + [m for d, m in planned if since <= d < day])
-    return float(floor(round(longest * RUN_CAP_RATIO, 6)))
+    return max(MIN_CAP_RUN_MIN, float(floor(round(longest * RUN_CAP_RATIO, 6))))
 
 
 @dataclass(frozen=True, slots=True)
