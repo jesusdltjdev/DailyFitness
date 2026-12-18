@@ -44,7 +44,7 @@ Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 - **Safety by construction:** a pure-Python domain engine (99.9 % coverage, 90 % enforced) bounds every session; the model proposes, the code re-checks.
 - **Tested and gated:** 2,500+ API tests and 400+ web tests; five required CI checks on `main`, CodeQL and a generated, contract-first API client.
 - **Evidence-backed RAG:** `pgvector` HNSW plus full-text search fused with RRF; every session cites its sources. Groq eval: 11/11 profiles pass the safety guardrails (p95 2.2 s), but only 2/11 cite text that truly supports the claim ([#403](https://github.com/jesusdltjdev/DailyFitness/issues/403)).
-- **Spec-driven delivery:** 16 functional and 11 non-functional requirements, 11 use cases, 18 ADRs, 32 W3C design tokens, 11 SemVer releases (`v0.1.0` to `v0.6.4`).
+- **Spec-driven delivery:** 16 functional and 11 non-functional requirements, 11 use cases, 18 ADRs, 32 W3C design tokens, 12 SemVer releases (`v0.1.0` to `v0.6.5`).
 
 **Stack:** `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind 4` · `FastAPI` · `Python 3.14` · `Pydantic 2` · `PostgreSQL 17` · `pgvector` · `LangGraph` · `Vercel` · `Neon` · `GitHub Actions` · `Playwright` · `Docker Compose`
 
@@ -346,7 +346,7 @@ Las fusiones a `main` son automáticas una vez superados los *checks* ([`ADR-009
 
 ## Estado del proyecto
 
-Versión actual: **v0.6.4** ([notas](CHANGELOG.md)). Lo último desplegado en producción es `b3cf2d4` (2026-12-18, etiqueta `v0.6.4`), con la migración 017 como última aplicada en Neon y los datos Demo al día (flujo `deploy.yml`, comprobaciones de humo superadas). Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
+Versión actual: **v0.6.5** ([notas](CHANGELOG.md)). Lo último desplegado en producción es `3913c09` (2026-12-18, etiqueta `v0.6.5`), con la migración 017 como última aplicada en Neon y los datos Demo al día (flujo `deploy.yml`, comprobaciones de humo superadas). Las versiones etiquetadas y publicadas están en [*Releases*](https://github.com/jesusdltjdev/DailyFitness/releases); el despliegue de una versión es siempre manual. Esta sección describe lo que está verificado y lo que no, sin adornos.
 
 **Demo pública en vivo (producción):** el Coach en vivo está **activado** (`LIVE_PROVIDER=groq`, `ENABLE_LIVE_DEMO=true`), con Groq (EE. UU., plan gratuito) y solo datos inventados. Presupuesto diario de 90 llamadas al proveedor (12 por IP; una ejecución reserva hasta 4) y `LIVE_TPM_LIMIT=8000` (valores fijados en el despliegue según el [doc 12](docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md); por defecto en el código: 200 y 20): sale **aproximadamente una respuesta en vivo por minuto**; el resto son *snapshots* guardados **por diseño**, no un fallo.
 
