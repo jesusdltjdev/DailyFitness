@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { PlanVariant as ApiPlanVariant, PlanAdvanceRequest } from "../api/client";
+import type { BriefingSlideId } from "./briefing/briefingModel";
 import {
   buildPlanBlockSummary,
   DAILY_DECISION_NETWORK_ERROR_MESSAGE,
@@ -173,6 +174,7 @@ export function createInitialMockState(
     activeScenarioId: scenarioId,
     activeTab: "resumen",
     activeOverlay: null,
+    briefingStartSlide: null,
     activeDetail: null,
     detailReturnTo: "entreno",
     selectedRunHistoryId: null,
@@ -302,6 +304,7 @@ export function createMockStoreReducer(
         return {
           ...state,
           activeOverlay: action.overlay,
+          briefingStartSlide: action.startSlide ?? null,
         };
 
       case "SET_DETAIL":
@@ -1019,7 +1022,7 @@ export interface MockStoreContextValue {
   switchScenario: (scenarioId: ScenarioId) => void;
   resetScenario: () => void;
   setActiveTab: (tab: MobileTab) => void;
-  setOverlay: (overlay: MobileOverlay) => void;
+  setOverlay: (overlay: MobileOverlay, options?: { startSlide?: BriefingSlideId }) => void;
   setDetail: (detail: MobileDetailView | null, options?: SetDetailOptions) => void;
   setResumenTrainingPage: (page: number) => void;
   loadMissedSessionAdjustment: () => Promise<boolean>;
@@ -1146,9 +1149,12 @@ export function MockStoreProvider({
     dispatch({ type: "SET_ACTIVE_TAB", tab });
   }, []);
 
-  const setOverlay = useCallback((overlay: MobileOverlay) => {
-    dispatch({ type: "SET_OVERLAY", overlay });
-  }, []);
+  const setOverlay = useCallback(
+    (overlay: MobileOverlay, options?: { startSlide?: BriefingSlideId }) => {
+      dispatch({ type: "SET_OVERLAY", overlay, startSlide: options?.startSlide });
+    },
+    [],
+  );
 
   const setDetail = useCallback((detail: MobileDetailView | null, options?: SetDetailOptions) => {
     dispatch({

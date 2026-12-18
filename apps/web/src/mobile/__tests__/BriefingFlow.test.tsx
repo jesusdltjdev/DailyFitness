@@ -260,6 +260,7 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     activeScenarioId: scenarioId,
     activeTab: "resumen",
     activeOverlay: "briefing",
+    briefingStartSlide: null,
     activeDetail: null,
     profile,
     baseNutrition: structuredClone(profile.nutrition),

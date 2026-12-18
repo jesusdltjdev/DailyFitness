@@ -98,7 +98,8 @@ function ActiveScreen() {
     state;
 
   if (activeOverlay === "briefing") {
-    return <BriefingFlow />;
+    // Keyed so a tour step that jumps to another profile or slide opens a fresh briefing.
+    return <BriefingFlow key={`${state.activeScenarioId}:${state.briefingStartSlide ?? ""}`} />;
   }
 
   if (activeOverlay === "perfil") {

@@ -13,6 +13,9 @@ import {
   resolveShellLayoutMode,
   type ShellLayoutMode,
 } from "./shellLayout";
+import { AboutProject } from "./tour/AboutProject";
+import { TourLaptopEntry, TourMobileEntry, TourMobileSheet } from "./tour/ShowcaseTour";
+import { useShowcaseTour } from "./tour/useShowcaseTour";
 import { type AccentTone, MOBILE_AI_NOTICE, type ScenarioId, SESSION_ONLY_NOTICE } from "./types";
 
 const FOCUSABLE_SELECTOR =
@@ -376,6 +379,8 @@ function ActiveProfileGuideSection({
         <p className="text-[11px] leading-relaxed text-text-secondary">{MOBILE_AI_NOTICE}</p>
       </div>
 
+      <AboutProject />
+
       {showSimulatedCaption && (
         <p className="text-[11px] font-medium text-text-muted">
           Vista móvil simulada (390×844) · Sin cuentas ni escritura en base de datos
@@ -572,6 +577,8 @@ function ShowcaseShellInner() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const tour = useShowcaseTour();
+  const closeTour = tour.close;
 
   const hideTabBar =
     activeOverlay !== null ||
@@ -598,10 +605,16 @@ function ShowcaseShellInner() {
     }
   }, [layoutMode, isMobileDrawerOpen]);
 
+  // The popover (laptop) and the sheet (phone) are different surfaces: never carry one across.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: layoutMode is the trigger, not a value read inside
+  useEffect(() => {
+    closeTour();
+  }, [layoutMode, closeTour]);
+
   if (layoutMode === "mobile") {
     const mobileTopBar = (
       <header className="phone-safe-top phone-safe-x z-30 shrink-0 border-b border-border-hairline bg-surface-card/95 backdrop-blur-md">
-        <div className="flex h-12 items-center justify-between px-2">
+        <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center px-2">
           <button
             ref={menuButtonRef}
             type="button"
@@ -609,7 +622,7 @@ function ShowcaseShellInner() {
             aria-expanded={isMobileDrawerOpen}
             aria-controls="mobile-demo-drawer"
             onClick={() => setIsMobileDrawerOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-surface-subtle active:bg-border-hairline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="flex h-11 w-11 items-center justify-center justify-self-start rounded-full text-text-primary transition-colors hover:bg-surface-subtle active:bg-border-hairline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
@@ -621,37 +634,43 @@ function ShowcaseShellInner() {
             </svg>
           </button>
 
-          <div className="flex items-center gap-2 pr-3">
+          <div className="flex items-center gap-2">
             <DailyFitnessMark />
             <span className="text-[15.5px] font-bold tracking-tight text-text-primary">
               DailyFitness
             </span>
           </div>
 
-          <span className="w-11 shrink-0" aria-hidden="true" />
+          <div className="flex justify-end pr-1">
+            <TourMobileEntry tour={tour} />
+          </div>
         </div>
       </header>
     );
 
     const mobileDrawer = (
-      <MobileMenuDrawer
-        isOpen={isMobileDrawerOpen}
-        onClose={() => setIsMobileDrawerOpen(false)}
-        returnFocusRef={menuButtonRef}
-        activeScenarioId={activeScenarioId}
-        onSelectScenario={switchScenario}
-        onResetScenario={resetScenario}
-        displayName={profile.displayName}
-        profileSummary={profile.profileSummary}
-        checklist={profile.checklist}
-        sessionLogs={sessionLogs}
-      />
+      <>
+        <MobileMenuDrawer
+          isOpen={isMobileDrawerOpen}
+          onClose={() => setIsMobileDrawerOpen(false)}
+          returnFocusRef={menuButtonRef}
+          activeScenarioId={activeScenarioId}
+          onSelectScenario={switchScenario}
+          onResetScenario={resetScenario}
+          displayName={profile.displayName}
+          profileSummary={profile.profileSummary}
+          checklist={profile.checklist}
+          sessionLogs={sessionLogs}
+        />
+        <TourMobileSheet tour={tour} />
+      </>
     );
 
     return (
       <main
         data-testid="showcase-shell"
         data-shell-mode="mobile"
+        data-tour-highlight={tour.highlightsEvidence ? "evidence" : undefined}
         data-phone-focused={isPhoneFocused ? "true" : "false"}
         className="h-dvh w-full overflow-hidden bg-surface-canvas text-text-primary"
       >
@@ -678,6 +697,7 @@ function ShowcaseShellInner() {
     <div
       data-testid="showcase-shell"
       data-shell-mode={layoutMode}
+      data-tour-highlight={tour.highlightsEvidence ? "evidence" : undefined}
       data-phone-focused={isPhoneFocused ? "true" : "false"}
       className="flex h-dvh w-full flex-col overflow-hidden bg-surface-canvas text-text-primary"
       style={{
@@ -702,6 +722,7 @@ function ShowcaseShellInner() {
             <span className="hidden text-[12px] font-medium text-text-muted md:inline">
               Cambios guardados solo en esta sesión
             </span>
+            <TourLaptopEntry tour={tour} />
             <button
               type="button"
               onClick={resetScenario}
