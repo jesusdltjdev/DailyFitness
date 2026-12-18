@@ -1,8 +1,0 @@
-{
-  "name": "vercel-cli-pinned",
-  "private": true,
-  "description": "Exact Vercel CLI for deploy.yml, installed with npm ci from package-lock.json (audit A-10).",
-  "dependencies": {
-    "vercel": "68.7.0"
-  }
-}

@@ -34,20 +34,6 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
-  # The Vercel CLI that deploy.yml installs with npm ci (tools/vercel-cli/package-lock.json).
-  - package-ecosystem: "npm"
-    directory: "/tools/vercel-cli"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "05:00"
-      timezone: "Europe/Madrid"
-    open-pull-requests-limit: 1
-    cooldown:
-      default-days: 3
-    commit-message:
-      prefix: "chore(deps)"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
