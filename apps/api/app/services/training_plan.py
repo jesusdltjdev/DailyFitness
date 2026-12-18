@@ -13,6 +13,7 @@ from app.domain.plan_rules import (
     keeps_logged_today,
     recorded_session_kind,
 )
+from app.schemas.training_goal import WEEK, TrainingGoal
 from app.services.dashboard import build_coach_context
 
 
@@ -72,8 +73,15 @@ def _fixed_days(history: AthleteHistory, start: date, today: date) -> dict[date,
     return fixed
 
 
-def build_plan_inputs(history: AthleteHistory) -> PlanInputs:
-    """`history` needs at least one night of biometrics."""
+def _training_days(goal: TrainingGoal | None) -> frozenset[int]:
+    if goal is None:
+        return frozenset(range(len(WEEK)))
+    return frozenset(WEEK.index(day) for day in goal.weekdays)
+
+
+def build_plan_inputs(history: AthleteHistory, goal: TrainingGoal | None = None) -> PlanInputs:
+    """`history` needs at least one night of biometrics. Without a stored goal every weekday
+    is a training day."""
     context = build_coach_context(history, "planned_workout")
     start = context.as_of - timedelta(days=context.as_of.weekday())
     return PlanInputs(
@@ -84,4 +92,5 @@ def build_plan_inputs(history: AthleteHistory) -> PlanInputs:
         run_kcal_per_min=_rate(history.workouts, "running", DEFAULT_RUN_KCAL_PER_MIN),
         strength_kcal_per_min=_rate(history.workouts, "strength", DEFAULT_STRENGTH_KCAL_PER_MIN),
         hard_before_start=_history_day(history, start - timedelta(days=1)).is_hard,
+        available_days=_training_days(goal),
     )

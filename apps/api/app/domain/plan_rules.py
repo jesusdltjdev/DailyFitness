@@ -112,6 +112,9 @@ class PlanLimits:
     # today cannot be one of them (`blocked_kinds_today`). -1 means no limit.
     today: int = -1
     today_blocked: frozenset[str] = frozenset()
+    # Plan day indexes on weekdays the athlete cannot train (ADR-012): a free day there is
+    # rest, a day fixed by history stays as it happened.
+    unavailable: frozenset[int] = frozenset()
 
     @property
     def rules(self) -> LevelRules:
@@ -260,6 +263,11 @@ def _spacing_problems(
         and kinds[day + 1] in HARD_KINDS
         and not (fixed[day] and fixed[day + 1])
     ]
+    problems += [
+        (f"UNAVAILABLE_DAY: {day_label(day)} must be rest (not a training day)", 1)
+        for day in sorted(limits.unavailable)
+        if 0 <= day < PLAN_DAYS and kinds[day] != "rest" and not fixed[day]
+    ]
     today = limits.today
     if 0 <= today < PLAN_DAYS and not fixed[today] and kinds[today] in limits.today_blocked:
         message = f"SAFETY_LIMIT: {day_label(today)} cannot be {kinds[today]} under today's safety"
@@ -342,6 +350,69 @@ def _replacement(kind: str, run_days_pass: bool, blocked: frozenset[str]) -> str
     return RUN_DAY_REPLACEMENT.get(kind, "rest") if kind in RUN_DAY_KINDS else None
 
 
+def rest_unavailable_days(kinds: list[str], fixed: list[bool], limits: PlanLimits) -> list[str]:
+    """Free days on a weekday the athlete cannot train become rest."""
+    return [
+        "rest" if day in limits.unavailable and not fixed[day] else kind
+        for day, kind in enumerate(kinds)
+    ]
+
+
+# What a session moved off a day the athlete cannot train may replace on a training day, most
+# needed first: it takes a rest day when no rule breaks, or a less needed session when that
+# fixes a rule (a beginner's only quality day on the only training day).
+MOVE_ORDER = (
+    "quality_run",
+    "interval_run",
+    "long_run",
+    "double_run_strength",
+    "easy_run",
+    "strength",
+)
+
+
+def _move_targets(day: int, fixed: list[bool], limits: PlanLimits) -> list[int]:
+    """Free training days of the same week, nearest first."""
+    week = range(day // WEEK_DAYS * WEEK_DAYS, (day // WEEK_DAYS + 1) * WEEK_DAYS)
+    free = [t for t in week if not fixed[t] and t not in limits.unavailable]
+    return sorted(free, key=lambda target: (abs(target - day), target))
+
+
+def move_to_training_days(
+    kinds: list[str],
+    fixed: list[bool],
+    *,
+    hard_before_start: bool = False,
+    limits: PlanLimits = PlanLimits(),
+) -> list[str]:
+    """Each free session on a day the athlete cannot train moves to a training day of the
+    same week where it breaks no new rule (`MOVE_ORDER`); the ones that fit nowhere rest.
+    For the deterministic template, so the week keeps its key sessions."""
+    moved = rest_unavailable_days(kinds, fixed, limits)
+
+    def size(candidate: list[str]) -> int:
+        return _spacing_size(candidate, fixed, hard_before_start=hard_before_start, limits=limits)
+
+    for day, kind in enumerate(kinds):
+        if moved[day] == kind or kind not in MOVE_ORDER:
+            continue
+        count = size(moved)
+        for target in _move_targets(day, fixed, limits):
+            current = moved[target]
+            on_rest = current == "rest"
+            less_needed = current in MOVE_ORDER and MOVE_ORDER.index(current) > MOVE_ORDER.index(
+                kind
+            )
+            if not (on_rest or less_needed):
+                continue
+            candidate = [*moved[:target], kind, *moved[target + 1 :]]
+            new_count = size(candidate)
+            if new_count < count or (on_rest and new_count == count):
+                moved = candidate
+                break
+    return moved
+
+
 def drop_hard_days(
     kinds: list[str],
     fixed: list[bool],
@@ -351,8 +422,8 @@ def drop_hard_days(
 ) -> list[str]:
     """Turns free hard days into easy runs, then free run days into rest (or strength),
     in date order, only where that shrinks a broken rule. Days fixed by history never
-    change."""
-    repaired = list(kinds)
+    change; free days the athlete cannot train always become rest first."""
+    repaired = rest_unavailable_days(kinds, fixed, limits)
     count = _spacing_size(repaired, fixed, hard_before_start=hard_before_start, limits=limits)
     for run_days_pass in (False, True):
         for day in range(PLAN_DAYS):

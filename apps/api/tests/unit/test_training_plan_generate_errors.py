@@ -6,6 +6,7 @@ steps are replaced, so these tests need neither Postgres nor a provider key.
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -16,8 +17,10 @@ import app.api.training_plan as training_plan
 from app.agent.contracts import TrainingPlan
 from app.agent.graph import NoEvidenceError
 from app.agent.llm import LLMError
+from app.agent.training_plan import PlanInputs
 from app.config import Settings
 from app.main import create_app
+from app.schemas.training_goal import TrainingGoal
 from tests.unit.test_training_plan import INPUTS, fallback_plan
 
 URL = "/api/v1/training-plan/generate"
@@ -25,6 +28,12 @@ BODY = {"user_id": "personal-x"}
 BYOK = {"X-LLM-Provider": "gemini", "X-LLM-API-Key": "sk-inert-placeholder"}
 # Syntactically valid and never connected to: the Pool dependency only refuses None.
 UNUSED_DB_URL = "postgresql://unit:test@127.0.0.1:1/never_used"
+GOAL = TrainingGoal(
+    goal="10k",
+    weekdays=["monday", "tuesday", "wednesday", "saturday"],
+    long_run_day="saturday",
+    gym=True,
+)
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +51,12 @@ def own_history(*, demo: bool = False, nights: int = 1) -> Any:
     return SimpleNamespace(user=SimpleNamespace(is_demo=demo), biometrics=[object()] * nights)
 
 
+def plan_inputs(history: Any, goal: TrainingGoal | None) -> PlanInputs:
+    """The stored goal's weekdays reach the plan (F-013)."""
+    assert goal is GOAL
+    return replace(INPUTS, available_days=frozenset({0, 1, 2, 5}))
+
+
 @pytest.fixture
 def stored(monkeypatch: pytest.MonkeyPatch) -> list[TrainingPlan]:
     """Replaces everything around the generation; returns what would be written."""
@@ -49,7 +64,8 @@ def stored(monkeypatch: pytest.MonkeyPatch) -> list[TrainingPlan]:
     monkeypatch.setattr(training_plan, "rls_transaction", fake_transaction)
     monkeypatch.setattr(training_plan, "refresh_levels", lambda conn, user_id: None)
     monkeypatch.setattr(training_plan, "fetch_history", lambda conn, user_id: own_history())
-    monkeypatch.setattr(training_plan, "build_plan_inputs", lambda history: INPUTS)
+    monkeypatch.setattr(training_plan, "fetch_training_goal", lambda conn, user_id: GOAL)
+    monkeypatch.setattr(training_plan, "build_plan_inputs", plan_inputs)
     monkeypatch.setattr(training_plan, "pooled_retriever", lambda pool: object())
     monkeypatch.setattr(
         training_plan, "upsert_training_plan", lambda conn, user_id, plan: saved.append(plan)
@@ -139,4 +155,5 @@ def test_a_generated_plan_is_stored_and_returned(
     assert response.status_code == 200, response.text
     assert TrainingPlan.model_validate(response.json()) == plan
     assert stored == [plan]
-    assert seen == {"inputs": INPUTS, "source_mode": "live_byok"}
+    weekdays_of_the_goal = replace(INPUTS, available_days=frozenset({0, 1, 2, 5}))
+    assert seen == {"inputs": weekdays_of_the_goal, "source_mode": "live_byok"}

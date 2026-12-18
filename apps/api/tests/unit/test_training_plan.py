@@ -17,7 +17,7 @@ from app.agent.training_plan import (
 from app.db.history import NutritionRow, PlanDayRow
 from app.domain.athlete_level import AthleteProfile
 from app.domain.models import SafetyFlag
-from app.domain.plan_rules import HARD_KINDS, spacing_violations
+from app.domain.plan_rules import HARD_KINDS, WEEKDAYS, spacing_violations
 from app.services.dashboard import build_coach_context
 from app.services.training_plan import build_plan_inputs
 from tests.evals.profiles import EVAL_CASES
@@ -232,6 +232,7 @@ def test_plan_prompt_is_numeric_identifier_free_and_locked() -> None:
         "start_date",
         "today",
         "day_before_start_hard",
+        "training_days",
         "today_cannot_be",
         "fixed_days",
         "level_rules",
@@ -239,6 +240,7 @@ def test_plan_prompt_is_numeric_identifier_free_and_locked() -> None:
     assert request["today_cannot_be"] == []
     assert request["today"] == {"week": 1, "day": "saturday"}
     assert request["day_before_start_hard"] is False
+    assert request["training_days"] == list(WEEKDAYS)  # no stored goal: every day
     assert [(d["week"], d["day"]) for d in request["fixed_days"]] == [
         (1, "monday"),
         (1, "tuesday"),

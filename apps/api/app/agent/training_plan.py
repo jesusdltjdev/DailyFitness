@@ -43,6 +43,7 @@ from app.domain.plan_rules import (
     drop_hard_days,
     fueling_profile,
     light_gym_days,
+    move_to_training_days,
     planned_run_minutes,
     session_kcal,
     spacing_violations,
@@ -113,6 +114,7 @@ for every day from monday to sunday.
 
 Hard rules:
 - Days listed in plan_request.fixed_days already happened: copy their kind unchanged.
+- Every other day on a weekday not in plan_request.training_days is rest.
 - Never put two hard days (quality_run, interval_run, long_run) in a row, also across \
 weeks (sunday then monday) and right after a fixed hard day (a fixed day with "hard": true \
 is one too). If \
@@ -193,6 +195,8 @@ class PlanInputs:
     strength_kcal_per_min: float
     # The history day before start_date was hard: the first plan day cannot be hard.
     hard_before_start: bool = False
+    # Weekdays the athlete can train (0 = monday), from the stored goal (ADR-012).
+    available_days: frozenset[int] = frozenset(range(WEEK_DAYS))
 
     def dates(self) -> list[date]:
         return [self.start_date + timedelta(days=i) for i in range(PLAN_DAYS)]
@@ -212,6 +216,9 @@ class PlanInputs:
             interval_gym_days=interval_gym_days,
             today=(self.context.as_of - self.start_date).days,
             today_blocked=blocked_kinds_today(self.safety),
+            unavailable=frozenset(
+                i for i in range(PLAN_DAYS) if i % WEEK_DAYS not in self.available_days
+            ),
         )
 
     def fixed_mask(self) -> list[bool]:
@@ -260,6 +267,7 @@ def build_plan_prompt(inputs: PlanInputs, evidence: list[RetrievedChunk]) -> str
             "start_date": inputs.start_date.isoformat(),
             "today": _day_ref(dates.index(inputs.context.as_of)),
             "day_before_start_hard": inputs.hard_before_start,
+            "training_days": [WEEKDAYS[d] for d in sorted(inputs.available_days)],
             "today_cannot_be": sorted(inputs.limits().today_blocked),
             "fixed_days": [
                 {**_day_ref(i), "kind": inputs.fixed[day].kind}
@@ -324,14 +332,16 @@ def _template(inputs: PlanInputs) -> list[PlannedSessionKind]:
 
 
 def fallback_plan_draft(inputs: PlanInputs, cited: list[str]) -> PlanDraft:
-    """Template weeks around the fixed days; deterministic and inside every spacing and
-    level rule."""
-    kinds = drop_hard_days(
+    """Template weeks around the fixed days, their sessions moved to the training days;
+    deterministic and inside every spacing and level rule."""
+    fixed, limits = inputs.fixed_mask(), inputs.limits()
+    moved = move_to_training_days(
         _with_history(_template(inputs), inputs),
-        inputs.fixed_mask(),
+        fixed,
         hard_before_start=inputs.hard_before_start,
-        limits=inputs.limits(),
+        limits=limits,
     )
+    kinds = drop_hard_days(moved, fixed, hard_before_start=inputs.hard_before_start, limits=limits)
     return PlanDraft(week_focus=list(FALLBACK_FOCUS), day_kinds=kinds, cited_chunk_ids=cited)
 
 
