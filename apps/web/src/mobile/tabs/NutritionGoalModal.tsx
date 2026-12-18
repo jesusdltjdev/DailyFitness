@@ -40,7 +40,7 @@ export function NutritionGoalModal({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={onClose}
-              className="text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Cancelar
             </button>
@@ -48,7 +48,7 @@ export function NutritionGoalModal({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={handleSave}
-              className="text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Guardar
             </button>

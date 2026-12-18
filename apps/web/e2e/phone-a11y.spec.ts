@@ -227,6 +227,29 @@ test.describe("reduced motion", () => {
   });
 });
 
+/** Enabled controls whose hit area (box or ::after extension) is below 44x44 CSS px. */
+async function undersizedControls(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("button, a[href], select, summary, [role=tab]")]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled;
+      })
+      .map((el) => {
+        // Count the ::after hit-area extension (the hit-area utility and compact links use it).
+        const after = getComputedStyle(el, "::after");
+        const extra = after.position === "absolute" ? after : null;
+        const box = el.getBoundingClientRect();
+        const width = Math.max(box.width, Number.parseFloat(extra?.width ?? "0"));
+        const height = Math.max(box.height, Number.parseFloat(extra?.height ?? "0"));
+        const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30);
+        return { name, width: Math.round(width), height: Math.round(height) };
+      })
+      .filter(({ width, height }) => width < 44 || height < 44)
+      .map(({ name, width, height }) => `${name} ${width}x${height}`),
+  );
+}
+
 test.describe("touch targets (native 390x844 layout)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -235,25 +258,63 @@ test.describe("touch targets (native 390x844 layout)", () => {
     const undersized = new Set<string>();
     for (const tab of ["Resumen", "Entreno", "Nutrición", "Salud"]) {
       await page.getByRole("tab", { name: tab, exact: true }).click();
-      const found = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>("button, a[href], select, [role=tab]")]
-          .filter((el) => {
-            const box = el.getBoundingClientRect();
-            return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled;
-          })
-          .map((el) => {
-            // Count the ::after hit-area extension some compact links use.
-            const after = getComputedStyle(el, "::after");
-            const extra = after.position === "absolute" ? after : null;
-            const box = el.getBoundingClientRect();
-            const width = Math.max(box.width, Number.parseFloat(extra?.width ?? "0"));
-            const height = Math.max(box.height, Number.parseFloat(extra?.height ?? "0"));
-            const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30);
-            return { name, width: Math.round(width), height: Math.round(height) };
-          })
-          .filter(({ width, height }) => width < 44 || height < 44),
-      );
-      for (const item of found) undersized.add(`${tab}: ${item.name} ${item.width}x${item.height}`);
+      for (const item of await undersizedControls(page)) undersized.add(`${tab}: ${item}`);
+    }
+    expect([...undersized], "controls under 44x44").toEqual([]);
+  });
+
+  test("Live Gym, plan sheet, briefing, Evidence Drawer and nutrition modals reach 44x44", async ({
+    page,
+  }) => {
+    const phone = await openShowcase(page);
+    const undersized = new Set<string>();
+    const check = async (screen: string) => {
+      for (const item of await undersizedControls(page)) undersized.add(`${screen}: ${item}`);
+    };
+
+    await selectTab(phone, "Entreno");
+    await phone.getByRole("button", { name: /Ver 4 sem/ }).click();
+    await expect(phone.getByRole("dialog", { name: "Plan de 4 semanas" })).toBeVisible();
+    await check("plan sheet");
+    await page.keyboard.press("Escape");
+
+    await phone.getByRole("button", { name: "Empezar entrenamiento" }).click();
+    await expect(phone.getByTestId("live-gym-view")).toBeVisible();
+    await check("Live Gym");
+    await phone
+      .getByRole("button", { name: /Volver/ })
+      .first()
+      .click();
+
+    await selectTab(phone, "Nutrición");
+    await phone.getByRole("button", { name: "Ajustar meta nutricional" }).click();
+    await check("nutrition goal modal");
+    await phone.getByRole("button", { name: "Cancelar" }).click();
+
+    await selectTab(phone, "Resumen");
+    await advanceBriefing(phone, 5);
+    await phone
+      .getByTestId("coach-recommendation-card")
+      .getByRole("button", { name: "Ver evidencia utilizada" })
+      .click();
+    await expect(phone.getByRole("dialog", { name: "Evidencia utilizada" })).toBeVisible();
+    await check("briefing + Evidence Drawer");
+
+    expect([...undersized], "controls under 44x44").toEqual([]);
+  });
+
+  test("onboarding steps keep 44x44 chips and steppers", async ({ page }) => {
+    const phone = await openShowcase(page);
+    await page.getByRole("button", { name: "Menú" }).click();
+    await page
+      .getByRole("dialog", { name: "Menú de escenarios demo" })
+      .getByRole("button", { name: /Onboarding \(8 pasos\)/ })
+      .click();
+    const undersized = new Set<string>();
+    await phone.getByRole("button", { name: "Empezar configuración" }).click();
+    for (let step = 2; step <= 8; step += 1) {
+      for (const item of await undersizedControls(page)) undersized.add(`step ${step}: ${item}`);
+      if (step < 8) await phone.getByRole("button", { name: "Continuar" }).click();
     }
     expect([...undersized], "controls under 44x44").toEqual([]);
   });

@@ -491,7 +491,7 @@ function MobileMenuDrawer({
             type="button"
             aria-label="Cerrar menú"
             onClick={closeAndRestoreFocus}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-subtle text-text-primary transition-colors hover:bg-border-hairline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="hit-area relative flex h-9 w-9 items-center justify-center rounded-full bg-surface-subtle text-text-primary transition-colors hover:bg-border-hairline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path
@@ -515,7 +515,7 @@ function MobileMenuDrawer({
                 onResetScenario();
                 closeAndRestoreFocus();
               }}
-              className="shrink-0 rounded-full border border-border-hairline bg-surface-card px-3 py-1 text-[11.5px] font-semibold text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+              className="hit-area relative shrink-0 rounded-full border border-border-hairline bg-surface-card px-3 py-1 text-[11.5px] font-semibold text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
             >
               Reiniciar sesión
             </button>

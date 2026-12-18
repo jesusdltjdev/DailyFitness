@@ -635,8 +635,10 @@ export function ResumenTab() {
                             <>
                               {/* Structured interval intensity block bars */}
                               <div
+                                data-testid="resumen-structure-strip"
+                                role="img"
+                                aria-label="Estructura ilustrativa de la sesión: calentamiento, cinco series con pausas y vuelta a la calma"
                                 className="mt-3 flex h-[34px] items-end gap-1"
-                                aria-hidden="true"
                               >
                                 <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
                                 <div
@@ -670,6 +672,31 @@ export function ResumenTab() {
                                 />
                                 <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
                               </div>
+                              <ul
+                                data-testid="resumen-structure-legend"
+                                aria-hidden="true"
+                                className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] font-medium text-text-secondary"
+                              >
+                                <li className="inline-flex items-center gap-1">
+                                  <span className="h-1.5 w-3 rounded-[2px] bg-[#85BEFF]" />
+                                  Calentamiento
+                                </li>
+                                <li className="inline-flex items-center gap-1">
+                                  <span
+                                    className={`h-1.5 w-3 rounded-[2px] ${
+                                      isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    }`}
+                                  />
+                                  Series
+                                </li>
+                                <li className="inline-flex items-center gap-1">
+                                  <span className="h-1.5 w-3 rounded-[2px] bg-[#D1D1D6]" />
+                                  Pausas y vuelta a la calma
+                                </li>
+                                <li className="basis-full text-text-muted">
+                                  Estructura ilustrativa de la sesión
+                                </li>
+                              </ul>
                             </>
                           )}
                         </button>
@@ -774,7 +801,7 @@ export function ResumenTab() {
                   {latestActivity.dateLabel}
                 </p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className="tabular-nums truncate text-[11.5px] font-semibold text-text-primary">
+                  <span className="tabular-nums line-clamp-2 min-w-0 text-[11.5px] font-semibold text-text-primary">
                     {latestActivity.metricsSummary}
                   </span>
                   <span className="shrink-0 rounded-full bg-[#EAF3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#005EC4]">

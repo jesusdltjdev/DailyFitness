@@ -23,7 +23,7 @@
   --color-macro-protein: #c41e16;
   --color-macro-carbs: #157a34;
   --color-macro-fat: #ca8a04;
-  --color-macro-fat-ink: #9a6700;
+  --color-macro-fat-ink: #8a5c00;
 
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui,
@@ -48,6 +48,20 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Grows the pointer hit area to at least 44x44 CSS px (WCAG 2.5.5) without changing size or layout.
+   The element must be positioned (relative, absolute, fixed or sticky). */
+@utility hit-area {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Containing block for phone overlays/modals: traps both absolute and fixed descendants inside the device screen */

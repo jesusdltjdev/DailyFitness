@@ -208,7 +208,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
             onClick={() => {
               void handleConfirm();
             }}
-            className="text-[16px] font-semibold text-[#0066DB] hover:opacity-80 disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
+            className="hit-area relative text-[16px] font-semibold text-[#0066DB] hover:opacity-80 disabled:cursor-not-allowed disabled:text-[#6C6C72]"
           >
             {isSubmitting ? "Guardando..." : "Guardar"}
           </button>
@@ -257,7 +257,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
                   selected
                     ? "border-[#0066DB] bg-[#EAF3FF] text-[#0066DB]"
                     : "border-[#E5E5EA] bg-[#F5F5F9] text-text-primary"
-                } ${isReadOnly ? "cursor-not-allowed opacity-75" : ""}`}
+                } ${isReadOnly ? "cursor-not-allowed" : ""}`}
               >
                 {label}
                 {selected && (
@@ -308,18 +308,18 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
                 aria-pressed={selected}
                 onClick={() => toggleDay(day)}
                 className={`flex flex-col items-center gap-1 ${
-                  isReadOnly ? "cursor-not-allowed opacity-75" : ""
+                  isReadOnly ? "cursor-not-allowed" : ""
                 }`}
               >
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                    selected ? "bg-[#0066DB] text-white" : "bg-[#E5E5EA] text-[#8E8E93]"
-                  }`}
+                    selected ? "bg-[#0066DB] text-white" : "bg-[#E5E5EA] text-[#6C6C72]"
+                  } ${isReadOnly ? "opacity-75" : ""}`}
                 >
                   {selected ? <CheckGlyph className="h-4 w-4" /> : <MinusGlyph />}
                 </span>
                 <span
-                  className={`text-[11px] font-semibold ${selected ? "text-text-primary" : "text-[#8E8E93]"}`}
+                  className={`text-[11px] font-semibold ${selected ? "text-text-primary" : "text-[#6C6C72]"}`}
                 >
                   {day}
                 </span>
@@ -385,7 +385,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           type="button"
           disabled={isReadOnly}
           onClick={() => setZonesRecalculated(true)}
-          className="mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
+          className="hit-area relative mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#6C6C72]"
         >
           <RefreshIcon />
           Recalcular automático
@@ -406,7 +406,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
               disabled={isReadOnly}
               aria-label={`Descanso por defecto: ${restSeconds} s`}
               onClick={() => setSheet("rest")}
-              className="flex items-center gap-1 text-[14px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#6C6C72]"
+              className="hit-area relative flex items-center gap-1 text-[14px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#6C6C72]"
             >
               {restSeconds} s
               {!isReadOnly && <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />}
