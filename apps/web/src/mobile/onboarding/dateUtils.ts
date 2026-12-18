@@ -1,4 +1,8 @@
-export const CANONICAL_MOCK_DATE_ISO = "2026-12-04";
+/**
+ * The demo's single "today" (Saturday). It must equal the `as_of` of the demo API dashboards
+ * (`apps/api/db/seed_base.sql`); every date label of the phone mock derives from it.
+ */
+export const CANONICAL_MOCK_DATE_ISO = "2026-12-05";
 
 export const SPANISH_MONTH_NAMES: readonly string[] = [
   "Enero",

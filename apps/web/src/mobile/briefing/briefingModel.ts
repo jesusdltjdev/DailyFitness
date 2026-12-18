@@ -1,3 +1,5 @@
+import { formatLongDateNoYearEs } from "../data/chartDateAxis";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import {
   type BriefingDecision,
   type DailyBriefingState,
@@ -12,7 +14,7 @@ import {
 
 export const BRIEFING_AI_NOTICE = MOBILE_AI_NOTICE;
 
-export const BRIEFING_DATE_LABEL = "Viernes, 4 de diciembre";
+export const BRIEFING_DATE_LABEL = formatLongDateNoYearEs(CANONICAL_MOCK_DATE_ISO);
 
 export const AGAINST_RECOMMENDATION_LABEL = "Hecho contra la recomendación";
 
