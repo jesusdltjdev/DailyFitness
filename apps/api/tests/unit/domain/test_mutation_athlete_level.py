@@ -125,9 +125,9 @@ def test_run_cap_counts_planned_runs_only_inside_the_window() -> None:
 
 
 def test_run_cap_tolerates_float_noise_up_to_a_millionth() -> None:
-    """Kills #146 (round to 6 -> 7 digits): 10.9999996 minutes of cap still floors to 11."""
-    longest = (11 - 4e-7) / 1.1
-    assert max_run_minutes(((ago(3), longest),), (), ago(0)) == 11.0
+    """Kills #146 (round to 6 -> 7 digits): 21.9999996 minutes of cap still floors to 22."""
+    longest = (22 - 4e-7) / 1.1
+    assert max_run_minutes(((ago(3), longest),), (), ago(0)) == 22.0
 
 
 def test_session_profile_defaults_are_the_experienced_athlete() -> None:
