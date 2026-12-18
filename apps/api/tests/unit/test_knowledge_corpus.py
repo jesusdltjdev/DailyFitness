@@ -1,8 +1,17 @@
 """knowledge/ is well formed and fits the schema. No model and no database needed."""
 
 import re
+from pathlib import Path
 
-from scripts.ingest_knowledge import load_chunks, load_templates
+import yaml
+
+from scripts.ingest_knowledge import (
+    KNOWLEDGE_DIR,
+    load_chunks,
+    load_templates,
+    parse_document,
+    parse_reference,
+)
 
 CHUNKS = load_chunks()
 TEMPLATES = load_templates()
@@ -51,3 +60,40 @@ def test_templates_match_the_documented_catalog() -> None:
         "race_goal_hyrox": {"hybrid", "running", "strength"},
     }
     assert all(t.query.startswith("query: ") for t in TEMPLATES)
+
+
+def test_frontmatter_is_valid_yaml_and_matches_the_parser() -> None:
+    """GitHub renders the frontmatter as YAML; the line parser must read the same values."""
+    for path in sorted(KNOWLEDGE_DIR.glob("*.md")):
+        frontmatter = path.read_text(encoding="utf-8").split("---\n", 2)[1]
+        meta = yaml.safe_load(frontmatter)
+        assert set(meta) == {"title", "domain", "evidence_level", "refs"}, path.name
+        chunk = parse_document(path)[0]
+        assert (chunk.source_title, chunk.domain, chunk.evidence_level) == (
+            meta["title"],
+            meta["domain"],
+            meta["evidence_level"],
+        ), path.name
+        assert chunk.references == tuple(parse_reference(ref) for ref in meta["refs"]), path.name
+
+
+def test_parser_unquotes_titles_with_colons_and_reads_the_refs_list(tmp_path: Path) -> None:
+    doc = tmp_path / "ejemplo.md"
+    doc.write_text(
+        "---\n"
+        'title: "Preparar un 5K: intensidad"\n'
+        "domain: running\n"
+        "evidence_level: rct\n"
+        "refs:\n"
+        '  - "12345678 | Autor A. Revista. 2020 | 10.1/abc"\n'
+        '  - "87654321 | Autor B. Revista. 2021 | -"\n'
+        "---\n\n## Sección uno\nTexto.\n",
+        encoding="utf-8",
+    )
+    [chunk] = parse_document(doc)
+    assert chunk.source_title == "Preparar un 5K: intensidad"
+    assert chunk.chunk_id == "ejemplo/seccion-uno"
+    assert chunk.references == (
+        {"pmid": "12345678", "citation": "Autor A. Revista. 2020", "doi": "10.1/abc"},
+        {"pmid": "87654321", "citation": "Autor B. Revista. 2021", "doi": None},
+    )

@@ -1,11 +1,12 @@
 ---
-title: Gestión de la carga de entrenamiento, ACWR y sRPE
+title: "Gestión de la carga de entrenamiento, ACWR y sRPE"
 domain: hybrid
 evidence_level: consensus
-ref: 27535989 | Soligard T et al. (consenso COI). Br J Sports Med. 2016;50(17):1030-1041 | 10.1136/bjsports-2016-096581
-ref: 32502973 | Impellizzeri FM et al. Int J Sports Physiol Perform. 2020;15(6):907-913 (análisis crítico) | 10.1123/ijspp.2019-0864
-ref: 11708692 | Foster C et al. J Strength Cond Res. 2001;15(1):109-115 (estudio de validación) | 10.1519/00124278-200102000-00019
-ref: 9662690 | Foster C. Med Sci Sports Exerc. 1998;30(7):1164-1168 (observacional) | 10.1097/00005768-199807000-00023
+refs:
+  - "27535989 | Soligard T et al. (consenso COI). Br J Sports Med. 2016;50(17):1030-1041 | 10.1136/bjsports-2016-096581"
+  - "32502973 | Impellizzeri FM et al. Int J Sports Physiol Perform. 2020;15(6):907-913 (análisis crítico) | 10.1123/ijspp.2019-0864"
+  - "11708692 | Foster C et al. J Strength Cond Res. 2001;15(1):109-115 (estudio de validación) | 10.1519/00124278-200102000-00019"
+  - "9662690 | Foster C. Med Sci Sports Exerc. 1998;30(7):1164-1168 (observacional) | 10.1097/00005768-199807000-00023"
 ---
 
 ## Evitar los picos bruscos de carga

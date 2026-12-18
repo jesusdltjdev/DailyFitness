@@ -1,8 +1,9 @@
 ---
-title: Disponibilidad energética baja y REDs
+title: "Disponibilidad energética baja y REDs"
 domain: recovery_nutrition
 evidence_level: consensus
-ref: 37752011 | Mountjoy M et al. (consenso COI). Br J Sports Med. 2023;57(17):1073-1097 | 10.1136/bjsports-2023-106994
+refs:
+  - "37752011 | Mountjoy M et al. (consenso COI). Br J Sports Med. 2023;57(17):1073-1097 | 10.1136/bjsports-2023-106994"
 ---
 
 ## Qué es el déficit energético relativo en el deporte

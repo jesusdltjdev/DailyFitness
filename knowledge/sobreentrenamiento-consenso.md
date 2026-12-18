@@ -1,8 +1,9 @@
 ---
-title: Sobrecarga, recuperación insuficiente y síndrome de sobreentrenamiento
+title: "Sobrecarga, recuperación insuficiente y síndrome de sobreentrenamiento"
 domain: recovery_nutrition
 evidence_level: consensus
-ref: 23247672 | Meeusen R et al. (ECSS y ACSM). Med Sci Sports Exerc. 2013;45(1):186-205 | 10.1249/MSS.0b013e318279a10a
+refs:
+  - "23247672 | Meeusen R et al. (ECSS y ACSM). Med Sci Sports Exerc. 2013;45(1):186-205 | 10.1249/MSS.0b013e318279a10a"
 ---
 
 ## De la sobrecarga útil al sobreentrenamiento

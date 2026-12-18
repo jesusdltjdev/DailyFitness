@@ -20,3 +20,5 @@ Un solo número de versión (hoy `0.6.1`) que se cambia a la vez en: `apps/api/p
 
 - Un cambio de versión toca cinco archivos en una sola PR.
 - **Sin verificar / pendiente:** no existe una comprobación automática de que `package.json` y `pyproject.toml` coincidan; hoy solo lo garantiza la costumbre y el *check* de contrato para la pareja `main.py`/`openapi.json`. Por eso el estado es «Propuesta»: falta el *check* que la cierre.
+
+**Actualización 2026-12-18:** versión actual `0.6.4` (§2 dice `0.6.1`); sigue sin *check* automático.

@@ -1,8 +1,9 @@
 ---
-title: Proteína diaria y reparto en personas que entrenan
+title: "Proteína diaria y reparto en personas que entrenan"
 domain: recovery_nutrition
 evidence_level: guideline
-ref: 28642676 | Jäger R et al. (ISSN). J Int Soc Sports Nutr. 2017;14:20 | 10.1186/s12970-017-0177-8
+refs:
+  - "28642676 | Jäger R et al. (ISSN). J Int Soc Sports Nutr. 2017;14:20 | 10.1186/s12970-017-0177-8"
 ---
 
 ## Cantidad diaria

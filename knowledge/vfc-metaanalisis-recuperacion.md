@@ -1,10 +1,11 @@
 ---
-title: Variabilidad cardíaca para modular la carga, alcance y límites
+title: "Variabilidad cardíaca para modular la carga, alcance y límites"
 domain: recovery_nutrition
 evidence_level: meta_analysis
-ref: 34639599 | Manresa-Rocamora A et al. Int J Environ Res Public Health. 2021;18(19):10299 | 10.3390/ijerph181910299
-ref: 33143175 | Granero-Gallegos A et al. Int J Environ Res Public Health. 2020;17(21):7999 | 10.3390/ijerph17217999
-ref: 23852425 | Plews DJ et al. Sports Med. 2013;43(9):773-781 (revisión narrativa) | 10.1007/s40279-013-0071-8
+refs:
+  - "34639599 | Manresa-Rocamora A et al. Int J Environ Res Public Health. 2021;18(19):10299 | 10.3390/ijerph181910299"
+  - "33143175 | Granero-Gallegos A et al. Int J Environ Res Public Health. 2020;17(21):7999 | 10.3390/ijerph17217999"
+  - "23852425 | Plews DJ et al. Sports Med. 2013;43(9):773-781 (revisión narrativa) | 10.1007/s40279-013-0071-8"
 ---
 
 ## Qué aporta guiar el entrenamiento con la VFC

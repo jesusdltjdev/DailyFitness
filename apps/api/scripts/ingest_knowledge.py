@@ -25,6 +25,8 @@ MODEL = "intfloat/multilingual-e5-small"
 MODEL_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 DIMENSIONS = 384
 MAX_TOKENS = 512
+# One item of the `refs:` list in a knowledge/ frontmatter.
+REF_ITEM = "  - "
 
 # Takes already-prefixed texts, returns one L2-normalised vector per text.
 Embedder = Callable[[Sequence[str]], list[list[float]]]
@@ -72,17 +74,28 @@ def parse_reference(line: str) -> dict[str, str | None]:
     return {"pmid": pmid, "citation": citation, "doi": None if doi == "-" else doi}
 
 
+def unquote(value: str) -> str:
+    """Strips the double quotes that keep the frontmatter valid YAML (no escapes are used)."""
+    value = value.strip()
+    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
+
+
 def parse_document(path: Path) -> list[Chunk]:
-    """One chunk per `## ` section; the frontmatter applies to all of them."""
+    """One chunk per `## ` section; the frontmatter applies to all of them.
+
+    The frontmatter is valid YAML (quoted strings and a `refs:` list), read line by line so
+    ingestion needs no YAML dependency.
+    """
     _, frontmatter, body = path.read_text(encoding="utf-8").split("---\n", 2)
     fields: dict[str, str] = {}
     references = []
     for line in frontmatter.strip().splitlines():
+        if line.startswith(REF_ITEM):
+            references.append(parse_reference(unquote(line.removeprefix(REF_ITEM))))
+            continue
         key, value = line.split(":", 1)
-        if key == "ref":
-            references.append(parse_reference(value))
-        else:
-            fields[key] = value.strip()
+        if key != "refs":
+            fields[key] = unquote(value)
 
     chunks = []
     for section in re.split(r"^## ", body, flags=re.MULTILINE)[1:]:

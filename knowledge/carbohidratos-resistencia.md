@@ -1,11 +1,12 @@
 ---
-title: Carbohidratos antes y durante la resistencia
+title: "Carbohidratos antes y durante la resistencia"
 domain: running
 evidence_level: guideline
-ref: 28919842 | Kerksick CM et al. (ISSN). J Int Soc Sports Nutr. 2017;14:33 | 10.1186/s12970-017-0189-4
-ref: 26891166 | Thomas DT, Erdman KA, Burke LM (ACSM). Med Sci Sports Exerc. 2016;48(3):543-568 | 10.1249/MSS.0000000000000852
-ref: 24791914 | Jeukendrup A. Sports Med. 2014;44(Suppl 1):S25-S33 (revisión narrativa) | 10.1007/s40279-014-0148-z
-ref: 21660838 | Burke LM et al. J Sports Sci. 2011;29(Suppl 1):S17-S27 (revisión) | 10.1080/02640414.2011.585473
+refs:
+  - "28919842 | Kerksick CM et al. (ISSN). J Int Soc Sports Nutr. 2017;14:33 | 10.1186/s12970-017-0189-4"
+  - "26891166 | Thomas DT, Erdman KA, Burke LM (ACSM). Med Sci Sports Exerc. 2016;48(3):543-568 | 10.1249/MSS.0000000000000852"
+  - "24791914 | Jeukendrup A. Sports Med. 2014;44(Suppl 1):S25-S33 (revisión narrativa) | 10.1007/s40279-014-0148-z"
+  - "21660838 | Burke LM et al. J Sports Sci. 2011;29(Suppl 1):S17-S27 (revisión) | 10.1080/02640414.2011.585473"
 ---
 
 ## Durante sesiones de más de una hora

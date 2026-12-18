@@ -1,11 +1,12 @@
 ---
-title: Preparar un 5K: intensidad, puesta a punto corta, fuerza y progresión
+title: "Preparar un 5K: intensidad, puesta a punto corta, fuerza y progresión"
 domain: running
 evidence_level: meta_analysis
-ref: 37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838
-ref: 35418513 | Casado A, González-Mohíno F, González-Ravé JM, Foster C. Int J Sports Physiol Perform. 2022;17(6):820-833 (revisión sistemática) | 10.1123/ijspp.2021-0435
-ref: 29249083 | Blagrove RC, Howatson G, Hayes PR. Sports Med. 2018;48(5):1117-1149 (revisión sistemática) | 10.1007/s40279-017-0835-7
-ref: 17940147 | Buist I et al. Am J Sports Med. 2008;36(1):33-39 (ensayo aleatorizado) | 10.1177/0363546507307505
+refs:
+  - "37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838"
+  - "35418513 | Casado A, González-Mohíno F, González-Ravé JM, Foster C. Int J Sports Physiol Perform. 2022;17(6):820-833 (revisión sistemática) | 10.1123/ijspp.2021-0435"
+  - "29249083 | Blagrove RC, Howatson G, Hayes PR. Sports Med. 2018;48(5):1117-1149 (revisión sistemática) | 10.1007/s40279-017-0835-7"
+  - "17940147 | Buist I et al. Am J Sports Med. 2008;36(1):33-39 (ensayo aleatorizado) | 10.1177/0363546507307505"
 ---
 
 ## Reparto de la intensidad en distancias cortas

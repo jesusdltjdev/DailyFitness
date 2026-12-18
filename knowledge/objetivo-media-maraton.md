@@ -1,12 +1,13 @@
 ---
-title: Preparar una media maratón: ritmo, volumen semanal, carbohidratos y puesta a punto
+title: "Preparar una media maratón: ritmo, volumen semanal, carbohidratos y puesta a punto"
 domain: running
 evidence_level: meta_analysis
-ref: 41313565 | Ramos-Campo DJ, Foster C, Andreu-Caravaca L, Rubio-Arias JÁ, Rosenblat MA. Sports Med. 2026;56(3):725-738 | 10.1007/s40279-025-02367-3
-ref: 25155475 | Nielsen RØ et al. J Orthop Sports Phys Ther. 2014;44(10):739-747 (cohorte prospectiva) | 10.2519/jospt.2014.5164
-ref: 34478518 | Fredette A et al. J Athl Train. 2022;57(7):650-671 (revisión sistemática) | 10.4085/1062-6050-0195.21
-ref: 30747558 | Burke LM, Jeukendrup AE, Jones AM, Mooses M. Int J Sport Nutr Exerc Metab. 2019;29(2):117-129 (revisión, consenso IAAF 2019) | 10.1123/ijsnem.2019-0004
-ref: 37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838
+refs:
+  - "41313565 | Ramos-Campo DJ, Foster C, Andreu-Caravaca L, Rubio-Arias JÁ, Rosenblat MA. Sports Med. 2026;56(3):725-738 | 10.1007/s40279-025-02367-3"
+  - "25155475 | Nielsen RØ et al. J Orthop Sports Phys Ther. 2014;44(10):739-747 (cohorte prospectiva) | 10.2519/jospt.2014.5164"
+  - "34478518 | Fredette A et al. J Athl Train. 2022;57(7):650-671 (revisión sistemática) | 10.4085/1062-6050-0195.21"
+  - "30747558 | Burke LM, Jeukendrup AE, Jones AM, Mooses M. Int J Sport Nutr Exerc Metab. 2019;29(2):117-129 (revisión, consenso IAAF 2019) | 10.1123/ijsnem.2019-0004"
+  - "37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838"
 ---
 
 ## Cómo repartir el ritmo en carrera

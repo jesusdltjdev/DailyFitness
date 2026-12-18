@@ -1,8 +1,9 @@
 ---
-title: Reducción de la carga antes de competir (tapering)
+title: "Reducción de la carga antes de competir (tapering)"
 domain: running
 evidence_level: meta_analysis
-ref: 17762369 | Bosquet L et al. Med Sci Sports Exerc. 2007;39(8):1358-1365 | 10.1249/mss.0b013e31806010e0
+refs:
+  - "17762369 | Bosquet L et al. Med Sci Sports Exerc. 2007;39(8):1358-1365 | 10.1249/mss.0b013e31806010e0"
 ---
 
 ## Reducir volumen sin perder intensidad

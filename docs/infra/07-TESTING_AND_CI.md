@@ -2,7 +2,7 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.2
-- **Última revisión:** 2026-12-14
+- **Última revisión:** 2026-12-18
 - **Responsable:** `jesusdltjdev`
 
 ## 1. Entorno local
@@ -30,7 +30,7 @@ sh scripts/dev/worker-db.sh create <nombre>      # PowerShell: .\scripts\dev\wor
 | Pruebas de API | `apps/api` | Solo `DATABASE_OWNER_URL` (con `DATABASE_URL` definida falla una prueba unitaria que espera no tener base de datos) | `uv run pytest` |
 | API | `apps/api` | `APP_ENV=local`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS=http://localhost:<web>` | `uv run uvicorn app.main:app --port <api>` |
 | Web | `apps/web` | `VITE_API_BASE_URL=http://localhost:<api>` | `pnpm dev --port <web> --strictPort` |
-| E2E | `apps/web` | `E2E_BASE_URL=http://localhost:<web>`; API con `ENABLE_LIVE_COACH=false` y web con `VITE_ENABLE_LIVE_COACH=false` | `pnpm test:e2e` |
+| E2E | `apps/web` | `E2E_BASE_URL=http://localhost:<web>`; API con `ENABLE_LIVE_COACH=false` | `pnpm test:e2e` |
 
 | Subcomando | Efecto |
 | :--- | :--- |
@@ -63,9 +63,11 @@ Se ejecuta en `pull_request` y `push` a `main`.
 | `privacy` | `tools/privacy-guard.sh`: falla si se versionan exportaciones de salud (FIT/GPX/TCX), volcados de BD, `.env`, `.ai-bus`, sesiones de Garmin o valores con forma de credencial, o si los `.dockerignore`/`.vercelignore` dejan de ser listas de permitidos |
 | `docs` | `tools/check-doc-links.mjs` (ver §5.1): enlaces, *anchors* y rutas citadas en la documentación; informativo, no está en los checks requeridos |
 | `api` | `ruff` (lint y formato), migración sobre `pgvector/pgvector:0.8.7-pg17`, `pytest` con cobertura de `app/domain` |
-| `web` | `biome`, `tsc --noEmit`, `vitest`, `vite build` |
+| `web` | `biome`, `tsc --noEmit`, `vitest`, `vite build` y `pnpm size` (tamaño del *bundle*) |
 | `contracts` | Regenera `openapi.json` y el SDK; falla si hay divergencia |
 | `compose` | `docker compose config` y `build`; levanta el *stack* en modo demo (`ENABLE_LIVE_COACH=false`) y ejecuta la suite E2E con Playwright (Chromium) |
+
+En un PR que solo cambia documentación (`docs/**`, `knowledge/**` y `*.md`, filtro `dorny/paths-filter` de `ci.yml`), `api`, `web` y `compose` se ejecutan y dan éxito, pero se saltan sus pasos pesados; `privacy`, `contracts` y `docs` corren completos. En `main` siempre se ejecuta todo.
 
 ## 5. Notas
 
@@ -79,7 +81,7 @@ Script de Node sin dependencias (`node tools/check-doc-links.mjs`, menos de 1 s)
 
 * `tools/codegen` es un paquete aislado con TypeScript 6: `@hey-api/openapi-ts` necesita la API JavaScript del compilador, que TypeScript 7.0 no incluye. `apps/web` compila con TypeScript 7.
 * En `DB-01`, `INSERT` sobre un perfil Demo falla con `42501`; `UPDATE` y `DELETE` afectan a `0` filas porque RLS las filtra antes de que actúe el *trigger*.
-* La suite E2E (`apps/web/e2e/*.spec.ts`) usa las prescripciones y planes Demo que `compose` siembra desde `seed_demo_prescriptions.sql`: no descarga el modelo de *embeddings*, no llama a modelos ni necesita claves LLM. `@playwright/test` está fijado a una versión exacta, que determina la de Chromium. Con `ENABLE_LIVE_COACH=false` valida además que la demo pública no muestra selector Live ni entrada de claves BYOK.
+* La suite E2E (`apps/web/e2e/*.spec.ts`) usa las prescripciones y planes Demo que `compose` siembra desde `seed_demo_prescriptions.sql`: no descarga el modelo de *embeddings*, no llama a modelos ni necesita claves LLM. `@playwright/test` está fijado a una versión exacta, que determina la de Chromium.
 * `E2E_BASE_URL` (por defecto `http://localhost:5173`) permite apuntar a otro puerto. Para no colisionar con un *stack* ya activo, usar otro proyecto (`docker compose -p web-e2e`) y un fichero *override* sin versionar que reemplace los puertos (`ports: !override`) y ajuste `CORS_ALLOWED_ORIGINS` y `VITE_API_BASE_URL`.
 
 ## 6. Pruebas de propiedades del dominio

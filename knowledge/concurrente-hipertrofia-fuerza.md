@@ -1,8 +1,9 @@
 ---
-title: Compatibilidad entre entrenamiento aeróbico y de fuerza
+title: "Compatibilidad entre entrenamiento aeróbico y de fuerza"
 domain: hybrid
 evidence_level: meta_analysis
-ref: 34757594 | Schumann M et al. Sports Med. 2022;52(3):601-612 | 10.1007/s40279-021-01587-7
+refs:
+  - "34757594 | Schumann M et al. Sports Med. 2022;52(3):601-612 | 10.1007/s40279-021-01587-7"
 ---
 
 ## La fuerza máxima y la masa muscular se mantienen

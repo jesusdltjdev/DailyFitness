@@ -1,10 +1,11 @@
 ---
-title: Sueño y recuperación en personas que entrenan
+title: "Sueño y recuperación en personas que entrenan"
 domain: recovery_nutrition
 evidence_level: consensus
-ref: 26039963 | Watson NF et al. (AASM y SRS). Sleep. 2015;38(6):843-844 | 10.5665/sleep.4716
-ref: 33144349 | Walsh NP et al. Br J Sports Med. 2021;55(7):356-368 (revisión narrativa y consenso de expertos) | 10.1136/bjsports-2020-102025
-ref: 25028798 | Milewski MD et al. J Pediatr Orthop. 2014;34(2):129-133 (observacional, adolescentes) | 10.1097/BPO.0000000000000151
+refs:
+  - "26039963 | Watson NF et al. (AASM y SRS). Sleep. 2015;38(6):843-844 | 10.5665/sleep.4716"
+  - "33144349 | Walsh NP et al. Br J Sports Med. 2021;55(7):356-368 (revisión narrativa y consenso de expertos) | 10.1136/bjsports-2020-102025"
+  - "25028798 | Milewski MD et al. J Pediatr Orthop. 2014;34(2):129-133 (observacional, adolescentes) | 10.1097/BPO.0000000000000151"
 ---
 
 ## Cuánto dormir

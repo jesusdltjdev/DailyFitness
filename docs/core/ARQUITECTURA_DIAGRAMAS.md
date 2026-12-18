@@ -118,20 +118,23 @@ flowchart TD
     P["Borrador JSON del LLM"] --> V1["ground_citations<br/>solo fragmentos recuperados"]
     V1 --> V2["check_draft<br/>coherencia con la sesión, vocabulario médico,<br/>límite de zona del veto"]
     V2 --> V3["figure_violations<br/>cifras ancladas al contexto o a la evidencia"]
-    V3 -->|sin violaciones| OK["accepted / repaired"]
-    V3 -->|"con violaciones: reintento con lista de arreglos"| P
-    V3 -->|"2 intentos fallidos"| FB["fallback_draft determinista<br/>outcome = fallback"]
+    V3 --> V4["term_violations<br/>zonas y tipos citados (UNGROUNDED_TERM)"]
+    V4 -->|sin violaciones| OK["accepted / repaired"]
+    V4 -->|"con violaciones: reintento con lista de arreglos"| P
+    V4 -->|"2.º intento, solo UNGROUNDED_*"| TR["trim_ungrounded<br/>outcome = trimmed"]
+    V4 -->|"2.º intento, otro fallo o recorte vacío"| FB["fallback_draft determinista<br/>outcome = fallback"]
   end
   N4 -.-> P
   OK --> AS["assemble_prescription<br/>DailyPrescription (from_fallback)"]
+  TR --> AS
   FB --> AS
 ```
 
 Fuentes:
 
 - Nodos y aristas lineales: `build_coach_graph` en `apps/api/app/agent/graph.py` (`add_node` ×4, `add_edge` de `START` a `END`); el *docstring* del módulo dice «Nodes 1-3 are deterministic; node 4 calls the LLM».
-- Bucle de reparación y respaldo: `run_coach` en `apps/api/app/agent/coach.py` (`MAX_ATTEMPTS = 2`, `Outcome = accepted | repaired | fallback`). Los errores del proveedor **no** se absorben ahí: se propagan (comentario en el código) y los gestiona `run_server_live`.
-- Comprobaciones de salida: `ground_citations`, `figure_violations` y la familia `check_draft` en `apps/api/app/agent/output_guardrails.py` y `apps/api/app/agent/figure_grounding.py` (nombres de las reglas internas de `check_draft` no desglosados: **[sin verificar]** el detalle fino de cada regla; consúltese el [doc 08](../backend/08-RAG_ARCHITECTURE_EVAL.md)).
+- Bucle de reparación y respaldo: `run_coach` en `apps/api/app/agent/coach.py` (`MAX_ATTEMPTS = 2`, `Outcome = accepted | repaired | trimmed | fallback`). Si el 2.º borrador solo falla por `UNGROUNDED_FIGURE` o `UNGROUNDED_TERM`, `trim_ungrounded` quita esas frases y, si lo que queda pasa todas las comprobaciones, se sirve con `outcome = trimmed`; un fallo de seguridad o de estructura siempre va al *fallback*. Los errores del proveedor **no** se absorben ahí: se propagan (comentario en el código) y los gestiona `run_server_live`.
+- Comprobaciones de salida: `ground_citations`, `figure_violations`, `term_violations`, `trim_ungrounded` y la familia `check_draft` en `apps/api/app/agent/output_guardrails.py`, `apps/api/app/agent/figure_grounding.py` y `apps/api/app/agent/term_grounding.py` (nombres de las reglas internas de `check_draft` no desglosados: **[sin verificar]** el detalle fino de cada regla; consúltese el [doc 08](../backend/08-RAG_ARCHITECTURE_EVAL.md)).
 - Otros *guardrails* del producto (sin texto libre, BYOK, filas Demo de solo lectura, solo HNSW, aviso Art. 50): tabla en el [recorrido §2](00-RECORRIDO-DE-ARQUITECTURA.md).
 
 ## 4. Recuperación RAG: HNSW + `tsvector` + RRF
@@ -212,7 +215,7 @@ Reglas de seguridad por fila (RLS), todas en la migración `001_initial_schema.s
 
 | Elemento | Qué hace |
 | :--- | :--- |
-| Tablas con RLS | `users`, `daily_biometrics`, `workouts`, `strength_sets`, `daily_nutrition_logs`, `daily_prescriptions`; después `training_plans` (006), `weight_logs` (012) y `gym_routines` (015), con las mismas políticas (`FORCE ROW LEVEL SECURITY` visto en 006) |
+| Tablas con RLS | `users`, `daily_biometrics`, `workouts`, `strength_sets`, `daily_nutrition_logs`, `daily_prescriptions`; después `training_plans` (006), `weight_logs` (012) y `gym_routines` (015), con las mismas políticas; `ENABLE` y `FORCE ROW LEVEL SECURITY` en las nueve |
 | Lectura | `can_read_user_row(user_id)`: la fila es del usuario fijado en la transacción (`app_current_user_id()`) y es Demo, o personal con `app_allow_personal_profile()` (solo local) |
 | Escritura | `can_write_personal_row(user_id)`: solo perfil personal, no Demo y en modo local |
 | Demo de solo lectura | trigger `guard_demo_immutability()` (`trg_guard_demo_*`, también en las tablas de 006, 012 y 015) rechaza con `DEMO_IMMUTABLE` (`42501`) cualquier mutación de filas Demo con el rol `dailyfitness_app`; el propietario puede sembrar |

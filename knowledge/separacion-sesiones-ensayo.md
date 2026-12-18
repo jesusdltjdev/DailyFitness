@@ -1,8 +1,9 @@
 ---
-title: Horas de recuperación entre la sesión de fuerza y la aeróbica
+title: "Horas de recuperación entre la sesión de fuerza y la aeróbica"
 domain: hybrid
 evidence_level: rct
-ref: 25546450 | Robineau J et al. J Strength Cond Res. 2016;30(3):672-683 | 10.1519/JSC.0000000000000798
+refs:
+  - "25546450 | Robineau J et al. J Strength Cond Res. 2016;30(3):672-683 | 10.1519/JSC.0000000000000798"
 ---
 
 ## Cero, seis o veinticuatro horas

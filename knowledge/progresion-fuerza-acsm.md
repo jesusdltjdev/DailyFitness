@@ -1,9 +1,10 @@
 ---
-title: Prescripción y progresión del entrenamiento de fuerza
+title: "Prescripción y progresión del entrenamiento de fuerza"
 domain: strength
 evidence_level: guideline
-ref: 41843416 | Currier BS et al. (ACSM). Med Sci Sports Exerc. 2026;58(4):851-872 | 10.1249/MSS.0000000000003897
-ref: 19204579 | American College of Sports Medicine. Med Sci Sports Exerc. 2009;41(3):687-708 (posición anterior, sustituida en 2026) | 10.1249/MSS.0b013e3181915670
+refs:
+  - "41843416 | Currier BS et al. (ACSM). Med Sci Sports Exerc. 2026;58(4):851-872 | 10.1249/MSS.0000000000003897"
+  - "19204579 | American College of Sports Medicine. Med Sci Sports Exerc. 2009;41(3):687-708 (posición anterior, sustituida en 2026) | 10.1249/MSS.0b013e3181915670"
 ---
 
 ## Cargas y frecuencia según experiencia

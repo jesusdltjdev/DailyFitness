@@ -6,7 +6,7 @@
 - **Responsable:** `jesusdltjdev`
 
 **Fuente de verdad de tokens:** `tokens/dailyfitness.tokens.json` (32 tokens W3C DTCG · `DailyFitness_iOS26_Light`)  
-**Diseño de referencia:** `03_Web_MVP_Desktop` (Penpot MCP · Apple Light Mode)
+**Diseño de referencia:** el diseño móvil de Penpot (`01_DailyBriefing`, `02_Core_Tabs`; ver [`docs/design/`](../design/)). `03_Web_MVP_Desktop` solo es referencia histórica de §2 (incluido el modal BYOK).
 
 ---
 
@@ -35,7 +35,7 @@ En `apps/web/src/index.css` se definen los tokens semánticos mediante `@theme i
 
 ---
 
-## 2. Arquitectura Desktop: Sidebar Persistente + Lienzo Bento
+## 2. Arquitectura Desktop: Sidebar Persistente + Lienzo Bento *(histórico, vista de escritorio retirada en v0.5.0)*
 
 1. **Sidebar Izquierdo Persistente (`240px` en Desktop, barra superior compacta en móvil):**
    - Marca **DailyFitness** + subtítulo `Web MVP · Light Mode`.
@@ -52,7 +52,7 @@ En `apps/web/src/index.css` se definen los tokens semánticos mediante `@theme i
    - Botón **«Ver evidencia utilizada»** (`CU-04`) que abre el cajón lateral (*Evidence Drawer*) con los chunks recuperados de `pgvector` (`chunk_id`, fuente y puntuación).
    - Botones de decisión **«Aceptar sesión»** y **«Posponer / Descanso»** (`CU-05`), más **«Restaurar sesión»** cuando el día está en modo descanso *stateless*.
 
-3. **Modal BYOK (`Live`):**
+3. **Modal BYOK (`Live`)** *(histórico, retirado en v0.5.0: la web no tiene conmutador Live ni modal BYOK)*:
    - Selector cerrado de proveedor (`X-LLM-Provider`: `gemini`, `openai`, o `local_openai_compatible` en local).
    - Campo `password` efímero en **RAM de React** (prohibido `localStorage`, `sessionStorage` o cookies).
    - Botón **«Regenerar prescripción en vivo»** y botón explícito **«Borrar clave de memoria»**.

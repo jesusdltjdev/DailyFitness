@@ -1,11 +1,12 @@
 ---
-title: Preparar un Hyrox o una prueba híbrida: carrera, estaciones, fuerza y puesta a punto
+title: "Preparar un Hyrox o una prueba híbrida: carrera, estaciones, fuerza y puesta a punto"
 domain: hybrid
 evidence_level: meta_analysis
-ref: 38064433 | Wang X, Soh KG, Samsudin S, Deng N, Liu X, Zhao Y, Akbar S. PLoS One. 2023;18(12):e0295531 | 10.1371/journal.pone.0295531
-ref: 40230601 | Brandt T, Ebel C, Lebahn C, Schmidt A. Front Physiol. 2025;16:1519240 (estudio transversal, n = 11) | 10.3389/fphys.2025.1519240
-ref: 29249083 | Blagrove RC, Howatson G, Hayes PR. Sports Med. 2018;48(5):1117-1149 (revisión sistemática) | 10.1007/s40279-017-0835-7
-ref: 37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838
+refs:
+  - "38064433 | Wang X, Soh KG, Samsudin S, Deng N, Liu X, Zhao Y, Akbar S. PLoS One. 2023;18(12):e0295531 | 10.1371/journal.pone.0295531"
+  - "40230601 | Brandt T, Ebel C, Lebahn C, Schmidt A. Front Physiol. 2025;16:1519240 (estudio transversal, n = 11) | 10.3389/fphys.2025.1519240"
+  - "29249083 | Blagrove RC, Howatson G, Hayes PR. Sports Med. 2018;48(5):1117-1149 (revisión sistemática) | 10.1007/s40279-017-0835-7"
+  - "37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838"
 ---
 
 ## Qué exige un Hyrox

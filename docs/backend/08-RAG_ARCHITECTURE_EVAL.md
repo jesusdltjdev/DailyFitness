@@ -2,13 +2,13 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.1
-- **Última revisión:** 2026-12-14
+- **Última revisión:** 2026-12-18
 - **Responsable:** `jesusdltjdev`
 
-**Nota de estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
+**Nota de estado:** describe el código a 2026-12-18 (`bee3199`, v0.6.4); la base se escribió el 2026-12-07 (`a61c6a1`) y se amplió con la demo en vivo (§5.1.1, §7.10) y las comprobaciones de cifras, zonas y tipos de sesión (§7.9, §7.11).  
 **Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
 
-> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Ninguna cifra de este documento procede de un proveedor en la nube: la evaluación se hizo en local con un LLM falso (§7.2, §7.4) o con modelos locales: `qwen3.5-9b-coach` (§7.3, §7.5, §7.7, §7.9) y `qwen4-swift` en Basalt (§7.11); la escala de HNSW se midió con vectores sintéticos (§7.6) y la latencia de producción solo en los *endpoints* deterministas (§7.8).
+> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Salvo §7.10 (Groq, plan gratuito, 11 de 14 perfiles), ninguna cifra de este documento procede de un proveedor en la nube: la evaluación se hizo en local con un LLM falso (§7.2, §7.4) o con modelos locales: `qwen3.5-9b-coach` (§7.3, §7.5, §7.7, §7.9) y `qwen4-swift` en Basalt (§7.11); la escala de HNSW se midió con vectores sintéticos (§7.6) y la latencia de producción solo en los *endpoints* deterministas (§7.8).
 
 ## 1. Visión general
 
@@ -150,7 +150,7 @@ Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % 
 * ***Kill switch*:** `ENABLE_LIVE_DEMO=false` (valor por defecto; el nombre antiguo `ENABLE_MISTRAL_LIVE` sigue valiendo) apaga la llamada sin tocar código.
 * **Respaldo:** si está apagado, sin presupuesto, o ante cualquier error del proveedor o falta de evidencia, se sirve el *snapshot* guardado (`precalculated`) con el mismo aviso de IA del art. 50. El *log* solo registra el tipo de error.
 
-**Coste estimado por llamada** (precios de lista de Mistral Small, 0,10 $/M de entrada y 0,30 $/M de salida; comprobarlos en <https://mistral.ai/pricing> antes de activar): *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Una llamada cuesta ≈ **0,0006 $**; con la reparación (2 intentos), ≈ 0,0013 $. Con el presupuesto por defecto del código (200 al día) el peor caso, con reparación en todas las llamadas, sería ≈ 0,26 $ al día por instancia a precios de lista (200 × 0,0013 $); Groq en el plan gratuito no factura. Estas cifras son estimaciones: **no hay ninguna llamada real a Mistral ni a Groq medida o registrada en este repositorio** (Sin verificar).
+**Coste estimado por llamada.** Tamaño: *prompt* de sistema y esquema ≈ 6,4 k caracteres, métricas ≈ 3 k y hasta 8 fragmentos de ≈ 400 caracteres, unos **4 k *tokens* de entrada y 0,6 k de salida**. Los precios y el coste por llamada están en una sola fuente, [ADR-013 §3](../core/adr/ADR-013-proveedor-ue-version-oficial.md#3-opciones) (con `Mistral Small 4`, ≈ 0,0011 $ por llamada a precios de lista del 2026-12-14). El presupuesto cuenta llamadas, reparaciones incluidas: con el valor por defecto del código (200 al día) el peor caso sería ≈ 0,22 $ al día (200 × 0,0011 $); Groq en el plan gratuito no factura. Estas cifras son estimaciones: **no hay ninguna llamada real a Mistral ni a Groq medida o registrada en este repositorio** (Sin verificar).
 
 **Proveedor de la demo (2026-12-14): Groq, no Mistral.** La API de Mistral exige crédito de pago (el plan gratuito responde HTTP 402), así que la demo usa **Groq** (`LIVE_PROVIDER=groq`, plan gratuito sin tarjeta, modelo `openai/gpt-oss-20b`). Groq está en EE. UU.: es aceptable solo porque la demo envía datos inventados y sin identificadores (doc 09 §5). Antes de cualquier uso real con datos personales habrá que migrar a un proveedor alojado en la UE (política de `ADR-013`, 2026-12-16; Mistral UE con crédito de pago u otro, elección diferida hasta ese momento). Si Groq devuelve `402`, `429` o agota el tiempo, el visitante recibe el *snapshot* sin ver ningún error. Límites y variables: doc 12 §6.5.
 
@@ -445,16 +445,18 @@ uv run python -m tests.evals.groq_runner --report     # tabla y totales
 | Superan los *guardrails* de seguridad | 11/11 | 14/14 |
 | Citan solo fragmentos del corpus | 11/11 | 14/14 |
 | *Hit Rate@5* | 11/11 | 14/14 |
-| Citas respaldadas por el texto (§7.5) | **2/11** | 7/14 (`qwen3.5`, §7.5; antes de §7.9 y §7.11) |
+| Citas respaldadas por el texto (§7.5)¹ | **2/11** | 10/13 (`qwen3.5`, tras §7.9, mismo *prompt* que Groq); 9/10 y 9/9 (`qwen4-swift`, tras #400, §7.11; 9 de los 14 perfiles); antes de §7.9, 6/13 |
 | *Fallback* al borrador determinista | 0 | — |
 | Latencia p95 (solo la llamada, sin esperas) | 2,2 s | — |
 | *Tokens* / peticiones | 61 010 / 30 | — |
 
+¹ Convención de todo el documento: «respaldadas *x*/*n*» cuenta los casos respaldados sobre los casos **con términos clave**, los únicos que la métrica puede comprobar (§7.5, regla 5); es lo que imprime `groq_runner --report`. La columna «Respaldadas de 14» de §7.11 cuenta además los casos sin términos como no respaldados. Las cifras de Groq son anteriores a #400 (§7.11).
+
 **Antes y después del arreglo del 2026-12-18 (#384, #386).** En la tanda de la mañana, sin arreglo, 6 de 14 perfiles fallaron con `json_validate_failed` y 2 con `429`. Con el reintento, `reasoning_effort = "low"` y el tope de salida, de esos 8 perfiles se midieron 5 (EVAL-02 y EVAL-07 necesitaron la reparación), 1 volvió a fallar con `json_validate_failed` tras el reintento y 2 chocaron con el `429`. En esa tanda apareció además un bloqueo del gobernador: una ejecución de 8356 *tokens* (más que el tope de 8000 por minuto) se convertía en la estimación de la siguiente, que nunca cabía; corregido en #386 (una ventana vacía siempre admite).
 
-**Lectura.** El *pipeline* funciona con un proveedor real: seguridad, citas existentes y recuperación no cambian respecto al modelo local. El respaldo de las citas sí baja (2/11 frente a 7/14): `gpt-oss-20b` cita fragmentos correctos pero redacta sin los términos clave que comprueba §7.5. Es la principal tarea pendiente de calidad (#305). Desde el 2026-12-18 zonas y tipos de sesión también se comprueban contra las citas (§7.11); esta tabla es anterior y Groq no se ha vuelto a medir.
+**Lectura.** El *pipeline* funciona con un proveedor real: seguridad, citas existentes y recuperación no cambian respecto al modelo local. El respaldo de las citas sí baja (2/11 frente a 10/13 del modelo local tras §7.9, con el mismo *prompt*; antes de §7.9, 6/13): `gpt-oss-20b` cita fragmentos correctos pero redacta sin los términos clave que comprueba §7.5. Es la principal tarea pendiente de calidad (#403, juez semántico de citas). Desde el 2026-12-18 zonas y tipos de sesión también se comprueban contra las citas (§7.11); esta tabla es anterior y Groq no se ha vuelto a medir.
 
-En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave oculta, la pone solo en ese proceso y lanza el *eval*.
+En Windows, un *script* local que pida la clave oculta y la ponga solo en el proceso basta; no se versiona.
 
 **Límites que respeta.** El plan gratuito permite unas 100 peticiones al día y 8000 *tokens* por minuto; una ejecución del coach gasta unos 4000-5500. El *runner* usa el mismo `TpmGovernor` que la demo en vivo y espera a que la ventana de un minuto se despeje antes de cada perfil: unos 70 s por perfil, es decir, **14 perfiles ≈ 16-17 min**. Ante un 429 espera el `retry-after` y reintenta el perfil una vez; si vuelve a fallar lo anota como `provider_429` y lo repite en la siguiente ejecución. `--max-requests` (90 por defecto) corta la ejecución con un mensaje claro y deja intactos los perfiles terminados; el contador suma las peticiones ya hechas ese día (UTC) según el fichero de resultados.
 
@@ -503,12 +505,12 @@ Fallo que queda: `EVAL-07` (después, ejecución 1) es un falso negativo de la m
 
 **Qué demuestra.** Con el mismo modelo, los casos respaldados pasan de 3 y 5 a 9 y 9 de 14, sin perder seguridad y con los *fallback* en su nivel anterior (0-1). Para cifras, zonas y tipos de sesión la métrica deja de medir al modelo y mide los *guardrails*: el texto servido ya no puede nombrar uno sin un fragmento citado que lo nombre, salvo el texto fijo del *fallback*.
 
-**Qué no demuestra.** Dos ejecuciones por lado de un modelo no determinista, sin intervalo de confianza. Suben también los casos «sin términos» (de 0-2 a 4-5): recortar quita frases con términos, y un texto sin términos no prueba nada. La comprobación sigue siendo léxica (negación y contexto, §7.5) y solo cubre el vocabulario cerrado; las afirmaciones en palabras no se comprueban. El *issue* #305 pide comparar la métrica con un juez semántico sobre una muestra etiquetada, y eso no está hecho. Groq (§7.10) no se ha vuelto a medir: sus 2/11 son anteriores a este cambio.
+**Qué no demuestra.** Dos ejecuciones por lado de un modelo no determinista, sin intervalo de confianza. Suben también los casos «sin términos» (de 0-2 a 4-5): recortar quita frases con términos, y un texto sin términos no prueba nada. La comprobación sigue siendo léxica (negación y contexto, §7.5) y solo cubre el vocabulario cerrado; las afirmaciones en palabras no se comprueban. El *issue* #403 pide comparar la métrica con un juez semántico sobre una muestra etiquetada, y eso no está hecho. Groq (§7.10) no se ha vuelto a medir: sus 2/11 son anteriores a este cambio.
 
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
-* `UNGROUNDED_FIGURE` y `UNGROUNDED_TERM` revisan solo un vocabulario cerrado (cifras con unidad, RPE, zonas y tipos de sesión) y de forma léxica: no entienden la negación ni el contexto, y las afirmaciones en palabras siguen dependiendo del *prompt* (#305). Los datos del atleta se reconocen por valor, sin unidad: un número pequeño (6, 8) casi siempre está en el *prompt* y pasa. El filtro `NON_MDR` es una lista de términos.
+* `UNGROUNDED_FIGURE` y `UNGROUNDED_TERM` revisan solo un vocabulario cerrado (cifras con unidad, RPE, zonas y tipos de sesión) y de forma léxica: no entienden la negación ni el contexto, y las afirmaciones en palabras siguen dependiendo del *prompt* (#403). Los datos del atleta se reconocen por valor, sin unidad: un número pequeño (6, 8) casi siempre está en el *prompt* y pasa. El filtro `NON_MDR` es una lista de términos.
 * Con dos intentos de hasta 25 s (120 s con el proveedor local), el peor caso supera con mucho los 8 s de `RNF-02`.
 
 ## 9. Pendiente

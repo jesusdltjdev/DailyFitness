@@ -1,8 +1,9 @@
 ---
-title: Reposición de glucógeno entre dos sesiones del mismo día
+title: "Reposición de glucógeno entre dos sesiones del mismo día"
 domain: hybrid
 evidence_level: guideline
-ref: 28919842 | Kerksick CM et al. (ISSN). J Int Soc Sports Nutr. 2017;14:33 | 10.1186/s12970-017-0189-4
+refs:
+  - "28919842 | Kerksick CM et al. (ISSN). J Int Soc Sports Nutr. 2017;14:33 | 10.1186/s12970-017-0189-4"
 ---
 
 ## Cuando quedan menos de cuatro horas

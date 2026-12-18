@@ -2,7 +2,7 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.2
-- **Última revisión:** 2026-12-14
+- **Última revisión:** 2026-12-18
 - **Responsable:** `jesusdltjdev`
 
 **Alcance:** solo los dos hosts públicos de la demo: web `https://dailyfitness-sigma.vercel.app` y API `https://dailyfitness-api.vercel.app` (Vercel Hobby, Neon Free UE con datos Demo inventados).  
@@ -25,7 +25,7 @@
 
 ## 2. Comprobaciones superadas
 
-* **Solo lectura Demo.** `PUT …/runner-level` y `POST …/strength-sessions` sobre un perfil Demo devuelven `403 DEMO_READ_ONLY`. `POST /coach/prescribe` y `POST /training-plan/generate` devuelven `403 LIVE_COACH_DISABLED`: en producción no se llama a ningún proveedor de IA ni se aceptan claves. `POST /nutrition/recalculate`, `POST …/strength-summary` (`CU-05`), `POST /plans/preview` (`CU-07`), `POST /plans/advance` (`CU-08`), `POST /daily/decision` (`CU-09`) y `POST /plans/replace-missed` (`CU-10`) son *stateless* por diseño: calculan y no escriben.
+* **Solo lectura Demo.** `PUT …/runner-level` y `POST …/strength-sessions` sobre un perfil Demo devuelven `403 DEMO_READ_ONLY`. `POST /coach/prescribe` y `POST /training-plan/generate` devuelven `403 LIVE_COACH_DISABLED`: (a fecha 2026-12-08) en producción no se llamaba a ningún proveedor de IA ni se aceptaban claves. Desde el 2026-12-14, `POST /coach/prescribe-demo` puede llamar a Groq con la clave del servidor (§6.5); las claves del visitante siguen sin aceptarse. `POST /nutrition/recalculate`, `POST …/strength-summary` (`CU-05`), `POST /plans/preview` (`CU-07`), `POST /plans/advance` (`CU-08`), `POST /daily/decision` (`CU-09`) y `POST /plans/replace-missed` (`CU-10`) son *stateless* por diseño: calculan y no escriben.
 * **Privacidad.** `personal-garmin` responde `404` y `POST /api/v1/garmin/sync` no está montado (`404`); el `openapi.json` publicado en la fecha de la auditoría no lo incluía. La lista de perfiles solo devuelve los perfiles Demo (tres en la fecha de la auditoría; cuatro desde `v0.4.0`, con `demo-inicio`).
 * **Configuración de Vercel.** La API solo tiene dos variables de entorno (orígenes CORS y la URL del rol de ejecución con RLS); sin claves de IA ni de Langfuse, `APP_ENV` queda en `production` y el Coach en vivo, apagado. Es el estado a 2026-12-08: para activar el Coach en vivo de la demo hay que añadir la clave del proveedor y las variables de §6.5, y el estado actual de esas variables en Vercel no se ha verificado aquí (Sin verificar). Las *preview deployments* de ambos proyectos están protegidas por Vercel Authentication.
 * **Web estática.** Sin *source maps* públicos ni ficheros sensibles (`.env`, `.git/`, `package.json`). El *bundle* solo contacta con la API de producción; ya no carga teselas ni ningún recurso de terceros. HSTS con `preload` lo pone Vercel en ambos hosts.
@@ -69,7 +69,7 @@
 
 ## 4. Recomendaciones abiertas
 
-1. **Límite de frecuencia:** aplicado el 2026-12-08 (4.1); no se ha vuelto a comprobar desde entonces. No hay coste de IA, porque el Coach en vivo está apagado.
+1. **Límite de frecuencia:** aplicado el 2026-12-08 (4.1); no se ha vuelto a comprobar desde entonces. El coste de IA lo acotan el plan gratuito de Groq, el presupuesto diario (90/12) y `LIVE_TPM_LIMIT` (§6.5).
 2. **Alertas de consumo en Neon y Vercel.** La caché y el límite reducen el riesgo, pero no lo eliminan:
    * La clave de caché incluye la URL completa y el `Origin`: quien añada parámetros aleatorios o cambie esa cabecera se salta la caché y llega a Neon.
    * Con tráfico continuo, cada URL se renueva cada 5 minutos, así que Neon puede no llegar a suspenderse.
@@ -146,7 +146,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 | `VERCEL_TOKEN` | Token personal de Vercel con permiso de despliegue en los dos proyectos. | Pasado al CLI fijado (`vercel@68.7.0`, instalado sin *scripts* de instalación) mediante variable de entorno, nunca interpolado ni impreso. |
 | `VERCEL_ORG_ID` | Identificador de organización/equipo de Vercel (`team_…` o `user_…`). | Requerido por el CLI en modo no interactivo. |
 | `VERCEL_API_PROJECT_ID` | Identificador del proyecto `dailyfitness-api` en Vercel. | Desplegado en primer lugar antes que la web. |
-| `VERCEL_WEB_PROJECT_ID` | Identificador del proyecto `dailyfitness-sigma` en Vercel. | Desplegado tras la API. |
+| `VERCEL_WEB_PROJECT_ID` | Identificador del proyecto `dailyfitness` en Vercel (dominio `dailyfitness-sigma.vercel.app`). | Desplegado tras la API. |
 
 ### 6.2 Pasos de publicación (`tag → release → deploy → smoke checks`)
 
@@ -170,7 +170,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 
 ### 6.3 Rollback
 
-* **Reversión inmediata en Vercel (sin reconstruir):** ejecutar `vercel rollback` sobre el proyecto afectado (`dailyfitness-api` y/o `dailyfitness-sigma`) o usar *Deployments → Promote to Production* en el panel de Vercel para devolver el alias de producción al despliegue anterior estable.
+* **Reversión inmediata en Vercel (sin reconstruir):** ejecutar `vercel rollback` sobre el proyecto afectado (`dailyfitness-api` y/o `dailyfitness`) o usar *Deployments → Promote to Production* en el panel de Vercel para devolver el alias de producción al despliegue anterior estable.
 * **Redespliegue reproducible de una etiqueta previa:** lanzar de nuevo el flujo manual apuntando a la última etiqueta estable (`gh workflow run deploy.yml --repo jesusdltjdev/DailyFitness -f ref=vX.Y.Z-anterior`) y aprobarlo en el entorno `production`.
 
 ### 6.4 Política de migraciones
@@ -237,7 +237,7 @@ Cada petición tiene un tiempo máximo de 20 s y las lecturas reintentan con esp
 
 ## Pasos pendientes del propietario (ajustes de GitHub)
 
-Estos ajustes no se pueden hacer desde el repositorio. El flujo `dependency-review` (revisión de dependencias en cada PR) no se añade hasta que el primero esté activo.
+Estos ajustes no se pueden hacer desde el repositorio. `dependency-review.yml` (revisión de dependencias en cada PR) ya existe; necesita el *Dependency graph* activo (paso 1) para funcionar.
 
 1. **Settings → Advanced Security → Dependency graph:** activar.
 2. **Dependabot alerts** y **Dependabot security updates:** activar.

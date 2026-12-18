@@ -1,9 +1,10 @@
 ---
-title: Distribución de intensidades en deportes de resistencia
+title: "Distribución de intensidades en deportes de resistencia"
 domain: running
 evidence_level: rct
-ref: 24550842 | Stöggl T, Sperlich B. Front Physiol. 2014;5:33 | 10.3389/fphys.2014.00033
-ref: 20861519 | Seiler S. Int J Sports Physiol Perform. 2010;5(3):276-291 (revisión narrativa) | 10.1123/ijspp.5.3.276
+refs:
+  - "24550842 | Stöggl T, Sperlich B. Front Physiol. 2014;5:33 | 10.3389/fphys.2014.00033"
+  - "20861519 | Seiler S. Int J Sports Physiol Perform. 2010;5(3):276-291 (revisión narrativa) | 10.1123/ijspp.5.3.276"
 ---
 
 ## Entrenamiento polarizado

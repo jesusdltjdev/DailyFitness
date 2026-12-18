@@ -6,7 +6,7 @@
 | **Fecha** | 2026-12-13 |
 | **Responsable** | `jesusdltjdev` |
 | **Relación** | `ADR-007` (niveles), `ADR-011` (demo *stateless*), `ADR-005` (*snapshots*), `RF-05`, `doc 10` §4 y §10 |
-| **Referencias** | `knowledge/puesta-a-punto-tapering.md`, `knowledge/gestion-carga-coi.md`, `Daily-bus/DECISIONS-product-workflow-2026-12-09.md`, `Daily-bus/RESEARCH-gym-mesocycle-programming.md` |
+| **Referencias** | `knowledge/puesta-a-punto-tapering.md`, `knowledge/gestion-carga-coi.md`, notas de decisión privadas del propietario (2026-12-09) y su investigación sobre la programación de mesociclos de gimnasio |
 
 ## 1. Contexto
 
@@ -58,7 +58,7 @@ Los porcentajes de Bosquet se midieron en fase precompetitiva y no se trasladan 
 | :--- | :--- |
 | **Opción recomendada, Decidido: 1 semana (decisión D2 aceptada), marcada como convención hasta añadir una fuente al corpus** | Honesto y proporcionado a un plazo de 6-8 semanas; no tiene respaldo propio |
 | 2 semanas en todos los objetivos (lo único con evidencia) | Quita casi un tercio de las semanas de carga en un 5K de 6 semanas |
-| Buscar y añadir una fuente por distancia | Más horas de investigación; mejora la defensa en entrevista |
+| Buscar y añadir una fuente por distancia | Más horas de investigación; refuerza la base de evidencia |
 
 **3.2 Qué sesión se descarta primero (sesión no realizada)**
 
