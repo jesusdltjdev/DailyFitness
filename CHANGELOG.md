@@ -4,6 +4,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
 ### Documentación
 
 - **Primeros resultados de `eval-rag` con un modelo en la nube** (Groq, `openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18): 11 de 14 perfiles medidos; 11/11 superan los *guardrails*, citan solo el corpus y aciertan en *Hit Rate@5*; p95 de 2,2 s; **solo 2/11 con las citas respaldadas por el texto** (modelo local: 7/14). README y doc 08 §7.10 con la tabla, el antes y después del arreglo y lo que no demuestran (#303).
@@ -11,6 +13,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Seguridad
 
 - **El límite de frecuencia del *firewall* cubre todas las rutas de la API** (auditoría de seguridad, A-6): la regla de 120 peticiones por 60 s y por IP contaba solo `/api/*`; ahora cuenta también `/health`, `/ready` y las rutas inexistentes, que hacían una consulta a la base de datos sin límite. Publicada en Vercel el 2026-12-18; el JSON versionado y el doc 12 §4.1–4.2 reflejan la configuración real.
+- **Dependencia transitiva `semver` fijada en 7.8.6** (alerta de Dependabot, moderada): las versiones anteriores tenían un ReDoS al analizar rangos; se añade un *override* de pnpm como los de `cross-spawn` y `js-yaml` (#387).
 
 ### Corregido
 
@@ -268,7 +271,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.4.0...v0.5.0
