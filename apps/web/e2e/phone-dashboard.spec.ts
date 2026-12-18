@@ -99,7 +99,7 @@ test.describe("Demo tabs live dashboard reads (CU-01, RF-01)", () => {
     await expect(alert.getByText("No se pudieron cargar los datos del perfil")).toBeVisible();
     // Never renders stale mock numbers on failure
     await expect(phone.getByText("Estado físico")).toHaveCount(0);
-    await expect(phone.getByText("7 h 48 m")).toHaveCount(0);
+    await expect(phone.getByText("7 h 52 m")).toHaveCount(0);
 
     // Salud & Nutrición also show the honest error card instead of mock numbers
     await selectTab(phone, "Salud");

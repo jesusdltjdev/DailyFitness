@@ -11,7 +11,7 @@
 
 **No abras un *issue* público** para informar de un fallo de seguridad o privacidad.
 
-1. Usa el canal privado de avisos de GitHub en la pestaña **Security → Advisories → Report a vulnerability** de este repositorio.
+1. Usa el [formulario privado de avisos de GitHub](https://github.com/jesusdltjdev/DailyFitness/security/advisories/new) (pestaña **Security → Advisories → Report a vulnerability** de este repositorio).
 2. Si el canal privado no estuviera disponible, contacta directamente con `@jesusdltjdev` a través de su perfil de GitHub.
 
 Incluye, en la medida de lo posible:
@@ -40,4 +40,9 @@ Al tratarse de un proyecto de portafolio mantenido por una sola persona, los avi
 
 ## Avisos conocidos
 
-* **`orjson 3.13.0` (PYSEC-2026-4403 a 4406):** dependencia transitiva (`langgraph` → `langchain-core` → `langsmith`) sin versión corregida publicada. Riesgo aceptado hasta el 2027-03-15: el código de la API no importa `langsmith` ni activa su trazado (no hay variables `LANGSMITH_*` ni `LANGCHAIN_*` en el código, `compose.yaml` ni `.env.example`; la observabilidad opcional usa Langfuse) y la API no llama a `orjson` directamente. El *job* `pip-audit` de `security.yml` lo tolera solo hasta esa fecha y falla ante cualquier aviso con corrección disponible. Licencias de terceros: [`NOTICE`](NOTICE).
+* **`orjson 3.13.0` (PYSEC-2026-4403 a 4406):** dependencia transitiva (`langgraph` → `langchain-core` → `langsmith`) sin versión corregida publicada todavía. Por lo que hemos comprobado, la API no pasa entradas de terceros por `orjson`:
+  * Solo `langsmith` importa `orjson`, para serializar trazas, y el trazado de LangSmith está apagado por defecto: solo se activa con `LANGSMITH_TRACING` o `LANGCHAIN_TRACING_V2` a `true`, y esas variables no aparecen en el código, en `compose.yaml` ni en `.env.example`. La observabilidad opcional usa Langfuse.
+  * FastAPI responde con el `json` de la biblioteca estándar (la API no usa `ORJSONResponse`) y el código de la API no importa `orjson` ni `langsmith`.
+  * El *job* `pip-audit` de `security.yml` lo sigue mostrando en su resumen («aceptado sin corrección») hasta que haya una versión corregida. La aceptación caduca el 2027-03-15: a partir de esa fecha el *job* falla hasta que se revise. Cualquier aviso que sí tenga corrección lo hace fallar ya.
+
+Licencias de terceros: [`NOTICE`](NOTICE).

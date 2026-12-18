@@ -134,7 +134,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(within(errorCard).getByText(DASHBOARD_NETWORK_ERROR_MESSAGE)).toBeDefined();
     // Never renders stale mock numbers when API fails
     expect(within(phone).queryByText("Estado físico")).toBeNull();
-    expect(within(phone).queryByText("7 h 48 m")).toBeNull();
+    expect(within(phone).queryByText("7 h 52 m")).toBeNull();
     expect(within(phone).queryByTestId("fitness-score-value")).toBeNull();
 
     fireEvent.click(within(errorCard).getByRole("button", { name: "Reintentar" }));
@@ -154,7 +154,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     fireEvent.click(within(tablist).getByRole("tab", { name: "Salud" }));
     const errorCard = await within(phone).findByTestId("dashboard-error-card");
     expect(within(errorCard).getByText(DASHBOARD_NETWORK_ERROR_MESSAGE)).toBeDefined();
-    expect(within(phone).queryByText("4 h 45 m")).toBeNull();
+    expect(within(phone).queryByText("4 h 28 m")).toBeNull();
     expect(within(phone).queryByText("Carga y ACWR")).toBeNull();
 
     fireEvent.click(within(errorCard).getByRole("button", { name: "Reintentar" }));

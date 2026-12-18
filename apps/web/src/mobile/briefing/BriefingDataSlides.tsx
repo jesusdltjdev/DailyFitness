@@ -1,4 +1,9 @@
 import { formatLongDateNoYearEs, getWeekdayKeyFromIso } from "../data/chartDateAxis";
+import {
+  type DashboardViewModel,
+  formatSleepWindowEs,
+  ILLUSTRATIVE_WAKE_MINUTES,
+} from "../data/dashboardMapper";
 import type { ScenarioProfile } from "../types";
 import {
   BoltIcon,
@@ -566,8 +571,12 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
   const hours = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
   const isShort = health.sleepScore > 0 && health.sleepScore < 65;
-  const efficiency = health.sleepScore >= 80 ? 95 : health.sleepScore >= 65 ? 88 : 78;
-  const windowLabel = isShort ? "01:40 – 06:25" : "23:24 – 07:12";
+  const windowLabel = formatSleepWindowEs(
+    totalMins,
+    isShort ? ILLUSTRATIVE_WAKE_MINUTES.alert : ILLUSTRATIVE_WAKE_MINUTES.rested,
+  );
+  const efficiencyLabel =
+    health.sleepEfficiencyPct > 0 ? ` · Eficiencia ${health.sleepEfficiencyPct} %` : "";
   const cyclesLabel = isShort ? "2 ciclos" : "4 ciclos";
 
   return (
@@ -592,7 +601,7 @@ export function SleepSlide({ profile }: { profile: ScenarioProfile }) {
           )}
           <p className="mt-1 truncate text-[11.5px] font-medium text-text-secondary">
             {totalMins > 0
-              ? `${windowLabel} · Eficiencia ${efficiency} %`
+              ? `${windowLabel}${efficiencyLabel}`
               : "Sincroniza tu reloj para medir fases"}
           </p>
           <p className="truncate text-[10.5px] font-medium text-text-muted">
@@ -719,6 +728,8 @@ function HrvSevenDaySvg({
 
   const bandTop = mapY(high);
   const bandBottom = mapY(low);
+  // A narrow measured band (e.g. 60–63 ms) leaves no room for two axis labels; the card header names it.
+  const isNarrowBand = bandBottom - bandTop < 12;
 
   return (
     <svg
@@ -774,38 +785,43 @@ function HrvSevenDaySvg({
         strokeWidth="0.8"
         strokeDasharray="3 3"
       />
-      <text
-        x={4}
-        y={bandTop - 4}
-        fill="var(--color-domain-running-ink)"
-        fontSize="9.5"
-        fontWeight="600"
-      >
-        Basal {low}–{high} ms
-      </text>
 
       {/* Right Y-axis ticks */}
       <text x={296} y={plotTop + 3} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         {maxVal}
       </text>
-      <text
-        x={296}
-        y={bandTop + 3}
-        fill="var(--color-domain-running-ink)"
-        fontSize="10"
-        fontWeight="600"
-      >
-        {high}
-      </text>
-      <text
-        x={296}
-        y={bandBottom + 3}
-        fill="var(--color-domain-running-ink)"
-        fontSize="10"
-        fontWeight="600"
-      >
-        {low}
-      </text>
+      {isNarrowBand ? (
+        <text
+          x={294}
+          y={(bandTop + bandBottom) / 2 + 3}
+          fill="var(--color-domain-running-ink)"
+          fontSize="10"
+          fontWeight="600"
+        >
+          {low}–{high}
+        </text>
+      ) : (
+        <>
+          <text
+            x={296}
+            y={bandTop + 3}
+            fill="var(--color-domain-running-ink)"
+            fontSize="10"
+            fontWeight="600"
+          >
+            {high}
+          </text>
+          <text
+            x={296}
+            y={bandBottom + 3}
+            fill="var(--color-domain-running-ink)"
+            fontSize="10"
+            fontWeight="600"
+          >
+            {low}
+          </text>
+        </>
+      )}
       <text
         x={296}
         y={plotBottom + 3}
@@ -860,10 +876,18 @@ function HrvSevenDaySvg({
   );
 }
 
-export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
+export function RecoverySlide({
+  profile,
+  dashboard = null,
+}: {
+  profile: ScenarioProfile;
+  dashboard?: DashboardViewModel | null;
+}) {
   const { health } = profile;
   const hasData = health.hrvMs > 0;
-  const hrv = getHrvChartModel(profile);
+  const hrv = getHrvChartModel(profile, dashboard?.hrv);
+  const rhrRange = dashboard?.restingHr.typicalRangeBpm.value ?? null;
+  const rhrRangeLabel = rhrRange ? `Basal ${rhrRange[0]}–${rhrRange[1]}` : "Calibrando";
   const isCritical = profile.briefing.hasSafetyVeto;
   const isModerate = profile.briefing.kind === "moderate_change";
 
@@ -982,7 +1006,9 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
               <span className="text-[10.5px] font-medium text-text-secondary">lpm</span>
             )}
           </p>
-          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">Basal 47–52</p>
+          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">
+            {rhrRangeLabel}
+          </p>
         </section>
 
         <section className={`${CARD} p-2.5`}>
@@ -1000,7 +1026,9 @@ export function RecoverySlide({ profile }: { profile: ScenarioProfile }) {
               <span className="text-[10.5px] font-medium text-text-secondary">ms</span>
             )}
           </p>
-          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">03:40 h · +6</p>
+          <p className="mt-1 truncate text-[10px] font-medium text-text-secondary">
+            {hrv.peakCaption}
+          </p>
         </section>
 
         <section className={`${CARD} p-2.5`}>

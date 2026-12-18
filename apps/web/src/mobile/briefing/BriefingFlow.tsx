@@ -58,6 +58,7 @@ export function BriefingFlow() {
   const {
     activeScenarioId,
     profile,
+    dashboard,
     briefingStartSlide,
     sessionLogs,
     missedSessionStatus,
@@ -296,7 +297,7 @@ export function BriefingFlow() {
       case "db02":
         return <SleepSlide profile={profile} />;
       case "db03":
-        return <RecoverySlide profile={profile} />;
+        return <RecoverySlide profile={profile} dashboard={dashboard} />;
       case "db04":
         return <GeneralStatusSlide profile={profile} />;
       case "db04b":

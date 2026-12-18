@@ -91,7 +91,7 @@ test.describe("phone error states", () => {
     const phone = await openShowcase(page);
     const card = phone.getByTestId("dashboard-error-card");
     await expect(card).toBeVisible();
-    await expect(phone.getByText("7 h 48 m")).toHaveCount(0);
+    await expect(phone.getByText("7 h 52 m")).toHaveCount(0);
     await expectTouchTarget(card.getByRole("button", { name: "Reintentar" }));
     await expectAxeClean(page);
 
@@ -139,7 +139,7 @@ test.describe("phone error states", () => {
     const phone = await openShowcase(page);
     const card = phone.getByTestId("dashboard-error-card");
     await expect(card.getByText(/en 5 segundos/)).toBeVisible();
-    await expect(phone.getByText("7 h 48 m")).toHaveCount(0);
+    await expect(phone.getByText("7 h 52 m")).toHaveCount(0);
   });
 
   test("slow dashboard: skeleton with aria-live status, same frame size, then data", async ({

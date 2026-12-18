@@ -339,6 +339,25 @@ export function formatSleepDurationEs(hours: number | null, compact = false): st
   return compact ? `${h}h ${m}m` : `${h} h ${m} m`;
 }
 
+/** Illustrative wake-up times (minutes after midnight) for the demo bedtime window. */
+export const ILLUSTRATIVE_WAKE_MINUTES = { rested: 7 * 60 + 12, alert: 6 * 60 + 25 } as const;
+
+function formatClockEs(minutesOfDay: number): string {
+  const wrapped = ((minutesOfDay % 1440) + 1440) % 1440;
+  const h = String(Math.floor(wrapped / 60)).padStart(2, "0");
+  const m = String(wrapped % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+/** Bedtime window that matches the measured duration ("23:20 – 07:12" for 7 h 52 m). */
+export function formatSleepWindowEs(
+  sleepMinutes: number,
+  wakeMinutes: number,
+  separator = " – ",
+): string {
+  return `${formatClockEs(wakeMinutes - sleepMinutes)}${separator}${formatClockEs(wakeMinutes)}`;
+}
+
 export function formatPaceEs(durationMin: number, distanceM: number): string {
   const secondsPerKm = Math.round((durationMin * 60_000) / distanceM);
   const min = Math.floor(secondsPerKm / 60);
@@ -756,6 +775,14 @@ export function mapApiDashboardToView(
 
   const isAlertProfile =
     fitnessStatus.tone === "alert" || hrvMeta.tone === "alert" || acwrMeta.tone === "alert";
+  const sleepWindowFor = (separator?: string): string =>
+    todaySleepHours != null
+      ? formatSleepWindowEs(
+          Math.round(todaySleepHours * 60),
+          isAlertProfile ? ILLUSTRATIVE_WAKE_MINUTES.alert : ILLUSTRATIVE_WAKE_MINUTES.rested,
+          separator,
+        )
+      : "Sin datos";
 
   return {
     scenarioId,
@@ -819,7 +846,7 @@ export function mapApiDashboardToView(
       sevenDayBars: apiValue(sleepBars),
       targetHours: illustrativeValue(sleepTargetHours),
       illustrativeScore: illustrativeValue(isAlertProfile ? 45 : 86),
-      illustrativeBedtimeWindow: illustrativeValue("23:24 – 07:12"),
+      illustrativeBedtimeWindow: illustrativeValue(sleepWindowFor()),
       illustrativeHypnogram: illustrativeValue(true),
       illustrativeStages: illustrativeValue(true),
     },
@@ -843,7 +870,7 @@ export function mapApiDashboardToView(
       series7d: apiValue(hrvSeries7d),
       series14d: apiValue(hrvSeries14d),
       series30d: apiValue(hrvSeries30d),
-      illustrativeNightWindow: illustrativeValue("23:24–07:12"),
+      illustrativeNightWindow: illustrativeValue(sleepWindowFor("–")),
     },
     restingHr: {
       todayBpm: apiValue(todayRhrBpm),

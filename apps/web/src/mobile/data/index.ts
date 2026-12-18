@@ -54,8 +54,10 @@ export {
   formatSignedIntegerEs,
   formatSignedOneDecimalEs,
   formatSleepDurationEs,
+  formatSleepWindowEs,
   formatWeekdayDayShortEs,
   getWeekdayKeyFromIso,
+  ILLUSTRATIVE_WAKE_MINUTES,
   isDemoScenarioId,
   lastNDays,
   type MetricTone,
@@ -115,3 +117,4 @@ export {
   mapApiPrescriptionToView,
   resolveDemoUserId,
 } from "./prescriptionMapper";
+export { formatSleepDeltaEs, syncProfileMetricsFromDashboard } from "./profileMetricsSync";

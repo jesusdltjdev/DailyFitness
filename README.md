@@ -25,7 +25,7 @@ Live now · no sign-up, nothing to install · invented demo data only · the app
 
 <a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/demo/demo-corto.gif" alt="21-second recording of the live demo on an iPhone mock-up: Resumen tab, daily briefing, Coach recommendation, the Evidence drawer with cited studies, and the Entreno tab with the running and gym cards" width="280"/></a>
 
-<sub>21 s, invented data · v0.6.4 · 18 diciembre 2026</sub>
+<sub>21 s, invented data · 18 diciembre 2026</sub>
 
 </td>
 <td valign="top">
@@ -54,7 +54,7 @@ Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 
 <p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-vistazo.webp" alt="Three DailyFitness screens on a simulated iPhone: Resumen with the Estado físico score and the day's training, a safety-veto briefing that turns the day into mandatory rest, and the Evidence drawer with cited studies and DOIs" width="100%"/></a></p>
 
-<sub>DailyFitness screens on a local stack with the public demo's invented data (390×844) · v0.6.4 · 18 diciembre 2026</sub>
+<sub>DailyFitness screens on a local stack with the public demo's invented data (390×844) · 18 diciembre 2026</sub>
 
 **For a technical review:** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [18 ADRs](docs/core/adr/README.md) · [claims with their evidence](#verifica-la-metodología-en-2-minutos) · [tests and `eval-rag` tables](docs/core/14-DETALLE-TECNICO.md) · [CI runs on `main`](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml?query=branch%3Amain) · [changelog](CHANGELOG.md) · [releases](https://github.com/jesusdltjdev/DailyFitness/releases) · run it locally with `docker compose up --build`.
 
@@ -174,7 +174,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. Antes de procesar usuarios o datos personales reales habrá que migrar a un proveedor alojado en la UE ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), política aceptada el 2026-12-16): el proveedor concreto se elegirá entonces y esto no es una afirmación de cumplimiento.
 
-<sub>Capturas de la interfaz con perfiles Demo inventados, contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos. v0.6.4 · 18 diciembre 2026</sub>
+<sub>Capturas de la interfaz con perfiles Demo inventados, contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos. 18 diciembre 2026</sub>
 
 ## Cómo se construyó
 
@@ -204,7 +204,7 @@ Los controles críticos se imponen por código y verificación automática, no p
 
 **Del diseño a la app.** El mismo panel de evidencias del Coach, primero como tablero de Penpot y después en la demo publicada:
 
-| Diseño en Penpot (2026-12-18) | App publicada (v0.6.4) |
+| Diseño en Penpot (2026-12-18) | App publicada (2026-12-18) |
 | :---: | :---: |
 | <img src="docs/assets/screenshots/diseno-penpot-evidencia.webp" alt="Tablero de Penpot Coach_Evidencia_Sheet: hoja «Evidencia utilizada» con un fragmento, su identificador y su relevancia" width="260"/> | <img src="docs/assets/demo/02-evidencia.webp" alt="La misma hoja «Evidencia utilizada» en la demo: fragmentos citados con sus DOI y «Detalles técnicos»" width="260"/> |
 

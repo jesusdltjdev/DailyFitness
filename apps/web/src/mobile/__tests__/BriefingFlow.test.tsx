@@ -319,13 +319,13 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     // DB_02
     fireEvent.click(within(phone).getByRole("button", { name: "Comenzar resumen" }));
     expect(within(phone).getByRole("heading", { name: "Sueño de anoche" })).toBeDefined();
-    expect(within(phone).getByText(/7 h 48 m/)).toBeDefined();
+    expect(within(phone).getByText(/7 h 52 m/)).toBeDefined();
     expect(within(phone).getByRole("img", { name: "Fases del sueño" })).toBeDefined();
 
     // DB_03
     fireEvent.click(within(phone).getByRole("button", { name: "Continuar a Variabilidad" }));
-    expect(within(phone).getByText("68")).toBeDefined();
-    expect(within(phone).getByText("49")).toBeDefined();
+    expect(within(phone).getByText("62")).toBeDefined();
+    expect(within(phone).getByText("54")).toBeDefined();
     expect(within(phone).getByRole("img", { name: "Evolución VHR 7 días" })).toBeDefined();
 
     // DB_04

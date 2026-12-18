@@ -42,3 +42,38 @@ test.describe("Showcase tour", () => {
     await expect(page.getByTestId("coach-recommendation-card")).toBeVisible();
   });
 });
+
+test.describe("Showcase tour on a touch phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("«¿Qué mirar?» is a 44 px target with nothing painted over it, and a tap opens the sheet", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const entry = page.getByTestId("tour-entry");
+    await expect(entry).toBeVisible();
+
+    const box = await entry.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    const hit = await entry.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      const points = [
+        [rect.left + rect.width / 2, rect.top + rect.height / 2],
+        [rect.left + 4, rect.top + rect.height / 2],
+        [rect.right - 4, rect.top + rect.height / 2],
+      ];
+      return {
+        allHitButton: points.every(([x, y]) => {
+          const target = document.elementFromPoint(x ?? 0, y ?? 0);
+          return target !== null && button.contains(target);
+        }),
+        afterContent: getComputedStyle(button, "::after").content,
+      };
+    });
+    expect(hit.allHitButton).toBe(true);
+    expect(hit.afterContent).toBe("none");
+
+    await entry.tap();
+    await expect(page.getByTestId("tour-sheet")).toBeVisible();
+  });
+});

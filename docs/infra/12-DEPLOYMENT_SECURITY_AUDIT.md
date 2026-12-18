@@ -74,8 +74,9 @@
    * La clave de caché incluye la URL completa y el `Origin`: quien añada parámetros aleatorios o cambie esa cabecera se salta la caché y llega a Neon.
    * Con tráfico continuo, cada URL se renueva cada 5 minutos, así que Neon puede no llegar a suspenderse.
    * El límite cuenta por IP y por región: no frena tráfico repartido entre muchas IP, y una sola IP por debajo del límite puede mantener Neon activo.
-3. **Errores 422.** Ya no repiten la entrada del cliente: desde la tercera tanda (§3.2) un `422` de validación responde `VALIDATION_ERROR` y `errors` lista solo `loc` y `type` de cada campo, nunca el valor enviado (`validation_problem` en `apps/api/app/problems.py`). Tampoco filtran datos de otros usuarios ni la clave BYOK (esa cabecera no se valida), y el límite de 64 KiB acota el cuerpo. *(Corregido el 2026-12-18, auditoría de seguridad A-9: este punto aún describía el comportamiento por defecto de FastAPI, que devolvía el campo `input`.)*
+3. **Errores 422.** Ya no repiten la entrada del cliente: desde la tercera tanda (§3.2) un `422` de validación responde `VALIDATION_ERROR` y `errors` lista solo `loc` y `type` de cada campo, nunca el valor enviado (`validation_problem` en `apps/api/app/problems.py`). Tampoco filtran datos de otros usuarios ni la clave BYOK (esa cabecera no se valida), y el límite de 64 KiB acota el cuerpo. *(Corregido el 2026-12-18 en la auditoría de seguridad: este punto aún describía el comportamiento por defecto de FastAPI, que devolvía el campo `input`.)*
 4. **Previews y CSP.** La CSP de la web fija el host de la API de producción. Si una *preview* apuntase a otra API, habría que añadirla a `connect-src`.
+5. **Aviso sin corrección en una dependencia transitiva.** `orjson 3.13.0` (PYSEC-2026-4403 a 4406, vía `langgraph` → `langchain-core` → `langsmith`) aún no tiene versión corregida; la API no le pasa entradas de terceros (el trazado de LangSmith está apagado y FastAPI usa el `json` estándar) y `pip-audit` lo acepta hasta el 2027-03-15. Detalle en [`SECURITY.md`](../../SECURITY.md#avisos-conocidos).
 
 ### 4.1 Regla de límite de frecuencia (aplicada el 2026-12-08)
 
@@ -241,5 +242,5 @@ Estos ajustes no se pueden hacer desde el repositorio. `dependency-review.yml` (
 
 1. **Settings → Advanced Security → Dependency graph:** activar.
 2. **Dependabot alerts** y **Dependabot security updates:** activar.
-3. **Private vulnerability reporting:** activar, para que `SECURITY.md` tenga un canal privado.
+3. **Private vulnerability reporting:** activado el 2026-12-18; `SECURITY.md` enlaza el formulario privado.
 4. **Settings → Emails:** activar «Keep my email addresses private» y fijar la dirección `noreply` como predeterminada para operaciones web; sin ello las fusiones *squash* publican el correo personal (el *check* `tools/check-commit-emails.sh` avisa tras cada *push* a `main`).
