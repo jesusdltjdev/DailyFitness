@@ -29,6 +29,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **Con un aviso de seguridad P0, la recuperación activa del Coach es corta y en `Z1`** (auditoría O-2): el veto (0 % de recorte en la tabla del doc 02) dejaba servir una «recuperación activa» tan larga como la sesión prevista (75 min en `Z1`), mientras que un aviso más suave (`MODULATE_TO_Z2`) la limitaba a 60. Ahora, con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE`, la recuperación activa es solo `Z1`, dura 20 min como máximo y nunca más que el recorte del aviso de volumen más suave (nuevo código `P0_RECOVERY`). La tabla del doc 02 no cambia. La propiedad «entradas peores nunca aflojan la decisión» comprueba ahora también el volumen.
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
 
+### Seguridad
+
+- **La guarda de privacidad detecta claves de la API de Neon** (auditoría de seguridad 2026-12-18): `tools/privacy-guard.sh` buscaba URL de conexión de Neon con contraseña, pero no las claves `napi_…` de su API, que controlan todo el proyecto de base de datos (ramas, roles y contraseñas), no un solo usuario. Nueva forma en la lista de credenciales y caso en `test_privacy_guard.py`.
+
 ## [0.6.1] - 2026-12-16
 
 Corrige la ubicación del paginador de sesiones de `0.6.0` y actualiza las capturas y la grabación de la demo.
