@@ -1,4 +1,4 @@
-"""Client key of the live demo's per-IP budget (audit A-3; invented addresses only)."""
+"""Client key of the live demo's per-IP budget (audits A-3 and A-7; invented addresses only)."""
 
 import pytest
 from starlette.requests import Request
@@ -36,12 +36,22 @@ def request(headers: dict[str, str], peer: str = PEER) -> Request:
 def test_the_budget_key_is_the_address_or_its_ipv6_prefix(
     headers: dict[str, str], expected: str
 ) -> None:
-    assert client_ip(request(headers)) == expected
+    assert client_ip(request(headers), trust_proxy=True) == expected
 
 
 def test_an_ipv6_peer_is_grouped_too() -> None:
-    assert client_ip(request({}, peer="2001:db8:9:9::5")) == "2001:db8:9:9::/64"
+    assert client_ip(request({}, peer="2001:db8:9:9::5"), trust_proxy=True) == "2001:db8:9:9::/64"
 
 
 def test_a_peer_that_is_not_an_address_is_kept_as_is() -> None:
-    assert client_ip(request({"x-real-ip": "junk"}, peer="testclient")) == "testclient"
+    peer_only = request({"x-real-ip": "junk"}, peer="testclient")
+    assert client_ip(peer_only, trust_proxy=True) == "testclient"
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{"x-real-ip": "203.0.113.7"}, {"x-forwarded-for": "203.0.113.1, 10.0.0.1"}],
+)
+def test_proxy_headers_are_ignored_unless_trusted(headers: dict[str, str]) -> None:
+    """Audit A-7: off Vercel any caller can write these headers and pick its own budget."""
+    assert client_ip(request(headers), trust_proxy=False) == PEER
