@@ -56,6 +56,19 @@ def test_burst_serves_snapshots_until_the_window_clears() -> None:
     assert governor.reserve() is not None
 
 
+def test_a_run_bigger_than_the_cap_does_not_lock_the_governor_forever() -> None:
+    now = [0.0]
+    governor = TpmGovernor(8000, clock=lambda: now[0])
+
+    first = governor.reserve()
+    assert first is not None
+    governor.settle(first, 8356)  # a multi-request run went over the per-minute cap
+    now[0] += 30
+    assert governor.reserve() is None  # still inside the window
+    now[0] += 31
+    assert governor.reserve() is not None  # empty window: admitted despite the estimate
+
+
 def test_the_estimate_is_six_thousand_tokens_until_a_run_reports_usage() -> None:
     governor = TpmGovernor(8000, clock=lambda: 0.0)
     assert governor.reserve() is not None

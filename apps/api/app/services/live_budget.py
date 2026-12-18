@@ -203,9 +203,9 @@ class _Reservation:
 class TpmGovernor:
     """Sliding one-minute token window for providers with a tokens-per-minute cap.
 
-    `limit` 0 turns it off (paid plans, EU provider). A run is admitted only when the window
-    plus its estimate fits; the estimate is the previous run's real usage. A provider 429
-    blocks new runs until its own retry-after has passed.
+    `limit` 0 turns it off (paid plans, EU provider). A run is admitted when the window is
+    empty or the window plus its estimate fits; the estimate is the previous run's real usage.
+    A provider 429 blocks new runs until its own retry-after has passed.
     """
 
     limit: int
@@ -226,7 +226,10 @@ class TpmGovernor:
             if now < self._blocked_until:
                 return None
             estimate = self._estimate or self.default_run_tokens
-            if sum(r.tokens for r in self._window) + estimate > self.limit:
+            used = sum(r.tokens for r in self._window)
+            # An empty window always admits: a run bigger than the cap would otherwise
+            # never fit and every later run would wait (or serve the snapshot) forever.
+            if self._window and used + estimate > self.limit:
                 return None
             ticket = _Reservation(now, estimate)
             self._window.append(ticket)

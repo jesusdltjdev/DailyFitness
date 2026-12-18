@@ -11,6 +11,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Corregido
 
 - **Demo en vivo con Groq: el `400 json_validate_failed` ya no tira la ejecución a la primera**: la tanda de `eval-rag` del 2026-12-18 mostró `LLM_HTTP_400: invalid_request_error: json_validate_failed` en varios perfiles. Con Groq ese error se reintenta una vez con la misma petición (mismo hueco de reintento que un `429` o un `5xx`, cuenta contra el presupuesto, el peor caso sigue en 4 llamadas) y, si se repite, se sirve el *snapshot*; el registro guarda solo el código depurado, nunca `failed_generation`. La petición a Groq añade `max_completion_tokens = 4096` (auditoría A-4) y `reasoning_effort = "low"` en `openai/gpt-oss-*`, para que el razonamiento no agote la salida antes del JSON. El esquema estricto se genera del modelo Pydantic del borrador (`app/agent/strict_schema.py`) y es idéntico al anterior; Mistral y el modelo local no cambian. Pruebas sin red en `tests/unit/test_groq_structured_output.py`.
+- **El regulador de tokens por minuto ya no se bloquea para siempre tras una ejecución grande**: el estimador usa el consumo real de la ejecución anterior; si esa ejecución pasaba del tope (8.356 tokens frente a 8.000 en la tanda de `eval-rag` del 2026-12-18), ninguna ejecución posterior cabía y la demo servía el *snapshot* (o el *runner* esperaba) indefinidamente. Ahora una ventana vacía siempre admite la ejecución; el `429` del proveedor sigue mandando. Prueba en `tests/unit/test_live_budget_tpm.py`.
 
 ## [0.6.1] - 2026-12-18
 
