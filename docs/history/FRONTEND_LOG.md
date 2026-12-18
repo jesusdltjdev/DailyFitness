@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Sofía, Marcos y Elena alineados con el plan guardado y el Coach (continuación de S-1)
+- Claude Code (worker), rama `fix/web-fixtures-match-demo-plans`: `scenarios.ts` ya no contradice las instantáneas de `prescribe-demo`. Sofía (`demo-fatiga`): hoy es descanso obligatorio; `RestDaySlide` explica el veto y `BriefingFlow` mantiene «Hacer otra cosa» y «Aceptar descanso» en un día de descanso con veto (la API trata cualquier actividad como contra la recomendación). Marcos (`demo-doble`): doble sesión mantenida con `HYBRID_SPACING`, ya sin pantalla de «cambio moderado» alcanzable desde ningún escenario. Elena (`demo-inicio`): rodaje Z2 de 30 min hoy; la petición de reajuste usa el mismo sábado. Pruebas de Vitest y e2e actualizadas; la paridad con las instantáneas se comprueba para los cuatro escenarios.
+
 ## [2026-12-18] — Un nombre para la métrica de forma física y plan de Carlos alineado con el Coach (F-016, S-1)
 - Claude Code (worker), rama `fix/web-fitness-name-coach-plan`: «Fitness Score» → «Estado físico» en Salud, *briefing*, día 1 y resumen semanal del perfil (los identificadores del código no cambian). El escenario `hybrid_optimal` (Carlos ↔ `demo-optimo`) mostraba hoy «Rodaje aeróbico Z2 · 40 min + Tren Superior A» mientras el plan guardado y la instantánea del Coach son `quality_run` Z4 (50 min): la maqueta pasa a «Sesión de calidad Z4 · 50 min + Tren Superior A» y `savedKind` a `quality_run`. Prueba nueva `copyAndPlanConsistency.test.ts`. La capa API ya estaba alineada y probada; no se tocó.
 

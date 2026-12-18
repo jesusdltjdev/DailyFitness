@@ -535,7 +535,7 @@ export function MonthlyPlanSheet({
                 {hasSafetyVeto ? (
                   <>
                     <span className="mt-1 inline-block rounded-full bg-macro-protein/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-macro-protein">
-                      Ajustado por seguridad
+                      {todayItem.adjustedBySafety ? "Ajustado por seguridad" : "Veto de seguridad"}
                     </span>
                     <p className="mt-1 text-[11.5px] text-text-secondary">
                       Plan guardado: {storedPlanTitle} (sin cambios)

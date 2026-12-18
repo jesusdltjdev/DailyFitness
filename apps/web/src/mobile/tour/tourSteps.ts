@@ -31,7 +31,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "safety-veto",
     title: "Una regla de seguridad en acción",
     detail:
-      "Con la fatiga alta, el Coach baja la sesión a rodaje suave en vez de forzar las series. Comprueba el motivo en el briefing.",
+      "Con la fatiga alta, el Coach no fuerza ninguna sesión: hoy toca descansar. Comprueba el motivo del veto en el briefing.",
     scenarioId: "fatigue_veto",
     tab: "resumen",
     overlay: "briefing",

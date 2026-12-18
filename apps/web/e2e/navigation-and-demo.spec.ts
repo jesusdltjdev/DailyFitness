@@ -11,7 +11,7 @@ import {
 const SCENARIOS = [
   { button: /Carlos · Atleta híbrido/, guide: "Carlos · Atleta híbrido" },
   { button: /Sofía · Veto de seguridad/, guide: "Sofía · Veto de seguridad" },
-  { button: /Marcos · Cambio moderado/, guide: "Marcos · Cambio moderado" },
+  { button: /Marcos · Doble sesión/, guide: "Marcos · Doble sesión" },
   { button: /Elena · Sesión no realizada/, guide: "Elena · Sesión no realizada" },
   { button: /Onboarding \(8 pasos\)/, guide: "Onboarding (8 pasos)" },
 ] as const;

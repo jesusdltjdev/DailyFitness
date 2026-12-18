@@ -54,8 +54,8 @@ test.describe("Resumen training card pager", () => {
     errors.assertNoErrors();
   });
 
-  test("a single session shows no dots", async ({ page }) => {
-    const phone = await openShowcase(page, /Elena · Sesión no realizada/);
+  test("a single slide shows no dots", async ({ page }) => {
+    const phone = await openShowcase(page, /Sofía · Veto de seguridad/);
     await expect(phone.getByTestId("resumen-training-running-slide")).toBeVisible();
     await expect(phone.getByRole("button", { name: /Ir a la sesión/ })).toHaveCount(0);
     await expectNoBlockingViolations(page);

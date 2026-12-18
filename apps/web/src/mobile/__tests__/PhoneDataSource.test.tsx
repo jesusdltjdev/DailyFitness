@@ -247,7 +247,7 @@ describe("mockDataSource parity", () => {
     expect(moved.week1Days.find((day) => day.dayKey === "M")?.sessionType).toBe("strength");
 
     const droppedCap = await mockDataSource.replaceMissedSession({
-      request: { ...DEMO_INICIO_MISSED_SESSION_REQUEST, volume_cap_minutes: 60 },
+      request: { ...DEMO_INICIO_MISSED_SESSION_REQUEST, volume_cap_minutes: 50 },
       week1Days: missedProfile.week1Days,
       briefing: missedProfile.briefing,
     });

@@ -120,14 +120,14 @@ test("safety veto never offers Mantener plan and calls POST /api/v1/daily/decisi
   await phone.getByRole("button", { name: "Briefing de hoy", exact: true }).click();
   await expect(phone.getByRole("tablist")).toHaveCount(0);
   const progress = phone.getByRole("progressbar");
-  await expect(progress).toHaveAttribute("aria-valuemax", "7");
+  await expect(progress).toHaveAttribute("aria-valuemax", "6");
   for (let slide = 2; slide <= 6; slide += 1) {
     await phone.getByRole("button", { name: "Siguiente" }).click();
     await expect(progress).toHaveAttribute("aria-valuenow", String(slide));
   }
 
-  await expect(phone.getByText("Cambio propuesto · Seguridad")).toBeVisible();
-  await expect(phone.getByText("Plan guardado sin cambios: Series 5×800 m")).toBeVisible();
+  await expect(phone.getByText("VETO DE SEGURIDAD · DESCANSO")).toBeVisible();
+  await expect(phone.getByText("Plan guardado sin cambios: Descanso programado")).toBeVisible();
   await expect(phone.getByRole("button", { name: "Mantener plan" })).toHaveCount(0);
 
   await phone.getByRole("button", { name: "Hacer otra cosa" }).click();
@@ -146,11 +146,9 @@ test("safety veto never offers Mantener plan and calls POST /api/v1/daily/decisi
   expect(decisionResponse.status()).toBe(200);
 
   await expect(dialog).toHaveCount(0);
-  await expect(phone.getByText("Hecho contra la recomendación")).toBeVisible();
-  await expect(phone.getByText(/El límite de seguridad de hoy sigue siendo/)).toBeVisible();
-
-  await phone.getByRole("button", { name: "Ir a Resumen" }).click();
+  // The rest day is the last briefing slide, so saving returns straight to Resumen.
   await expect(phone.getByRole("tablist")).toBeVisible();
+  await expect(phone.getByText("Hecho contra la recomendación")).toBeVisible();
   await expect(phone.getByTestId("briefing-decision-status")).toHaveText(
     "Briefing de hoy · Alternativa registrada",
   );

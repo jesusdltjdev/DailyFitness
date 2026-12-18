@@ -103,7 +103,7 @@ describe("Demo tabs live API reads (GET /api/v1/users/{id}/dashboard)", () => {
     expect(tracker.requestedUrls.at(-1)).toMatch(/\/api\/v1\/users\/demo-fatiga\/dashboard$/);
 
     // 3. demo-doble
-    fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Cambio moderado/i }));
+    fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Doble sesión/i }));
     await waitFor(() => {
       expect(within(phone).getByTestId("fitness-score-value").textContent).toBe("82");
     });

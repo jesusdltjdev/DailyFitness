@@ -62,8 +62,8 @@ describe("Resumen training card pager", () => {
     expect(within(phone).queryByTestId("resumen-training-card")).toBeNull();
   });
 
-  it("running only (no gym today) renders no dots", async () => {
-    const phone = await openResumen("missed_session");
+  it("a single slide (no gym routine) renders no dots", async () => {
+    const phone = await openResumen("fatigue_veto");
     expect(within(phone).getByTestId("resumen-training-running-slide")).toBeDefined();
     expect(within(phone).queryByRole("button", { name: /Ir a la sesión/ })).toBeNull();
     expect(within(phone).queryByTestId("resumen-training-gym-slide")).toBeNull();

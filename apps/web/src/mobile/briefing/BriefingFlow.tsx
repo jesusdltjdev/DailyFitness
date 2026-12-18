@@ -96,7 +96,10 @@ export function BriefingFlow() {
   const currentIndex = Math.min(slideIndex, slides.length - 1);
   const currentSlide: BriefingSlideId = slides[currentIndex] ?? "db01";
   const aurora = getAuroraStyle(currentSlide, profile);
-  const isRestDay = today?.sessionType === "rest" && profile.briefing.kind !== "missed_session";
+  const isRestDay =
+    today?.sessionType === "rest" &&
+    profile.briefing.kind !== "missed_session" &&
+    profile.briefing.kind !== "safety_veto";
   const isDecisionSubmitting = dailyDecisionStatus === "submitting";
   const isNutritionRecalculating = nutritionRecalculateStatus === "submitting";
   const isBusy = isDecisionSubmitting || isNutritionRecalculating;
@@ -468,7 +471,11 @@ export function BriefingFlow() {
                 }}
                 className={`${PRIMARY_BTN} disabled:opacity-50`}
               >
-                {isDecisionSubmitting ? "Guardando…" : "Aceptar cambio"}
+                {isDecisionSubmitting
+                  ? "Guardando…"
+                  : today?.sessionType === "rest"
+                    ? "Aceptar descanso"
+                    : "Aceptar cambio"}
               </button>
             </div>
           );

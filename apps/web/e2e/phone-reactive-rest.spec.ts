@@ -63,8 +63,8 @@ const PROFILES = [
   },
   {
     userId: "demo-doble",
-    scenarioLabel: /Marcos · Cambio moderado/,
-    decisionSlide: 6,
+    scenarioLabel: /Marcos · Doble sesión/,
+    decisionSlide: 7,
   },
 ] as const;
 
