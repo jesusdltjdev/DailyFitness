@@ -7,7 +7,6 @@ import {
   workoutDisciplineLabel,
 } from "../data";
 import { useMockStore } from "../MockStoreContext";
-import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import {
   BoltIcon,
@@ -228,11 +227,11 @@ function getDayCircleClass(kind: CalendarDayKind, isSelected: boolean): string {
 }
 
 export function ConsistencyCalendarDetail() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, displayTodayIso } = useMockStore();
   const { activeScenarioId, dashboard, dashboardStatus, dashboardError } = state;
   const isDemo = isDemoScenario(activeScenarioId);
 
-  const asOfIso = dashboard?.asOf.value ?? CANONICAL_MOCK_DATE_ISO;
+  const asOfIso = dashboard?.asOf.value ?? displayTodayIso;
   const defaultDayNum = Number(asOfIso.slice(8, 10)) || 5;
 
   const [monthId, setMonthId] = useState<"dec_2026" | "nov_2026">("dec_2026");

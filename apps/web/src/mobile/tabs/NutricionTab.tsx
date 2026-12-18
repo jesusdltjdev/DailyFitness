@@ -5,7 +5,6 @@ import {
   type DashboardWeekBalanceDay,
   formatChoRangeEs,
   formatSignedIntegerEs,
-  getTodayIsoMadrid,
   lastNDays,
   REACTIVE_REST_TITLE,
 } from "../data";
@@ -45,7 +44,8 @@ function buildColdStartBankDays(todayIso: string): readonly DashboardWeekBalance
 }
 
 export function NutricionTab() {
-  const { state, setDetail, reloadDashboard, recalculateDayNutrition } = useMockStore();
+  const { state, setDetail, reloadDashboard, recalculateDayNutrition, displayTodayIso } =
+    useMockStore();
   const {
     activeScenarioId,
     profile,
@@ -77,7 +77,7 @@ export function NutricionTab() {
   };
 
   const renderContent = () => {
-    const asOfIso = dashboard?.asOf.value ?? getTodayIsoMadrid();
+    const asOfIso = dashboard?.asOf.value ?? displayTodayIso;
     const intake = dashboard ? dashboard.nutrition.intake.value : null;
     const kcalTarget = nutrition.kcalTarget;
     const kcalRest = nutrition.kcalRest;

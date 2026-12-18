@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  columnCenterPct,
-  DASHBOARD_NETWORK_ERROR_MESSAGE,
-  getTodayIsoMadrid,
-  lastNDays,
-} from "../data";
+import { columnCenterPct, DASHBOARD_NETWORK_ERROR_MESSAGE, lastNDays } from "../data";
 import { NUTRITION_GOAL_CONFIG, useMockStore } from "../MockStoreContext";
 import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import { NutritionGoalModal } from "./NutritionGoalModal";
@@ -25,7 +20,7 @@ function formatEsOneDecimal(value: number): string {
 }
 
 export function WeightDetailView() {
-  const { state, setDetail, deleteWeightEntry, reloadDashboard } = useMockStore();
+  const { state, setDetail, deleteWeightEntry, reloadDashboard, displayTodayIso } = useMockStore();
   const {
     activeTab,
     activeScenarioId,
@@ -74,7 +69,7 @@ export function WeightDetailView() {
   }
 
   // Weight & body composition are not returned by GET /users/{id}/dashboard (explicitly illustrative).
-  const asOfIso = dashboard?.asOf.value ?? getTodayIsoMadrid();
+  const asOfIso = dashboard?.asOf.value ?? displayTodayIso;
   const weightIllustrative = dashboard?.illustrativeHealthExtras.weight.value ?? {
     startKg: 76.2,
     goalKg: 72.0,

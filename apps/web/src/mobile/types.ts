@@ -545,6 +545,8 @@ export interface MockStoreState {
   nutritionGoalUserSelected?: boolean;
   weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
+  /** The data source today (YYYY-MM-DD); user-created profiles date their labels with it. */
+  todayIso: string;
   settingsPrefs: SettingsPrefs;
   dashboard: DashboardViewModel | null;
   dashboardStatus: "idle" | "loading" | "ready" | "error";
@@ -569,6 +571,7 @@ export interface MockStoreState {
 export type MockStoreAction =
   | { type: "SWITCH_SCENARIO"; scenarioId: ScenarioId }
   | { type: "RESET_SCENARIO" }
+  | { type: "SET_TODAY"; todayIso: string }
   | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
   | { type: "SET_OVERLAY"; overlay: MobileOverlay }
   | {
@@ -624,6 +627,8 @@ export type MockStoreAction =
       weightKg: number;
       bodyFatPct: number;
       syncAppleHealth: boolean;
+      /** "HH:MM" of the weigh-in, read from the clock by the action creator. */
+      timeLabel: string;
     }
   | { type: "DELETE_WEIGHT_ENTRY"; id: string }
   | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode }

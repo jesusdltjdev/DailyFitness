@@ -144,7 +144,7 @@ function MiniSparkline({ points, color }: { points: string; color: string }) {
 }
 
 export function SleepDetailView() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, displayTodayIso } = useMockStore();
   const { activeTab, activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } =
     state;
   const { health } = profile;
@@ -443,7 +443,7 @@ export function SleepDetailView() {
         <SleepSevenDayChart
           bars={dashboard?.sleep.sevenDayBars.value}
           targetHours={dashboard?.sleep.targetHours.value ?? 7.5}
-          todayIso={dashboard?.asOf.value}
+          todayIso={dashboard?.asOf.value ?? displayTodayIso}
         />
       </section>
 

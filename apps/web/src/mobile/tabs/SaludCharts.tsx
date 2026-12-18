@@ -2,7 +2,6 @@ import {
   type DashboardHrvPoint,
   type DashboardSleepBar,
   formatSleepDurationEs,
-  getTodayIsoMadrid,
   lastNDays,
 } from "../data";
 
@@ -13,12 +12,12 @@ export function SleepSevenDayChart({
 }: {
   bars?: readonly DashboardSleepBar[];
   targetHours?: number;
-  todayIso?: string;
+  todayIso: string;
 }) {
   const bars: readonly DashboardSleepBar[] =
     apiBars && apiBars.length > 0
       ? apiBars
-      : lastNDays(todayIso ?? getTodayIsoMadrid(), 7).map((slot) => ({
+      : lastNDays(todayIso, 7).map((slot) => ({
           day: slot.weekdayKey,
           isoDate: slot.isoDate,
           shortDateLabel: slot.shortDateLabel,
@@ -241,13 +240,13 @@ export function HrvRangeBandChart({
   basalLabel?: string;
   basalRangeMs?: [number, number] | null;
   apiPoints?: readonly DashboardHrvPoint[];
-  todayIso?: string;
+  todayIso: string;
 }) {
   const fallbackCount = range === "30D" ? 30 : range === "14D" ? 14 : 7;
   const points: readonly DashboardHrvPoint[] =
     apiPoints && apiPoints.length > 0
       ? apiPoints
-      : lastNDays(todayIso ?? getTodayIsoMadrid(), fallbackCount).map((slot) => ({
+      : lastNDays(todayIso, fallbackCount).map((slot) => ({
           day: slot.weekdayKey,
           label: fallbackCount > 7 ? slot.shortDateLabel : slot.weekdayKey,
           shortDateLabel: slot.shortDateLabel,
