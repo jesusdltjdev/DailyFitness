@@ -70,7 +70,7 @@ test("consistency calendar, Salud detail views, and Nutrición modals work end-t
   const goalDialog = page.getByRole("dialog", { name: "Meta nutricional" });
   await goalDialog.getByRole("button", { name: /Volumen/ }).click();
   await goalDialog.getByRole("button", { name: "Guardar meta nutricional" }).click();
-  await expect(phone.getByText("Volumen · +250")).toBeVisible();
+  await expect(phone.getByText("Volumen · +250 kcal")).toBeVisible();
 
   await assertClosedInputsAndNoEmojis(page);
   errors.assertNoErrors();

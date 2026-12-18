@@ -159,7 +159,7 @@ describe("TabsDetailViews (Polish Slice B push navigation & modals)", () => {
     fireEvent.click(within(goalDialog).getByRole("button", { name: "Guardar meta nutricional" }));
 
     expect(screen.queryByRole("dialog", { name: "Meta nutricional" })).toBeNull();
-    expect(within(phone).getByText("Volumen · +250")).toBeDefined();
+    expect(within(phone).getByText("Volumen · +250 kcal")).toBeDefined();
     expect(within(phone).getByText(/2\.?497 kcal/)).toBeDefined();
     expect(within(rightGuide).getByText(/Meta nutricional actualizada: Volumen/i)).toBeDefined();
   });
