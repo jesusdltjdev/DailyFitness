@@ -89,7 +89,7 @@ export function EvidenceSheet({
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-full bg-border-hairline px-3 py-1.5 text-[13px] font-semibold text-text-primary transition-colors hover:bg-[#D1D1D6]"
+              className="hit-area relative shrink-0 rounded-full bg-border-hairline px-3 py-1.5 text-[13px] font-semibold text-text-primary transition-colors hover:bg-[#D1D1D6]"
             >
               Cerrar
             </button>
@@ -186,7 +186,7 @@ export function EvidenceSheet({
                         {formatEvidenceExcerpt(citation.excerpt)}
                       </p>
                       {links.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1.5">
+                        <div className="flex flex-wrap gap-x-1.5 gap-y-2 pt-1.5">
                           {links.map(({ ref, link }) => (
                             <a
                               key={`${citation.chunk_id}-${link.href}`}
@@ -194,7 +194,7 @@ export function EvidenceSheet({
                               target="_blank"
                               rel="noopener noreferrer"
                               title={ref.citation}
-                              className="inline-flex items-center rounded-full bg-[#EAF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#005EC4] underline-offset-2 transition-colors hover:bg-[#DCEBFF] hover:underline"
+                              className="hit-area relative inline-flex items-center rounded-full bg-[#EAF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#005EC4] underline-offset-2 transition-colors hover:bg-[#DCEBFF] hover:underline"
                             >
                               {link.label}
                             </a>
@@ -205,7 +205,7 @@ export function EvidenceSheet({
                         data-testid="evidence-technical-details"
                         className="group pt-1.5 text-[11.5px] text-text-secondary"
                       >
-                        <summary className="inline-flex min-h-[32px] cursor-pointer list-none items-center gap-1 rounded-full py-1 font-semibold text-[#005EC4] [&::-webkit-details-marker]:hidden">
+                        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full py-1 font-semibold text-[#005EC4] [&::-webkit-details-marker]:hidden">
                           <span
                             aria-hidden="true"
                             className="inline-block transition-transform group-open:rotate-90"
@@ -284,7 +284,7 @@ export function EvidenceSheet({
                               href={link.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-block text-[11.5px] font-semibold text-[#005EC4] underline-offset-2 hover:underline"
+                              className="hit-area relative inline-block text-[11.5px] font-semibold text-[#005EC4] underline-offset-2 hover:underline"
                             >
                               {link.label}
                             </a>

@@ -341,7 +341,7 @@ export function ConsistencyCalendarDetail() {
               aria-label="Mes anterior"
               disabled={monthId === "nov_2026"}
               onClick={() => handleToggleMonth("nov_2026")}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
+              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
             >
               <ChevronLeftIcon className="h-4 w-4" />
             </button>
@@ -350,7 +350,7 @@ export function ConsistencyCalendarDetail() {
               aria-label="Mes siguiente"
               disabled={monthId === "dec_2026"}
               onClick={() => handleToggleMonth("dec_2026")}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
+              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
             >
               <ChevronRightIcon className="h-4 w-4" />
             </button>

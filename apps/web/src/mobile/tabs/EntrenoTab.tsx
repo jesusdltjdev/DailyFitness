@@ -158,7 +158,7 @@ export function EntrenoTab() {
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">
             Entrenamiento
           </h1>
-          <p className="truncate text-[11px] font-medium text-text-muted">
+          <p className="line-clamp-2 text-[11px] font-medium text-text-muted">
             Objetivo {profile.goalLabel}
             {profile.raceDateLabel ? ` · ${profile.raceDateLabel}` : ""} · {weekRangeLabel}
           </p>

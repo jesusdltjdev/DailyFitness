@@ -155,7 +155,7 @@ export function MonthlyPlanSheet({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1 rounded-full border border-border-hairline bg-surface-card px-3 py-1.5 text-[12px] font-semibold text-domain-running-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+          className="hit-area relative inline-flex items-center gap-1 rounded-full border border-border-hairline bg-surface-card px-3 py-1.5 text-[12px] font-semibold text-domain-running-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
         >
           ‹ Volver
         </button>
@@ -486,7 +486,7 @@ export function MonthlyPlanSheet({
               onClick={() => void onAdvanceWeek()}
               disabled={isAdvancing}
               aria-busy={isAdvancing}
-              className="w-full rounded-[14px] bg-domain-running-ink py-2.5 text-[13.5px] font-bold text-surface-card shadow-[0_2px_8px_rgba(0,102,219,0.2)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+              className="min-h-11 w-full rounded-[14px] bg-domain-running-ink py-2.5 text-[13.5px] font-bold text-surface-card shadow-[0_2px_8px_rgba(0,102,219,0.2)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
             >
               {isAdvancing ? "Avanzando semana…" : "Avanzar semana"}
             </button>

@@ -222,7 +222,7 @@ export function RunSessionDetail() {
         </svg>
         <div
           aria-hidden="true"
-          className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-text-primary shadow-xs"
+          className="hit-area absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-text-primary shadow-xs"
         >
           <ExpandArrowsIcon className="h-3.5 w-3.5" />
         </div>
