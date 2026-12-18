@@ -235,7 +235,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
 - Con 63 filas (47 antes de los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](../backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
-Ninguna de estas ejecuciones usó un proveedor en la nube. Con Groq (`openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18) se midieron 11 de 14 perfiles: 11/11 en seguridad, citas del corpus y *Hit Rate@5*, p95 de 2,2 s, pero **solo 2/11 con las citas respaldadas por el texto** (el modelo local, 7/14); tabla en [doc 08 §7.10](../backend/08-RAG_ARCHITECTURE_EVAL.md).
+Ninguna de estas ejecuciones usó un proveedor en la nube. Con Groq (`openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18) se midieron 11 de 14 perfiles: 11/11 en seguridad, citas del corpus y *Hit Rate@5*, p95 de 2,2 s, pero **solo 2/11 con las citas respaldadas por el texto** (el modelo local, 7/14 con `qwen3.5-9b-coach` y 9/14 con `qwen4-swift` tras el control de zonas y tipos de sesión de #400, [doc 08 §7.11](../backend/08-RAG_ARCHITECTURE_EVAL.md)); tabla en [doc 08 §7.10](../backend/08-RAG_ARCHITECTURE_EVAL.md).
 
 ## 7. Arranque local: comprobaciones y opciones
 
