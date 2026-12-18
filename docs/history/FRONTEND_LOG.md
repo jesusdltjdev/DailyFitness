@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — La trampa de foco no se salta los `<summary>` (auditoría de lógica web)
+- Claude Code (worker, Opus), rama `fix/focus-trap-summary`: `FOCUSABLE_SELECTOR` de `useModalA11y` añade `details > summary`. Comprobado en Chromium que en el cajón de evidencia de la demo los `summary` quedan entre enlaces DOI (la lista de referencias va al final) y ya se alcanzaban; el fallo aparece cuando ninguna cita tiene enlace: el único botón era a la vez primer y último elemento y Tab nunca salía de él. Prueba nueva en `useModalA11y.test.tsx` (falla en `main`); `phone-a11y.spec.ts` sin cambios y en verde.
+
 ## [2026-12-18] — Fechas de carrera relativas en las e2e contra FastAPI (auditoría de lógica web)
 - Claude Code (worker, Opus), rama `fix/e2e-relative-race-dates`: cierra el pendiente del 2026-12-17. `pickRaceDayFromToday` devuelve la etiqueta («18 abr 2027»); `phone-main-flow` (pasada híbrida), `training-and-gym` y `data-views` eligen hoy + 134 o + 141 días en lugar del 18 y el 25 abr 2027 y comprueban esa etiqueta en el resumen y en Entreno. No dependen del día de la semana. Suite completa en local contra FastAPI + Vite: 60 pasadas, 1 omitida.
 
