@@ -446,7 +446,11 @@ def _reduced_run_seconds(context: CoachContext, safety: SafetyDecision) -> int:
     low, high = EASY_RUN_S_RANGE
     keep = 1 - safety.volume_reduction_pct / 100
     seconds = min(high, max(low, planned * keep))
-    # The easy-run floor never overrides the volume limit of the planned session.
+    # The easy-run floor never overrides the volume limit of the planned session, nor the
+    # level's run cap (110 % of the longest recent run): on a double day the volume limit
+    # also holds the lifts, so it alone would let the run grow past the cap.
+    if plan.profile.max_run_min is not None:
+        seconds = min(seconds, plan.profile.max_run_min * 60)
     return int(min(seconds, volume_limit_s(context, safety)))
 
 
