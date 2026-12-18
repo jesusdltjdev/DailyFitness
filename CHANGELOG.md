@@ -12,6 +12,7 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Documentación
 
 - **Registro de cambios sin códigos internos de revisión**: las entradas anteriores dicen qué revisión motivó cada cambio sin sus identificadores internos, y desaparece la línea que los explicaba.
+- **Capturas y GIF del README tomados de nuevo con una sola fuente para las cifras del día**: `demo-corto.gif`, las cinco composiciones `movil-*.webp` y las tres imágenes fijas muestran en Resumen, Salud y el *briefing* las mismas cifras (Carlos: 7 h 52 m · 91 % · 62 ms; Sofía: 4 h 28 m, VHR 32 ms y «Descanso obligatorio»), y la documentación técnica cita las auditorías por su fecha, sin identificadores internos.
 - **Pies de foto del README sin número de versión**: indican solo la fecha de la captura, para que no se queden atrás en cada versión.
 - **`SECURITY.md` enlaza el formulario privado de avisos** de GitHub y explica el aviso conocido de `orjson 3.13.0` (PYSEC-2026-4403 a 4406): la API no le pasa entradas de terceros (el trazado de LangSmith está apagado por defecto y FastAPI usa el `json` estándar) y `pip-audit` lo seguirá mostrando hasta que haya versión corregida. El doc 12 recoge el mismo aviso.
 
