@@ -33,6 +33,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Seguridad
 
+- **El tope por IP de la demo en vivo agrupa cada IPv6 en su /64** (auditoría de seguridad A-3): la clave era la dirección completa, así que quien tiene una /64 (2^64 direcciones) podía rotar dentro de ella y estrenar tope en cada petición; y cualquier texto en la cabecera de IP contaba como un cliente nuevo. Ahora una IPv6 cuenta como su /64, una IPv4 vista como IPv6 (`::ffff:…`) como la IPv4, y un valor que no es una dirección como el par del *socket*. Hoy la API no tiene dirección IPv6 (sin registro AAAA), así que es preventivo.
+
 - **El presupuesto diario de la demo en vivo falla cerrado** (auditoría de seguridad A-1): si la tabla compartida `live_budget_usage` no respondía en 300 ms, cada instancia pasaba a su propio contador en memoria, y bastaba con ocupar el *pool* con peticiones simultáneas para que cada instancia gastase el tope global entero (una prueba con dos instancias admitía 4 ejecuciones con un tope de 2 y el contador compartido seguía en 0). Ahora la ejecución se rechaza con el nuevo motivo `budget_store_down` y se sirve el *snapshot*, sin 5xx. ADR-014 (nota del 2026-12-18), doc 12 §6.5, doc 08 y diagramas actualizados.
 
 - **La guarda de privacidad detecta claves de la API de Neon** (auditoría de seguridad 2026-12-18): `tools/privacy-guard.sh` buscaba URL de conexión de Neon con contraseña, pero no las claves `napi_…` de su API, que controlan todo el proyecto de base de datos (ramas, roles y contraseñas), no un solo usuario. Nueva forma en la lista de credenciales y caso en `test_privacy_guard.py`.
