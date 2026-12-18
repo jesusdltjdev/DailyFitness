@@ -42,6 +42,7 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 * El modelo propone, con opciones cerradas, el tipo de sesión de cada día y el enfoque de cada semana. El código expande las fechas, aplica la progresión y comprueba la seguridad.
 * El plan es la fuente del tipo de sesión planificada que ya usan la nutrición y el Coach.
 * La sesión de hoy se vuelve a evaluar con la biometría de la mañana: puede mantener, reducir o sustituir lo planificado, sin reescribir el resto del mes.
+* **Fecha de carrera (auditoría 2026-12-18, O-1; decisión del responsable):** desde el día de la carrera no hay ningún día duro. El día de la carrera y los 2 siguientes son descanso (la carrera no es un tipo de sesión del plan, así que el contrato sigue cerrado); del 3.º al 7.º día después, como mucho suave: la calidad, las series y la tirada larga pasan a rodaje suave y, en el plan inicial (`CU-07`), un día de gimnasio pesado pasa a la sesión ligera de tren superior. Lo aplican `race_day_kind` (`app/domain/plan_rules.py`) en el plan inicial y en el esqueleto de 4 semanas (`plan_skeleton.py`). **Convención DailyFitness [P].**
 
 **Contrato (`TrainingPlan`)**
 

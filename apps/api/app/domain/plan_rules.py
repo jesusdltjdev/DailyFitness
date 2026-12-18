@@ -142,6 +142,22 @@ def blocked_kinds_today(safety: SafetyDecision) -> frozenset[str]:
     return INTENSITY_KINDS if safety.max_allowed_zone != "Z5" else frozenset()
 
 
+# After a race (audit O-1, lead decision 2026-12-18; DailyFitness convention [P]): race day and
+# the next 2 days are rest, then easy at most until the 7th day after it.
+RACE_REST_DAYS_AFTER = 2
+RACE_EASY_DAYS_AFTER = 7
+
+
+def race_day_kind(kind: str, days_after_race: int) -> str:
+    """The kind a day keeps around a race date: `days_after_race` is 0 on race day and
+    negative before it. The race itself is not a plan kind, so race day is rest."""
+    if not 0 <= days_after_race <= RACE_EASY_DAYS_AFTER:
+        return kind
+    if days_after_race <= RACE_REST_DAYS_AFTER:
+        return "rest"
+    return EASY_REPLACEMENT if kind in HARD_KINDS else kind
+
+
 def level_build_factors(level: AthleteLevel) -> tuple[float, float, float]:
     """Volume factors of the 3 build weeks of a block for this level (the deload is fixed)."""
     first, second, third, _ = LEVEL_RULES[level].week_factors

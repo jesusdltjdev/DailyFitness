@@ -48,6 +48,8 @@ Los porcentajes de Bosquet se midieron en fase precompetitiva y no se trasladan 
 
 **Actualización (2026-12-13, corpus de objetivos):** el metaanálisis de Wang 2023 (`objetivo-5k.md`, PMID 37163550) encontró mejora también con puestas a punto de 7 días o menos, así que la semana de 5K y 10K ya tiene una fuente compatible. El tope de +10 % sigue siendo convención: el ensayo de Buist 2008 (PMID 17940147) no halló menos lesiones con un plan basado en la regla del 10 %, y la revisión de Fredette 2022 (PMID 34478518) no permite fijar una progresión universal. Los plazos mínimos siguen sin fuente.
 
+**Actualización (2026-12-18, día de la carrera; decisión del responsable tras la auditoría O-1):** los días detallados ignoraban la fecha de carrera: con un maratón al día siguiente, el plan inicial ponía una sesión de calidad `Z4` el día de la carrera y seguía con rodajes y una tirada larga los días después. Desde ahora no hay ningún día duro desde la fecha de carrera: ese día y los 2 siguientes son descanso, y hasta el 7.º día después, como mucho suave (`race_day_kind`, en el plan inicial y en el esqueleto de 4 semanas; `doc 10` §4). La carrera no se añade como tipo de sesión: el contrato sigue cerrado. **Convención DailyFitness [P].**
+
 ## 3. Opciones valoradas
 
 **3.1 Duración de la puesta a punto en 5K y 10K**
