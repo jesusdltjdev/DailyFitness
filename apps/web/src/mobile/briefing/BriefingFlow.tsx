@@ -53,6 +53,7 @@ export function BriefingFlow() {
     clearDailyDecisionError,
     recalculateDayNutrition,
     clearNutritionRecalculateError,
+    displayTodayIso,
   } = useMockStore();
   const {
     activeScenarioId,
@@ -285,7 +286,7 @@ export function BriefingFlow() {
   const renderSlideBody = () => {
     switch (currentSlide) {
       case "db01":
-        return <DayOverviewSlide profile={profile} />;
+        return <DayOverviewSlide profile={profile} todayIso={displayTodayIso} />;
       case "db02":
         return <SleepSlide profile={profile} />;
       case "db03":

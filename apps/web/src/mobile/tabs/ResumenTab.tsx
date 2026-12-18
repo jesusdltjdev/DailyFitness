@@ -15,15 +15,10 @@ import {
   type MetricTone,
   REACTIVE_REST_TITLE,
 } from "../data";
+import { formatLongDateEs } from "../data/chartDateAxis";
 import { useMockStore } from "../MockStoreContext";
 import { DayOneCalibrationCard } from "../onboarding/DayOneCalibrationCard";
-import {
-  CANONICAL_MOCK_DATE,
-  type GymRoutine,
-  isDemoScenario,
-  MOBILE_AI_NOTICE,
-  type SessionLogEntry,
-} from "../types";
+import { type GymRoutine, isDemoScenario, MOBILE_AI_NOTICE, type SessionLogEntry } from "../types";
 import { SessionsPager } from "./SessionsPager";
 import {
   AppleIcon,
@@ -484,6 +479,7 @@ export function ResumenTab() {
     reloadDashboard,
     recalculateDayNutrition,
     setResumenTrainingPage,
+    displayTodayIso,
   } = useMockStore();
   const {
     activeScenarioId,
@@ -528,7 +524,9 @@ export function ResumenTab() {
   const isDayOneCalibration = activeScenarioId === "onboarding" && profile.onboardingCompleted;
   const isDemo = isDemoScenario(activeScenarioId);
 
-  const headerDateText = dashboard ? dashboard.headerDateLong.value : CANONICAL_MOCK_DATE;
+  const headerDateText = dashboard
+    ? dashboard.headerDateLong.value
+    : formatLongDateEs(displayTodayIso);
 
   // Render body based on demo API status — never show stale mock numbers on error or loading.
   const renderDemoContent = (dash: DashboardViewModel) => {
