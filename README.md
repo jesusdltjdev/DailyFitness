@@ -2,14 +2,14 @@
 
 # DailyFitness
 
-**Entrenador híbrido de carrera, fuerza, recuperación y nutrición, con IA explicable.**<br/>
-Un motor determinista en Python fija los límites de seguridad y un grafo RAG en LangGraph redacta la sesión del día citando su evidencia.
+**A hybrid running and strength coach with explainable AI.**<br/>
+A deterministic Python engine sets the safety limits; a LangGraph RAG workflow drafts the day's session and cites its evidence.
 
-<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/badges/demo.svg" alt="Abrir la demo en vivo" width="360"/></a>
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/badges/demo.svg" alt="Open the live demo" width="360"/></a>
 
 ### [dailyfitness-sigma.vercel.app](https://dailyfitness-sigma.vercel.app)
 
-Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](#english-summary)
+Live now · no sign-up, nothing to install · invented demo data only · the app UI is in Spanish
 
 [![CI](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml/badge.svg)](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/codeql.yml)
@@ -19,16 +19,47 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 </div>
 
-> [!TIP]
-> **Para quien revisa el proyecto (2 minutos)**
->
-> - **Qué es:** un proyecto de portfolio hecho como un producto: la maqueta de una app de iPhone para entrenar carrera y fuerza, con una API real detrás y un Coach de IA que cita su evidencia y no puede saltarse los límites de seguridad.
-> - **Pruébala:** [demo en vivo](https://dailyfitness-sigma.vercel.app), sin registro y con datos inventados; cuatro pasos guiados en [Pruébala en un minuto](#pruébala-en-un-minuto).
-> - **Dónde está la prueba:** requisitos, diseño, ADR, contrato, pruebas, CI, seguridad y un caso de uso trazado hasta su *release*, cada uno con su enlace, en [Verifica la metodología en 2 minutos](#verifica-la-metodología-en-2-minutos).
-> - **Uso de IA:** producto, requisitos y decisiones son del autor; los agentes de IA implementan detrás de cinco *checks* obligatorios ([Cómo se construyó](#cómo-se-construyó)).
-> - **Límites honestos:** la app nativa no existe, y lo que no está medido figura en «Sin verificar», dentro de [Estado del proyecto](#estado-del-proyecto). **English:** [one-screen summary](#english-summary).
+<table>
+<tr>
+<td width="300" valign="top" align="center">
 
-<p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: Resumen con la tarjeta Entrenamiento (running), la misma tarjeta deslizada a la vista previa de gimnasio, Entreno con las tarjetas de running y de gimnasio por separado, y Nutrición" width="100%"/></a></p>
+<a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/demo/demo-corto.gif" alt="21-second recording of the live demo on an iPhone mock-up: Resumen tab, daily briefing, Coach recommendation, the Evidence drawer with cited studies, and the Entreno tab with the running and gym cards" width="280"/></a>
+
+<sub>21 s, v0.6.2, invented data</sub>
+
+</td>
+<td valign="top">
+
+**Try it in 30 seconds**
+
+1. Open the **[live demo](https://dailyfitness-sigma.vercel.app)** (Carlos, a hybrid athlete, is pre-selected).
+2. Tap **Briefing** and step to the Coach slide, then **Ver evidencia utilizada**: the studies behind the advice.
+3. Pick **Sofía · Veto de seguridad** and open the briefing: poor sleep and critical HRV downgrade the intervals to an easy run, and the AI cannot override it.
+
+Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
+
+**What I built**
+
+- **Role:** I own the product, requirements, ADRs, design and quality gates; AI coding agents (Claude Code, Gemini) implement inside them ([how it was built](#cómo-se-construyó)).
+- **Safety by construction:** a pure-Python domain engine (99.9 % coverage, 90 % enforced) bounds every session; the model proposes, the code re-checks.
+- **Tested and gated:** 2,500+ API tests and 400+ web tests; five required CI checks on `main`, CodeQL and a generated, contract-first API client.
+- **Evidence-backed RAG:** `pgvector` HNSW plus full-text search fused with RRF; every session cites its sources. Groq eval: 11/11 profiles pass the safety guardrails (p95 2.2 s), but only 2/11 cite text that truly supports the claim ([#305](https://github.com/jesusdltjdev/DailyFitness/issues/305)).
+- **Spec-driven delivery:** 16 functional and 11 non-functional requirements, 11 use cases, 18 ADRs, 32 W3C design tokens, 9 SemVer releases (`v0.1.0` to `v0.6.2`).
+
+**Stack:** `React 19` · `TypeScript 7` · `Vite 8` · `Tailwind 4` · `FastAPI` · `Python 3.14` · `Pydantic 2` · `PostgreSQL 17` · `pgvector` · `LangGraph` · `Vercel` · `Neon` · `GitHub Actions` · `Playwright` · `Docker Compose`
+
+</td>
+</tr>
+</table>
+
+<p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-vistazo.webp" alt="Three DailyFitness screens on a simulated iPhone: Resumen with the fitness score and the day's training, a safety-veto briefing that replaces 5×800 m intervals with an easy run, and the Evidence drawer with cited studies and DOIs" width="100%"/></a></p>
+
+<sub>DailyFitness v0.6.2 screens, captured on 2026-12-18 (390×844, invented demo data).</sub>
+
+**For a technical review (3-5 minutes):** [10-minute architecture tour](docs/core/00-RECORRIDO-DE-ARQUITECTURA.md) · [diagrams](docs/core/ARQUITECTURA_DIAGRAMAS.md) · [18 ADRs](docs/core/adr/README.md) · [claims with their evidence](#verifica-la-metodología-en-2-minutos) · [tests and `eval-rag` tables](docs/core/14-DETALLE-TECNICO.md) · [CI runs on `main`](https://github.com/jesusdltjdev/DailyFitness/actions/workflows/ci.yml?query=branch%3Amain) · [changelog](CHANGELOG.md) · [releases](https://github.com/jesusdltjdev/DailyFitness/releases) · run it locally with `docker compose up --build`.
+
+> [!NOTE]
+> **Limits, stated up front.** The native iPhone app is not built; the web app is an interactive mock-up on a real API. The live Coach in the public demo runs on Groq (US-hosted) with invented data only, and an EU-hosted provider is required before any real personal data ([ADR-013](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md)). Generated by AI (EU AI Act Art. 50 notice, exact text shown in the app: «Generado por IA · Orientación deportiva, no consejo médico»): sports guidance, **not medical advice**. More in [English summary](#english-summary) and [Estado del proyecto](#estado-del-proyecto).
 
 ## English summary
 
@@ -44,6 +75,16 @@ Sin registro, sin instalar nada · *Live demo, no sign-up* · [English summary](
 
 > [!NOTE]
 > Aviso de transparencia (art. 50 del Reglamento de IA de la UE), con el texto exacto que muestran la API (`AI_DISCLAIMER`) y la vista móvil: «Generado por IA · Orientación deportiva, no consejo médico». Las sesiones y explicaciones del Coach las genera una inteligencia artificial. En la demo pública se generaron de antemano con un modelo local y se sirven guardadas; si el interruptor del servidor está activado, las genera en el momento Groq (EE. UU.) a partir de cifras inventadas y, ante cualquier fallo, se sirve la guardada. Otros textos de la vista móvil son ejemplos escritos a mano. Es orientación deportiva, **no consejo médico**: no diagnostica, no trata y no sustituye a un profesional sanitario.
+
+> [!TIP]
+> **Para quien revisa el proyecto (2 minutos)**
+>
+> - **Qué es:** un proyecto de portfolio hecho como un producto: la maqueta de una app de iPhone para entrenar carrera y fuerza, con una API real detrás y un Coach de IA que cita su evidencia y no puede saltarse los límites de seguridad.
+> - **Pruébala:** [demo en vivo](https://dailyfitness-sigma.vercel.app), sin registro y con datos inventados; cuatro pasos guiados en [Pruébala en un minuto](#pruébala-en-un-minuto).
+> - **Dónde está la prueba:** requisitos, diseño, ADR, contrato, pruebas, CI, seguridad y un caso de uso trazado hasta su *release*, cada uno con su enlace, en [Verifica la metodología en 2 minutos](#verifica-la-metodología-en-2-minutos).
+> - **Uso de IA:** producto, requisitos y decisiones son del autor; los agentes de IA implementan detrás de cinco *checks* obligatorios ([Cómo se construyó](#cómo-se-construyó)).
+> - **Límites honestos:** la app nativa no existe, y lo que no está medido figura en «Sin verificar», dentro de [Estado del proyecto](#estado-del-proyecto). **English:** [one-screen summary](#english-summary).
+
 
 ## Índice
 
@@ -104,6 +145,8 @@ El producto es una app de iPhone y el desarrollo va **primero por la interfaz**:
 
 La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-del-proyecto)).
 
+<p align="center"><a href="https://dailyfitness-sigma.vercel.app"><img src="docs/assets/screenshots/movil-portada.webp" alt="Cuatro pantallas de DailyFitness en un iPhone simulado: Resumen con la tarjeta Entrenamiento (running), la misma tarjeta deslizada a la vista previa de gimnasio, Entreno con las tarjetas de running y de gimnasio por separado, y Nutrición" width="100%"/></a></p>
+
 ### Recorrido en 60 segundos
 
 <p align="center"><img src="docs/assets/demo/demo-movil.webp" alt="Grabación de la maqueta móvil: resumen, salud, entreno (tarjetas de running y gimnasio) y nutrición de Carlos, deslizamiento de la tarjeta Entrenamiento del Resumen a la vista previa de gimnasio y de vuelta, briefing del Coach, hoja de evidencia y sesión no realizada de Elena recolocada" width="270"/></p>
@@ -137,7 +180,7 @@ Incluye cuatro deportistas **inventados**, de solo lectura, con datos fijos hast
 
 Las sesiones y los planes de 4 semanas se generaron de antemano con el mismo grafo y un modelo local (`qwen3.5-9b-coach`) y se guardaron como *snapshots* ([`ADR-005`](docs/core/adr/ADR-005-demo-precomputed-local-llm-snapshots.md)). Por defecto la demo pública **no llama a ningún modelo** mientras se usa. Solo con el interruptor del servidor activado (`ENABLE_LIVE_DEMO`, apagado por defecto) la prescripción se genera en vivo con Groq (alojado en EE. UU., plan gratuito), únicamente con cifras inventadas y sin identificadores, con presupuesto diario y respaldo al *snapshot*. Antes de procesar usuarios o datos personales reales habrá que migrar a un proveedor alojado en la UE ([`ADR-013`](docs/core/adr/ADR-013-proveedor-ue-version-oficial.md), política aceptada el 2026-12-16): el proveedor concreto se elegirá entonces y esto no es una afirmación de cumplimiento.
 
-<sub>Capturas de la interfaz de `v0.6.1` con perfiles Demo inventados, tomadas el 16 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
+<sub>Capturas de la interfaz de `v0.6.2` con perfiles Demo inventados, tomadas el 18 de diciembre de 2026 contra una pila local con los mismos datos de la demo pública (390×844, sin movimiento). Recorridos, parciales y series también son sintéticos.</sub>
 
 ## Cómo se construyó
 
