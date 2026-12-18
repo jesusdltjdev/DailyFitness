@@ -93,13 +93,14 @@ El perfil `domain` (`conftest.py`) fija `derandomize=True`, `max_examples=200` y
 Todos los *workflows* (`ci.yml`, `codeql.yml`, `deploy.yml`, `dependency-review.yml`, `release.yml`, `security.yml`, `synthetic-monitoring.yml`) comparten estas reglas:
 
 * **Acciones de terceros fijadas por SHA** de *commit* completo con la versión en un comentario (`# vX.Y.Z`); Dependabot (`github-actions`) las actualiza.
+* **Imágenes y herramientas fijadas** (auditoría de seguridad A-10, 2026-12-18): `pgvector/pgvector:0.8.7-pg17@sha256:…` en `compose.yaml`, `scripts/dev/worker-db.compose.yaml` y el servicio `db` del *job* `api` (Dependabot `docker-compose` actualiza `compose.yaml`; los otros dos se cambian a mano con el mismo *digest*), y el CLI de Vercel de `deploy.yml` en versión exacta (`vercel@68.7.0`, `--ignore-scripts`). **Sin *lockfile* a propósito:** en el *runner* de Linux npm solo instala `vercel` y `@vercel/vc-native-linux-x64`, ambos fijados por el propio CLI y sin dependencias; un *lockfile* no fijaría nada más y listaría unos 360 paquetes opcionales de otras plataformas (uno fija `tar` 7.5.11, con avisos abiertos) que darían alertas imposibles de corregir. Al subir de versión se cambia el número en `deploy.yml`.
 * **Mínimo privilegio:** `permissions: contents: read` por defecto; los permisos de escritura (`contents: write` en `release`, `security-events: write` en CodeQL y Scorecard) se declaran solo en el *job* que los necesita.
 * **`concurrency`** con `cancel-in-progress` en *pull requests*; nunca en `release` ni `deploy`.
 * **`timeout-minutes`** en cada *job*.
 
 ### 7.1 Dependabot (`.github/dependabot.yml`)
 
-Ecosistemas `uv` (`apps/api`), `npm` (raíz), `github-actions` y `docker` (`apps/api`, `apps/web`), cada uno con un solo grupo semanal (lunes, 05:00 Europe/Madrid) de actualizaciones *minor* y *patch* y un máximo de 2–3 PR abiertos. Las *major* llegan como PR individuales.
+Ecosistemas `uv` (`apps/api`), `npm` (raíz), `github-actions`, `docker` (`apps/api`, `apps/web`) y `docker-compose` (raíz), cada uno con un solo grupo semanal (lunes, 05:00 Europe/Madrid) de actualizaciones *minor* y *patch* y un máximo de 2–3 PR abiertos. Las *major* llegan como PR individuales.
 
 ### 7.2 Workflow `security.yml` (informativo, no requerido)
 

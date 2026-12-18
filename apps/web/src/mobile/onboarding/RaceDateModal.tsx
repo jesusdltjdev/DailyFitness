@@ -178,7 +178,7 @@ export function RaceDateModal({
         {/* Segmented control */}
         <fieldset
           aria-label="Modo de fecha objetivo"
-          className="mt-3 grid grid-cols-2 gap-1 border-0 rounded-full bg-[#E5E5EA] p-[3px]"
+          className="mt-3 grid grid-cols-2 gap-1 border-0 rounded-full bg-border-hairline p-[3px]"
         >
           <button
             type="button"

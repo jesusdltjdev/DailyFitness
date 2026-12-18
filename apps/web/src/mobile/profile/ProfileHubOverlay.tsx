@@ -73,14 +73,14 @@ function SettingsRow({
   tone,
   label,
   trailing,
-  trailingClass = "text-[#6C6C72]",
+  trailingClass = "text-text-muted",
   destructive = false,
   onClick,
 }: SettingsRowProps) {
   const content = (
     <>
       <IconTile tone={tone}>{icon}</IconTile>
-      <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-[#E5E5EA] py-3.5 pr-4 group-last:border-b-0">
+      <span className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-border-hairline py-3.5 pr-4 group-last:border-b-0">
         <span
           className={`min-w-0 flex-1 truncate text-left text-[14px] ${
             destructive ? "font-semibold text-[#D7261E]" : "font-medium text-text-primary"
@@ -93,7 +93,7 @@ function SettingsRow({
         )}
         {onClick && (
           <ChevronRightIcon
-            className={`h-3.5 w-3.5 shrink-0 ${destructive ? "text-[#D7261E]" : "text-[#8E8E93]"}`}
+            className={`h-3.5 w-3.5 shrink-0 ${destructive ? "text-[#D7261E]" : "text-text-tertiary"}`}
           />
         )}
       </span>
@@ -133,21 +133,21 @@ export function ProfileHubOverlay() {
         onClick={() => setOverlay("config_entrenamiento")}
         className="flex w-full items-center gap-3.5 rounded-[22px] bg-surface-card px-4 py-5 text-left hover:bg-surface-subtle"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[20px] font-bold text-[#0066DB]">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EAF3FF] text-[20px] font-bold text-domain-running-ink">
           {profile.initials}
         </span>
         <span className="min-w-0 flex-1 space-y-1">
           <span className="block text-[20px] font-bold leading-tight text-text-primary">
             {profile.shortName}
           </span>
-          <span className="block truncate text-[13px] text-[#6C6C72]">
+          <span className="block truncate text-[13px] text-text-muted">
             {SCENARIO_EMAILS[activeScenarioId]}
           </span>
-          <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-0.5 text-[12px] font-semibold text-[#0066DB]">
+          <span className="inline-block rounded-full bg-[#EAF3FF] px-3 py-0.5 text-[12px] font-semibold text-domain-running-ink">
             {FOCUS_PILL_LABELS[profile.focus]}
           </span>
         </span>
-        <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-[#6C6C72]" />
+        <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-text-muted" />
       </button>
 
       <SettingsGroup title="Salud y conexiones">
@@ -156,7 +156,7 @@ export function ProfileHubOverlay() {
           tone={TONES.hr}
           label="Apple Salud / Dispositivos"
           trailing="Conectado"
-          trailingClass="font-medium text-[#157A34]"
+          trailingClass="font-medium text-macro-carbs"
           onClick={() => setOverlay("conexiones_salud")}
         />
         <SettingsRow
@@ -248,7 +248,7 @@ export function ProfileHubOverlay() {
           Cerrar sesión
         </button>
         {showLogoutNotice && <InlineNotice>{LOGOUT_NOTICE}</InlineNotice>}
-        <p className="text-[12px] font-medium text-[#6C6C72]">DailyFitness v1.0</p>
+        <p className="text-[12px] font-medium text-text-muted">DailyFitness v1.0</p>
       </div>
 
       {isGoalModalOpen && <NutritionGoalModal onClose={() => setIsGoalModalOpen(false)} />}

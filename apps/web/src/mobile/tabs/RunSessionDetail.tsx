@@ -44,7 +44,7 @@ function MetricChartCard({
           {icon}
           <h3 className="text-[14px] font-bold text-text-primary">{title}</h3>
         </div>
-        <span className="text-[11px] font-medium text-[#6C6C72]">{unit}</span>
+        <span className="text-[11px] font-medium text-text-muted">{unit}</span>
       </div>
 
       <svg
@@ -71,35 +71,49 @@ function MetricChartCard({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <text x="296" y="15" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text x="296" y="15" fill="var(--color-text-tertiary)" fontSize="9.5" fontWeight="500">
           {yTicks[0]}
         </text>
-        <text x="296" y="41" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text x="296" y="41" fill="var(--color-text-tertiary)" fontSize="9.5" fontWeight="500">
           {yTicks[1]}
         </text>
-        <text x="296" y="67" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text x="296" y="67" fill="var(--color-text-tertiary)" fontSize="9.5" fontWeight="500">
           {yTicks[2]}
         </text>
-        <text x="6" y="82" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text x="6" y="82" fill="var(--color-text-tertiary)" fontSize="9.5" fontWeight="500">
           0 km
         </text>
-        <text x="148" y="82" textAnchor="middle" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text
+          x="148"
+          y="82"
+          textAnchor="middle"
+          fill="var(--color-text-tertiary)"
+          fontSize="9.5"
+          fontWeight="500"
+        >
           5 km
         </text>
-        <text x="290" y="82" textAnchor="end" fill="#8E8E93" fontSize="9.5" fontWeight="500">
+        <text
+          x="290"
+          y="82"
+          textAnchor="end"
+          fill="var(--color-text-tertiary)"
+          fontSize="9.5"
+          fontWeight="500"
+        >
           10 km
         </text>
       </svg>
 
       <div className="mt-2 grid grid-cols-2 divide-x divide-border-hairline border-t border-border-hairline pt-2.5">
         <div className="pr-3">
-          <p className="text-[11px] font-medium text-[#6C6C72]">{leftLabel}</p>
+          <p className="text-[11px] font-medium text-text-muted">{leftLabel}</p>
           <p className="tabular-nums mt-0.5 text-[15px] font-extrabold text-text-primary">
             {leftValue}
           </p>
         </div>
         <div className="pl-3.5">
-          <p className="text-[11px] font-medium text-[#6C6C72]">{rightLabel}</p>
+          <p className="text-[11px] font-medium text-text-muted">{rightLabel}</p>
           <p className="tabular-nums mt-0.5 text-[15px] font-extrabold text-text-primary">
             {rightValue}
           </p>
@@ -140,7 +154,7 @@ export function RunSessionDetail() {
         <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-text-primary">
           {run.title}
         </h2>
-        <p className="mt-0.5 text-[12px] font-medium text-[#6C6C72]">
+        <p className="mt-0.5 text-[12px] font-medium text-text-muted">
           {run.dateShort} · {run.deviceLabel}
         </p>
       </div>
@@ -163,15 +177,19 @@ export function RunSessionDetail() {
           {/* Street grid */}
           <path
             d="M0 44 H358 M0 96 H358 M124 0 V148 M248 0 V148"
-            stroke="#FFFFFF"
+            stroke="var(--color-surface-card)"
             strokeWidth="5"
           />
-          <path d="M58 0 L72 148 M188 0 L196 148" stroke="#FFFFFF" strokeWidth="3.5" />
+          <path
+            d="M58 0 L72 148 M188 0 L196 148"
+            stroke="var(--color-surface-card)"
+            strokeWidth="3.5"
+          />
           {/* Closed-loop GPS route */}
           <path
             d="M66 116 C108 64 196 20 274 26 C300 28 296 48 272 60 C216 74 144 64 66 116 Z"
             fill="none"
-            stroke="#FFFFFF"
+            stroke="var(--color-surface-card)"
             strokeWidth="7"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -179,18 +197,32 @@ export function RunSessionDetail() {
           <path
             d="M66 116 C108 64 196 20 274 26 C300 28 296 48 272 60 C216 74 144 64 66 116 Z"
             fill="none"
-            stroke="#007AFF"
+            stroke="var(--color-domain-running)"
             strokeWidth="3.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           {/* Start & Turnaround dots */}
-          <circle cx="66" cy="116" r="5.5" fill="#16A34A" stroke="#FFFFFF" strokeWidth="2" />
-          <circle cx="272" cy="54" r="5.5" fill="#007AFF" stroke="#FFFFFF" strokeWidth="2" />
+          <circle
+            cx="66"
+            cy="116"
+            r="5.5"
+            fill="#16A34A"
+            stroke="var(--color-surface-card)"
+            strokeWidth="2"
+          />
+          <circle
+            cx="272"
+            cy="54"
+            r="5.5"
+            fill="var(--color-domain-running)"
+            stroke="var(--color-surface-card)"
+            strokeWidth="2"
+          />
         </svg>
         <div
           aria-hidden="true"
-          className="hit-area absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#1C1C1E] shadow-xs"
+          className="hit-area absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-text-primary shadow-xs"
         >
           <ExpandArrowsIcon className="h-3.5 w-3.5" />
         </div>
@@ -200,19 +232,19 @@ export function RunSessionDetail() {
       <section className="rounded-[24px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="grid grid-cols-3 divide-x divide-border-hairline text-center">
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">Distancia</p>
+            <p className="text-[11px] font-medium text-text-muted">Distancia</p>
             <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-[#005EC4]">
               {run.distanceKm}
             </p>
           </div>
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">Tiempo</p>
+            <p className="text-[11px] font-medium text-text-muted">Tiempo</p>
             <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-text-primary">
               {run.durationLabel}
             </p>
           </div>
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">Ritmo medio</p>
+            <p className="text-[11px] font-medium text-text-muted">Ritmo medio</p>
             <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-[#005EC4]">
               {run.avgPace}
             </p>
@@ -221,20 +253,20 @@ export function RunSessionDetail() {
         <div className="my-2 h-px bg-border-hairline" />
         <div className="grid grid-cols-3 divide-x divide-border-hairline text-center">
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">FC media</p>
+            <p className="text-[11px] font-medium text-text-muted">FC media</p>
             <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-[#C41E3A]">
               {run.avgHr} lpm
             </p>
           </div>
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">Calorías</p>
+            <p className="text-[11px] font-medium text-text-muted">Calorías</p>
             <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-text-primary">
               {run.caloriesKcal} kcal
             </p>
           </div>
           <div className="px-1 py-1.5">
-            <p className="text-[11px] font-medium text-[#6C6C72]">Desnivel</p>
-            <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-[#157A34]">
+            <p className="text-[11px] font-medium text-text-muted">Desnivel</p>
+            <p className="tabular-nums mt-0.5 text-[15.5px] font-extrabold text-macro-carbs">
               +{run.elevationGainM} m
             </p>
           </div>
@@ -255,12 +287,12 @@ export function RunSessionDetail() {
             </svg>
             <h3 className="text-[14px] font-bold text-text-primary">Parciales</h3>
           </div>
-          <span className="text-[11px] font-medium text-[#6C6C72]">
+          <span className="text-[11px] font-medium text-text-muted">
             {showAllSplits ? `Todos (${run.splits.length} km)` : "Primeros 5 km"}
           </span>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-[28px_46px_1fr_54px] items-center gap-2 text-[9.5px] font-bold uppercase tracking-wide text-[#8E8E93]">
+        <div className="mt-2.5 grid grid-cols-[28px_46px_1fr_54px] items-center gap-2 text-[9.5px] font-bold uppercase tracking-wide text-text-tertiary">
           <span>KM</span>
           <span>RITMO</span>
           <span>PROGRESIÓN</span>
@@ -273,15 +305,15 @@ export function RunSessionDetail() {
               key={split.km}
               className="grid grid-cols-[28px_46px_1fr_54px] items-center gap-2 text-[12px]"
             >
-              <span className="tabular-nums font-medium text-[#5A5A60]">{split.km}</span>
+              <span className="tabular-nums font-medium text-text-secondary">{split.km}</span>
               <span className="tabular-nums font-bold text-text-primary">{split.pace}</span>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAF3FF]">
                 <div
-                  className="h-full rounded-full bg-[#007AFF]"
+                  className="h-full rounded-full bg-domain-running"
                   style={{ width: `${split.progressPct}%` }}
                 />
               </div>
-              <span className="tabular-nums text-right text-[11.5px] font-medium text-[#5A5A60]">
+              <span className="tabular-nums text-right text-[11.5px] font-medium text-text-secondary">
                 {split.hr} lpm
               </span>
             </div>
@@ -303,7 +335,7 @@ export function RunSessionDetail() {
       <section className="rounded-[24px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[14px] font-bold text-text-primary">Zonas de frecuencia cardíaca</h3>
-          <span className="text-[11px] font-medium text-[#6C6C72]">Distribución</span>
+          <span className="text-[11px] font-medium text-text-muted">Distribución</span>
         </div>
         <div className="mt-2.5 space-y-2">
           {run.hrZones.map((item) => (
@@ -312,8 +344,8 @@ export function RunSessionDetail() {
               className="grid grid-cols-[26px_62px_1fr_34px] items-center gap-2 text-[11.5px]"
             >
               <span className="font-bold text-text-primary">{item.zone}</span>
-              <span className="text-[#6C6C72]">{item.label}</span>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#F2F2F7]">
+              <span className="text-text-muted">{item.label}</span>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-canvas">
                 <div
                   className="h-full rounded-full"
                   style={{ width: `${Math.max(item.pct, 2)}%`, backgroundColor: item.color }}
@@ -340,7 +372,7 @@ export function RunSessionDetail() {
         leftValue={`${run.avgHr} lpm`}
         rightLabel="FC máxima"
         rightValue={`${run.maxHr} lpm`}
-        icon={<HeartOutlineIcon className="h-4 w-4 text-[#E0244D]" />}
+        icon={<HeartOutlineIcon className="h-4 w-4 text-domain-hr" />}
       />
 
       {/* Ritmo chart */}
@@ -358,8 +390,13 @@ export function RunSessionDetail() {
         rightValue={run.bestPace}
         icon={
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" stroke="#007AFF" strokeWidth="1.7" />
-            <path d="M8 4.8V8L10.4 9.6" stroke="#007AFF" strokeWidth="1.7" strokeLinecap="round" />
+            <circle cx="8" cy="8" r="6" stroke="var(--color-domain-running)" strokeWidth="1.7" />
+            <path
+              d="M8 4.8V8L10.4 9.6"
+              stroke="var(--color-domain-running)"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
           </svg>
         }
       />
@@ -377,7 +414,7 @@ export function RunSessionDetail() {
         leftValue={`${run.avgCadence} ppm`}
         rightLabel="Cadencia máx."
         rightValue={`${run.maxCadence} ppm`}
-        icon={<TrendUpIcon className="h-4 w-4 text-[#E06500]" />}
+        icon={<TrendUpIcon className="h-4 w-4 text-domain-strength" />}
       />
 
       {/* Desnivel chart */}

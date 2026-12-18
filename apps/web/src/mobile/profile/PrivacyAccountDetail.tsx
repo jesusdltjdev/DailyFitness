@@ -73,11 +73,11 @@ function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
         className="max-h-[92%] space-y-3.5 overflow-y-auto overscroll-contain rounded-t-[32px] bg-surface-canvas px-4 pt-2.5 pb-6 shadow-[0_-12px_36px_rgba(28,28,30,0.18)]"
       >
         <div className="mx-auto h-1 w-9 rounded-full bg-[#C7C7CC]" aria-hidden="true" />
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-[#E5E5EA] pb-3">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-border-hairline pb-3">
           <button
             type="button"
             onClick={onCancel}
-            className="justify-self-start text-[15.5px] font-medium text-[#0066DB] hover:opacity-80"
+            className="justify-self-start text-[15.5px] font-medium text-domain-running-ink hover:opacity-80"
           >
             Cancelar
           </button>
@@ -91,7 +91,7 @@ function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
           </span>
           <div className="space-y-0.5">
             <p className="text-[14.5px] font-bold text-[#C41C16]">Acción irreversible</p>
-            <p className="text-[12.5px] leading-snug text-[#5A5A60]">
+            <p className="text-[12.5px] leading-snug text-text-secondary">
               Esta acción es irreversible. Se borrará tu cuenta y datos asociados en menos de 24 h
               con confirmación por correo.
             </p>
@@ -122,7 +122,7 @@ function DeleteConfirmSheet({ onCancel, onConfirm }: DeleteSheetProps) {
             type="button"
             aria-pressed={reauthenticated}
             onClick={() => setReauthenticated(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-[#EAF3FF] px-3.5 py-3 text-[13.5px] font-semibold text-[#0066DB]"
+            className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-[#EAF3FF] px-3.5 py-3 text-[13.5px] font-semibold text-domain-running-ink"
           >
             {reauthenticated ? <CheckGlyph className="h-4 w-4" /> : <FaceIdIcon />}
             {reauthenticated ? "Identidad confirmada" : "Confirmar con Face ID / Apple"}
@@ -168,8 +168,8 @@ export function PrivacyAccountDetail() {
         </div>
         <ul className="space-y-2">
           {PRIVACY_POINTS.map((point) => (
-            <li key={point} className="flex gap-2.5 text-[13px] leading-snug text-[#5A5A60]">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E9F8EE] text-[#157A34]">
+            <li key={point} className="flex gap-2.5 text-[13px] leading-snug text-text-secondary">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E9F8EE] text-macro-carbs">
                 <CheckGlyph className="h-2.5 w-2.5" />
               </span>
               {point}
@@ -185,7 +185,7 @@ export function PrivacyAccountDetail() {
           </IconTile>
           <h2 className="text-[16px] font-semibold text-text-primary">Exportar mis datos</h2>
         </div>
-        <p className="text-[13.5px] leading-snug text-[#5A5A60]">
+        <p className="text-[13.5px] leading-snug text-text-secondary">
           Descarga una copia completa de tus entrenamientos, rutinas, pesos y resúmenes diarios.
         </p>
         <fieldset aria-label="Formato de exportación" className="grid grid-cols-2 gap-2 border-0">
@@ -199,12 +199,12 @@ export function PrivacyAccountDetail() {
                 onClick={() => setExportFormat(format)}
                 className={`flex items-center justify-center gap-1.5 rounded-[14px] border px-2 py-3 text-[13px] font-semibold ${
                   selected
-                    ? "border-[#0066DB] bg-[#EAF3FF] text-[#0066DB]"
-                    : "border-[#E5E5EA] bg-[#F5F5F9] text-[#5A5A60]"
+                    ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
+                    : "border-border-hairline bg-[#F5F5F9] text-text-secondary"
                 }`}
               >
                 {selected && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0066DB] text-white">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-domain-running-ink text-white">
                     <CheckGlyph className="h-2.5 w-2.5" />
                   </span>
                 )}
@@ -216,14 +216,14 @@ export function PrivacyAccountDetail() {
         <button
           type="button"
           onClick={() => setExportedFormat(exportFormat)}
-          className="w-full rounded-[14px] bg-[#0066DB] py-3.5 text-[15px] font-semibold text-white hover:opacity-95"
+          className="w-full rounded-[14px] bg-domain-running-ink py-3.5 text-[15px] font-semibold text-white hover:opacity-95"
         >
           Generar exportación
         </button>
         {exportedFormat && (
           <p
             role="status"
-            className="rounded-[14px] bg-[#E9F8EE] px-4 py-3 text-[12.5px] leading-snug text-[#157A34]"
+            className="rounded-[14px] bg-[#E9F8EE] px-4 py-3 text-[12.5px] leading-snug text-macro-carbs"
           >
             Exportación {EXPORT_LABELS[exportedFormat]} preparada. En esta demo no se genera ningún
             archivo. {SESSION_ONLY_NOTICE}
@@ -248,9 +248,9 @@ export function PrivacyAccountDetail() {
             <IconTile tone={item.doc === "privacy" ? TONES.blue : TONES.neutral}>
               {item.icon}
             </IconTile>
-            <span className="flex flex-1 items-center justify-between border-b border-[#E5E5EA] py-4 pr-4 group-last:border-b-0">
+            <span className="flex flex-1 items-center justify-between border-b border-border-hairline py-4 pr-4 group-last:border-b-0">
               <span className="text-[15px] font-medium text-text-primary">{item.label}</span>
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </span>
           </button>
         ))}
@@ -271,7 +271,7 @@ export function PrivacyAccountDetail() {
           </IconTile>
           <h2 className="text-[16px] font-bold text-[#C41C16]">Eliminar cuenta</h2>
         </div>
-        <p className="text-[13.5px] leading-relaxed text-[#5A5A60]">
+        <p className="text-[13.5px] leading-relaxed text-text-secondary">
           Borra permanentemente tu cuenta, rutinas, historial y resúmenes en el servidor. Tus
           registros dentro de Apple Salud permanecen intactos en tu teléfono.
         </p>

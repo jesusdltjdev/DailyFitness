@@ -103,7 +103,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
                   y1="16"
                   x2="49"
                   y2="19.5"
-                  stroke="#E5E5EA"
+                  stroke="var(--color-border-hairline)"
                   strokeWidth="1.2"
                   strokeLinecap="round"
                   transform={`rotate(${angle} 49 49)`}
@@ -111,13 +111,20 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
               );
             })}
             <g transform="rotate(-86 49 49)">
-              <circle cx="49" cy="49" r={r} fill="none" stroke="#EFEFF4" strokeWidth="8.5" />
               <circle
                 cx="49"
                 cy="49"
                 r={r}
                 fill="none"
-                stroke="#5856D6"
+                stroke="var(--color-surface-subtle)"
+                strokeWidth="8.5"
+              />
+              <circle
+                cx="49"
+                cy="49"
+                r={r}
+                fill="none"
+                stroke="var(--color-domain-sleep)"
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${restArc} ${circumference}`}
@@ -128,7 +135,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
                 cy="49"
                 r={r}
                 fill="none"
-                stroke="#24A148"
+                stroke="var(--color-domain-nutrition)"
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${nutritionArc} ${circumference}`}
@@ -139,7 +146,7 @@ function FitnessRingCard({ dashboard }: { dashboard: DashboardViewModel }) {
                 cy="49"
                 r={r}
                 fill="none"
-                stroke="#E06500"
+                stroke="var(--color-domain-strength)"
                 strokeWidth="8.5"
                 strokeLinecap="round"
                 strokeDasharray={`${activityArc} ${circumference}`}
@@ -344,19 +351,37 @@ function MiniRouteMapThumb() {
     <div className="relative h-[58px] w-[58px] shrink-0 overflow-hidden rounded-[14px] border border-border-hairline bg-[#F3F4F6]">
       <svg viewBox="0 0 58 58" className="h-full w-full" aria-hidden="true">
         <rect x="0" y="0" width="58" height="58" fill="#F2F3F5" />
-        <path d="M0 10H58M0 32H58M18 0V58M42 0V58" stroke="#FFFFFF" strokeWidth="3.2" />
+        <path
+          d="M0 10H58M0 32H58M18 0V58M42 0V58"
+          stroke="var(--color-surface-card)"
+          strokeWidth="3.2"
+        />
         <rect x="4" y="6" width="22" height="36" rx="6" fill="#DCEFD8" />
         <rect x="34" y="8" width="20" height="24" rx="5" fill="#DCEFD8" />
         <path
           d="M15 44 C13 28 24 14 38 16 C48 18 47 36 33 43 C24 47 17 47 15 44 Z"
           fill="none"
-          stroke="#0066DB"
+          stroke="var(--color-domain-running-ink)"
           strokeWidth="2.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="15" cy="44" r="3.2" fill="#24A148" stroke="#FFFFFF" strokeWidth="1.2" />
-        <circle cx="22" cy="45.5" r="2.6" fill="#0066DB" stroke="#FFFFFF" strokeWidth="1.2" />
+        <circle
+          cx="15"
+          cy="44"
+          r="3.2"
+          fill="var(--color-domain-nutrition)"
+          stroke="var(--color-surface-card)"
+          strokeWidth="1.2"
+        />
+        <circle
+          cx="22"
+          cy="45.5"
+          r="2.6"
+          fill="var(--color-domain-running-ink)"
+          stroke="var(--color-surface-card)"
+          strokeWidth="1.2"
+        />
       </svg>
     </div>
   );
@@ -412,25 +437,25 @@ function GymPreviewSlide({ routine, onOpen }: { routine: GymRoutine; onOpen: () 
       className="flex w-full flex-1 flex-col rounded-[24px] p-4 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[#B54708]">
-          <DumbbellIcon className="h-4 w-4 text-[#E06500]" />
+        <div className="flex items-center gap-1.5 text-domain-strength-ink">
+          <DumbbellIcon className="h-4 w-4 text-domain-strength" />
           <span className="text-[13px] font-bold">Entrenamiento</span>
         </div>
-        <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
+        <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-text-muted">
           Hoy
-          <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+          <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
         </span>
       </div>
       <p className="mt-1.5 text-[16.5px] font-bold leading-snug text-text-primary">
         Gimnasio · {routine.name}
       </p>
-      <p className="mt-0.5 text-[12px] text-[#5A5A60]">{routine.durationMin} min</p>
+      <p className="mt-0.5 text-[12px] text-text-secondary">{routine.durationMin} min</p>
       {routine.muscleGroups.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1" aria-label="Grupos musculares">
           {routine.muscleGroups.slice(0, 3).map((group) => (
             <li
               key={group}
-              className="rounded-full bg-[#FDEBD9] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#B54708]"
+              className="rounded-full bg-[#FDEBD9] px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-strength-ink"
             >
               {MUSCLE_GROUP_LABELS[group]}
             </li>
@@ -438,11 +463,11 @@ function GymPreviewSlide({ routine, onOpen }: { routine: GymRoutine; onOpen: () 
         </ul>
       )}
       {firstExercise && (
-        <p className="mt-2 text-[11.5px] text-[#5A5A60]">
+        <p className="mt-2 text-[11.5px] text-text-secondary">
           {firstExercise.name} · {firstExercise.sets}×{firstExercise.reps}
         </p>
       )}
-      <span className="mt-auto pt-2 text-[12px] font-semibold text-[#B54708]">
+      <span className="mt-auto pt-2 text-[12px] font-semibold text-domain-strength-ink">
         Abrir entrenamiento
       </span>
     </button>
@@ -554,11 +579,11 @@ export function ResumenTab() {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {againstRecommendation && (
-              <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[10px] font-bold text-[#C41E16]">
+              <span className="rounded-full bg-[#FDECEC] px-2 py-0.5 text-[10px] font-bold text-macro-protein">
                 Hecho contra la recomendación
               </span>
             )}
-            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
           </div>
         </button>
 
@@ -603,9 +628,9 @@ export function ResumenTab() {
                               <RunnerIcon className="h-4 w-4" />
                               <span className="text-[13px] font-bold">Entrenamiento</span>
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#6C6C72]">
+                            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-text-muted">
                               Hoy
-                              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+                              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
                             </span>
                           </div>
 
@@ -615,20 +640,20 @@ export function ResumenTab() {
                           >
                             {activeTitle}
                           </p>
-                          <p className="mt-0.5 text-[12px] text-[#5A5A60]">
+                          <p className="mt-0.5 text-[12px] text-text-secondary">
                             {isRestMode
                               ? "Descanso reactivo · Sin combustible de entreno"
                               : (todayItem?.subtitle ?? briefing.rationale)}
                           </p>
 
                           {!isRestMode && briefing.affectedDetail && (
-                            <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#C41E16]">
+                            <p className="mt-1.5 inline-block rounded-full bg-[#FDECEC] px-2.5 py-0.5 text-[10.5px] font-semibold text-macro-protein">
                               {briefing.affectedDetail}
                             </p>
                           )}
 
                           {isRestMode ? (
-                            <p className="mt-2.5 inline-block rounded-full bg-[#E9F8EE] px-2.5 py-1 text-[11px] font-semibold text-[#157A34]">
+                            <p className="mt-2.5 inline-block rounded-full bg-[#E9F8EE] px-2.5 py-1 text-[11px] font-semibold text-macro-carbs">
                               Sin sesiones hoy · Presupuesto recalculado
                             </p>
                           ) : (
@@ -643,31 +668,31 @@ export function ResumenTab() {
                                 <div className="h-[18px] flex-[1.5] rounded-[4px] bg-[#85BEFF]" />
                                 <div
                                   className={`h-[32px] flex-1 rounded-[4px] ${
-                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                   }`}
                                 />
                                 <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
                                 <div
                                   className={`h-[32px] flex-1 rounded-[4px] ${
-                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                   }`}
                                 />
                                 <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
                                 <div
                                   className={`h-[32px] flex-1 rounded-[4px] ${
-                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                   }`}
                                 />
                                 <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
                                 <div
                                   className={`h-[32px] flex-1 rounded-[4px] ${
-                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                   }`}
                                 />
                                 <div className="h-[12px] w-2.5 rounded-[3px] bg-[#D1D1D6]" />
                                 <div
                                   className={`h-[32px] flex-1 rounded-[4px] ${
-                                    isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                    isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                   }`}
                                 />
                                 <div className="h-[15px] flex-[1.2] rounded-[4px] bg-[#D1D1D6]" />
@@ -684,7 +709,7 @@ export function ResumenTab() {
                                 <li className="inline-flex items-center gap-1">
                                   <span
                                     className={`h-1.5 w-3 rounded-[2px] ${
-                                      isVeto ? "bg-[#007AFF]" : "bg-[#E02820]"
+                                      isVeto ? "bg-domain-running" : "bg-[#E02820]"
                                     }`}
                                   />
                                   Series
@@ -732,7 +757,7 @@ export function ResumenTab() {
             className="space-y-2 rounded-[18px] border border-[#BFE6CB] bg-[#E9F8EE] px-3.5 py-2.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11.5px] font-semibold text-[#157A34]">
+              <p className="text-[11.5px] font-semibold text-macro-carbs">
                 Día de descanso total activo (solo en esta sesión).
               </p>
               <button
@@ -742,7 +767,7 @@ export function ResumenTab() {
                 onClick={() => {
                   void recalculateDayNutrition("planned_workout");
                 }}
-                className="shrink-0 rounded-full bg-[#0066DB] px-3 py-1 text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="shrink-0 rounded-full bg-domain-running-ink px-3 py-1 text-[11.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {isRecalculating ? "Restaurando…" : "Restaurar sesión"}
               </button>
@@ -753,7 +778,7 @@ export function ResumenTab() {
                 data-testid="nutrition-recalculate-error"
                 className="space-y-1.5 rounded-[12px] border border-[#F3B6BE] bg-[#FDECEC] p-2 text-left"
               >
-                <p className="text-[11px] font-semibold text-[#C41E16]">
+                <p className="text-[11px] font-semibold text-macro-protein">
                   {nutritionRecalculateError}
                 </p>
                 <button
@@ -764,7 +789,7 @@ export function ResumenTab() {
                       nutritionRecalculateLastVariant ?? "planned_workout",
                     );
                   }}
-                  className="min-h-[44px] rounded-full bg-[#C41E16] px-2.5 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] rounded-full bg-macro-protein px-2.5 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   Reintentar
                 </button>
@@ -786,7 +811,7 @@ export function ResumenTab() {
             </div>
             <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#005EC4]">
               Ver historial
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </span>
           </div>
 
@@ -797,7 +822,7 @@ export function ResumenTab() {
                 <p className="truncate text-[14.5px] font-bold text-text-primary">
                   {latestActivity.title}
                 </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-[#6C6C72]">
+                <p className="mt-0.5 truncate text-[11.5px] text-text-muted">
                   {latestActivity.dateLabel}
                 </p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -811,7 +836,7 @@ export function ResumenTab() {
               </div>
             </div>
           ) : (
-            <p className="text-[12.5px] text-[#5A5A60]">
+            <p className="text-[12.5px] text-text-secondary">
               Sin actividades registradas en los últimos 14 días.
             </p>
           )}
@@ -824,17 +849,17 @@ export function ResumenTab() {
           className="w-full rounded-[24px] bg-white p-4 text-left shadow-[0_2px_10px_rgba(28,28,30,0.04)] transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[#157A34]">
+            <div className="flex items-center gap-1.5 text-macro-carbs">
               <AppleIcon className="h-4 w-4" />
               <span className="text-[13px] font-bold">Nutrición</span>
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#5A5A60]">
+            <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-text-secondary">
               {remainingKcal == null
                 ? "Sin ingesta"
                 : remainingKcal >= 0
                   ? `Restan ${formatNumberEs(remainingKcal)} kcal`
                   : `${formatNumberEs(Math.abs(remainingKcal))} kcal extra`}
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </span>
           </div>
 
@@ -852,7 +877,7 @@ export function ResumenTab() {
                   cy="39"
                   r={nutRadius}
                   fill="none"
-                  stroke="#E5E5EA"
+                  stroke="var(--color-border-hairline)"
                   strokeWidth="6"
                 />
                 <circle
@@ -860,7 +885,7 @@ export function ResumenTab() {
                   cy="39"
                   r={nutRadius}
                   fill="none"
-                  stroke="#1C1C1E"
+                  stroke="var(--color-text-primary)"
                   strokeWidth="6"
                   strokeLinecap="round"
                   strokeDasharray={`${nutritionPct * nutCirc} ${nutCirc}`}
@@ -870,7 +895,7 @@ export function ResumenTab() {
                 <span className="tabular-nums text-[15px] font-extrabold leading-none text-text-primary">
                   {formatNumberEs(intake ? intake.kcal : kcalTarget)}
                 </span>
-                <span className="tabular-nums mt-0.5 text-[10px] font-medium text-[#6C6C72]">
+                <span className="tabular-nums mt-0.5 text-[10px] font-medium text-text-muted">
                   {intake ? `/ ${formatNumberEs(kcalTarget)}` : "kcal meta"}
                 </span>
               </div>
@@ -879,7 +904,7 @@ export function ResumenTab() {
             <div className="min-w-0 flex-1 space-y-2">
               <div>
                 <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-medium text-[#5A5A60]">Proteína</span>
+                  <span className="font-medium text-text-secondary">Proteína</span>
                   <span className="tabular-nums font-semibold text-text-primary">
                     {intake
                       ? `${intake.proteinG} / ${nutrition.proteinG} g`
@@ -896,14 +921,14 @@ export function ResumenTab() {
 
               <div>
                 <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-medium text-[#5A5A60]">Carbos</span>
+                  <span className="font-medium text-text-secondary">Carbos</span>
                   <span className="tabular-nums font-semibold text-text-primary">
                     {intake ? `${intake.carbsG} / ${nutrition.carbsG} g` : `${nutrition.carbsG} g`}
                   </span>
                 </div>
                 <div className="mt-0.5 h-[4px] w-full overflow-hidden rounded-full bg-[#F0F0F5]">
                   <div
-                    className="h-full rounded-full bg-[#24A148]"
+                    className="h-full rounded-full bg-domain-nutrition"
                     style={{ width: `${carbsPct}%` }}
                   />
                 </div>
@@ -911,7 +936,7 @@ export function ResumenTab() {
 
               <div>
                 <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-medium text-[#5A5A60]">Grasas</span>
+                  <span className="font-medium text-text-secondary">Grasas</span>
                   <span className="tabular-nums font-semibold text-text-primary">
                     {intake ? `${intake.fatG} / ${nutrition.fatG} g` : `${nutrition.fatG} g`}
                   </span>
@@ -924,7 +949,7 @@ export function ResumenTab() {
                 </div>
               </div>
 
-              <p className="tabular-nums pt-0.5 text-[11px] font-medium text-[#5A5A60]">
+              <p className="tabular-nums pt-0.5 text-[11px] font-medium text-text-secondary">
                 Banco semanal: {formatSignedIntegerEs(dash.nutrition.weeklyBankNetKcal.value)} kcal
               </p>
             </div>
@@ -943,7 +968,7 @@ export function ResumenTab() {
                 <MoonIcon className="h-3.5 w-3.5" />
                 Sueño
               </span>
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </div>
             <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
               {dash.sleep.durationLabel.value}
@@ -963,11 +988,11 @@ export function ResumenTab() {
                 <HeartPulseIcon className="h-3.5 w-3.5" />
                 VHR
               </span>
-              <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
             </div>
             <p className="tabular-nums mt-2 text-[20px] font-extrabold leading-none text-text-primary">
               {dash.hrv.todayMs.value != null ? dash.hrv.todayMs.value : "—"}
-              <span className="ml-1 text-[12px] font-medium text-[#6C6C72]">ms</span>
+              <span className="ml-1 text-[12px] font-medium text-text-muted">ms</span>
             </p>
             <span
               className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${toneBadgeClass(dash.hrv.tone.value)}`}
@@ -984,7 +1009,7 @@ export function ResumenTab() {
               <BoltIcon className="h-4 w-4" />
               <h2 className="text-[13.5px] font-bold">Fatiga sistémica</h2>
             </div>
-            <span className="text-[12px] font-medium text-[#5A5A60]">{systemicLabel}</span>
+            <span className="text-[12px] font-medium text-text-secondary">{systemicLabel}</span>
           </div>
 
           <div className="mt-2.5 grid grid-cols-2 gap-3">
@@ -992,20 +1017,20 @@ export function ResumenTab() {
               <p className="tabular-nums text-[12px] font-semibold text-[#005EC4]">
                 Cardio {cardioFatiguePct}%
               </p>
-              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-border-hairline">
                 <div
-                  className="h-full rounded-full bg-[#007AFF]"
+                  className="h-full rounded-full bg-domain-running"
                   style={{ width: `${cardioFatiguePct}%` }}
                 />
               </div>
             </div>
             <div>
-              <p className="tabular-nums text-[12px] font-semibold text-[#157A34]">
+              <p className="tabular-nums text-[12px] font-semibold text-macro-carbs">
                 SNC {cnsFatiguePct}%
               </p>
-              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+              <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-border-hairline">
                 <div
-                  className="h-full rounded-full bg-[#24A148]"
+                  className="h-full rounded-full bg-domain-nutrition"
                   style={{ width: `${cnsFatiguePct}%` }}
                 />
               </div>
@@ -1027,7 +1052,7 @@ export function ResumenTab() {
             Resumen
           </h1>
           {!isDayOneCalibration && (!isDemo || dashboardStatus === "ready") && (
-            <p className="text-[11px] font-medium text-[#6C6C72]">{headerDateText}</p>
+            <p className="text-[11px] font-medium text-text-muted">{headerDateText}</p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
