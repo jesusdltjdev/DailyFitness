@@ -8,7 +8,7 @@ Archivos: `.github/workflows/deploy.yml`, `.github/workflows/release.yml`, `apps
 - **Despliegue manual por etiqueta**: `deploy.yml` se lanza con `workflow_dispatch` y una etiqueta de *release* (`vX.Y.Z`), en el entorno `production` de GitHub:
   1. *Checkout* de la etiqueta.
   2. `scripts/setup_database.py`: aplica en Neon las migraciones pendientes y el *seed* Demo con la URL de propietario (secreto `NEON_DATABASE_OWNER_URL`), sin rotar la contraseña de `dailyfitness_app`.
-  3. `vercel deploy --prod` de la API y de la web con la CLI fijada (`vercel@68.7.0`).
+  3. `vercel deploy --prod` de la API y de la web con la CLI fijada (`vercel@68.7.0`, instalada con `npm ci` desde `tools/vercel-cli/package-lock.json`: versión exacta y *hash* de cada dependencia).
   4. *Smoke checks*: `200` en `/health`, `/api/v1/users` y los *dashboards* Demo; `404` en `/docs`, `/openapi.json` y el perfil personal; CORS permitido para la web y denegado para otro origen.
 - **Protección del tráfico** ([ADR-006](../core/adr/ADR-006-public-api-traffic-protection.md)): caché CDN de 5 minutos para lecturas Demo (`s-maxage=300` en `app/caching.py`), regla de *firewall* de 120 peticiones por 60 s por IP (`firewall/api-rate-limit.json`) y `/docs` oculto.
 - **Cabeceras de la web**: `apps/web/vercel.json` fija una CSP cuyo `connect-src` solo permite la propia web y `https://dailyfitness-api.vercel.app`.

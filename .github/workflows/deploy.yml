@@ -60,7 +60,15 @@ jobs:
           node-version: 22
 
       - name: Install pinned Vercel CLI
-        run: npm install --global vercel@68.7.0
+        # Exact version and every transitive package from tools/vercel-cli/package-lock.json,
+        # with integrity hashes; no install scripts run. Installed outside the checkout so the
+        # deploy never uploads it.
+        run: |
+          cli_dir="$RUNNER_TEMP/vercel-cli"
+          mkdir -p "$cli_dir"
+          cp tools/vercel-cli/package.json tools/vercel-cli/package-lock.json "$cli_dir/"
+          npm ci --prefix "$cli_dir" --ignore-scripts --no-audit --no-fund
+          echo "$cli_dir/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Deploy API to Vercel
         env:

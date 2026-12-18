@@ -143,7 +143,7 @@ gh secret set VERCEL_WEB_PROJECT_ID --env production --repo jesusdltjdev/DailyFi
 | Secreto (`production`) | Propósito | Notas de seguridad |
 | :--- | :--- | :--- |
 | `NEON_DATABASE_OWNER_URL` | Conexión directa sin *pooler* (`DATABASE_URL_UNPOOLED`) del rol propietario en Neon para migraciones y *seed* Demo. | `deploy.yml` define `APP_DATABASE_URL=managed-in-vercel` para que `setup_database.py` no rote la contraseña de `dailyfitness_app` ya configurada en Vercel. |
-| `VERCEL_TOKEN` | Token personal de Vercel con permiso de despliegue en los dos proyectos. | Pasado al CLI fijado (`vercel@68.7.0`) mediante variable de entorno, nunca interpolado ni impreso. |
+| `VERCEL_TOKEN` | Token personal de Vercel con permiso de despliegue en los dos proyectos. | Pasado al CLI fijado (`vercel@68.7.0`, instalado con `npm ci` desde `tools/vercel-cli/package-lock.json` fuera del *checkout*) mediante variable de entorno, nunca interpolado ni impreso. |
 | `VERCEL_ORG_ID` | Identificador de organización/equipo de Vercel (`team_…` o `user_…`). | Requerido por el CLI en modo no interactivo. |
 | `VERCEL_API_PROJECT_ID` | Identificador del proyecto `dailyfitness-api` en Vercel. | Desplegado en primer lugar antes que la web. |
 | `VERCEL_WEB_PROJECT_ID` | Identificador del proyecto `dailyfitness-sigma` en Vercel. | Desplegado tras la API. |
