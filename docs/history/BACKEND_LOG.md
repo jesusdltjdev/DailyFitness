@@ -4,6 +4,7 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Auditoría de seguridad: `tools/privacy-guard.sh` añade la forma `napi_…` (clave de la API de Neon) a las credenciales; caso nuevo en `tests/unit/test_privacy_guard.py`. Sin cambios de código de la API ni de contrato.
 ## [2026-12-18] — Pruebas de la API adoptadas del probador local (`tests/unit/test_training_plan_generate_errors.py`, `test_daily_decision_handler.py`, `test_garmin_fit_edges.py`, `test_live_budget_limits.py`, `test_profile_rules.py`, `test_problem_titles.py`, `test_coach_prescribe_live_paths.py` y casos nuevos en `test_garmin_sync.py`, `test_cu07_plans_preview_schema.py` y `test_rf14_training_plan.py`); se descartan los `xfail` de F-004/F-005 y las pruebas redundantes con las del dominio. Solo pruebas: sin cambios de código ni de contrato.
 ## [2026-12-18] — Auditoría Opus O-7: `app/domain/numeric.py` rechaza valores no finitos en los `require_*` (mismo `DomainValidationError`); pruebas en `tests/unit/domain/test_numeric_finite.py`; doc 02 §casos límite. Sin cambios de contrato.
 ## [2026-12-18] — Auditoría Opus: el respaldo determinista del Coach (`fallback_draft`) limita el rodaje suave que sustituye a un día doble bajo techo Z2/Z3 con `profile.max_run_min` (doc 11 §2.2), no solo con el volumen de la sesión; prueba de rejilla `tests/unit/agent/test_fallback_invariants.py` (el respaldo pasa siempre `check_draft`). Sin cambios de contrato.
