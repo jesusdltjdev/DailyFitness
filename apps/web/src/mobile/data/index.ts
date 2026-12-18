@@ -9,6 +9,7 @@ export {
   DASHBOARD_NOT_FOUND_ERROR_MESSAGE,
   DailyDecisionApiError,
   DashboardApiError,
+  DataSourceError,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
   MissedSessionApiError,
@@ -25,6 +26,7 @@ export {
   PRESCRIPTION_NOT_FOUND_ERROR_MESSAGE,
   PrescriptionApiError,
   RATE_LIMIT_ERROR_MESSAGE,
+  userFacingErrorMessage,
 } from "./apiDataSource";
 export {
   ALTERNATIVE_LABELS,

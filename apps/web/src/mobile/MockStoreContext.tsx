@@ -25,6 +25,7 @@ import {
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
   resolveDemoUserId,
+  userFacingErrorMessage,
 } from "./data";
 import { formatCompactWorkoutDateEs } from "./data/chartDateAxis";
 import { CANONICAL_MOCK_DATE_ISO, formatShortRaceDate } from "./onboarding/dateUtils";
@@ -1079,10 +1080,7 @@ export function MockStoreProvider({
         dispatch({ type: "APPLY_DASHBOARD_LOAD", dashboard });
       } catch (error) {
         if (requestId !== dashboardRequestIdRef.current) return;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : DASHBOARD_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, DASHBOARD_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_DASHBOARD_LOAD", errorMessage });
       }
     },
@@ -1165,10 +1163,7 @@ export function MockStoreProvider({
       return true;
     } catch (error) {
       if (requestId !== missedRequestIdRef.current) return false;
-      const errorMessage =
-        error instanceof Error && error.message.trim().length > 0
-          ? error.message
-          : MISSED_SESSION_NETWORK_ERROR_MESSAGE;
+      const errorMessage = userFacingErrorMessage(error, MISSED_SESSION_NETWORK_ERROR_MESSAGE);
       dispatch({ type: "FAIL_MISSED_SESSION_ADJUSTMENT", errorMessage });
       return false;
     }
@@ -1195,10 +1190,7 @@ export function MockStoreProvider({
         return true;
       } catch (error) {
         if (requestId !== prescriptionRequestIdRef.current) return false;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : PRESCRIPTION_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, PRESCRIPTION_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_PRESCRIPTION_LOAD", errorMessage });
         return false;
       }
@@ -1234,10 +1226,7 @@ export function MockStoreProvider({
         return true;
       } catch (error) {
         if (requestId !== dailyDecisionRequestIdRef.current) return false;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : DAILY_DECISION_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, DAILY_DECISION_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_DAILY_DECISION", errorMessage });
         return false;
       }
@@ -1273,10 +1262,7 @@ export function MockStoreProvider({
         return true;
       } catch (error) {
         if (requestId !== dailyDecisionRequestIdRef.current) return false;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : DAILY_DECISION_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, DAILY_DECISION_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_DAILY_DECISION", errorMessage });
         return false;
       }
@@ -1327,10 +1313,7 @@ export function MockStoreProvider({
         dispatch({ type: "APPLY_ONBOARDING_PREVIEW", payload, preview });
       } catch (error) {
         if (requestId !== onboardingRequestIdRef.current) return;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, PLAN_PREVIEW_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_ONBOARDING_PREVIEW", errorMessage });
       }
     },
@@ -1356,10 +1339,7 @@ export function MockStoreProvider({
         dispatch({ type: "APPLY_WEEKLY_ADVANCE", result });
       } catch (error) {
         if (requestId !== weeklyAdvanceRequestIdRef.current) return;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : PLAN_ADVANCE_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(error, PLAN_ADVANCE_NETWORK_ERROR_MESSAGE);
         dispatch({ type: "FAIL_WEEKLY_ADVANCE", errorMessage });
       }
     },
@@ -1407,10 +1387,10 @@ export function MockStoreProvider({
         return true;
       } catch (error) {
         if (requestId !== nutritionRecalculateRequestIdRef.current) return false;
-        const errorMessage =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE;
+        const errorMessage = userFacingErrorMessage(
+          error,
+          NUTRITION_RECALCULATE_NETWORK_ERROR_MESSAGE,
+        );
         dispatch({ type: "FAIL_NUTRITION_RECALCULATION", errorMessage });
         return false;
       }
