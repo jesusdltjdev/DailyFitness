@@ -58,6 +58,7 @@ export function BriefingFlow() {
   const {
     activeScenarioId,
     profile,
+    briefingStartSlide,
     sessionLogs,
     missedSessionStatus,
     missedSessionError,
@@ -75,7 +76,9 @@ export function BriefingFlow() {
   const gymRoutine = getDualGymRoutine(profile);
   const today = getTodayPlanItem(profile.week1Days);
 
-  const [slideIndex, setSlideIndex] = useState(0);
+  const [slideIndex, setSlideIndex] = useState(() =>
+    Math.max(0, briefingStartSlide ? slides.indexOf(briefingStartSlide) : 0),
+  );
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isAlternativeOpen, setIsAlternativeOpen] = useState(false);
   const [isEvidenceOpen, setIsEvidenceOpen] = useState(false);

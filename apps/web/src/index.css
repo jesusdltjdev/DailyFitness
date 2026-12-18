@@ -162,6 +162,12 @@ body.showcase-body-lock {
   }
 }
 
+/* Showcase tour step 1: a static ring (no animation) on «Ver evidencia utilizada». */
+[data-tour-highlight="evidence"] [data-tour="evidence"] {
+  outline: 2px solid var(--color-domain-running-ink);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .briefing-story-fill,
   .briefing-slide-forward,

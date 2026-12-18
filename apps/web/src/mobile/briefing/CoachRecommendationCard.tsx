@@ -140,6 +140,7 @@ export function CoachRecommendationCard({
 
       <button
         type="button"
+        data-tour="evidence"
         onClick={onOpenEvidence}
         className="min-h-[44px] w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >

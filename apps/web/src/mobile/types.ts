@@ -15,6 +15,7 @@ import type {
   ZoneCeiling as ApiZoneCeiling,
   WeekKind,
 } from "../api/client";
+import type { BriefingSlideId } from "./briefing/briefingModel";
 import { formatLongDateEs } from "./data/chartDateAxis";
 import type { DashboardViewModel } from "./data/dashboardMapper";
 import { CANONICAL_MOCK_DATE_ISO } from "./onboarding/dateUtils";
@@ -532,6 +533,8 @@ export interface MockStoreState {
   activeScenarioId: ScenarioId;
   activeTab: MobileTab;
   activeOverlay: MobileOverlay;
+  /** Briefing slide the overlay opens on; null starts at the first slide. Set by the showcase tour. */
+  briefingStartSlide: BriefingSlideId | null;
   activeDetail: MobileDetailView | null;
   detailReturnTo?: DetailReturnTarget;
   selectedRunHistoryId?: string | null;
@@ -573,7 +576,7 @@ export type MockStoreAction =
   | { type: "RESET_SCENARIO" }
   | { type: "SET_TODAY"; todayIso: string }
   | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
-  | { type: "SET_OVERLAY"; overlay: MobileOverlay }
+  | { type: "SET_OVERLAY"; overlay: MobileOverlay; startSlide?: BriefingSlideId }
   | {
       type: "SET_DETAIL";
       detail: MobileDetailView | null;
