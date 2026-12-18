@@ -461,7 +461,7 @@ export function SaludTab() {
                     </div>
                   </div>
                   <p className="tabular-nums mt-2 text-[24px] font-extrabold leading-none text-text-primary">
-                    {dashboard.load.illustrativeCnsRecoveryPct.value}%
+                    {dashboard.load.illustrativeCnsRecoveryPct.value} %
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-1">
                     <span
@@ -542,7 +542,7 @@ export function SaludTab() {
                     <span className="text-[13px] font-medium text-text-muted">pasos</span>
                   </p>
                   <span className="rounded-full bg-domain-strength/8 px-2.5 py-0.5 text-[11.5px] font-bold text-domain-strength-ink">
-                    {stepsPct}%
+                    {stepsPct} %
                   </span>
                 </div>
 
@@ -596,7 +596,7 @@ export function SaludTab() {
                       Oxígeno en sangre (SpO₂)
                     </span>
                     <span className="tabular-nums font-bold text-text-primary">
-                      {extras.spo2Pct.value}%
+                      {extras.spo2Pct.value} %
                     </span>
                   </li>
                 </ul>

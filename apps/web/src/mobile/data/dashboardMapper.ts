@@ -333,6 +333,18 @@ export function formatSignedIntegerEs(value: number): string {
   return "0";
 }
 
+/** One decimal with an explicit sign; a value that rounds to zero shows «0,0», never «−0,0». */
+export function formatSignedOneDecimalEs(value: number): string {
+  const tenths = Math.round(Math.abs(value) * 10) * Math.sign(value);
+  const magnitude = (Math.abs(tenths) / 10).toLocaleString("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (tenths > 0) return `+${magnitude}`;
+  if (tenths < 0) return `−${magnitude}`;
+  return magnitude;
+}
+
 export function formatFixedEs(value: number, digits: number): string {
   return value.toLocaleString("es-ES", {
     minimumFractionDigits: digits,

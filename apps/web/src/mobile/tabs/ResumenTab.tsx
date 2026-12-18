@@ -1015,7 +1015,7 @@ export function ResumenTab() {
           <div className="mt-2.5 grid grid-cols-2 gap-3">
             <div>
               <p className="tabular-nums text-[12px] font-semibold text-[#005EC4]">
-                Cardio {cardioFatiguePct}%
+                Cardio {cardioFatiguePct} %
               </p>
               <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-border-hairline">
                 <div
@@ -1026,7 +1026,7 @@ export function ResumenTab() {
             </div>
             <div>
               <p className="tabular-nums text-[12px] font-semibold text-macro-carbs">
-                SNC {cnsFatiguePct}%
+                SNC {cnsFatiguePct} %
               </p>
               <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-border-hairline">
                 <div

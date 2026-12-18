@@ -161,7 +161,7 @@ export function WeightLogModal({
                   −
                 </button>
                 <span className="tabular-nums w-12 text-center text-[13px] font-bold text-text-primary">
-                  {formatKgEs(bodyFatPct)}%
+                  {formatKgEs(bodyFatPct)} %
                 </span>
                 <button
                   type="button"

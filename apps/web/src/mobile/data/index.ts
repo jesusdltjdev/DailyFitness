@@ -1,5 +1,4 @@
 export {
-  type ApiDataSourceOptions,
   apiDataSource,
   buildRateLimitMessage,
   createApiDataSource,
@@ -9,7 +8,6 @@ export {
   DASHBOARD_NOT_FOUND_ERROR_MESSAGE,
   DailyDecisionApiError,
   DashboardApiError,
-  DataSourceError,
   MISSED_SESSION_NETWORK_ERROR_MESSAGE,
   MISSED_SESSION_VALIDATION_ERROR_MESSAGE,
   MissedSessionApiError,
@@ -29,10 +27,7 @@ export {
   userFacingErrorMessage,
 } from "./apiDataSource";
 export {
-  ALTERNATIVE_LABELS,
-  ALTERNATIVE_TO_API,
   EFFORT_LABELS,
-  EFFORT_TO_API,
   formatAlternativeLogSummary,
   mapApiDailyDecisionToOutcome,
   mapDecideDailyInputToRequest,
@@ -41,49 +36,41 @@ export { DEMO_DASHBOARD_FIXTURES } from "./dashboardFixtures";
 export {
   ACWR_STATUS_META,
   type AxisDaySlot,
-  apiValue,
   columnCenterPct,
   type DashboardConsistencyDay,
   type DashboardDailyLoadPoint,
   type DashboardHrvPoint,
-  type DashboardLatestActivity,
   type DashboardRhrPoint,
   type DashboardSleepBar,
   type DashboardViewModel,
   type DashboardWeekBalanceDay,
-  type DemoApiUserId,
   type DemoScenarioId,
   EUROPE_MADRID_TIMEZONE,
-  type FieldSource,
   formatChoRangeEs,
   formatCompactWorkoutDateEs,
   formatDayMonthShortEs,
-  formatFixedEs,
   formatIntegerEs,
   formatLongDateEs,
   formatPaceEs,
   formatSignedIntegerEs,
+  formatSignedOneDecimalEs,
   formatSleepDurationEs,
   formatWeekdayDayShortEs,
   getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   HRV_STATUS_META,
-  illustrativeValue,
   isDemoScenarioId,
   lastNDays,
   type MetricTone,
   mapApiDashboardToView,
   parseIsoDateUtcNoon,
   SCENARIO_TO_DEMO_USER_ID,
-  type SourcedValue,
   shiftIsoDate,
   WORKOUT_DISCIPLINE_LABELS,
 } from "./dashboardMapper";
 export {
   DROP_REASON_COPY,
-  formatReplacementSessionTitle,
   mapApiReplaceMissedToAdjustment,
-  mapDropReasonToSpanish,
 } from "./missedSessionMapper";
 export { mockDataSource } from "./mockDataSource";
 export {
@@ -111,30 +98,23 @@ export type {
 } from "./PhoneDataSource";
 export {
   ADVANCE_REASON_META,
-  buildCanonicalUpcomingOutline,
   buildPlanAdvanceRequest,
   buildRollingLookaheadWeek,
   countFinishedWeekSessions,
   createScenarioWeeklyAdvanceContext,
   mapAdvanceReasonToChip,
   mapApiPlanAdvanceToView,
-  resolveWeeklyAdvanceContext,
-  SCENARIO_ACWR_STATUS,
-  SCENARIO_WEEKLY_LOAD_AU,
 } from "./planAdvanceMapper";
 export {
   buildPlanBlockSummary,
   enrichFourWeekOutline,
   formatBlockCadenceLine,
-  getTaperWeeksForGoal,
   resolveWeekChipData,
 } from "./planBlocks";
 export { mapApiPlanPreviewToView, mapOnboardingPayloadToRequest } from "./planPreviewMapper";
 export {
   buildReferenceLink,
   collectUniqueReferences,
-  DEMO_SCENARIO_USER_IDS,
   mapApiPrescriptionToView,
-  type ReferenceLink,
   resolveDemoUserId,
 } from "./prescriptionMapper";

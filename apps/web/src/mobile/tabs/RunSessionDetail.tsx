@@ -352,7 +352,7 @@ export function RunSessionDetail() {
                 />
               </div>
               <span className="tabular-nums text-right font-bold text-text-primary">
-                {item.pct}%
+                {item.pct} %
               </span>
             </div>
           ))}

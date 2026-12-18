@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   columnCenterPct,
   DASHBOARD_NETWORK_ERROR_MESSAGE,
+  formatSignedOneDecimalEs,
   getTodayIsoMadrid,
   lastNDays,
 } from "../data";
@@ -400,7 +401,7 @@ export function WeightDetailView() {
 
         <div className="mt-2 flex items-baseline gap-2.5">
           <span className="tabular-nums text-[24px] font-extrabold leading-none text-domain-nutrition-ink">
-            {progressPct}%
+            {progressPct} %
           </span>
           <span className="text-[12px] font-medium text-text-secondary">
             ~5 semanas restantes · Ilustrativo
@@ -417,10 +418,7 @@ export function WeightDetailView() {
         <div className="tabular-nums mt-2 flex items-center justify-between text-[11.5px]">
           <span className="text-text-muted">Inicio {formatEsOneDecimal(startKg)} kg</span>
           <span className="font-semibold text-domain-nutrition-ink">
-            {lostKg >= 0
-              ? `−${formatEsOneDecimal(lostKg)}`
-              : `+${formatEsOneDecimal(Math.abs(lostKg))}`}{" "}
-            kg logrados
+            {formatSignedOneDecimalEs(-lostKg)} kg logrados
           </span>
           <span className="font-bold text-text-primary">Meta {formatEsOneDecimal(goalKg)} kg</span>
         </div>
