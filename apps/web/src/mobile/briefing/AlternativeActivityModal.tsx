@@ -234,7 +234,7 @@ export function AlternativeActivityModal({
                   aria-label="Restar 5 minutos"
                   disabled={durationMin <= 0 || isSubmitting}
                   onClick={() => setDurationMin((prev) => Math.max(0, prev - 5))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   −
                 </button>
@@ -249,7 +249,7 @@ export function AlternativeActivityModal({
                   aria-label="Sumar 5 minutos"
                   disabled={durationMin >= 120 || isSubmitting}
                   onClick={() => setDurationMin((prev) => Math.min(120, prev + 5))}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   +
                 </button>
@@ -269,7 +269,7 @@ export function AlternativeActivityModal({
                       onClick={() =>
                         setDistanceKm((prev) => clampDistanceKm(prev - DISTANCE_STEP_KM))
                       }
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       −
                     </button>
@@ -286,7 +286,7 @@ export function AlternativeActivityModal({
                       onClick={() =>
                         setDistanceKm((prev) => clampDistanceKm(prev + DISTANCE_STEP_KM))
                       }
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-[#EFEFF4] text-[15px] font-semibold text-[#1C1C1E] hover:bg-[#E5E5EA] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       +
                     </button>

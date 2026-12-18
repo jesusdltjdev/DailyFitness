@@ -74,7 +74,7 @@ export function PlanDayCell({
       aria-pressed={selected}
       aria-current={cell.isToday ? "date" : undefined}
       onClick={() => onSelect?.(cell)}
-      className="flex flex-col items-center gap-1 rounded-[14px] py-1 transition-colors hover:bg-surface-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink"
+      className="hit-area relative flex flex-col items-center gap-1 rounded-[14px] py-1 transition-colors hover:bg-surface-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink"
     >
       <span className="sr-only">{cell.ariaLabel}</span>
       {showWeekdayLabel && (

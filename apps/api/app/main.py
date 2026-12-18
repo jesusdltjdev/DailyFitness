@@ -71,11 +71,25 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.tracer = build_tracer(app.state.settings)
     if problems := live_config_problems(app.state.settings):
         logger.error("live demo misconfigured, every run falls back to the snapshot: %s", problems)
+    if untrusted_proxy_in_production(app.state.settings):
+        logger.warning(
+            "client_ip_headers_untrusted: the per-IP live budget keys every caller by the socket "
+            "peer; set TRUST_PROXY_HEADERS=true behind a proxy that rewrites them"
+        )
     yield
     if app.state.tracer:
         app.state.tracer.close()
     if app.state.pool:
         app.state.pool.close()
+
+
+def untrusted_proxy_in_production(settings: Settings) -> bool:
+    """Live demo on, deployed, and IP headers ignored: every caller shares one per-IP budget."""
+    return (
+        settings.app_env == "production"
+        and settings.live_demo_enabled
+        and not settings.proxy_headers_trusted
+    )
 
 
 def database_unavailable(request: Request, _: Exception) -> JSONResponse:

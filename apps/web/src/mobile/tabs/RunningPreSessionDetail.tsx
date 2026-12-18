@@ -37,7 +37,7 @@ function ToggleSwitch({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={`relative inline-flex h-[28px] w-[48px] shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
+      className={`hit-area relative inline-flex h-[28px] w-[48px] shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink ${
         checked ? "bg-domain-nutrition" : "bg-border-hairline"
       }`}
     >
@@ -319,7 +319,7 @@ export function RunningPreSessionDetail() {
                       type="button"
                       aria-label="Restar serie"
                       onClick={() => setReps((prev) => Math.max(2, prev - 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-[14px] font-bold text-text-primary shadow-xs hover:bg-surface-canvas"
+                      className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-[14px] font-bold text-text-primary shadow-xs hover:bg-surface-canvas"
                     >
                       −
                     </button>
@@ -330,7 +330,7 @@ export function RunningPreSessionDetail() {
                       type="button"
                       aria-label="Sumar serie"
                       onClick={() => setReps((prev) => Math.min(8, prev + 1))}
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-[14px] font-bold text-text-primary shadow-xs hover:bg-surface-canvas"
+                      className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-[14px] font-bold text-text-primary shadow-xs hover:bg-surface-canvas"
                     >
                       +
                     </button>

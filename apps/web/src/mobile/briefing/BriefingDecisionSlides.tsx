@@ -322,7 +322,7 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
               <p className="truncate text-[13.5px] font-bold text-text-primary">
                 {nextSession.title}
               </p>
-              <p className="truncate text-[11.5px] font-medium text-text-secondary">
+              <p className="line-clamp-2 text-[11.5px] font-medium text-text-secondary">
                 {nextSession.subtitle}
               </p>
             </div>

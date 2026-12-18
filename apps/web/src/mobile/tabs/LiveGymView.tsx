@@ -210,14 +210,14 @@ export function LiveGymView({
           <button
             type="button"
             onClick={onBack}
-            className="text-[12.5px] font-semibold text-domain-running-ink hover:underline"
+            className="hit-area relative text-[12.5px] font-semibold text-domain-running-ink hover:underline"
           >
             ‹ Volver
           </button>
           <button
             type="button"
             onClick={() => setFinishOpen(true)}
-            className="rounded-full bg-[#157A34] px-4 py-1.5 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#157A34]"
+            className="hit-area relative rounded-full bg-[#157A34] px-4 py-1.5 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#157A34]"
           >
             Finalizar
           </button>
@@ -255,7 +255,7 @@ export function LiveGymView({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
+          className="hit-area relative inline-flex items-center gap-0.5 text-[12px] font-semibold text-domain-running-ink hover:underline"
         >
           <span>Elegir otra rutina</span>
           <ChevronRightIcon className="h-3.5 w-3.5" />
@@ -284,14 +284,14 @@ export function LiveGymView({
             <button
               type="button"
               onClick={() => adjustRest(-15)}
-              className="tabular-nums rounded-full bg-surface-card px-2 py-1 text-[11px] font-semibold text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
+              className="hit-area tabular-nums relative min-w-11 rounded-full bg-surface-card px-2 py-1 text-[11px] font-semibold text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
             >
               -15s
             </button>
             <button
               type="button"
               onClick={() => adjustRest(15)}
-              className="tabular-nums rounded-full bg-surface-card px-2 py-1 text-[11px] font-semibold text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
+              className="hit-area tabular-nums relative min-w-11 rounded-full bg-surface-card px-2 py-1 text-[11px] font-semibold text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
             >
               +15s
             </button>
@@ -299,7 +299,7 @@ export function LiveGymView({
               type="button"
               aria-label={restPaused ? "Iniciar descanso" : "Pausar descanso"}
               onClick={() => setRestPaused((prev) => !prev)}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
+              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-card text-domain-running-ink shadow-[0_1px_2px_rgba(28,28,30,0.06)]"
             >
               {restPaused ? (
                 <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -318,7 +318,7 @@ export function LiveGymView({
                 setRestSeconds(0);
                 setRestPaused(true);
               }}
-              className="rounded-full bg-domain-running-ink px-2.5 py-1 text-[11px] font-semibold text-white"
+              className="hit-area relative min-w-11 rounded-full bg-domain-running-ink px-2.5 py-1 text-[11px] font-semibold text-white"
             >
               Saltar
             </button>
@@ -363,7 +363,7 @@ export function LiveGymView({
                   return (
                     <div
                       key={row.id}
-                      className={`grid grid-cols-[34px_1fr_1fr_34px] items-center gap-1.5 rounded-[14px] border px-1.5 py-1.5 ${rowStyle}`}
+                      className={`grid min-h-11 grid-cols-[34px_1fr_1fr_34px] items-center gap-1.5 rounded-[14px] border px-1.5 py-1.5 ${rowStyle}`}
                     >
                       <span className="tabular-nums flex h-7 w-7 items-center justify-center rounded-[9px] bg-surface-card text-[11.5px] font-bold text-text-primary">
                         {setNum}
@@ -380,7 +380,7 @@ export function LiveGymView({
                               weightKg: Math.max(0, r.weightKg - 2.5),
                             }))
                           }
-                          className="flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
+                          className="hit-area relative flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
                         >
                           −
                         </button>
@@ -396,7 +396,7 @@ export function LiveGymView({
                               weightKg: Math.min(500, r.weightKg + 2.5),
                             }))
                           }
-                          className="flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
+                          className="hit-area relative flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
                         >
                           +
                         </button>
@@ -413,7 +413,7 @@ export function LiveGymView({
                               reps: Math.max(1, r.reps - 1),
                             }))
                           }
-                          className="flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
+                          className="hit-area relative flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
                         >
                           −
                         </button>
@@ -429,7 +429,7 @@ export function LiveGymView({
                               reps: Math.min(50, r.reps + 1),
                             }))
                           }
-                          className="flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
+                          className="hit-area relative flex h-6 w-6 items-center justify-center rounded-[7px] text-[13px] font-bold text-text-secondary hover:bg-surface-subtle"
                         >
                           +
                         </button>
@@ -441,7 +441,7 @@ export function LiveGymView({
                         aria-pressed={row.completed}
                         aria-label={`Completar serie ${setNum} de ${exercise.name}`}
                         onClick={() => toggleSetCompleted(exercise, row.id)}
-                        className={`flex h-7 w-7 items-center justify-center rounded-[9px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink ${
+                        className={`hit-area relative flex h-7 w-7 items-center justify-center rounded-[9px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-domain-running-ink ${
                           row.completed
                             ? "bg-domain-nutrition text-white"
                             : isActiveRow
@@ -473,7 +473,7 @@ export function LiveGymView({
               <button
                 type="button"
                 onClick={() => addSet(exercise.id)}
-                className="w-full rounded-[12px] bg-surface-subtle py-2 text-[12px] font-semibold text-domain-running-ink transition-colors hover:bg-border-hairline/70"
+                className="min-h-11 w-full rounded-[12px] bg-surface-subtle py-2 text-[12px] font-semibold text-domain-running-ink transition-colors hover:bg-border-hairline/70"
               >
                 + Añadir serie
               </button>
@@ -489,7 +489,7 @@ export function LiveGymView({
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="text-[12.5px] font-semibold text-[#005EC4] hover:underline"
+            className="hit-area relative text-[12.5px] font-semibold text-[#005EC4] hover:underline"
           >
             Reordenar
           </button>

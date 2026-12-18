@@ -46,7 +46,7 @@ export function OnboardingStepper({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 rounded-full py-0.5 pr-2 text-[14px] font-medium text-domain-running-ink transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+            className="hit-area relative inline-flex items-center gap-1 rounded-full py-0.5 pr-2 text-[14px] font-medium text-domain-running-ink transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path

@@ -1,7 +1,7 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
     app_env: Literal["local", "production"] = "production"
+    # Set to "1" by Vercel itself on every deployment (system environment variable).
+    vercel: str = ""
+    # Trust x-real-ip / x-forwarded-for off Vercel too: only behind a proxy that rewrites them.
+    trust_proxy_headers: bool = False
     cors_allowed_origins: str = ""
     # Runtime role only (dailyfitness_app): RLS is bypassed by the owner role.
     database_url: SecretStr = SecretStr("")
@@ -61,6 +65,18 @@ class Settings(BaseSettings):
         if isinstance(value, SecretStr):
             return SecretStr(value.get_secret_value().replace("\ufeff", "").strip())
         return value
+
+    @model_validator(mode="after")
+    def refuse_local_on_vercel(self) -> Self:
+        """APP_ENV=local opens the docs, BYOK and the personal profile: never on a deployment."""
+        if self.vercel and self.app_env == "local":
+            raise ValueError("APP_ENV_LOCAL_ON_VERCEL")
+        return self
+
+    @property
+    def proxy_headers_trusted(self) -> bool:
+        """Client-IP headers count only where a proxy writes them (audit A-7)."""
+        return bool(self.vercel) or self.trust_proxy_headers
 
     @property
     def runtime_database_url(self) -> str:
