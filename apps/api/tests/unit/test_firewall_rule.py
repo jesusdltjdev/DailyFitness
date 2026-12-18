@@ -22,7 +22,7 @@ def test_the_rule_stays_within_the_hobby_plan() -> None:
     assert limit["action"] == "rate_limit"  # answers 429
 
 
-def test_the_rule_covers_every_route_but_the_health_check() -> None:
+def test_the_rule_covers_every_route_including_the_health_check() -> None:
     [group] = RULE["conditionGroup"]
     [condition] = group["conditions"]
     assert (condition["type"], condition["op"]) == ("path", "pre")
@@ -30,4 +30,4 @@ def test_the_rule_covers_every_route_but_the_health_check() -> None:
     paths = create_app(Settings(app_env="local", enable_personal_profile=True)).openapi()["paths"]
     uncovered = [path for path in paths if not path.startswith(condition["value"])]
 
-    assert uncovered == ["/health", "/ready"]
+    assert uncovered == []  # audit A-6: /health and /ready are rate-limited too
