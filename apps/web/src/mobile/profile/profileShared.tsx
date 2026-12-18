@@ -9,12 +9,12 @@ export interface IconTone {
 }
 
 export const TONES = {
-  hr: { fg: "text-[#E0244D]", bg: "bg-[#FDEBF0]" },
-  blue: { fg: "text-[#0066DB]", bg: "bg-[#EAF3FF]" },
-  strength: { fg: "text-[#E06500]", bg: "bg-[#FFF2E6]" },
-  nutrition: { fg: "text-[#157A34]", bg: "bg-[#E9F8EE]" },
-  sleep: { fg: "text-[#5856D6]", bg: "bg-[#EEF0FF]" },
-  neutral: { fg: "text-[#5A5A60]", bg: "bg-[#EFEFF4]" },
+  hr: { fg: "text-domain-hr", bg: "bg-[#FDEBF0]" },
+  blue: { fg: "text-domain-running-ink", bg: "bg-[#EAF3FF]" },
+  strength: { fg: "text-domain-strength", bg: "bg-[#FFF2E6]" },
+  nutrition: { fg: "text-macro-carbs", bg: "bg-[#E9F8EE]" },
+  sleep: { fg: "text-domain-sleep", bg: "bg-[#EEF0FF]" },
+  neutral: { fg: "text-text-secondary", bg: "bg-surface-subtle" },
   destructive: { fg: "text-[#D7261E]", bg: "bg-[#FDECEC]" },
 } as const satisfies Record<string, IconTone>;
 
@@ -35,12 +35,12 @@ export function SettingsNavBar({
   rightAction,
 }: SettingsNavBarProps) {
   return (
-    <header className="-mx-4 mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-[#E5E5EA] px-4 pt-1.5 pb-3">
+    <header className="-mx-4 mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border-hairline px-4 pt-1.5 pb-3">
       <button
         type="button"
         onClick={onBack}
         aria-label={backAriaLabel}
-        className="hit-area relative -ml-1 flex items-center gap-0.5 justify-self-start whitespace-nowrap text-[16px] font-medium text-[#0066DB] hover:opacity-80"
+        className="hit-area relative -ml-1 flex items-center gap-0.5 justify-self-start whitespace-nowrap text-[16px] font-medium text-domain-running-ink hover:opacity-80"
       >
         <ChevronLeftIcon />
         {backLabel}
@@ -69,7 +69,7 @@ interface SettingsGroupProps {
 export function SettingsGroup({ title, children }: SettingsGroupProps) {
   return (
     <section aria-label={title} className="space-y-1.5">
-      <h2 className="px-3 text-[11px] font-semibold uppercase tracking-wide text-[#6C6C72]">
+      <h2 className="px-3 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
         {title}
       </h2>
       <div className="overflow-hidden rounded-[22px] bg-surface-card">{children}</div>
@@ -112,7 +112,7 @@ export function ToggleSwitch({ label, checked, onChange, disabled = false }: Tog
         if (!disabled) onChange(!checked);
       }}
       className={`hit-area relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-        checked ? "bg-[#24A148]" : "bg-[#E5E5EA]"
+        checked ? "bg-domain-nutrition" : "bg-border-hairline"
       } ${disabled ? "cursor-not-allowed opacity-55" : ""}`}
     >
       <span
@@ -147,7 +147,7 @@ export function SegmentedControl<T extends string>({
   return (
     <fieldset
       aria-label={label}
-      className="flex shrink-0 rounded-[9px] border-0 bg-[#EFEFF4] p-0.5"
+      className="flex shrink-0 rounded-[9px] border-0 bg-surface-subtle p-0.5"
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -160,7 +160,7 @@ export function SegmentedControl<T extends string>({
             className={`${optionWidthClass} rounded-[7px] py-1 text-[13px] ${
               selected
                 ? "bg-white font-semibold text-text-primary shadow-[0_1px_3px_rgba(0,0,0,0.12)]"
-                : "font-medium text-[#5A5A60]"
+                : "font-medium text-text-secondary"
             }`}
           >
             {option.label}
@@ -205,7 +205,7 @@ export function OptionSheet<T extends string>({
           <button
             type="button"
             onClick={onClose}
-            className="justify-self-start text-[15px] font-medium text-[#0066DB] hover:opacity-80"
+            className="justify-self-start text-[15px] font-medium text-domain-running-ink hover:opacity-80"
           >
             Cancelar
           </button>
@@ -221,14 +221,14 @@ export function OptionSheet<T extends string>({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onSelect(option.value)}
-                className="flex w-full items-center justify-between border-b border-[#E5E5EA] px-4 py-3.5 text-left last:border-b-0 hover:bg-surface-subtle"
+                className="flex w-full items-center justify-between border-b border-border-hairline px-4 py-3.5 text-left last:border-b-0 hover:bg-surface-subtle"
               >
                 <span
-                  className={`text-[15px] ${selected ? "font-semibold text-[#0066DB]" : "font-medium text-text-primary"}`}
+                  className={`text-[15px] ${selected ? "font-semibold text-domain-running-ink" : "font-medium text-text-primary"}`}
                 >
                   {option.label}
                 </span>
-                {selected && <CheckGlyph className="h-4 w-4 text-[#0066DB]" />}
+                {selected && <CheckGlyph className="h-4 w-4 text-domain-running-ink" />}
               </button>
             );
           })}
@@ -262,11 +262,11 @@ export function ValueRow({ label, value, onClick, disabled = false }: ValueRowPr
       <span className="text-[14px] font-medium text-text-primary">{label}</span>{" "}
       <span
         className={`flex items-center gap-1 text-[14px] font-semibold ${
-          disabled ? "text-[#6C6C72]" : "text-[#0066DB]"
+          disabled ? "text-text-muted" : "text-domain-running-ink"
         }`}
       >
         {value}
-        {!disabled && <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />}
+        {!disabled && <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />}
       </span>
     </button>
   );

@@ -63,7 +63,7 @@ function ScoreRing() {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[22px] font-bold leading-none text-text-primary">{WEEKLY_SCORE}</span>
-        <span className="mt-1 text-[10px] font-medium uppercase text-[#5A5A60]">Media</span>
+        <span className="mt-1 text-[10px] font-medium uppercase text-text-secondary">Media</span>
       </div>
     </div>
   );
@@ -73,10 +73,10 @@ function DayDot({ day }: { day: DayPlanItem }) {
   const isRest = day.sessionType === "rest";
   const isStrength = day.sessionType === "strength";
   const tone = isRest
-    ? "bg-[#EFEFF4] text-[#C7C7CC]"
+    ? "bg-surface-subtle text-[#C7C7CC]"
     : isStrength
-      ? "bg-[#FFF2E6] text-[#E06500]"
-      : "bg-[#EAF3FF] text-[#0066DB]";
+      ? "bg-[#FFF2E6] text-domain-strength"
+      : "bg-[#EAF3FF] text-domain-running-ink";
   const label = isRest ? "descanso" : isStrength ? "gimnasio" : "running";
   return (
     <li
@@ -90,7 +90,7 @@ function DayDot({ day }: { day: DayPlanItem }) {
           <CheckGlyph className="h-4 w-4" />
         )}
       </span>
-      <span className="text-[12px] font-medium text-[#5A5A60]">{day.dayKey}</span>
+      <span className="text-[12px] font-medium text-text-secondary">{day.dayKey}</span>
     </li>
   );
 }
@@ -104,17 +104,17 @@ export function WeeklySummaryDetail() {
   const boxes: MetricBox[] = [
     {
       tag: "Actividad",
-      dot: "bg-[#E06500]",
+      dot: "bg-domain-strength",
       value: `${sessions.total} sesiones`,
       sub: `${sessions.runs} running · ${sessions.gym} gimnasio`,
     },
-    { tag: "Running", dot: "bg-[#007AFF]", value: "38,4 km", sub: "Ritmo medio 4:32 /km" },
-    { tag: "Descanso", dot: "bg-[#5856D6]", value: "7h 20m sueño", sub: "Media de 7 noches" },
+    { tag: "Running", dot: "bg-domain-running", value: "38,4 km", sub: "Ritmo medio 4:32 /km" },
+    { tag: "Descanso", dot: "bg-domain-sleep", value: "7h 20m sueño", sub: "Media de 7 noches" },
     {
       tag: "Nutrición",
-      dot: "bg-[#24A148]",
+      dot: "bg-domain-nutrition",
       value: "Balance +220 kcal",
-      valueClass: "text-[16px] text-[#157A34]",
+      valueClass: "text-[16px] text-macro-carbs",
       sub: "Dentro de tu margen",
     },
   ];
@@ -129,7 +129,7 @@ export function WeeklySummaryDetail() {
       />
 
       <div className="space-y-0.5 px-0.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6C6C72]">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
           Resumen de la semana
         </p>
         <h2 className="text-[22px] font-bold leading-tight text-text-primary">
@@ -140,16 +140,16 @@ export function WeeklySummaryDetail() {
       <SettingsCard label="Fitness Score medio">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-[13px] font-semibold text-[#5A5A60]">Fitness Score medio</p>
+            <p className="text-[13px] font-semibold text-text-secondary">Fitness Score medio</p>
             <div className="flex items-center gap-3">
               <span className="text-[48px] font-bold leading-none tracking-tight text-text-primary">
                 {WEEKLY_SCORE}
               </span>
-              <span className="rounded-full bg-[#E9F8EE] px-3 py-1 text-[12px] font-semibold text-[#157A34]">
+              <span className="rounded-full bg-[#E9F8EE] px-3 py-1 text-[12px] font-semibold text-macro-carbs">
                 Estable · +2
               </span>
             </div>
-            <p className="text-[13px] leading-snug text-[#5A5A60]">
+            <p className="text-[13px] leading-snug text-text-secondary">
               Semana equilibrada entre carga y descanso, con buena regularidad en tus hábitos.
             </p>
           </div>
@@ -164,7 +164,7 @@ export function WeeklySummaryDetail() {
             aria-label={box.tag}
             className="space-y-1 rounded-[20px] bg-surface-card px-3.5 py-3.5"
           >
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#5A5A60]">
+            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-text-secondary">
               <span className={`h-2 w-2 rounded-full ${box.dot}`} />
               {box.tag}
             </p>
@@ -173,7 +173,7 @@ export function WeeklySummaryDetail() {
             >
               {box.value}
             </p>
-            <p className="text-[11.5px] text-[#6C6C72]">{box.sub}</p>
+            <p className="text-[11.5px] text-text-muted">{box.sub}</p>
           </section>
         ))}
       </div>
@@ -181,7 +181,7 @@ export function WeeklySummaryDetail() {
       <SettingsCard label="Ritmo de la semana" className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-semibold text-text-primary">Ritmo de la semana</h3>
-          <span className="rounded-full bg-[#E9F8EE] px-3 py-1 text-[12px] font-semibold text-[#157A34]">
+          <span className="rounded-full bg-[#E9F8EE] px-3 py-1 text-[12px] font-semibold text-macro-carbs">
             8 semanas
           </span>
         </div>
@@ -190,7 +190,7 @@ export function WeeklySummaryDetail() {
             <DayDot key={day.dayKey} day={day} />
           ))}
         </ul>
-        <p className="text-[12px] text-[#5A5A60]">
+        <p className="text-[12px] text-text-secondary">
           {sessions.total} días activos y {sessions.rest}{" "}
           {sessions.rest === 1 ? "jornada" : "jornadas"} de descanso planificado.
         </p>
@@ -198,24 +198,24 @@ export function WeeklySummaryDetail() {
 
       <SettingsCard label="Lectura de la semana" className="space-y-2.5">
         <h3 className="text-[15px] font-semibold text-text-primary">Lectura de la semana</h3>
-        <ul className="space-y-2 text-[13px] leading-snug text-[#5A5A60]">
+        <ul className="space-y-2 text-[13px] leading-snug text-text-secondary">
           <li className="flex gap-2">
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5856D6]" />
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-domain-sleep" />
             Tu descanso medio (7h 20m) acompañó bien las {sessions.total} sesiones sin picos de
             fatiga.
           </li>
           <li className="flex gap-2">
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#24A148]" />
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-domain-nutrition" />
             El balance energético (+220 kcal) se mantiene estable y sostenible.
           </li>
         </ul>
-        <p className="text-[11px] text-[#6C6C72]">{MOBILE_AI_NOTICE}</p>
+        <p className="text-[11px] text-text-muted">{MOBILE_AI_NOTICE}</p>
       </SettingsCard>
 
       <button
         type="button"
         onClick={() => setShared(true)}
-        className="w-full rounded-full bg-[#0066DB] py-3.5 text-[16px] font-semibold text-white hover:opacity-95"
+        className="w-full rounded-full bg-domain-running-ink py-3.5 text-[16px] font-semibold text-white hover:opacity-95"
       >
         Compartir resumen
       </button>
