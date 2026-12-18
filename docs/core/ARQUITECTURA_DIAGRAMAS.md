@@ -96,7 +96,7 @@ sequenceDiagram
 Fuentes:
 
 - Flujo, códigos de motivo (`disabled`, `tpm_wait`, `provider_429`, `provider_error`) y errores 404: `prescribe_demo`, `run_server_live` y `log_fallback` en `apps/api/app/api/coach.py`.
-- Motivos de presupuesto `budget_ip` / `budget_global` y `budget_store_down`: `DailyBudget.reserve` en `apps/api/app/services/live_budget.py`; los contadores persistentes están en la tabla `live_budget_usage` (migración `017_live_budget_usage.sql`) y, si la base de datos falla o tarda más de 300 ms, la ejecución se rechaza con `budget_store_down` y se sirve el *snapshot*, sin 5xx (falla cerrado, auditoría A-1 del 2026-12-18).
+- Motivos de presupuesto `budget_ip` / `budget_global` y `budget_store_down`: `DailyBudget.reserve` en `apps/api/app/services/live_budget.py`; los contadores persistentes están en la tabla `live_budget_usage` (migración `017_live_budget_usage.sql`) y, si la base de datos falla o tarda más de 300 ms, la ejecución se rechaza con `budget_store_down` y se sirve el *snapshot*, sin 5xx (falla cerrado desde la auditoría de seguridad del 2026-12-18).
 - `LIVE_MAX_CALLS = 4` (2 intentos de borrador × (1 llamada + 1 reintento)): `apps/api/app/agent/llm.py`.
 - `TpmGovernor`: ventana deslizante de 60 s (`TPM_WINDOW_S`), estimación igual al uso real de la ejecución anterior, bloqueo hasta el `retry-after` tras un 429; con `limit = 0` queda desactivado (`live_tpm_limit` por defecto 0, `apps/api/app/config.py`). Es por instancia, no compartido.
 - Caché de *snapshots*: TTL 300 s y 16 entradas máximo, solo *snapshots* guardados (`apps/api/app/services/snapshot_cache.py`).

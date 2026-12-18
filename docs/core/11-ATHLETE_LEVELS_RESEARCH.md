@@ -58,7 +58,7 @@
 
 * **[E]** Una sesión más de un 10 % más larga que la más larga de los últimos 30 días se asoció con más lesiones por sobrecarga (5205 corredores; observacional, lesión autodeclarada, no específico de novatos). La razón semanal no mostró relación y la `ACWR` una inversa [15].
 * **[E]** La «regla del 10 %» semanal no redujo lesiones en un ensayo con 532 novatos [16]. En otra cohorte de novatos, subir más de un 30 % en dos semanas apuntó a más lesiones por distancia, sin alcanzar significación [17].
-* **[P]** Añadir para ambos niveles un tope por sesión: duración ≤ 110 % de la carrera más larga de los últimos 30 días. Las carreras grabadas de menos de 10 min no cuentan (un inicio accidental no fija el tope) y el tope nunca baja de 10 min (convención DailyFitness, auditoría 2026-12-18, O-4). Es una convención inspirada en [15] (que midió distancia, no minutos), no una garantía.
+* **[P]** Añadir para ambos niveles un tope por sesión: duración ≤ 110 % de la carrera más larga de los últimos 30 días. Las carreras grabadas de menos de 10 min no cuentan (un inicio accidental no fija el tope) y el tope nunca baja de 10 min (convención DailyFitness desde la auditoría del 2026-12-18). Es una convención inspirada en [15] (que midió distancia, no minutos), no una garantía.
 
 ### 2.3 Fuerza
 

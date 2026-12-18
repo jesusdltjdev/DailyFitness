@@ -238,7 +238,7 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
 * **Edición en la app (2026-12-08):** Perfil usa el mismo rango y los mismos límites; tampoco se puede salir del déficit con una proteína por encima del máximo nuevo (`422` `PROTEIN_ABOVE_GOAL_LIMIT`).
 * **Objetivo:** el único modelo es $\Delta_{\text{goal}}$ (`goal_delta_kcal`, $[-1000, 1000]$; negativo es definición, positivo es volumen). No hay peso objetivo.
 * **Peso y composición:** `weight_kg` es el del registro de peso más reciente por fecha. Si algún registro trae % graso, $\text{ffm\_kg} = \text{weight\_kg} \times (1 - \%\text{grasa}/100)$ con el último % conocido sobre el peso actual (se descarta si no queda en $(20, \text{weight\_kg})$), y el suelo `RED-S` pasa a calcularse con ella.
-* **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos. En perfiles extremos (masa libre de grasa baja, objetivo calórico bajo y proteína alta), proteína y grasa mínima pueden sumar más que `kcal_today`; se mantienen ambos suelos y los macros superan entonces las kcal del día (comportamiento aceptado, auditoría 2026-12-18, O-6).
+* **Grasa mínima diaria:** $\ge 0.7\text{ g/kg}$ (suelo hormonal); absorbe el remanente calórico tras fijar proteína y carbohidratos. En perfiles extremos (masa libre de grasa baja, objetivo calórico bajo y proteína alta), proteína y grasa mínima pueden sumar más que `kcal_today`; se mantienen ambos suelos y los macros superan entonces las kcal del día (comportamiento aceptado en la auditoría del 2026-12-18).
 * **Regla determinista de reconciliación calórica exacta ($4P + 4C + 9F = \text{Kcal}_{\text{today}}$):**
   1. `protein_g = protein_g_per_kg * weight_kg` y `fat_min_g = 0.7 * weight_kg`.
   2. `carbs_target_g = profile_cho_g_per_kg * weight_kg`.
@@ -373,7 +373,7 @@ Sin lectura, en calibración (`calibrating`, `cold_start`) o sin noches anterior
 | **Rodaje de intervalos o `< 45 min` en `Pa:Hr`** | Devolver `pa_hr_pct = None`, `pa_hr_status = "not_applicable"` sin lanzar excepción. |
 | **Fuerza con `reps == 1` o `reps > 10`** | `reps == 1` devuelve `weight_kg` exacto; `reps > 10` devuelve `e1rm_kg = None` (se contabiliza solo en `tonnage_kg` y `fractional_sets`). `reps <= 0` o `weight_kg < 0` lanza `DomainValidationError`. |
 | **`hr_max <= hr_rest` o diferencia `< 40 lpm`** | Lanzar `DomainValidationError`; nunca producir zonas invertidas o de amplitud negativa. |
-| **Valores no finitos (`NaN`, `±inf`)** | Las validaciones (`require_positive`, `require_non_negative`, `require_range`) los rechazan con el mismo `DomainValidationError` que un valor fuera de límites: un `NaN` da falso en toda comparación y, sin esta regla, saltaría las validaciones y los *guardrails* (auditoría 2026-12-18, O-7). La API ya los rechaza en la entrada; la regla protege la ingesta local de Garmin. |
+| **Valores no finitos (`NaN`, `±inf`)** | Las validaciones (`require_positive`, `require_non_negative`, `require_range`) los rechazan con el mismo `DomainValidationError` que un valor fuera de límites: un `NaN` da falso en toda comparación y, sin esta regla, saltaría las validaciones y los *guardrails* (desde la auditoría del 2026-12-18). La API ya los rechaza en la entrada; la regla protege la ingesta local de Garmin. |
 | **Falta `ffm_kg` para el suelo `RED-S`** | Aplicar respaldo conservador `27.0 * weight_kg + kcal_workout`. |
 
 ---
@@ -422,7 +422,7 @@ La elección manual manda y no se puede deshacer; un cambio automático se aplic
 | `MODULATE_TO_Z2` | `Z2` | `6` | `20` |
 | `COLD_START_SAFE` | `Z3` | `7` | `0` |
 
-**Recuperación activa con un flag P0 (auditoría 2026-12-18, O-2):** la tabla no cambia, pero el *guardrail* del Coach limita la recuperación activa con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE` a `Z1` y a 20 min como máximo, y nunca a más que el recorte del flag de volumen más suave (20 %). Así un veto (0 % en la tabla) no permite una sesión más larga que `MODULATE_TO_Z2` (`P0_RECOVERY` y `VOLUME`, doc 08).
+**Recuperación activa con un flag P0 (auditoría del 2026-12-18):** la tabla no cambia, pero el *guardrail* del Coach limita la recuperación activa con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE` a `Z1` y a 20 min como máximo, y nunca a más que el recorte del flag de volumen más suave (20 %). Así un veto (0 % en la tabla) no permite una sesión más larga que `MODULATE_TO_Z2` (`P0_RECOVERY` y `VOLUME`, doc 08).
 
 > **Frontera no-MDR:** Ningún flag ni texto del dominio diagnostica patologías, lesiones ni estados médicos. Las salidas expresan exclusivamente niveles de fatiga deportiva, preparación y planificación de carga/nutrición.
 
