@@ -189,6 +189,33 @@ def term_violations(
     ]
 
 
+GROUNDING_CODES = ("UNGROUNDED_FIGURE", "UNGROUNDED_TERM")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def trim_ungrounded(
+    draft: CoachDraft,
+    evidence: list[RetrievedChunk],
+    athlete_figures: tuple[float, ...],
+    exempt: frozenset[str] = frozenset(),
+) -> CoachDraft | None:
+    """The draft without the sentences that state an ungrounded figure or term.
+
+    None when fewer than 10 characters would be left. The session itself is untouched, so every
+    other guardrail gives the same answer; the caller checks the result again anyway.
+    """
+    cited = " ".join(c.content for c in evidence if c.chunk_id in draft.cited_chunk_ids)
+    text = draft.coach_rationale.replace(REFERRAL_NOTICE, "").strip()
+    kept = [
+        sentence
+        for sentence in SENTENCE_END.split(text)
+        if not ungrounded_figures(sentence, cited, athlete_figures)
+        and not ungrounded_terms(sentence, cited, exempt)
+    ]
+    rationale = " ".join(kept)
+    return draft.model_copy(update={"coach_rationale": rationale}) if len(rationale) >= 10 else None
+
+
 def _structure_violations(draft: CoachDraft, planned: SessionContent) -> list[str]:
     violations = []
     unknown = sorted({e.exercise_id for e in draft.strength_exercises} - CATALOG.keys())

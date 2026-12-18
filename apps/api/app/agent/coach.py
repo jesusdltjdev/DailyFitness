@@ -14,10 +14,12 @@ from app.agent.contracts import (
 from app.agent.figure_grounding import normalize, numeric_leaves
 from app.agent.llm import LLMClient
 from app.agent.output_guardrails import (
+    GROUNDING_CODES,
     check_draft,
     figure_violations,
     ground_citations,
     term_violations,
+    trim_ungrounded,
 )
 from app.agent.session_plans import (
     REFERRAL_NOTICE,
@@ -34,7 +36,8 @@ from app.services.exercise_catalog import CATALOG
 MAX_ATTEMPTS = 2
 FALLBACK_CITATIONS = 2
 
-type Outcome = Literal["accepted", "repaired", "fallback"]
+# "trimmed": the last draft minus its ungrounded sentences (see run_coach).
+type Outcome = Literal["accepted", "repaired", "trimmed", "fallback"]
 
 _CATALOG_LINES = "\n".join(f"- {e.exercise_id} ({e.primary_group})" for e in CATALOG.values())
 
@@ -306,13 +309,23 @@ def run_coach(
     evidence: list[RetrievedChunk],
     llm: LLMClient,
 ) -> CoachResult:
-    """One draft plus one repair attempt; otherwise the deterministic fallback."""
+    """One draft plus one repair attempt; otherwise the deterministic fallback.
+
+    A last draft whose only faults are ungrounded figures or terms is served without the
+    sentences that state them ("trimmed"): its session passed every other check.
+    """
     retrieved_ids = [c.chunk_id for c in evidence]
     user_prompt = build_user_prompt(context, safety, evidence)
     athlete_figures = prompt_figures(user_prompt)
     system = SYSTEM_PROMPT + CHOSEN_REST_RULE if context.chose_rest else SYSTEM_PROMPT
     # The chosen-rest wording ("Has elegido descansar hoy") is required, not an evidence claim.
     exempt = frozenset({"rest"}) if context.chose_rest else frozenset()
+
+    def faults(draft: CoachDraft) -> list[str]:
+        found = check_draft(draft, context, safety)
+        found += figure_violations(draft, evidence, athlete_figures)
+        return found + term_violations(draft, evidence, exempt)
+
     violations: list[str] = []
     for attempt in range(MAX_ATTEMPTS):
         prompt = user_prompt
@@ -324,12 +337,15 @@ def run_coach(
         if draft is None:
             continue
         draft = ground_citations(draft, retrieved_ids)
-        violations = check_draft(draft, context, safety)
-        violations += figure_violations(draft, evidence, athlete_figures)
-        violations += term_violations(draft, evidence, exempt)
+        violations = faults(draft)
         if not violations:
             outcome: Outcome = "accepted" if attempt == 0 else "repaired"
             return CoachResult(_finalize(draft, context, safety), outcome, ())
+        if attempt == MAX_ATTEMPTS - 1 and all(v.startswith(GROUNDING_CODES) for v in violations):
+            trimmed = trim_ungrounded(draft, evidence, athlete_figures, exempt)
+            if trimmed is not None and not faults(trimmed):
+                served = _finalize(trimmed, context, safety)
+                return CoachResult(served, "trimmed", tuple(violations))
     fallback = fallback_draft(context, safety, retrieved_ids[:FALLBACK_CITATIONS])
     cited = supporting_ids(fallback.coach_rationale, evidence, FALLBACK_CITATIONS)
     fallback = fallback.model_copy(update={"cited_chunk_ids": cited})

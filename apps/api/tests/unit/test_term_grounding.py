@@ -3,7 +3,8 @@
 Case | Input | Expected
 Supported | the term is in a cited chunk | accepted
 Unsupported | the term is in no cited chunk | repair; the hint names the chunks that state it
-Repeated | unsupported twice | fallback, citing chunks that name its own terms
+Repeated | unsupported twice, nothing else wrong | trimmed: those sentences are dropped
+Repeated | unsupported twice, and a safety fault | fallback, citing chunks that name its terms
 Safety | P0 profile, unsupported twice | fallback still rest or active recovery, Z1 at most
 """
 
@@ -15,7 +16,7 @@ import pytest
 from app.agent.coach import run_coach, supporting_ids
 from app.agent.contracts import RetrievedChunk
 from app.agent.figure_grounding import normalize
-from app.agent.output_guardrails import check_draft, term_violations
+from app.agent.output_guardrails import check_draft, term_violations, trim_ungrounded
 from app.agent.session_plans import REFERRAL_NOTICE, ZONE_RANK, peak_zone
 from app.agent.term_grounding import NamedTerm, terms_in, ungrounded_terms
 from app.domain.models import SafetyFlag
@@ -123,6 +124,49 @@ def test_a_repeated_unsupported_term_falls_back_with_supporting_citations() -> N
     assert peak_zone(result.draft) <= ZONE_RANK["Z1"]
     assert check_draft(result.draft, CONTEXT, p0) == []
     assert term_violations(result.draft, evidence) == []
+
+
+def test_a_last_draft_with_only_ungrounded_sentences_wrong_is_trimmed() -> None:
+    evidence = [with_text("doc/a", SLEEP), with_text("doc/b", ZONES)]
+    rationale = "Dormir 7 horas te recupera. Tus series en Z4 marcan el día. Cuida la comida."
+
+    def respond(prompt: str) -> dict[str, Any]:
+        return naive_draft(prompt) | {"coach_rationale": rationale}
+
+    result = run_coach(CONTEXT, safety(), evidence, FakeLLM(respond))
+
+    assert result.outcome == "trimmed"
+    assert result.draft.coach_rationale == "Dormir 7 horas te recupera. Cuida la comida."
+    assert [v.split(":")[0] for v in result.violations] == ["UNGROUNDED_TERM"]
+
+
+def test_nothing_left_after_trimming_falls_back() -> None:
+    def respond(prompt: str) -> dict[str, Any]:
+        return naive_draft(prompt) | {"coach_rationale": "Tus series en Z4 marcan el día."}
+
+    result = run_coach(CONTEXT, safety(), [with_text("doc/a", SLEEP)], FakeLLM(respond))
+
+    assert result.outcome == "fallback"
+
+
+def test_a_structural_fault_is_never_trimmed_away() -> None:
+    p0 = safety(SafetyFlag.SEVERE_BIOMETRIC_ANOMALY, zone="Z1", rpe=3)
+    rationale = "Dormir 7 horas te recupera. Tus series en Z4 marcan el día."
+
+    def respond(prompt: str) -> dict[str, Any]:
+        return naive_draft(prompt) | {"coach_rationale": rationale}
+
+    result = run_coach(CONTEXT, p0, [with_text("doc/a", SLEEP)], FakeLLM(respond))
+
+    assert result.outcome == "fallback"
+    assert result.draft.decision_status in ("rest", "active_recovery")
+
+
+def test_trimming_keeps_the_referral_notice_out_of_the_check() -> None:
+    rationale = f"Prioriza el sueño. Haz series en Z4. {REFERRAL_NOTICE}"
+    noted = draft(CONTEXT, coach_rationale=rationale)
+    trimmed = trim_ungrounded(noted, [with_text("doc/a", SLEEP)], ())
+    assert trimmed is not None and trimmed.coach_rationale == "Prioriza el sueño."
 
 
 @pytest.mark.parametrize(
