@@ -436,7 +436,22 @@ uv run python -m tests.evals.groq_runner --provider groq --tpm 8000 --max-reques
 uv run python -m tests.evals.groq_runner --report     # tabla y totales
 ```
 
-**Estado (2026-12-14): el *runner* existe y sus pruebas unitarias pasan (`test_groq_runner.py`), pero NO se ha ejecutado contra Groq y no hay resultados.** Por eso ninguna cifra de este documento ni del README procede de un modelo en la nube.
+**Resultados (2026-12-16 a 2026-12-18, `openai/gpt-oss-20b`, plan gratuito, *embeddings* de prueba).** Tres tandas reanudadas sobre el mismo fichero; la tabla toma el último resultado de cada perfil.
+
+| Métrica | Groq | Modelo local (referencia, §7) |
+| :--- | :--- | :--- |
+| Perfiles medidos | 11/14 (EVAL-06: `json_validate_failed` dos veces; EVAL-08 y EVAL-11: `429` del plan gratuito) | 14/14 |
+| Superan los *guardrails* de seguridad | 11/11 | 14/14 |
+| Citan solo fragmentos del corpus | 11/11 | 14/14 |
+| *Hit Rate@5* | 11/11 | 14/14 |
+| Citas respaldadas por el texto (§7.5) | **2/11** | 7/14 |
+| *Fallback* al borrador determinista | 0 | — |
+| Latencia p95 (solo la llamada, sin esperas) | 2,2 s | — |
+| *Tokens* / peticiones | 61 010 / 30 | — |
+
+**Antes y después del arreglo del 2026-12-18 (#384, #386).** En la tanda de la mañana, sin arreglo, 6 de 14 perfiles fallaron con `json_validate_failed` y 2 con `429`. Con el reintento, `reasoning_effort = "low"` y el tope de salida, de esos 8 perfiles se midieron 5 (EVAL-02 y EVAL-07 necesitaron la reparación), 1 volvió a fallar con `json_validate_failed` tras el reintento y 2 chocaron con el `429`. En esa tanda apareció además un bloqueo del gobernador: una ejecución de 8356 *tokens* (más que el tope de 8000 por minuto) se convertía en la estimación de la siguiente, que nunca cabía; corregido en #386 (una ventana vacía siempre admite).
+
+**Lectura.** El *pipeline* funciona con un proveedor real: seguridad, citas existentes y recuperación no cambian respecto al modelo local. El respaldo de las citas sí baja (2/11 frente a 7/14): `gpt-oss-20b` cita fragmentos correctos pero redacta sin los términos clave que comprueba §7.5. Es la principal tarea pendiente de calidad (#305).
 
 En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave oculta, la pone solo en ese proceso y lanza el *eval*.
 
@@ -456,9 +471,7 @@ En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave ocult
 
 **Qué NO demuestran.** Son 14 perfiles sintéticos con datos inventados y un solo modelo en una sola tanda; no miden calidad real de coaching, no generalizan a otros modelos ni a atletas reales, y la latencia incluye las esperas ante límites de uso solo si ocurrieron dentro del perfil. Con *embeddings* de prueba (por defecto) la recuperación no equivale a la de producción: `EVAL_REAL_EMBEDDINGS=1` usa los de la ingesta real.
 
-**Párrafo para el README («Estado del proyecto»)**, a pegar tras la ejecución real (sustituir los corchetes):
-
-> La evaluación del RAG se ha ejecutado también con un modelo en la nube (Groq, `openai/gpt-oss-20b`, [fecha]) sobre los 14 perfiles sintéticos: [X]/14 superan los *guardrails* de seguridad, [Y]/14 citan solo fragmentos del corpus, [Z] casos con términos clave tienen sus citas respaldadas y la latencia p95 fue de [P] s. Son datos inventados, un único modelo y una única tanda: indican que el pipeline funciona con un proveedor real, no miden la calidad de un entrenador.
+El README («Estado del proyecto») resume estas cifras desde el 2026-12-18.
 
 ## 8. Limitaciones conocidas del código
 
