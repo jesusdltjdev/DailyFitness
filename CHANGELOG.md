@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Documentación
+
+- **Primeros resultados de `eval-rag` con un modelo en la nube** (Groq, `openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18): 11 de 14 perfiles medidos; 11/11 superan los *guardrails*, citan solo el corpus y aciertan en *Hit Rate@5*; p95 de 2,2 s; **solo 2/11 con las citas respaldadas por el texto** (modelo local: 7/14). README y doc 08 §7.10 con la tabla, el antes y después del arreglo y lo que no demuestran (#303).
+
 ### Seguridad
 
 - **El límite de frecuencia del *firewall* cubre todas las rutas de la API** (auditoría de seguridad, A-6): la regla de 120 peticiones por 60 s y por IP contaba solo `/api/*`; ahora cuenta también `/health`, `/ready` y las rutas inexistentes, que hacían una consulta a la base de datos sin límite. Publicada en Vercel el 2026-12-18; el JSON versionado y el doc 12 §4.1–4.2 reflejan la configuración real.
