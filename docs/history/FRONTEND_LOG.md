@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Fechas de carrera relativas en las e2e contra FastAPI (auditoría de lógica web)
+- Claude Code (worker, Opus), rama `fix/e2e-relative-race-dates`: cierra el pendiente del 2026-12-17. `pickRaceDayFromToday` devuelve la etiqueta («18 abr 2027»); `phone-main-flow` (pasada híbrida), `training-and-gym` y `data-views` eligen hoy + 134 o + 141 días en lugar del 18 y el 25 abr 2027 y comprueban esa etiqueta en el resumen y en Entreno. No dependen del día de la semana. Suite completa en local contra FastAPI + Vite: 60 pasadas, 1 omitida.
+
 ## [2026-12-18] — Ningún mensaje interno de JavaScript llega a la pantalla (auditoría de lógica web)
 - Claude Code (worker, Opus), rama `fix/raw-error-messages`: los `catch` de `MockStoreContext` (8) y `TrainingConfigOverlay` mostraban `error.message` de cualquier `Error`; un fallo del *mapper* (p. ej. `HRV_STATUS_META[estado desconocido].label`) acababa en la tarjeta de error en inglés. Nuevo `DataSourceError` como base de los siete `*ApiError` y `userFacingErrorMessage(error, fallback)`, que solo deja pasar su texto. Prueba nueva `ErrorMessages.test.tsx` (falla en `main`): estado de VFC desconocido vía `createApiDataSource`, `TypeError` directo y un `DashboardApiError` que conserva su texto. Pendiente para el propietario: no hay ningún *error boundary*, así que un fallo durante el render deja la página en blanco.
 
