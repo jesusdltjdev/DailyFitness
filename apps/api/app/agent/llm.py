@@ -28,12 +28,20 @@ BASE_URLS: dict[str, str] = {
 }
 TIMEOUT_S = 25.0
 LIVE_TIMEOUT_S = 20.0
-LIVE_RETRIES = 1  # one more try on a timeout, a 429 or a 5xx
+LIVE_RETRIES = 1  # one more try on a timeout, a 429, a 5xx or a failed JSON generation
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 MAX_RETRY_WAIT_S = 5.0  # a 429 asking for a longer pause is not retried: the run falls back
 DEFAULT_RETRY_WAIT_S = 2.0  # a 429 that says nothing about when to come back
 RUN_DEADLINE_S = 50.0  # whole live run, below the Vercel function limit
 LIVE_MAX_CALLS = 4  # worst case of one live run: 2 draft attempts x (1 call + 1 retry)
+# Groq's 400 when the model's output did not become valid JSON (its body carries the raw output
+# in `failed_generation`, which is never read). The same request can succeed: one retry.
+FAILED_GENERATION_CODE = "json_validate_failed"
+# gpt-oss on Groq: reasoning and answer share max_completion_tokens. About 1500 completion
+# tokens were observed per draft; the cap bounds a run's tokens (audit A-4) with room to spare.
+GROQ_MAX_COMPLETION_TOKENS = 4096
+GROQ_REASONING_MODELS = ("openai/gpt-oss-",)  # the models Groq documents reasoning_effort for
+GROQ_REASONING_EFFORT = "low"
 LOCAL_TIMEOUT_S = 120.0  # a desktop GPU is far slower than a hosted API
 SERVER_KEY_PROVIDERS = frozenset({"mistral", "groq"})
 SEED = 7  # RNF-07: sent where the provider accepts it
@@ -171,6 +179,14 @@ def _retry_after(response: httpx.Response) -> float | None:
     return None
 
 
+def _error_code(response: httpx.Response) -> str:
+    try:
+        code = response.json()["error"]["code"]
+    except ValueError, KeyError, TypeError, AttributeError:
+        return ""
+    return code if isinstance(code, str) else ""
+
+
 def provider_error(response: httpx.Response, api_key: str) -> LLMError:
     """The scrubbed error plus, on a 429, the wait and the tokens the provider reported."""
     rate_limited = response.status_code == 429
@@ -202,6 +218,9 @@ class OpenAICompatibleClient:
     # Mistral calls the seed `random_seed`.
     seed_field: str = "seed"
     retries: int = 0
+    # Groq only: retry the 400 `json_validate_failed` like a 5xx (same retry slot, same budget).
+    retry_failed_generation: bool = False
+    max_completion_tokens: int | None = None
     stats: CallStats = field(default_factory=CallStats, repr=False)
     sleep: Callable[[float], None] = field(default=time.sleep, repr=False)
     clock: Callable[[], float] = field(default=time.monotonic, repr=False)
@@ -224,6 +243,8 @@ class OpenAICompatibleClient:
             body[self.seed_field] = SEED
         if self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
+        if self.max_completion_tokens:
+            body["max_completion_tokens"] = self.max_completion_tokens
         response = self._post_with_retries(body)
         try:
             payload = response.json()
@@ -251,6 +272,11 @@ class OpenAICompatibleClient:
                     return response
                 error = provider_error(response, self.api_key)
                 logger.warning("%s rate_limit_headers=%s", error, rate_limit_numbers(response))
+                if self._failed_generation(response):
+                    # Retried at once, only if the retry can still end inside the run deadline.
+                    if attempt < self.retries and self._fits_deadline(0.0):
+                        continue
+                    break
                 if response.status_code not in RETRYABLE_STATUS:
                     break
                 if response.status_code == 429 and attempt < self.retries:
@@ -259,14 +285,24 @@ class OpenAICompatibleClient:
                     self.sleep(wait)
         raise error
 
+    def _failed_generation(self, response: httpx.Response) -> bool:
+        return (
+            self.retry_failed_generation
+            and response.status_code == 400
+            and _error_code(response) == FAILED_GENERATION_CODE
+        )
+
     def _rate_limit_wait(self, error: LLMError) -> float | None:
         """Seconds to wait before the retry, or None when waiting cannot pay off."""
         wait = DEFAULT_RETRY_WAIT_S if error.retry_after is None else error.retry_after
         if wait > MAX_RETRY_WAIT_S:
             return None
+        return wait if self._fits_deadline(wait) else None
+
+    def _fits_deadline(self, wait: float) -> bool:
+        """The retry itself may take the whole timeout: it must still end inside the deadline."""
         elapsed = self.clock() - (self.stats.started or 0.0)
-        # The retry itself may take the whole timeout: it must still end inside the run deadline.
-        return wait if elapsed + wait + self.timeout_s <= RUN_DEADLINE_S else None
+        return elapsed + wait + self.timeout_s <= RUN_DEADLINE_S
 
     def _count_tokens(self, reported: Any) -> None:
         if not isinstance(reported, dict):
@@ -311,15 +347,20 @@ def build_live_client(
     if not settings.live_demo_enabled:
         raise ProviderNotAllowedError(settings.live_provider)
     groq = settings.live_provider == "groq"
+    model = settings.groq_model if groq else settings.mistral_model
+    reasoning = groq and model.startswith(GROQ_REASONING_MODELS)
     return OpenAICompatibleClient(
         settings.live_provider,
-        settings.groq_model if groq else settings.mistral_model,
+        model,
         BASE_URLS[settings.live_provider],
         settings.live_demo_key,
         seed_field="seed" if groq else "random_seed",
         transport=transport,
         timeout_s=LIVE_TIMEOUT_S,
+        reasoning_effort=GROQ_REASONING_EFFORT if reasoning else None,
         retries=LIVE_RETRIES,
+        retry_failed_generation=groq,
+        max_completion_tokens=GROQ_MAX_COMPLETION_TOKENS if groq else None,
         sleep=sleep,
         clock=clock,
     )
