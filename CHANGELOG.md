@@ -32,6 +32,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ### Seguridad
 
+- **Un `500` inesperado lleva ya todas las cabeceras** (auditoría de seguridad A-5): el manejador de errores de Starlette queda fuera de todos los *middlewares*, así que un `500` salía sin cabeceras de seguridad, sin `X-Request-ID`, sin `Cache-Control: no-store` y sin CORS, aunque el doc 12 decía lo contrario. El nuevo *middleware* más interno `catch_unexpected` lo convierte en el `problem+json` `INTERNAL_ERROR` y deja la traza solo en el registro.
+
 - **La guarda de privacidad detecta claves de la API de Neon** (auditoría de seguridad 2026-12-18): `tools/privacy-guard.sh` buscaba URL de conexión de Neon con contraseña, pero no las claves `napi_…` de su API, que controlan todo el proyecto de base de datos (ramas, roles y contraseñas), no un solo usuario. Nueva forma en la lista de credenciales y caso en `test_privacy_guard.py`.
 
 ## [0.6.1] - 2026-12-16
