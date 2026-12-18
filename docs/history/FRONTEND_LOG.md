@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Deriva de documentación de la ronda 2 de QA y dato muerto con codificación rota (F-005, C-01)
+
+- Claude Code (worker), rama `docs/run2-drift`: la tabla de plantillas de `03-DATABASE_SCHEMA_RLS.md` pasa de 10 a las 16 de `knowledge/query_templates.json` (con su disparador, comprobado en `query_synthesizer.py` y `training_plan.py`) y una prueba (`test_query_templates_doc.py`) falla si las claves o los dominios de la tabla y del JSON dejan de coincidir; los tres `display_label` de `dashboardFixtures.ts` (dato espejo de la API que ninguna pantalla muestra) recuperan sus tildes («Atleta Óptimo», «Fatiga / VHR Crítica», «Día Doble Sesión») igual que `seed_base.sql`; ADR-002 recibe una nota de actualización sobre Recharts (retirado en #248) sin reescribir la historia; el README usa las cifras de la CI de `main` (`ce2e030`: 2393 pruebas de la API, 23 omitidas, 5 fallos esperados; 316 de la web) en vez de las del 16 de diciembre. La línea del último despliegue (`b7e5bc3`) no se toca: la corregirá el próximo despliegue.
 ## [2026-12-18] — Aviso Art. 50: `RNF-05` alineado con el texto único de la maqueta (F-004)
 - Claude Code (worker), rama `fix/mobile-ai-notice-wording`: la ronda 2 de QA reportó que la vista móvil no mostraba la variante «Propuesta generada con IA…» de `RNF-05`. Verificado: la unificación fue deliberada (#273, 2026-12-14; el aviso móvil es idéntico al `ai_disclaimer` de la API y al README) y `RNF-05` estaba obsoleto, así que se corrige el requisito en lugar de reintroducir dos textos. `copyConsistency.test.ts` comprueba además que README, `RNF-05` y `06-COMPONENT_SPECS` citan `MOBILE_AI_NOTICE` y que no reaparece la variante antigua; el *fixture* de `mockDataSource` usa la constante en vez de repetir la cadena. Sin cambios visibles en la UI.
 
