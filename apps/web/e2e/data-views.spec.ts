@@ -3,6 +3,7 @@ import {
   assertClosedInputsAndNoEmojis,
   MOBILE_AI_NOTICE,
   openShowcase,
+  pickRaceDayFromToday,
   selectTab,
   testGuide,
   trackErrors,
@@ -153,10 +154,11 @@ test("Perfil y ajustes and Entrenamiento y zonas FC enforce read-only demo and u
 
   await config.getByRole("button", { name: /Fecha de carrera/ }).click();
   const dateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-  await dateDialog.getByRole("button", { name: "Domingo, 25 abr 2027" }).click();
+  // 141 days ahead, the lead of 25 abr 2027 from the demo day: the API needs a future date.
+  const raceLabel = await pickRaceDayFromToday(dateDialog, 141);
   await dateDialog.getByRole("button", { name: "Guardar fecha" }).click();
   await expect(dateDialog).toHaveCount(0);
-  await expect(config.getByText("25 abr 2027")).toBeVisible();
+  await expect(config.getByText(raceLabel)).toBeVisible();
 
   const gym = config.getByRole("switch", { name: "Acceso a gimnasio" });
   await gym.click();
@@ -180,7 +182,9 @@ test("Perfil y ajustes and Entrenamiento y zonas FC enforce read-only demo and u
   await hub.getByRole("button", { name: "Volver a Resumen" }).click();
 
   await selectTab(phone, "Entreno");
-  await expect(phone.getByText(/Objetivo Media maratón \(21K\) · 25 abr 2027/)).toBeVisible();
+  await expect(
+    phone.getByText(`Objetivo Media maratón (21K) · ${raceLabel}`, { exact: false }),
+  ).toBeVisible();
   await expect(phone.getByRole("button", { name: "Empezar entrenamiento" })).toHaveCount(0);
 
   await assertClosedInputsAndNoEmojis(page);

@@ -90,10 +90,14 @@ const SHORT_MONTHS_ES = [
 ];
 
 /**
- * Picks the day `daysFromToday` after the machine's local today in the race-date sheet. Specs
- * that onboard against FastAPI run on the real clock, so a fixed race date would expire.
+ * Picks the day `daysFromToday` after the machine's local today in the race-date sheet and
+ * returns its label as the app writes it ("18 abr 2027"). Specs that onboard against FastAPI run
+ * on the real clock, so a fixed race date would expire (the API needs a race date after today).
  */
-export async function pickRaceDayFromToday(dialog: Locator, daysFromToday: number) {
+export async function pickRaceDayFromToday(
+  dialog: Locator,
+  daysFromToday: number,
+): Promise<string> {
   const target = new Date();
   target.setHours(12, 0, 0, 0);
   target.setDate(target.getDate() + daysFromToday);
@@ -113,4 +117,5 @@ export async function pickRaceDayFromToday(dialog: Locator, daysFromToday: numbe
   }
   const dayLabel = `${target.getDate()} ${SHORT_MONTHS_ES[target.getMonth()]} ${target.getFullYear()}`;
   await dialog.getByRole("button", { name: new RegExp(`, ${dayLabel}$`) }).click();
+  return dayLabel;
 }

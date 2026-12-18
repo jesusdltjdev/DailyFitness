@@ -35,6 +35,20 @@ function Host({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** A sheet whose only button comes before a disclosure, like an Evidence Drawer without links. */
+function DisclosureDialog() {
+  const ref = useModalA11y<HTMLDivElement>(() => {});
+  return (
+    <div ref={ref} role="dialog" aria-label="Evidencia">
+      <button type="button">Listo</button>
+      <details>
+        <summary>Detalles técnicos</summary>
+        <p>chunk-id</p>
+      </details>
+    </div>
+  );
+}
+
 describe("useModalA11y", () => {
   it("moves focus to the first focusable element on open", () => {
     render(<Dialog onClose={vi.fn()} label="Hoja" />);
@@ -85,5 +99,20 @@ describe("useModalA11y", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps a <summary> disclosure in the Tab cycle (Evidence Drawer «Detalles técnicos»)", () => {
+    render(<DisclosureDialog />);
+    const done = screen.getByRole("button", { name: "Listo" });
+    const summary = screen.getByText("Detalles técnicos");
+    expect(document.activeElement).toBe(done);
+
+    // Tab from the button must reach the summary: the hook may not treat the button as the edge.
+    const forward = fireEvent.keyDown(document, { key: "Tab" });
+    expect(forward).toBe(true);
+
+    // Shift+Tab from the first element wraps to the last one, the summary.
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(summary);
   });
 });

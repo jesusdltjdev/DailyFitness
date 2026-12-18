@@ -203,8 +203,8 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       await phone.getByRole("button", { name: /^10K / }).click();
       await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
       const normalDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-      await expect(normalDateDialog.getByText("Abril 2027")).toBeVisible();
-      await normalDateDialog.getByRole("button", { name: "Domingo, 18 abr 2027" }).click();
+      // 134 days ahead: the lead of the default race date (18 abr 2027) from the demo day.
+      const normalRaceLabel = await pickRaceDayFromToday(normalDateDialog, 134);
       await expect(normalDateDialog.getByText(/Plan en bloques de 4 semanas/)).toBeVisible();
       await expect(normalDateDialog.getByText(/Plazo corto/)).toHaveCount(0);
       await normalDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
@@ -262,7 +262,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       await expect(
         testGuide(page).getByText(
           new RegExp(
-            `Objetivo 10K \\(18 abr 2027\\) · ${availability.days.size} días/sem · Gimnasio`,
+            `Objetivo 10K \\(${normalRaceLabel}\\) · ${availability.days.size} días/sem · Gimnasio`,
           ),
         ),
       ).toBeVisible();
