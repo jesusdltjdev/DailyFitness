@@ -53,14 +53,13 @@ done
 #     Allowlist reasons (keep in sync with the tests):
 #       - emails: only reserved example domains (RFC 2606/6761), the Spanish `ejemplo.com` used by
 #         the demo fixtures, GitHub noreply and the Claude co-author trailer address.
-#       - coordinates: the demo run recording uses a public landmark (Parque del Retiro), and the
-#         Penpot snapshots hold SVG path data, not locations.
+#       - coordinates: the demo run recording uses a public landmark (Parque del Retiro).
 #       - everything else has no allowlist: a match is always a real finding.
 personal_rules=(
   'real-looking email~~[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}~~'
-  'latitude/longitude pair~~(^|[^0-9.])-?[0-9]{1,2}\.[0-9]{4,}[ ]*,[ ]*-?[0-9]{1,3}\.[0-9]{4,}([^0-9]|$)~~^(apps/api/scripts/demo_run_recording\.py$|docs/design/backups/)'
+  'latitude/longitude pair~~(^|[^0-9.])-?[0-9]{1,2}\.[0-9]{4,}[ ]*,[ ]*-?[0-9]{1,3}\.[0-9]{4,}([^0-9]|$)~~^apps/api/scripts/demo_run_recording\.py$'
   'IBAN-like number~~(^|[^A-Za-z0-9])[A-Z]{2}[0-9]{2}( ?[0-9A-Z]{4}){3,7}( ?[0-9A-Z]{1,3})?([^A-Za-z0-9]|$)~~'
-  'phone number~~(^|[^0-9A-Za-z])(\+[0-9]{1,3}[ .-]?[0-9]{2,4}([ .-][0-9]{2,4}){2,3}|[67][0-9]{2}[ .-][0-9]{3}[ .-][0-9]{3})([^0-9]|$)~~^(docs/design/backups/|assets/icons/)'
+  'phone number~~(^|[^0-9A-Za-z])(\+[0-9]{1,3}[ .-]?[0-9]{2,4}([ .-][0-9]{2,4}){2,3}|[67][0-9]{2}[ .-][0-9]{3}[ .-][0-9]{3})([^0-9]|$)~~'
   'Garmin Connect URL with an id~~connect\.garmin\.com/[^[:space:]]*(/[0-9]{5,}|/[0-9a-f]{8}-[0-9a-f]{4}-)~~'
   'Garmin profile JSON key~~"(userProfilePk|userProfileId|userProfileNumber|displayName|ownerDisplayName|garminGUID)"[ ]*:~~'
 )

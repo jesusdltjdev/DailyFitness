@@ -5,7 +5,13 @@
 
 ---
 
-## [2026-12-08] — Actualización de `PC_09_Hub_Rutinas_Builders` en `03_Web_MVP_Desktop` al constructor de rutinas `RF-16`: pestañas «Gimnasio en vivo / Mis rutinas», lista con «Empezar rutina», ordenación ↑/↓ y borrado, editor por series (`kg`, `reps`, `RPE`, descanso) con nombre cerrado/automático sin texto libre, catálogo cerrado por grupo muscular, diálogo rojo de veto de descanso, insignia «Hecho contra la recomendación» y nota de perfiles Demo de solo lectura (rama `jesusdltjdev/df-routines-web`).
+## [2026-12-18] — Tableros de iPhone al día con la app publicada: Coach con evidencia, alta de 8 pasos y escritorio archivado
+- **Qué se cambió:** página nueva `06_Coach_IA` con cinco tableros de 390×844 hechos a partir del código publicado: `Coach_Recomendacion`, `Coach_Evidencia_Sheet` (hoja «Evidencia utilizada» con «Detalles técnicos»: identificador del fragmento y relevancia), `Coach_Cargando`, `Coach_Respaldo_Snapshot` y `Coach_Error`. Los 8 tableros del alta de `04_Onboarding_y_Sistema` se rehacen con los textos y pasos actuales; `Tab_01_Home`, `Tab_02_Salud` (tarjetas «Peso y composición» y «Carga y ACWR») y `Tab_04_Nutricion` ganan la línea del art. 50; el pie de `Hub_Perfil_Ajustes` muestra la versión real (`v0.6.2` ese día) en lugar de «v1.0». La página `03_Web_MVP_Desktop` pasa a `99_Archivo_Desktop_BYOK (obsoleto)` sin borrar nada. Exportación PNG 2x por defecto en todos los tableros.
+- **Por qué se decidió así:** una auditoría de paridad entre Penpot y la app mostró que la función principal (el Coach con su evidencia) no tenía diseño de teléfono, que el alta iba una revisión por detrás y que la página de escritorio contradecía las decisiones vigentes.
+- **Archivos afectados:** Penpot (`02_Core_Tabs`, `04_Onboarding_y_Sistema`, `06_Coach_IA` y la página de archivo); en el repositorio, `docs/assets/screenshots/diseno-penpot-evidencia.webp` (bloque «Del diseño a la app» del README, #397) y este registro.
+- **Pendiente:** los iconos de los tableros nuevos son provisionales y algunos estados de error aún no usan el texto de la app.
+
+## [2026-12-08] — Actualización de `PC_09_Hub_Rutinas_Builders` en `03_Web_MVP_Desktop` al constructor de rutinas `RF-16`: pestañas «Gimnasio en vivo / Mis rutinas», lista con «Empezar rutina», ordenación ↑/↓ y borrado, editor por series (`kg`, `reps`, `RPE`, descanso) con nombre cerrado/automático sin texto libre, catálogo cerrado por grupo muscular, diálogo rojo de veto de descanso, insignia «Hecho contra la recomendación» y nota de perfiles Demo de solo lectura (rama `jesusdltjdev/df-routines-web`). (retirado en v0.5.0)
 
 ## [2026-12-08] — Niveles de atleta por disciplina en alta escritorio y móvil (`docs/penpot-levels`)
 - Penpot (`DailyFitness_iOS26_Light`, 32 tokens W3C): en `03_Web_MVP_Desktop` (`PC_13_Onboarding_y_Estados`) se añade el paso obligatorio de nivel inicial con dos preguntas cerradas (`Carrera` y `Fuerza`), tres niveles con definición de una línea (`Principiante`, `Intermedio`, `Con experiencia`), sin selección por defecto, CTA deshabilitado y sin omisión; en `04_Onboarding_y_Sistema` (`Onboarding_03b_Principiante`) se sustituye «No, ya corro» por ambas elecciones de tres niveles sin valor por defecto, nota «Principiante: menos de 6 meses entrenando con regularidad.» y sin «Omitir por ahora».
@@ -25,7 +31,7 @@
 
 ---
 
-## [2026-12-07] — Cierre Gate Diseño PC (`03_Web_MVP_Desktop`): Prototipo interactivo (`158` enlaces · `2` flujos) y relevo a Sprint 1 Frontend
+## [2026-12-07] — Cierre Gate Diseño PC (`03_Web_MVP_Desktop`): Prototipo interactivo (`158` enlaces · `2` flujos) y relevo a Sprint 1 Frontend (retirado en v0.5.0)
 - **Contexto:** Penpot MCP 2.15 | **Gate de Diseño Desktop = PASS (Congelado)**. Listo para View Mode y arranque de `apps/web` (Sprint 1).
 - **Cambios:**
   - **Prototipo interactivo Desktop (`158` interacciones `click → navigate-to` + `2` flujos nombrados, `0` flujos residuales):**
@@ -34,7 +40,7 @@
   - **Relevo a Sprint 1 Frontend:** escrito handoff en `.ai-bus/next-prompt.md` y lanzada nueva conversación de implementación Frontend (`docs/frontend/06-COMPONENT_SPECS.md` + scaffold `apps/web` con React 19, Vite 8, TS 7, Tailwind v4 `@theme inline` y los 32 tokens W3C).
 - **Archivos afectados:** `docs/history/DESIGN_LOG.md`, `.ai-bus/next-prompt.md`, `.ai-bus/SCRATCHPAD.md`; Penpot (`03_Web_MVP_Desktop`).
 
-## [2026-12-07] — Ronda `AI_FEEDBACK` #1 en `03_Web_MVP_Desktop`: Briefing animado 6 pasos, `PC_15_Calendario_Plan_Mensual` y `PC_07` scrollable (`1440×1420`)
+## [2026-12-07] — Ronda `AI_FEEDBACK` #1 en `03_Web_MVP_Desktop`: Briefing animado 6 pasos, `PC_15_Calendario_Plan_Mensual` y `PC_07` scrollable (`1440×1420`) (retirado en v0.5.0)
 - **Contexto:** Penpot MCP 2.15 | Nueva metodología `AI_FEEDBACK` persistente por página (vaciado de hijos sin eliminar la capa) | `15` tableros Desktop totales en `03_Web_MVP_Desktop`.
 - **Cambios:**
   - **Correcciones `AI_FEEDBACK` (`6` marcas procesadas y vaciadas):**
@@ -48,7 +54,7 @@
   - **Vaciado `AI_FEEDBACK` y QA PNG:** eliminados los `6` hijos de `AI_FEEDBACK` manteniendo la capa vacía intacta; verificados `PC_06`, `PC_07`, `PC_12` y `PC_15` vía `export_shape` PNG (PASS).
 - **Archivos afectados:** `.agents/rules/penpot-ai-feedback.md`, `.agents/workflows/review-penpot-feedback.md`, `docs/history/DESIGN_LOG.md`; Penpot (`03_Web_MVP_Desktop`).
 
-## [2026-12-07] — Full PC / Desktop App en `03_Web_MVP_Desktop` (`14` tableros `1440×1040` · paridad total con Móvil) + promoción de `16` maestros en `00_Assets`
+## [2026-12-07] — Full PC / Desktop App en `03_Web_MVP_Desktop` (`14` tableros `1440×1040` · paridad total con Móvil) + promoción de `16` maestros en `00_Assets` (retirado en v0.5.0)
 - **Contexto:** Penpot MCP 2.15 | Set nativo activo `DailyFitness_iOS26_Light` (`32` tokens W3C DTCG) | Arquitectura macOS/iPadOS Apple-native (barra lateral fija `244px` + lienzo Bento `#F2F2F7` con tarjetas elevadas `#FFFFFF`, `br: 22`, sombras suaves e iconografía semántica) | Copy 100 % `es-ES`.
 - **Cambios:**
   - **Renumeración de página y promoción de activos (`00_Assets`):** renombrada `03_Onboarding_y_Sistema` → `04_Onboarding_y_Sistema`, creada **`03_Web_MVP_Desktop`** y promovidos *in-place* **16 instrumentos vectoriales móviles** a componentes nativos `DF/*` (`33` componentes locales en total): `Asset_Hypno`, `Asset_MuscleUpper`, `Asset_MuscleHeat`, `Asset_AppleMapGPS`, `Asset_Readiness5Z`, `Asset_NutBar`, `A4_Sleep7D`, `A4_SleepStacked`, `A4_BiBal`, `A4_RunVol`, `A4_StreakStates`, `A4_Spark`, `BigSleepScoreRing`, `VO2Dial_V1`, `Master_RunMetricChartCard_HR` y `Master_RunMetricChartCard_Pace`.
@@ -296,4 +302,4 @@
 - **Archivos afectados:** `docs/history/DESIGN_LOG.md`; Penpot (`01_DailyBriefing`, `02_Core_Tabs`).
 - **Pendientes:** Revisión del Director de Diseño sobre los ajustes aplicados o siguiente ronda / merge a `main` → Hito 1.
 
-> Entradas anteriores al 2026-12-01: [`archive/DESIGN_LOG-2026-11.md`](archive/DESIGN_LOG-2026-11.md).
+> Las entradas anteriores al 2026-12-01 (fase Expo/Supabase y diseño oscuro) se eliminaron el 2026-12-18 junto con el material heredado.

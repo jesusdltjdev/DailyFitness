@@ -5,8 +5,8 @@ from the race date, or a rolling 3+1 block without one); only the next 7 days ar
 The first day is always a soft session and today's safety decision still rules out what it
 blocks (`blocked_kinds_today`). From the race date on there is no hard day: race day and the 2
 days after it are rest, then easy at most until the 7th day after it (`race_day_kind`).
-Gym routines come from one split that stays the same for the
-whole block (Daily-bus research on gym programming): full body for 2-3 gym days, upper/lower
+Gym routines come from one split that stays the same for the whole block (owner's private
+notes on gym programming): full body for 2-3 gym days, upper/lower
 from 4. Heavy gym days (full body, lower) count as hard days next to long and quality runs, so
 no two hard days follow each other. The weekly pattern places its quality runs together with the
 other sessions: gym days move to make room, and when a week cannot hold the first quality run

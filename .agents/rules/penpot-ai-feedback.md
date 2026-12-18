@@ -1,53 +1,53 @@
 ---
 trigger: model_decision
-description: "Protocolo obligatorio para diseñar en Penpot e interpretar garabatos, flechas y correcciones de la capa AI_FEEDBACK usando Penpot MCP en el proyecto DailyFitness."
+description: "Mandatory protocol for designing in Penpot and interpreting scribbles, arrows and corrections in the AI_FEEDBACK layer through Penpot MCP in the DailyFitness project."
 ---
 
-# Regla: Diseño en Penpot y Protocolo `AI_FEEDBACK` (DailyFitness)
+# Rule: Designing in Penpot and the `AI_FEEDBACK` protocol (DailyFitness)
 
-Aplica esta regla siempre que el usuario pida crear, inspeccionar o modificar diseños en Penpot, o mencionar anotaciones/garabatos en la capa `AI_FEEDBACK`.
+Apply this rule whenever the user asks to create, inspect or change designs in Penpot, or mentions notes or scribbles in the `AI_FEEDBACK` layer.
 
-## 1. Principios de Diseño (Fuente de Verdad)
-- Antes de crear o rediseñar una pantalla en Penpot, consulta `tokens/dailyfitness.tokens.json` (`32` tokens W3C DTCG Light Mode iOS 26 · `DailyFitness_iOS26_Light`), `docs/design/PENPOT_MCP_PLAYBOOK.md` y las últimas entradas de `docs/history/DESIGN_LOG.md`.
-- Respeta siempre la estética **Apple-Native iOS 26 Light Mode + Garmin** de DailyFitness:
-  - Fondo base (`color.surface.canvas`): `#F2F2F7`.
-  - Tarjetas elevadas (`color.surface.card`): `#FFFFFF` (`br: 22`) con sombra suave y divisores `#E5E5EA`.
-  - Colores vivos WCAG 2.1 AA e iconografía semántica estilo Apple/Garmin (`tabular-nums`, cero `#F97316`, cero `#8E8E93` o `#CA8A04` en texto).
-  - Prioridad **Data-First**: máximo dato visual, mínimo texto narrativo, copy en español (`es-ES`).
-- Reutiliza siempre los componentes maestros nativos de `00_Assets` (`penpot.library.local.components`) antes de redibujar gráficos desde cero.
+## 1. Design principles (source of truth)
+- Before creating or redesigning a screen in Penpot, check `tokens/dailyfitness.tokens.json` (`32` W3C DTCG tokens, Light Mode iOS 26 · `DailyFitness_iOS26_Light`), `docs/design/PENPOT_MCP_PLAYBOOK.md` and the latest entries of `docs/history/DESIGN_LOG.md`.
+- Always respect the DailyFitness **Apple-native iOS 26 Light Mode + Garmin** look:
+  - Base background (`color.surface.canvas`): `#F2F2F7`.
+  - Raised cards (`color.surface.card`): `#FFFFFF` (`br: 22`) with a soft shadow and `#E5E5EA` dividers.
+  - Vivid WCAG 2.1 AA colours and Apple/Garmin-style semantic icons (`tabular-nums`, no `#F97316`, no `#8E8E93` or `#CA8A04` on text).
+  - **Data-first** priority: as much visual data and as little narrative text as possible, copy in Spanish (`es-ES`).
+- Always reuse the native master components of `00_Assets` (`penpot.library.local.components`) before redrawing charts from scratch.
 
-## 2. Flujo Obligatorio para Procesar `AI_FEEDBACK` (Capa Persistente por Página)
-Cada página de Penpot mantiene una capa contenedora superior persistente llamada **`AI_FEEDBACK`** (un `Board` transparente sin relleno ni recorte que cubre el lienzo de trabajo). El usuario dibuja o escribe sus correcciones (preferiblemente cajas `#FF00FF` + texto corto) dentro de `AI_FEEDBACK` sobre cualquier pantalla.
+## 2. Mandatory flow for processing `AI_FEEDBACK` (persistent layer per page)
+Every Penpot page keeps a persistent top-level container layer called **`AI_FEEDBACK`** (a transparent `Board` with no fill and no clipping that covers the working canvas). The user draws or writes corrections (preferably `#FF00FF` boxes + short text) inside `AI_FEEDBACK` over any screen.
 
-Cuando el usuario pida revisar o aplicar correcciones de `AI_FEEDBACK`, sigue **estrictamente estos 5 pasos en orden**:
+When the user asks to review or apply `AI_FEEDBACK` corrections, follow **exactly these 5 steps in order**:
 
-### Paso 1 — Detección e inspección visual (`execute_code` + `export_shape`)
-- Lee todos los nodos hijos dentro de la capa **`AI_FEEDBACK`** de la página activa mediante `execute_code`:
-  1. Texto literal de cada anotación.
-  2. Coordenadas absolutas y dimensiones (`x`, `y`, `width`, `height`) de cada caja/flecha/trazo.
-  3. Qué *Board(s)* reales de la página intersectan con cada anotación y qué capas concretas quedan debajo.
-- Para cada *Board* afectado, exporta un **PNG** con `export_shape` incluyendo las anotaciones visibles de `AI_FEEDBACK` para interpretar visualmente cajas, flechas o tachados (`X`).
+### Step 1 — Detection and visual inspection (`execute_code` + `export_shape`)
+- Read every child node inside the **`AI_FEEDBACK`** layer of the active page with `execute_code`:
+  1. Literal text of each note.
+  2. Absolute coordinates and size (`x`, `y`, `width`, `height`) of each box, arrow or stroke.
+  3. Which real boards on the page intersect each note and which layers sit underneath.
+- For each affected board, export a **PNG** with `export_shape`, with the `AI_FEEDBACK` notes visible, to read boxes, arrows or crossings-out (`X`).
 
-### Paso 2 — Clarificación (solo si hay ambigüedad)
-- Si una instrucción es genuinamente ambigua o contradice otra anotación, pregunta al usuario antes de borrar elementos complejos.
+### Step 2 — Clarification (only when ambiguous)
+- If an instruction is genuinely ambiguous or contradicts another note, ask the user before deleting complex elements.
 
-### Paso 3 — Plan breve de cambios
-- Enumera en 3–5 líneas concretas qué cambios vas a aplicar sobre qué tableros y capas exactas.
+### Step 3 — Short change plan
+- List in 3–5 concrete lines which changes you will apply to which boards and layers.
 
-### Paso 4 — Aplicación limpia y vaciado de `AI_FEEDBACK` (`execute_code`)
-- Aplica todas las correcciones sobre los tableros reales respetando los 32 tokens W3C DTCG, proporciones nativas y copy `es-ES`.
-- **Borra únicamente el contenido (hijos) dentro de `AI_FEEDBACK`, NUNCA la capa `AI_FEEDBACK` en sí**, dejándola vacía y lista en la parte superior de la página para la siguiente ronda de cambios del usuario.
+### Step 4 — Clean application and emptying of `AI_FEEDBACK` (`execute_code`)
+- Apply every correction to the real boards, respecting the 32 W3C DTCG tokens, native proportions and `es-ES` copy.
+- **Delete only the content (children) inside `AI_FEEDBACK`, NEVER the `AI_FEEDBACK` layer itself**, leaving it empty and ready at the top of the page for the user's next round of changes.
 
-### Paso 5 — Auto-verificación visual (`export_shape`) y registro
-- Una vez vaciada `AI_FEEDBACK` y aplicados los cambios, llama de nuevo a `export_shape` en formato **PNG** sobre cada *Board* modificado.
-- Comprueba visualmente que no hay textos cortados, elementos solapados, deformaciones de aspecto ni contrastes pobres. Corrige cualquier fallo detectado antes de responder.
-- Registra los cambios aplicados en `docs/history/DESIGN_LOG.md`.
+### Step 5 — Visual self-check (`export_shape`) and log
+- Once `AI_FEEDBACK` is empty and the changes are applied, call `export_shape` again as **PNG** on every changed board.
+- Check visually that there is no clipped text, overlapping elements, distorted aspect ratios or poor contrast. Fix any problem before replying.
+- Record the applied changes in `docs/history/DESIGN_LOG.md`.
 
-## 3. Protocolo Obligatorio de Bajo Consumo de Tokens y Penpot 2.14/2.15 MCP
-Consulta el catálogo exacto de tokens nativos y componentes maestros en `docs/design/PENPOT_MCP_PLAYBOOK.md` antes de crear o editar pantallas. Para maximizar el presupuesto semanal de tokens y la velocidad de iteración en Penpot:
-1. **Inspección JSON antes que PNG:** Usa **1 sola consulta compacta en `execute_code`** para leer IDs, coordenadas y textos. Evita exportar PNGs de diagnóstico salvo que haya garabatos `AI_FEEDBACK` o ambigüedad puramente visual.
-2. **QA visual selectivo:** Exporta PNGs **solo al final de la ronda** y únicamente de los boards con cambios estructurales o riesgo de solapamiento (máx. 2–4 capturas por turno; no re-exportar pantallas donde solo se borró un texto o un punto).
-3. **Mutaciones quirúrgicas + lotes:** Agrupa cambios de una misma página en **1–2 llamadas `execute_code`**. Usa `shape.remove()`, `fills`, `resize()` y `x/y` para cambios simples en formas nativas. **Importante:** nunca desplaces `.y` de nodos `svg-raw` (texto importado de SVG) por separado; si una tarjeta SVG cambia de altura, reemplaza el grupo SVG completo o usa contenedores nativos con Flex Layout (`addFlexLayout()`).
-4. **Fuente `sans-serif` siempre desde el primer intento:** En todo `<text>` dentro de `createShapeFromSvg`, usar `font-family="-apple-system, BlinkMacSystemFont, 'Inter', Arial, Helvetica, sans-serif"` (nunca `"Inter"` solo, porque el exportador headless cae a serif) y usar `&#160;` + `dx="2"` antes de `<tspan>` para evitar colapso de espacios.
-5. **Palancas Penpot 2.14/2.15 MCP:** Priorizar **Tokens Nativos (`penpot.library.local.tokens`)**, **Componentes Nativos (`component.instance()`)** y **Flex Layout** para reutilizar cabeceras, barras de rango y gráficas sin reenviar SVGs gigantes en cada turno.
-6. **Lectura selectiva de logs:** Al arrancar un chat de diseño, leer solo las **últimas 25–30 líneas** de `docs/history/DESIGN_LOG.md` (entradas más recientes en la parte superior).
+## 3. Mandatory low-token protocol for Penpot 2.14/2.15 MCP
+Check the exact catalogue of native tokens and master components in `docs/design/PENPOT_MCP_PLAYBOOK.md` before creating or editing screens. To make the most of the weekly token budget and iteration speed in Penpot:
+1. **JSON inspection before PNG:** Use **one compact `execute_code` query** to read IDs, coordinates and texts. Avoid diagnostic PNG exports unless there are `AI_FEEDBACK` scribbles or a purely visual ambiguity.
+2. **Selective visual QA:** Export PNGs **only at the end of the round** and only for boards with structural changes or overlap risk (max. 2–4 captures per turn; do not re-export screens where only a text or a dot was deleted).
+3. **Surgical, batched mutations:** Group changes on one page into **1–2 `execute_code` calls**. Use `shape.remove()`, `fills`, `resize()` and `x/y` for simple changes on native shapes. **Important:** never move `.y` of `svg-raw` nodes (text imported from SVG) on their own; if an SVG card changes height, replace the whole SVG group or use native containers with Flex Layout (`addFlexLayout()`).
+4. **`sans-serif` font from the first attempt:** In every `<text>` inside `createShapeFromSvg`, use `font-family="-apple-system, BlinkMacSystemFont, 'Inter', Arial, Helvetica, sans-serif"` (never `"Inter"` alone, because the headless exporter falls back to serif) and put `&#160;` + `dx="2"` before `<tspan>` to stop spaces from collapsing.
+5. **Penpot 2.14/2.15 MCP levers:** Prefer **native tokens (`penpot.library.local.tokens`)**, **native components (`component.instance()`)** and **Flex Layout** to reuse headers, range bars and charts without resending huge SVGs every turn.
+6. **Selective log reading:** When starting a design chat, read only the **latest 25–30 lines** of `docs/history/DESIGN_LOG.md` (newest entries at the top).
