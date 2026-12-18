@@ -26,6 +26,7 @@ import {
   PLAN_PREVIEW_NETWORK_ERROR_MESSAGE,
   PRESCRIPTION_NETWORK_ERROR_MESSAGE,
   resolveDemoUserId,
+  syncProfileMetricsFromDashboard,
   userFacingErrorMessage,
 } from "./data";
 import { formatCompactWorkoutDateEs, formatLongDateEs } from "./data/chartDateAxis";
@@ -932,7 +933,7 @@ export function createMockStoreReducer(
           baseNutrition: apiBaseNutrition,
           nutritionGoalMode: effectiveMode,
           profile: {
-            ...state.profile,
+            ...syncProfileMetricsFromDashboard(state.profile, dashboard),
             nutrition: state.isRestMode ? state.profile.nutrition : effectiveNutrition,
           },
         };

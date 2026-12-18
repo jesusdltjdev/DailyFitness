@@ -387,6 +387,8 @@ export interface HealthSnapshot {
   sleepDurationLabel: string;
   sleepDeltaLabel: string;
   sleepScore: number;
+  /** Measured sleep efficiency (%), same figure as the Resumen and Salud chips. 0 = no data. */
+  sleepEfficiencyPct: number;
   hrvMs: number;
   hrvStatusLabel: string;
   hrvRangeLabel: string;

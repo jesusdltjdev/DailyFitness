@@ -1,4 +1,5 @@
 import { MuscleMapSvg } from "../briefing/briefingIcons";
+import { getAcwrModel } from "../briefing/briefingModel";
 import { MOBILE_AI_NOTICE, type MuscleGroupTag, type ScenarioProfile } from "../types";
 import { ChevronRightIcon, DumbbellIcon, RunnerIcon, TrendUpIcon } from "./tabShared";
 
@@ -465,7 +466,7 @@ export function EntrenoProgresionView({
               <strong className={isVeto ? "text-macro-protein" : "text-[#005EC4]"}>
                 {isVeto ? "Alta" : "Moderada"}
               </strong>{" "}
-              · Ratio {isVeto ? "1,38" : "1,12"}
+              · Ratio {getAcwrModel(profile).ratioLabel}
             </span>
           </div>
           <div className="relative h-2.5 w-full rounded-full bg-[#F0F0F5]">

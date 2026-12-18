@@ -118,7 +118,10 @@ export function TourLaptopEntry({ tour }: { tour: ShowcaseTour }) {
   );
 }
 
-/** Phone-mode entry: a small pill in the top bar. */
+/**
+ * Phone-mode entry: a small pill in the top bar. The button itself is the 44 px touch target
+ * (no `::after` hit-area overlay) and the inner span draws the pill, so taps always land on it.
+ */
 export function TourMobileEntry({ tour }: { tour: ShowcaseTour }) {
   return (
     <button
@@ -127,9 +130,11 @@ export function TourMobileEntry({ tour }: { tour: ShowcaseTour }) {
       aria-haspopup="dialog"
       aria-expanded={tour.isOpen}
       onClick={tour.open}
-      className={`hit-area relative rounded-full border border-domain-running-ink px-3 py-1.5 text-[11.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/8 ${FOCUS_RING}`}
+      className={`group flex min-h-[44px] items-center rounded-full ${FOCUS_RING}`}
     >
-      ¿Qué mirar?
+      <span className="rounded-full border border-domain-running-ink px-3 py-1.5 text-[11.5px] font-semibold text-domain-running-ink transition-colors group-hover:bg-domain-running/8">
+        ¿Qué mirar?
+      </span>
     </button>
   );
 }

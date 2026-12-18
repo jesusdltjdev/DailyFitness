@@ -1,4 +1,5 @@
 import { formatLongDateNoYearEs } from "../data/chartDateAxis";
+import type { DashboardViewModel } from "../data/dashboardMapper";
 import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import {
   type BriefingDecision,
@@ -257,7 +258,7 @@ export interface SleepStageShare {
   color: string;
 }
 
-/** Parses Spanish duration labels like "7 h 48 m" into total minutes. */
+/** Parses Spanish duration labels like "7 h 52 m" into total minutes. */
 export function parseSleepMinutes(label: string): number {
   const hoursMatch = label.match(/(\d+)\s*h/);
   const minsMatch = label.match(/(\d+)\s*m/);
@@ -277,7 +278,7 @@ function formatCompactDuration(minutes: number): string {
 /** Deterministic mock split of sleep stages matching Penpot DB_02 colors & durations. */
 export function getSleepStages(
   sleepScore: number,
-  sleepDurationLabel = "7 h 48 m",
+  sleepDurationLabel = "7 h 52 m",
 ): SleepStageShare[] {
   if (sleepScore <= 0) return [];
   const totalMinutes = Math.max(180, parseSleepMinutes(sleepDurationLabel) || 444);
@@ -324,6 +325,7 @@ export interface HrvBaselineBounds {
   avg7d: number;
   markerPercent: number;
   peakMs: number;
+  peakCaption: string;
   dailyPoints: ReadonlyArray<{
     day: string;
     value: number;
@@ -333,11 +335,50 @@ export interface HrvBaselineBounds {
   }>;
 }
 
-export function getHrvChartModel(profile: ScenarioProfile): HrvBaselineBounds {
+type HrvDailyPoint = HrvBaselineBounds["dailyPoints"][number];
+
+function illustrativeHrvPoints(mid: number, low: number, todayVal: number): HrvDailyPoint[] {
+  const offsets = [0, -14, 2, -1, 4, -2];
+  const days = ["S", "D", "L", "M", "X", "J"];
+  return [
+    ...days.map((day, idx) => {
+      const value = Math.max(32, mid + (offsets[idx] ?? 0));
+      return { day, value, spread: 7, isLow: value < low };
+    }),
+    { day: "Hoy", value: todayVal, spread: 7, isLow: todayVal < low, isToday: true },
+  ];
+}
+
+function measuredHrvPoints(trend: DashboardViewModel["hrv"], low: number): HrvDailyPoint[] {
+  return trend.series7d.value.flatMap((point) =>
+    point.valueMs == null
+      ? []
+      : [
+          {
+            day: point.isToday ? "Hoy" : point.day,
+            value: point.valueMs,
+            spread: 7,
+            isLow: point.valueMs < low,
+            isToday: point.isToday,
+          },
+        ],
+  );
+}
+
+/**
+ * HRV card model for the Briefing. With the dashboard loaded it uses the measured basal range,
+ * 7-day series, 7-day mean and 14-day peak (the same figures as Salud); otherwise it falls back
+ * to an illustrative series built from the profile snapshot.
+ */
+export function getHrvChartModel(
+  profile: ScenarioProfile,
+  trend?: DashboardViewModel["hrv"] | null,
+): HrvBaselineBounds {
   const { hrvMs, hrvRangeLabel } = profile.health;
   const rangeMatch = hrvRangeLabel.match(/(\d+)[–-](\d+)/);
-  const low = rangeMatch ? Number(rangeMatch[1]) : 58;
-  const high = rangeMatch ? Number(rangeMatch[2]) : 74;
+  const basal = trend?.basalRangeMs.value;
+  const low = basal ? basal[0] : rangeMatch ? Number(rangeMatch[1]) : 58;
+  const high = basal ? basal[1] : rangeMatch ? Number(rangeMatch[2]) : 74;
   const mid = Math.round((low + high) / 2);
 
   // Map HRV onto the 4-zone Penpot bar (low-18 .. high+14 -> 6% .. 94%)
@@ -346,23 +387,28 @@ export function getHrvChartModel(profile: ScenarioProfile): HrvBaselineBounds {
   const rawPct = hrvMs > 0 ? ((hrvMs - minVal) / (maxVal - minVal)) * 100 : 50;
   const markerPercent = Math.max(6, Math.min(94, Math.round(rawPct)));
 
-  const todayVal = hrvMs > 0 ? hrvMs : mid;
-  const offsets = [0, -14, 2, -1, 4, -2];
-  const days = ["S", "D", "L", "M", "X", "J"];
-  const dailyPoints = [
-    ...days.map((day, idx) => {
-      const value = Math.max(32, mid + (offsets[idx] ?? 0));
-      return { day, value, spread: 7, isLow: value < low };
-    }),
-    { day: "Hoy", value: todayVal, spread: 7, isLow: todayVal < low, isToday: true },
-  ];
+  const measured = trend ? measuredHrvPoints(trend, low) : [];
+  const dailyPoints =
+    measured.length > 0 ? measured : illustrativeHrvPoints(mid, low, hrvMs > 0 ? hrvMs : mid);
+  const avg7d =
+    trend?.mean7dMs.value ??
+    Math.round(dailyPoints.reduce((acc, item) => acc + item.value, 0) / dailyPoints.length);
 
-  const avg7d = Math.round(
-    dailyPoints.reduce((acc, item) => acc + item.value, 0) / dailyPoints.length,
-  );
+  const measuredPeak = trend?.peak14dMs.value ?? null;
+  if (measuredPeak != null) {
+    const peakDate = trend?.peak14dDateLabel.value;
+    return {
+      low,
+      high,
+      avg7d,
+      markerPercent,
+      peakMs: measuredPeak,
+      peakCaption: peakDate ? `14 días · ${peakDate}` : "14 días",
+      dailyPoints,
+    };
+  }
   const peakMs = hrvMs > 0 ? hrvMs + 26 : 0;
-
-  return { low, high, avg7d, markerPercent, peakMs, dailyPoints };
+  return { low, high, avg7d, markerPercent, peakMs, peakCaption: "03:40 h · +6", dailyPoints };
 }
 
 export interface AcwrModel {

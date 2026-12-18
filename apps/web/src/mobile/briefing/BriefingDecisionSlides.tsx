@@ -506,7 +506,7 @@ function ModerateChangeSlide({ profile }: { profile: ScenarioProfile }) {
         <div className="py-1.5">
           <p className="text-[12.5px] font-semibold text-text-primary">Sueño</p>
           <p className="mt-0.5 text-[12px] font-medium text-domain-strength-ink">
-            {health.sleepDurationLabel} · algo corto ({health.sleepDeltaLabel})
+            {health.sleepDurationLabel} · {health.sleepDeltaLabel}
           </p>
         </div>
         <div className="py-1.5">
