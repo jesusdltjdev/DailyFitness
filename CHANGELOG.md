@@ -4,6 +4,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-18
+
 ### Añadido
 
 - **Recorrido de 60 s y «Acerca del proyecto» en la vitrina de la demo**: en portátil, un botón del encabezado abre 4 pasos guiados (Coach con «Ver evidencia utilizada» resaltada, regla de veto por fatiga, sesión perdida sin acumular y plan de Entreno) que cambian de perfil y de vista con el estado existente, sin backend; en móvil, «¿Qué mirar?» abre los mismos pasos en una hoja. Se cierra con Escape y el cierre se recuerda solo en `sessionStorage`. El panel lateral añade el bloque «Acerca del proyecto» (enlaces al repositorio y al README, versión y autoría por usuario de GitHub).
@@ -289,7 +291,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.5.0...v0.6.0
