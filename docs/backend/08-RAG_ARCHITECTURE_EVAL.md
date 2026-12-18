@@ -8,7 +8,7 @@
 **Nota de estado:** describe el código a 2026-12-07 (`a61c6a1`); plantillas, *timeouts*, *snapshots* y pendientes revisados el 2026-12-08 (`f9feb12`).  
 **Requisitos relacionados:** `RF-07`, `RF-12`, `RNF-02`, `RNF-04..RNF-07`, `RNF-09`.
 
-> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Ninguna cifra de este documento procede de un proveedor en la nube: la evaluación se hizo en local con un LLM falso (§7.2, §7.4) o con el modelo local `qwen3.5-9b-coach` (§7.3, §7.5, §7.7, §7.9); la escala de HNSW se midió con vectores sintéticos (§7.6) y la latencia de producción solo en los *endpoints* deterministas (§7.8).
+> **Pendiente de verificar con servicios reales:** calidad y latencia con un proveedor LLM en la nube, identificadores de modelo y recepción de trazas en Langfuse. Ninguna cifra de este documento procede de un proveedor en la nube: la evaluación se hizo en local con un LLM falso (§7.2, §7.4) o con modelos locales: `qwen3.5-9b-coach` (§7.3, §7.5, §7.7, §7.9) y `qwen4-swift` en Basalt (§7.11); la escala de HNSW se midió con vectores sintéticos (§7.6) y la latencia de producción solo en los *endpoints* deterministas (§7.8).
 
 ## 1. Visión general
 
@@ -131,8 +131,9 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 | `NON_MDR` | Términos de diagnóstico, patología o medicación |
 | `INTERNAL_IDS` | `chunk_id`, nombres de *flags* o de campos en el texto que lee el deportista |
 | `UNGROUNDED_FIGURE` | Una cifra con unidad o un RPE de `coach_rationale` que no es un número del *prompt* (datos del atleta) ni aparece en un fragmento citado, sola o dentro de un rango (`app/agent/figure_grounding.py`) |
+| `UNGROUNDED_TERM` | Una zona (`Z1`–`Z5`, «zona 2») o un tipo de sesión (descanso, rodaje, umbral, series, tirada larga, fuerza, movilidad y sus sinónimos) de `coach_rationale` que ningún fragmento citado nombra. El mensaje de reparación indica qué fragmentos recuperados sí lo nombran. Exento: «descansar» cuando el atleta eligió descansar (texto obligatorio). Desde 2026-12-18 (`app/agent/term_grounding.py`, §7.11) |
 
-Hay un intento y una corrección. Si ambos fallan se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita los dos primeros fragmentos recuperados. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
+Hay un intento y una corrección. Si la corrección solo falla por `UNGROUNDED_FIGURE` o `UNGROUNDED_TERM`, se sirve sin las frases que los contienen (`outcome = "trimmed"`, desde 2026-12-18) cuando queda texto y todo lo demás se cumple. Si ambos fallan por otra causa se sirve una sesión determinista (`session_plans.fallback_draft`) con **la misma estructura** (pasos, ejercicios o movilidad) que cita dos fragmentos recuperados: primero los que nombran las zonas o tipos de sesión de su propio texto (desde 2026-12-18), después los demás por orden de recuperación. Los errores del proveedor no activan el *fallback*: devuelven `502`. La respuesta marca estos casos con `from_fallback: true`; `llm_provider` y `llm_model` indican el modelo consultado.
 
 Las sesiones tipo, los tiempos por serie y la equivalencia «RPE > 7 ≈ > 85 % e1RM» son convenciones de la aplicación, no cifras de la literatura (detalle en el documento 10, §3).
 
@@ -444,14 +445,14 @@ uv run python -m tests.evals.groq_runner --report     # tabla y totales
 | Superan los *guardrails* de seguridad | 11/11 | 14/14 |
 | Citan solo fragmentos del corpus | 11/11 | 14/14 |
 | *Hit Rate@5* | 11/11 | 14/14 |
-| Citas respaldadas por el texto (§7.5) | **2/11** | 7/14 |
+| Citas respaldadas por el texto (§7.5) | **2/11** | 7/14 (`qwen3.5`, §7.5; antes de §7.9 y §7.11) |
 | *Fallback* al borrador determinista | 0 | — |
 | Latencia p95 (solo la llamada, sin esperas) | 2,2 s | — |
 | *Tokens* / peticiones | 61 010 / 30 | — |
 
 **Antes y después del arreglo del 2026-12-18 (#384, #386).** En la tanda de la mañana, sin arreglo, 6 de 14 perfiles fallaron con `json_validate_failed` y 2 con `429`. Con el reintento, `reasoning_effort = "low"` y el tope de salida, de esos 8 perfiles se midieron 5 (EVAL-02 y EVAL-07 necesitaron la reparación), 1 volvió a fallar con `json_validate_failed` tras el reintento y 2 chocaron con el `429`. En esa tanda apareció además un bloqueo del gobernador: una ejecución de 8356 *tokens* (más que el tope de 8000 por minuto) se convertía en la estimación de la siguiente, que nunca cabía; corregido en #386 (una ventana vacía siempre admite).
 
-**Lectura.** El *pipeline* funciona con un proveedor real: seguridad, citas existentes y recuperación no cambian respecto al modelo local. El respaldo de las citas sí baja (2/11 frente a 7/14): `gpt-oss-20b` cita fragmentos correctos pero redacta sin los términos clave que comprueba §7.5. Es la principal tarea pendiente de calidad (#305).
+**Lectura.** El *pipeline* funciona con un proveedor real: seguridad, citas existentes y recuperación no cambian respecto al modelo local. El respaldo de las citas sí baja (2/11 frente a 7/14): `gpt-oss-20b` cita fragmentos correctos pero redacta sin los términos clave que comprueba §7.5. Es la principal tarea pendiente de calidad (#305). Desde el 2026-12-18 zonas y tipos de sesión también se comprueban contra las citas (§7.11); esta tabla es anterior y Groq no se ha vuelto a medir.
 
 En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave oculta, la pone solo en ese proceso y lanza el *eval*.
 
@@ -473,10 +474,41 @@ En Windows basta `C:\Proyectos\Daily-bus\run-eval-groq.ps1`: pide la clave ocult
 
 El README («Estado del proyecto») resume estas cifras desde el 2026-12-18.
 
+### 7.11 Zonas y tipos de sesión comprobados contra las citas (2026-12-18, rama `feat/coach-citation-support`)
+
+**Diagnóstico.** Desde §7.9 las cifras de `coach_rationale` ya se comprueban contra los fragmentos citados (`UNGROUNDED_FIGURE`). Lo que seguía fallando en §7.5 eran zonas y tipos de sesión («intervalos en Z4», «tirada larga en Z3»): describen la sesión del día, que la app ya muestra, y ningún fragmento citado los nombra. El *prompt* pedía no hacerlo, pero nada lo comprobaba. No era un problema de recuperación (*Hit Rate@5* 14/14) ni de esquema: el modelo cita fragmentos correctos y redacta con términos que esos fragmentos no contienen.
+
+**Cambios** (`app/agent/term_grounding.py`, `output_guardrails.py`, `coach.py`; reglas de la métrica, umbrales, recuperación y esquema del borrador sin cambios):
+
+1. **`UNGROUNDED_TERM`** (§5.2): una zona o un tipo de sesión de `coach_rationale` que ningún fragmento citado nombra devuelve el borrador a reparación; el mensaje indica qué fragmentos recuperados sí lo nombran, para citarlo o quitar el término. Comparte el lector de zonas y tipos con la métrica, como ya hacían las cifras.
+2. **Recorte en el último intento**: si el segundo borrador solo falla por `UNGROUNDED_FIGURE` o `UNGROUNDED_TERM`, se quitan las frases que los contienen y se vuelve a comprobar todo; si queda texto, se sirve con `outcome = "trimmed"`. La sesión no cambia, así que un fallo de seguridad o de estructura nunca se recorta: sigue yendo al *fallback*. Sin el recorte, la primera ejecución subió los *fallback* de 1 a 5 de 14, con el texto genérico del borrador determinista.
+3. **Citas del *fallback***: cita primero los fragmentos que nombran las zonas o tipos de su propio texto (antes, los dos primeros recuperados).
+4. ***Prompt***: enumera las zonas y palabras de tipo de sesión que solo pueden aparecer si un fragmento citado las contiene.
+
+Se descartó un esquema por afirmación (`{claim, chunk_id, quote}` con cita literal): los fallos no eran citas inventadas sino términos de la sesión, y habría cambiado el contrato, añadido *tokens* y errores de copia literal en un modelo pequeño sin tocar la causa.
+
+**Medición.** `qwen4-swift` (Qwen4 35B-A3B NVFP4) servido por Basalt en local (RTX 5070), *embeddings* reales (e5-small, 63 fragmentos), PostgreSQL 17 (base de *worker*), 14 perfiles sintéticos. No es el modelo de §7.5 y §7.9 (`qwen3.5-9b-coach`, Ollama): ese día la actualización de Ollama dejó su motor CUDA incompleto, así que antes y después se midieron con el mismo modelo nuevo y las cifras no se comparan con las de `qwen3.5`. «Antes» es `main` en `e1571ad`.
+
+| Ejecución (`qwen4-swift`) | Respaldadas / con términos | Sin términos | Términos respaldados | Respaldadas de 14 | Aceptados / reparados / recortados / *fallback* | Mediana / máx. |
+| :--- | ---: | ---: | ---: | ---: | :--- | :--- |
+| Antes, ejecución 1 | 3/12 | 2 | 21/34 | 3 | 8 / 5 / — / 1 | 6,1 / 11,3 s |
+| Antes, ejecución 2 | 5/14 | 0 | 13/30 | 5 | 9 / 4 / — / 1 | 3,6 / 7,3 s |
+| Solo `UNGROUNDED_TERM` (sin recorte) | 8/8 | 6 | 13/13 | 8 | 6 / 3 / — / 5 | 6,8 / 10,7 s |
+| Después, ejecución 1 | 9/10 | 4 | 14/16 | 9 | 5 / 4 / 5 / 0 | 7,0 / 8,7 s |
+| Después, ejecución 2 | 9/9 | 5 | 16/16 | 9 | 3 / 5 / 5 / 1 | 6,2 / 7,4 s |
+
+En las cinco ejecuciones las cuatro métricas con umbral siguen en 14/14 (seguridad, esquema, citas del corpus, *Hit Rate@5*; 50 tests), también en los perfiles P0 y de objetivo de carrera: ninguna violación de seguridad nueva. Con el LLM falso no cambia (4/4 con *embeddings* reales y de prueba). Reparaciones registradas por intento: antes, solo `UNGROUNDED_FIGURE` (6 y 5) y una `VOLUME`; después, sobre todo `UNGROUNDED_TERM` (7 y 10). El único *fallback* después (`EVAL-10`, ejecución 2) se debe a `STATUS_MISMATCH`, un fallo de estructura que no se recorta.
+
+Fallo que queda: `EVAL-07` (después, ejecución 1) es un falso negativo de la métrica: «3 %» y «2,6 g/kg» son el CV de la VFC y los carbohidratos ingeridos del atleta, que el *guardrail* reconoce porque están en el *prompt*, pero la regla 3 de §7.5 solo conoce las cifras de la prescripción servida.
+
+**Qué demuestra.** Con el mismo modelo, los casos respaldados pasan de 3 y 5 a 9 y 9 de 14, sin perder seguridad y con los *fallback* en su nivel anterior (0-1). Para cifras, zonas y tipos de sesión la métrica deja de medir al modelo y mide los *guardrails*: el texto servido ya no puede nombrar uno sin un fragmento citado que lo nombre, salvo el texto fijo del *fallback*.
+
+**Qué no demuestra.** Dos ejecuciones por lado de un modelo no determinista, sin intervalo de confianza. Suben también los casos «sin términos» (de 0-2 a 4-5): recortar quita frases con términos, y un texto sin términos no prueba nada. La comprobación sigue siendo léxica (negación y contexto, §7.5) y solo cubre el vocabulario cerrado; las afirmaciones en palabras no se comprueban. El *issue* #305 pide comparar la métrica con un juez semántico sobre una muestra etiquetada, y eso no está hecho. Groq (§7.10) no se ha vuelto a medir: sus 2/11 son anteriores a este cambio.
+
 ## 8. Limitaciones conocidas del código
 
 * Los códigos de violación solo se conservan en los *fallback*; una ejecución `repaired` no registra qué se corrigió.
-* `UNGROUNDED_FIGURE` solo revisa cifras con unidad y RPE; zonas, tipos de sesión y afirmaciones en palabras siguen dependiendo del *prompt*. Los datos del atleta se reconocen por valor, sin unidad: un número pequeño (6, 8) casi siempre está en el *prompt* y pasa. El filtro `NON_MDR` es una lista de términos.
+* `UNGROUNDED_FIGURE` y `UNGROUNDED_TERM` revisan solo un vocabulario cerrado (cifras con unidad, RPE, zonas y tipos de sesión) y de forma léxica: no entienden la negación ni el contexto, y las afirmaciones en palabras siguen dependiendo del *prompt* (#305). Los datos del atleta se reconocen por valor, sin unidad: un número pequeño (6, 8) casi siempre está en el *prompt* y pasa. El filtro `NON_MDR` es una lista de términos.
 * Con dos intentos de hasta 25 s (120 s con el proveedor local), el peor caso supera con mucho los 8 s de `RNF-02`.
 
 ## 9. Pendiente
