@@ -218,7 +218,7 @@ export function RaceDateModal({
                     aria-label="Mes anterior"
                     disabled={!canGoPrev}
                     onClick={handlePrevMonth}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-domain-running-ink transition-colors hover:bg-[#EAF3FF] disabled:opacity-30"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-domain-running-ink transition-colors hover:bg-[#EAF3FF] disabled:opacity-30"
                   >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path
@@ -235,7 +235,7 @@ export function RaceDateModal({
                     aria-label="Mes siguiente"
                     disabled={!canGoNext}
                     onClick={handleNextMonth}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-domain-running-ink transition-colors hover:bg-[#EAF3FF] disabled:opacity-30"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-domain-running-ink transition-colors hover:bg-[#EAF3FF] disabled:opacity-30"
                   >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                       <path

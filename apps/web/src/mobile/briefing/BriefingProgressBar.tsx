@@ -80,14 +80,14 @@ export function BriefingProgressBar({
           aria-label="Anterior"
           onClick={onBack}
           disabled={isFirst}
-          className="absolute inset-y-0 left-0 w-1/2 rounded-l-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
+          className="absolute -inset-y-[14.5px] left-0 w-1/2 rounded-l-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
         />
         <button
           type="button"
           aria-label="Siguiente"
           onClick={onNext}
           disabled={isLast}
-          className="absolute inset-y-0 right-0 w-1/2 rounded-r-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
+          className="absolute -inset-y-[14.5px] right-0 w-1/2 rounded-r-full bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink disabled:cursor-default"
         />
       </div>
 
@@ -95,7 +95,7 @@ export function BriefingProgressBar({
         type="button"
         aria-label="Cerrar briefing"
         onClick={onClose}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-hairline bg-surface-card/90 text-text-secondary shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="hit-area relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-hairline bg-surface-card/90 text-text-secondary shadow-[0_2px_8px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path

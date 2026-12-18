@@ -68,7 +68,7 @@ export function WeightLogModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Cancelar
             </button>
@@ -76,7 +76,7 @@ export function WeightLogModal({
             <button
               type="button"
               onClick={handleSave}
-              className="text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Guardar
             </button>
@@ -125,7 +125,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Restar 0,5 kg"
                 onClick={() => adjustWeight(-0.5)}
-                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
+                className="hit-area relative rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 −0,5 kg
               </button>
@@ -133,7 +133,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Sumar 0,5 kg"
                 onClick={() => adjustWeight(0.5)}
-                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
+                className="hit-area relative rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 +0,5 kg
               </button>
@@ -156,7 +156,7 @@ export function WeightLogModal({
                   type="button"
                   aria-label="Restar 0,1 % grasa corporal"
                   onClick={() => adjustFat(-0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   −
                 </button>
@@ -167,7 +167,7 @@ export function WeightLogModal({
                   type="button"
                   aria-label="Sumar 0,1 % grasa corporal"
                   onClick={() => adjustFat(0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   +
                 </button>
@@ -184,7 +184,7 @@ export function WeightLogModal({
                 aria-checked={syncAppleHealth}
                 aria-label="Sincronizar con Apple Salud"
                 onClick={() => setSyncAppleHealth((prev) => !prev)}
-                className={`relative h-[28px] w-[46px] rounded-full transition-colors ${
+                className={`hit-area relative h-[28px] w-[46px] rounded-full transition-colors ${
                   syncAppleHealth ? "bg-domain-nutrition" : "bg-border-hairline"
                 }`}
               >

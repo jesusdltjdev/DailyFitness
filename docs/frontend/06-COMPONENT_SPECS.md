@@ -31,7 +31,7 @@ En `apps/web/src/index.css` se definen los tokens semánticos mediante `@theme i
 | | `color.domain.hr` | `--color-domain-hr` | `#E0244D` | Frecuencia cardíaca y anomalías cardíacas |
 | **Macros** | `color.macro.protein` | `--color-macro-protein` | `#C41E16` | Proteína (barra y texto AA) |
 | | `color.macro.carbs` | `--color-macro-carbs` | `#157A34` | Carbohidratos (barra y texto AA) |
-| | `color.macro.fat` / `fatInk` | `--color-macro-fat` / `--color-macro-fat-ink` | `#CA8A04` / `#9A6700` | Grasas (`fat` solo barra/gráfica; `fatInk` para texto AA) |
+| | `color.macro.fat` / `fatInk` | `--color-macro-fat` / `--color-macro-fat-ink` | `#CA8A04` / `#8A5C00` | Grasas (`fat` solo barra/gráfica; `fatInk` para texto AA) |
 
 ---
 

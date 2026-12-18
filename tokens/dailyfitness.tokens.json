@@ -104,7 +104,7 @@
       },
       "fat": {
         "$value": "#CA8A04",
-        "$description": "Solo barra/gráfica de Grasas (2.94:1 sobre #FFFFFF — NO texto; usar color.macro.fatInk #9A6700).",
+        "$description": "Solo barra/gráfica de Grasas (2.94:1 sobre #FFFFFF — NO texto; usar color.macro.fatInk #8A5C00).",
         "$extensions": {
           "dailyfitness": {
             "uiOnly": true,
@@ -115,12 +115,13 @@
         }
       },
       "fatInk": {
-        "$value": "#9A6700",
-        "$description": "WCAG AA ink para etiquetas y píldoras de Grasas (4.61:1 sobre #FEF9E6 · 5.14:1 sobre #FFFFFF).",
+        "$value": "#8A5C00",
+        "$description": "WCAG AA ink para etiquetas y píldoras de Grasas (5.51:1 sobre #FEF9E6 · 5.81:1 sobre #FFFFFF · 5.07:1 sobre #EFEFF4).",
         "$extensions": {
           "dailyfitness": {
-            "wcagContrastOnSoft": "4.61:1",
-            "wcagContrastOnWhite": "5.14:1"
+            "wcagContrastOnSoft": "5.51:1",
+            "wcagContrastOnWhite": "5.81:1",
+            "wcagContrastOnSubtle": "5.07:1"
           }
         }
       }

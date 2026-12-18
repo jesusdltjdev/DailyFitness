@@ -13,7 +13,7 @@
   - Fuerza: `#E06500` / Ink `#B54708` (sustituye por completo `#F97316`)
   - Sueño: `#5856D6`
   - Nutrición: `#24A148` / Ink `#157A34`
-  - Macros: Proteína `#C41E16` · Carbos `#157A34` · Grasas barra `#CA8A04` (solo barra/gráfica) / Grasas tinta `color.macro.fatInk` `#9A6700` (4,61:1 sobre `#FEF9E6`)
+  - Macros: Proteína `#C41E16` · Carbos `#157A34` · Grasas barra `#CA8A04` (solo barra/gráfica) / Grasas tinta `color.macro.fatInk` `#8A5C00` (5,51:1 sobre `#FEF9E6`; sustituye al `#9A6700` original, que daba 4,25:1 sobre `#EFEFF4`)
   - FC: `#E0244D`
 - **Zonas FC Oficiales Garmin (5 Zonas):** `Z1` `#8E8E93` (exclusivo UI/iconos/barras, NO texto) · `Z2` `#007AFF` · `Z3` `#24A148` · `Z4` `#E06500` · `Z5` `#E02820`
 - **Radios & Espaciado:** `radius.screen` `44` · `radius.modal` `32` · `radius.card` `22` · `radius.inner` `14` · `radius.pill` `999` · `spacing.screenX` `16` · `spacing.cardGap` `14`
