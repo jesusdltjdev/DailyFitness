@@ -4,6 +4,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 ## [Unreleased]
 
+### Corregido
+
+- **Detalles vistos en el recorrido de reclutador sobre producción** (probador local, 2026-12-18): los nombres de escenario de la vitrina ya no se cortan a media palabra («Elena · Sesión no reali…»), pasan a dos líneas; el chip de objetivo de Nutrición muestra la unidad («Mantenimiento · ±0 kcal», «Volumen · +250 kcal») en lugar de un «0» suelto.
+
 ## [0.6.2] - 2026-12-18
 
 ### Documentación

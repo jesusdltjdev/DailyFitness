@@ -102,7 +102,7 @@ export const NUTRITION_GOAL_CONFIG: Record<
 > = {
   cut: {
     label: "Definición",
-    shortDelta: "-300",
+    shortDelta: "−300 kcal",
     kcalDelta: 0,
     proteinDelta: 0,
     carbsDelta: 0,
@@ -111,7 +111,7 @@ export const NUTRITION_GOAL_CONFIG: Record<
   },
   maintain: {
     label: "Mantenimiento",
-    shortDelta: "0",
+    shortDelta: "±0 kcal",
     kcalDelta: 300,
     proteinDelta: -6,
     carbsDelta: 60,
@@ -120,7 +120,7 @@ export const NUTRITION_GOAL_CONFIG: Record<
   },
   bulk: {
     label: "Volumen",
-    shortDelta: "+250",
+    shortDelta: "+250 kcal",
     kcalDelta: 550,
     proteinDelta: 8,
     carbsDelta: 105,

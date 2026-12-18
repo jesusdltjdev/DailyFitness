@@ -234,7 +234,7 @@ function ScenarioSelectorSection({
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-[13px] font-bold text-text-primary">
+                    <span className="min-w-0 text-[13px] font-bold leading-snug text-text-primary">
                       {meta.displayName}
                     </span>
                     <span
