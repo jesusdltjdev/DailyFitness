@@ -11,7 +11,7 @@ import {
 } from "./tabShared";
 
 export function HrvDetailView() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, displayTodayIso } = useMockStore();
   const { activeTab, activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } =
     state;
   const { health } = profile;
@@ -155,7 +155,7 @@ export function HrvDetailView() {
           basalLabel={basalLabel}
           basalRangeMs={basalRangeMs}
           apiPoints={chartPoints}
-          todayIso={dashboard?.asOf.value}
+          todayIso={dashboard?.asOf.value ?? displayTodayIso}
         />
       </section>
 

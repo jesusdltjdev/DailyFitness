@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { formatWeekdayDayShortEs } from "../data/chartDateAxis";
 import { useMockStore } from "../MockStoreContext";
-import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { GYM_HISTORY_RECORDS, RUN_HISTORY_RECORDS } from "./entrenoData";
 import {
   CalendarIcon,
@@ -26,7 +25,7 @@ interface UnifiedHistoryRow {
 }
 
 export function ActivityHistoryDetail() {
-  const { state, setDetail } = useMockStore();
+  const { state, setDetail, displayTodayIso } = useMockStore();
   const { profile, detailReturnTo } = state;
   const [filter, setFilter] = useState<HistoryFilter>("todas");
 
@@ -66,7 +65,7 @@ export function ActivityHistoryDetail() {
           {
             id: "latest_live",
             kind: "gym" as const,
-            dateGroup: `${formatWeekdayDayShortEs(CANONICAL_MOCK_DATE_ISO)} · Hoy`,
+            dateGroup: `${formatWeekdayDayShortEs(displayTodayIso)} · Hoy`,
             categoryLabel: "Gimnasio · Fuerza",
             title: lastLiveGym.routineName,
             summaryLine: `${formatNumberEs(lastLiveGym.volumeKg)} kg · ${lastLiveGym.durationMin} min · ${lastLiveGym.completedSets} series · sRPE ${lastLiveGym.srpe}`,

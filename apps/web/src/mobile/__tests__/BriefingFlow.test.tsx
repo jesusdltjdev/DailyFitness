@@ -19,6 +19,7 @@ import {
   SCENARIO_TO_DEMO_USER_ID,
 } from "../data";
 import { mockStoreReducer } from "../MockStoreContext";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { ShowcaseShell } from "../ShowcaseShell";
 import { createScenarioProfile } from "../scenarios";
 import { DEFAULT_SETTINGS_PREFS, type MockStoreState, type ScenarioId } from "../types";
@@ -265,6 +266,7 @@ function createState(scenarioId: ScenarioId): MockStoreState {
     nutritionGoalMode: "cut",
     weightEntries: [],
     sessionLogs: [],
+    todayIso: CANONICAL_MOCK_DATE_ISO,
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
     dashboard: null,
     dashboardStatus: "idle",

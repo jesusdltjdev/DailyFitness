@@ -22,7 +22,6 @@ export {
   formatDayMonthShortEs,
   formatLongDateEs,
   formatWeekdayDayShortEs,
-  getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   lastNDays,
   parseIsoDateUtcNoon,

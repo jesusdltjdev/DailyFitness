@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatDayMonthShortEs } from "../data/chartDateAxis";
+import { resolveWeighInTime } from "../displayToday";
 import { useMockStore } from "../MockStoreContext";
-import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { useModalA11y } from "../useModalA11y";
 
 function formatKgEs(value: number): string {
@@ -21,7 +21,8 @@ export function WeightLogModal({
   onClose: () => void;
 }) {
   const dialogRef = useModalA11y<HTMLDivElement>(onClose);
-  const { logWeight } = useMockStore();
+  const { logWeight, displayTodayIso, state } = useMockStore();
+  const weighInTime = resolveWeighInTime(state.activeScenarioId, new Date());
   const [weightKg, setWeightKg] = useState<number>(initialWeightKg);
   const [bodyFatPct, setBodyFatPct] = useState<number>(initialBodyFatPct);
   const [syncAppleHealth, setSyncAppleHealth] = useState<boolean>(true);
@@ -145,7 +146,7 @@ export function WeightLogModal({
             <div className="flex items-center justify-between py-3">
               <span className="text-[13.5px] font-medium text-text-primary">Fecha</span>
               <span className="text-[13px] font-semibold text-domain-running-ink">
-                Hoy, {formatDayMonthShortEs(CANONICAL_MOCK_DATE_ISO)} · 07:35
+                Hoy, {formatDayMonthShortEs(displayTodayIso)} · {weighInTime}
               </span>
             </div>
 

@@ -56,7 +56,6 @@ export {
   formatSignedOneDecimalEs,
   formatSleepDurationEs,
   formatWeekdayDayShortEs,
-  getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   HRV_STATUS_META,
   isDemoScenarioId,

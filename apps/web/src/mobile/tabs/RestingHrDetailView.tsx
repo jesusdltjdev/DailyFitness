@@ -3,7 +3,6 @@ import {
   columnCenterPct,
   DASHBOARD_NETWORK_ERROR_MESSAGE,
   type DashboardRhrPoint,
-  getTodayIsoMadrid,
   lastNDays,
 } from "../data";
 import { useMockStore } from "../MockStoreContext";
@@ -16,7 +15,7 @@ import {
 } from "./tabShared";
 
 export function RestingHrDetailView() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, displayTodayIso } = useMockStore();
   const { activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } = state;
   const { health } = profile;
   const [range, setRange] = useState<"7D" | "30D">("7D");
@@ -61,7 +60,7 @@ export function RestingHrDetailView() {
     ? range === "30D"
       ? dashboard.restingHr.series30d.value
       : dashboard.restingHr.series7d.value
-    : lastNDays(getTodayIsoMadrid(), fallbackCount).map((slot) => ({
+    : lastNDays(displayTodayIso, fallbackCount).map((slot) => ({
         day: slot.weekdayKey,
         label: fallbackCount > 7 ? slot.shortDateLabel : slot.weekdayKey,
         shortDateLabel: slot.shortDateLabel,
