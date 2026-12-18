@@ -123,16 +123,32 @@ export function formatWeekDateRange(startIso: string): string {
   return `${startParts.day} ${startMonth} – ${endParts.day} ${endMonth}`;
 }
 
-export function calculateWeeksUntilRace(
-  raceDateIso: string,
-  referenceIso: string = CANONICAL_MOCK_DATE_ISO,
-): number {
-  const targetParts = parseIsoDateParts(raceDateIso);
-  const refParts = parseIsoDateParts(referenceIso);
-  if (!targetParts || !refParts) return 1;
+/** The farthest race date the API accepts, in days from today (`app/schemas/plan_preview.py`). */
+export const MAX_RACE_LEAD_DAYS = 2 * 365;
 
-  const targetMs = Date.UTC(targetParts.year, targetParts.month - 1, targetParts.day, 12, 0, 0);
-  const refMs = Date.UTC(refParts.year, refParts.month - 1, refParts.day, 12, 0, 0);
-  const diffDays = Math.round((targetMs - refMs) / 86_400_000);
+function daysBetweenIso(fromIso: string, toIso: string): number | null {
+  const fromParts = parseIsoDateParts(fromIso);
+  const toParts = parseIsoDateParts(toIso);
+  if (!fromParts || !toParts) return null;
+  const fromMs = Date.UTC(fromParts.year, fromParts.month - 1, fromParts.day, 12, 0, 0);
+  const toMs = Date.UTC(toParts.year, toParts.month - 1, toParts.day, 12, 0, 0);
+  return Math.round((toMs - fromMs) / 86_400_000);
+}
+
+/** Rounded weeks from `referenceIso` (today) to the race, for display. */
+export function calculateWeeksUntilRace(raceDateIso: string, referenceIso: string): number {
+  const diffDays = daysBetweenIso(referenceIso, raceDateIso);
+  if (diffDays === null) return 1;
   return Math.max(1, Math.round(diffDays / 7));
+}
+
+/**
+ * Plan weeks from `referenceIso` (today) up to and including the race week, counted as the API
+ * does (`periodize`: days // 7 + 1). The short-lead notice compares this number with the minimum
+ * lead time, so the web warns exactly when the API shortens the plan.
+ */
+export function planWeeksUntilRace(raceDateIso: string, referenceIso: string): number {
+  const diffDays = daysBetweenIso(referenceIso, raceDateIso);
+  if (diffDays === null || diffDays < 0) return 1;
+  return Math.floor(diffDays / 7) + 1;
 }

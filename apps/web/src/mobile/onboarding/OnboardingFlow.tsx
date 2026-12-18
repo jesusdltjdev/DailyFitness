@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMockStore } from "../MockStoreContext";
 import {
   ALL_WEEKDAYS,
   type AthleteFocus,
@@ -10,7 +11,7 @@ import {
   type WeekdayKey,
   type WeeklyVolumeRange,
 } from "../types";
-import { calculateWeeksUntilRace, formatShortRaceDate } from "./dateUtils";
+import { calculateWeeksUntilRace, formatShortRaceDate, planWeeksUntilRace } from "./dateUtils";
 import { OnboardingStepper } from "./OnboardingStepper";
 import { RaceDateModal } from "./RaceDateModal";
 import { assessRaceLeadTime } from "./raceLeadTime";
@@ -310,6 +311,7 @@ export function OnboardingFlow({
   errorMessage = null,
   onClearError,
 }: OnboardingFlowProps) {
+  const { todayIso } = useMockStore();
   const [step, setStep] = useState<OnboardingStep>(1);
   const [focus, setFocus] = useState<AthleteFocus>("run");
   const [goal, setGoal] = useState<TrainingGoal>("10k");
@@ -426,9 +428,11 @@ export function OnboardingFlow({
   };
 
   const formattedRaceDate = formatShortRaceDate(raceDate);
-  const raceWeeks = raceDate ? calculateWeeksUntilRace(raceDate) : null;
+  const raceWeeks = raceDate ? calculateWeeksUntilRace(raceDate, todayIso) : null;
   const raceWeeksLabel = raceWeeks === 1 ? "1 semana" : `${raceWeeks} semanas`;
-  const raceLeadTime = raceWeeks !== null ? assessRaceLeadTime(goal, raceWeeks) : null;
+  const raceLeadTime = raceDate
+    ? assessRaceLeadTime(goal, planWeeksUntilRace(raceDate, todayIso))
+    : null;
 
   return (
     <div className="flex min-h-full flex-col justify-between gap-4 pb-1">
@@ -1388,6 +1392,7 @@ export function OnboardingFlow({
           isOpen={isRaceModalOpen}
           goal={goal === "fitness" ? "10k" : goal}
           initialRaceDate={raceDate}
+          todayIso={todayIso}
           onClose={() => setIsRaceModalOpen(false)}
           onSave={(savedDate) => {
             setRaceDate(savedDate);

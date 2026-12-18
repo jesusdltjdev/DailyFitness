@@ -2,9 +2,13 @@ import { useMemo, useState } from "react";
 import { ALL_WEEKDAYS, CANONICAL_RACE_DATE_ISO, GOAL_LABELS, type TrainingGoal } from "../types";
 import { useModalA11y } from "../useModalA11y";
 import {
+  addDaysIso,
+  CANONICAL_MOCK_DATE_ISO,
   calculateWeeksUntilRace,
   formatFullRaceDate,
+  MAX_RACE_LEAD_DAYS,
   parseIsoDateParts,
+  planWeeksUntilRace,
   SPANISH_MONTH_NAMES,
   toIsoDate,
 } from "./dateUtils";
@@ -14,48 +18,66 @@ interface RaceDateModalProps {
   isOpen: boolean;
   goal: TrainingGoal;
   initialRaceDate: string | null;
+  /** The data source's today (YYYY-MM-DD): the API checks the race date against this day. */
+  todayIso?: string;
   leadTimeLookup?: RaceLeadTimeLookup;
   onClose: () => void;
   onSave: (raceDate: string | null) => void;
 }
 
-const MIN_YEAR = 2026;
-const MIN_MONTH_INDEX = 11; // December 2026
-const MIN_SELECTABLE_DAY_DEC_2026 = 5; // Canonical today is 4 Dec 2026
-const MAX_YEAR = 2028;
-const MAX_MONTH_INDEX = 11; // December 2028
+// Lead of the canonical race date from the canonical today; the default when that date is gone.
+const DEFAULT_RACE_LEAD_DAYS = 134;
 
-function getInitialCalendarMonth(raceDate: string | null): { year: number; monthIndex: number } {
-  const parts = parseIsoDateParts(raceDate ?? CANONICAL_RACE_DATE_ISO);
-  if (!parts) {
-    return { year: 2027, monthIndex: 3 }; // Abril 2027
-  }
-  return { year: parts.year, monthIndex: parts.month - 1 };
+interface SelectableRange {
+  minIso: string;
+  maxIso: string;
 }
 
-function isBeforeMinDate(year: number, monthIndex: number, day: number): boolean {
-  if (year < MIN_YEAR) return true;
-  if (year === MIN_YEAR && monthIndex < MIN_MONTH_INDEX) return true;
-  if (year === MIN_YEAR && monthIndex === MIN_MONTH_INDEX && day < MIN_SELECTABLE_DAY_DEC_2026) {
-    return true;
-  }
-  return false;
+/** The API accepts a race date after today and at most MAX_RACE_LEAD_DAYS ahead. */
+function getSelectableRange(todayIso: string): SelectableRange {
+  return { minIso: addDaysIso(todayIso, 1), maxIso: addDaysIso(todayIso, MAX_RACE_LEAD_DAYS) };
+}
+
+// Zero-padded YYYY-MM-DD strings order like the dates they name.
+function isSelectable(iso: string, range: SelectableRange): boolean {
+  return iso >= range.minIso && iso <= range.maxIso;
+}
+
+function resolveInitialRaceDate(
+  raceDate: string | null,
+  todayIso: string,
+  range: SelectableRange,
+): string {
+  const candidate = raceDate ?? CANONICAL_RACE_DATE_ISO;
+  if (parseIsoDateParts(candidate) && isSelectable(candidate, range)) return candidate;
+  return addDaysIso(todayIso, DEFAULT_RACE_LEAD_DAYS);
+}
+
+function monthOf(iso: string): { year: number; monthIndex: number } {
+  const parts = parseIsoDateParts(iso);
+  if (!parts) return { year: 2027, monthIndex: 3 }; // Abril 2027
+  return { year: parts.year, monthIndex: parts.month - 1 };
 }
 
 export function RaceDateModal({
   isOpen,
   goal,
   initialRaceDate,
+  todayIso = CANONICAL_MOCK_DATE_ISO,
   leadTimeLookup = assessRaceLeadTime,
   onClose,
   onSave,
 }: RaceDateModalProps) {
   const dialogRef = useModalA11y<HTMLDivElement>(onClose, isOpen);
+  const range = getSelectableRange(todayIso);
+  const { minIso, maxIso } = range;
+  const minMonth = monthOf(range.minIso);
+  const maxMonth = monthOf(range.maxIso);
   const [mode, setMode] = useState<"date" | "none">("date");
-  const [selectedIso, setSelectedIso] = useState<string>(
-    initialRaceDate ?? CANONICAL_RACE_DATE_ISO,
+  const [selectedIso, setSelectedIso] = useState<string>(() =>
+    resolveInitialRaceDate(initialRaceDate, todayIso, range),
   );
-  const initialMonth = getInitialCalendarMonth(initialRaceDate);
+  const initialMonth = monthOf(selectedIso);
   const [viewYear, setViewYear] = useState<number>(initialMonth.year);
   const [viewMonthIndex, setViewMonthIndex] = useState<number>(initialMonth.monthIndex);
 
@@ -77,17 +99,17 @@ export function RaceDateModal({
         key: iso,
         day,
         iso,
-        disabled: isBeforeMinDate(viewYear, viewMonthIndex, day),
+        disabled: !isSelectable(iso, { minIso, maxIso }),
       });
     }
 
     return cells;
-  }, [viewYear, viewMonthIndex]);
+  }, [viewYear, viewMonthIndex, minIso, maxIso]);
 
   if (!isOpen) return null;
 
-  const canGoPrev = !(viewYear === MIN_YEAR && viewMonthIndex === MIN_MONTH_INDEX);
-  const canGoNext = !(viewYear === MAX_YEAR && viewMonthIndex === MAX_MONTH_INDEX);
+  const canGoPrev = !(viewYear === minMonth.year && viewMonthIndex === minMonth.monthIndex);
+  const canGoNext = !(viewYear === maxMonth.year && viewMonthIndex === maxMonth.monthIndex);
 
   const handlePrevMonth = () => {
     if (!canGoPrev) return;
@@ -113,9 +135,9 @@ export function RaceDateModal({
     onSave(mode === "date" ? selectedIso : null);
   };
 
-  const weeksUntilRace = calculateWeeksUntilRace(selectedIso);
+  const weeksUntilRace = calculateWeeksUntilRace(selectedIso, todayIso);
   const weeksLabel = weeksUntilRace === 1 ? "1 semana" : `${weeksUntilRace} semanas`;
-  const leadTime = leadTimeLookup(goal, weeksUntilRace);
+  const leadTime = leadTimeLookup(goal, planWeeksUntilRace(selectedIso, todayIso));
   const monthLabel = `${SPANISH_MONTH_NAMES[viewMonthIndex]} ${viewYear}`;
   const goalLabel = GOAL_LABELS[goal];
 

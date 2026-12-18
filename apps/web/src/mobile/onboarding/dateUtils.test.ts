@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   addDaysIso,
   calculateWeeksUntilRace,
@@ -8,6 +8,7 @@ import {
   formatShortRaceDate,
   formatWeekDateRange,
   parseIsoDateParts,
+  planWeeksUntilRace,
   toIsoDate,
 } from "./dateUtils";
 
@@ -78,9 +79,65 @@ describe("dateUtils", () => {
     expect(calculateWeeksUntilRace("bad", "2026-12-04")).toBe(1);
   });
 
-  it("defaults the reference date to the canonical mock date", () => {
-    expect(calculateWeeksUntilRace("2027-03-05")).toBe(
-      calculateWeeksUntilRace("2027-03-05", "2026-12-04"),
-    );
+  it("counts weeks the same way across DST changes, year ends and leap days", () => {
+    // 2027-03-28 and 2027-10-31 are DST changes in Madrid; 2028-02-29 is a leap day.
+    expect(calculateWeeksUntilRace("2027-04-04", "2027-03-28")).toBe(1);
+    expect(calculateWeeksUntilRace("2027-11-07", "2027-10-31")).toBe(1);
+    expect(calculateWeeksUntilRace("2028-01-07", "2027-12-31")).toBe(1);
+    expect(calculateWeeksUntilRace("2028-03-07", "2028-02-29")).toBe(1);
+  });
+});
+
+describe("planWeeksUntilRace (the API periodize count: days // 7 + 1)", () => {
+  it.each([
+    ["2026-12-06", 1],
+    ["2026-12-11", 1],
+    ["2026-12-12", 2],
+    ["2027-01-22", 7], // 48 days: a 10K is short (< 8)
+    ["2027-01-23", 8], // 49 days: a 10K is not short, though it rounds to 7 weeks
+    ["2027-01-26", 8], // 52 days
+    ["2027-01-27", 8], // 53 days
+  ])("from 2026-12-05 to %s is %i plan weeks", (raceIso, weeks) => {
+    expect(planWeeksUntilRace(raceIso, "2026-12-05")).toBe(weeks);
+  });
+
+  it("differs from the rounded display weeks just under a week boundary", () => {
+    expect(calculateWeeksUntilRace("2027-01-23", "2026-12-05")).toBe(7);
+    expect(planWeeksUntilRace("2027-01-23", "2026-12-05")).toBe(8);
+  });
+
+  it("counts across a leap day and DST changes without drifting", () => {
+    expect(planWeeksUntilRace("2028-03-07", "2028-02-29")).toBe(2);
+    expect(planWeeksUntilRace("2027-04-03", "2027-03-27")).toBe(2);
+    expect(planWeeksUntilRace("2027-11-06", "2027-10-30")).toBe(2);
+  });
+
+  it("returns 1 for a past or malformed date", () => {
+    expect(planWeeksUntilRace("2026-12-01", "2026-12-05")).toBe(1);
+    expect(planWeeksUntilRace("bad", "2026-12-05")).toBe(1);
+  });
+});
+
+describe("formatLocalIsoDate under hostile time zones and instants", () => {
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = originalTz;
+  });
+
+  it.each([
+    // [TZ, instant, expected local day]
+    ["Europe/Madrid", "2026-03-28T23:30:00Z", "2026-03-29"], // 00:30 on the spring-forward day
+    ["Europe/Madrid", "2026-03-29T01:30:00Z", "2026-03-29"], // 03:30, after the 02:00 gap
+    ["Europe/Madrid", "2026-10-25T00:30:00Z", "2026-10-25"], // 02:30 CEST, the hour that repeats
+    ["Europe/Madrid", "2026-10-25T01:30:00Z", "2026-10-25"], // 02:30 CET, the repeat
+    ["Europe/Madrid", "2026-12-31T22:59:00Z", "2026-12-31"], // 23:59 on 31 December
+    ["Europe/Madrid", "2026-12-31T23:00:00Z", "2027-01-01"], // 00:00 on 1 January
+    ["Europe/Madrid", "2028-02-29T22:30:00Z", "2028-02-29"], // 23:30 on a leap day
+    ["America/Los_Angeles", "2027-01-01T05:00:00Z", "2026-12-31"],
+    ["Pacific/Kiritimati", "2026-12-31T10:00:00Z", "2027-01-01"],
+    ["UTC", "2026-12-31T23:59:00Z", "2026-12-31"],
+  ])("in %s at %s the local day is %s", (tz, instant, expected) => {
+    process.env.TZ = tz;
+    expect(formatLocalIsoDate(new Date(instant))).toBe(expected);
   });
 });
