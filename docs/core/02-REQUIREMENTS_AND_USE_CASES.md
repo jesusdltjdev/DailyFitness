@@ -255,7 +255,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | :--- | :--- | :--- |
 | Semana normal | Semana 1 cumplida | Semana 2 detallada, esquema deslizado |
 | Descarga | Semana 3 de carga | Semana siguiente a 0,7 |
-| Puesta a punto | A 2 semanas de la carrera | Volumen reducido, intensidad mantenida |
+| Puesta a punto | A 2 semanas de la carrera | Volumen reducido, intensidad mantenida; el factor nunca pasa de 0,75 aunque el esquema enviado diga más (auditoría O-3) |
 | `ACWR` en pico | `ACWR` 1,5 | Factor 0,8 / 0,9 / 1,0 (`doc 10`) |
 | Poco historial | 3 semanas | Solo usa lo disponible; sin inventar basal |
 | Semana sin cumplir | 0 sesiones hechas | No sube la carga |
