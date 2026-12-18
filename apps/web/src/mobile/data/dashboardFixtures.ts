@@ -10,7 +10,7 @@ export const DEMO_DASHBOARD_FIXTURES: Record<DemoScenarioId, ApiDashboard> = {
   hybrid_optimal: {
     profile: {
       user_id: "demo-optimo",
-      display_label: "Atleta Ãptimo",
+      display_label: "Atleta Óptimo",
       is_demo: true,
     },
     as_of: "2026-12-05",
@@ -651,7 +651,7 @@ export const DEMO_DASHBOARD_FIXTURES: Record<DemoScenarioId, ApiDashboard> = {
   fatigue_veto: {
     profile: {
       user_id: "demo-fatiga",
-      display_label: "Fatiga / VHR CrÃ­tica",
+      display_label: "Fatiga / VHR Crítica",
       is_demo: true,
     },
     as_of: "2026-12-05",
@@ -1349,7 +1349,7 @@ export const DEMO_DASHBOARD_FIXTURES: Record<DemoScenarioId, ApiDashboard> = {
   moderate_change: {
     profile: {
       user_id: "demo-doble",
-      display_label: "DÃ­a Doble SesiÃ³n",
+      display_label: "Día Doble Sesión",
       is_demo: true,
     },
     as_of: "2026-12-05",

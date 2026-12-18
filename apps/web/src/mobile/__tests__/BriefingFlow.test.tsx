@@ -297,11 +297,11 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
 
     // DB_01
     expect(within(phone).getByText("Buenos días, Carlos")).toBeDefined();
-    expect(within(phone).getByText("Viernes, 4 de diciembre")).toBeDefined();
+    expect(within(phone).getByText("Sábado, 5 de diciembre")).toBeDefined();
     expect(within(phone).getByText("Fitness Score")).toBeDefined();
     const week = within(phone).getByRole("list", { name: "Semana actual" });
     expect(within(week).getAllByRole("listitem")).toHaveLength(7);
-    expect(week.querySelector('[aria-current="date"]')?.textContent).toBe("V4");
+    expect(week.querySelector('[aria-current="date"]')?.textContent).toBe("S5");
     expect(
       (within(phone).getByRole("button", { name: "Anterior" }) as HTMLButtonElement).disabled,
     ).toBe(true);

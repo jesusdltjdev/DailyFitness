@@ -124,8 +124,8 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     fireEvent.click(within(planDialog).getByRole("button", { name: /Volver/i }));
     expect(within(phone).queryByRole("dialog", { name: "Plan de 4 semanas" })).toBeNull();
 
-    // Tap Saturday 5 on the 7-day week strip to preview Tirada larga
-    fireEvent.click(within(phone).getByRole("button", { name: /Sáb 5 dic/i }));
+    // Tap Friday 4 (yesterday) on the 7-day week strip to preview its Tirada larga
+    fireEvent.click(within(phone).getByRole("button", { name: /Vie 4 dic/i }));
     expect(within(phone).getByText("Tirada larga Z2 · 70 min")).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Volver a hoy" }));
     expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();

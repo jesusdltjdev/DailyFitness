@@ -422,6 +422,8 @@ La elección manual manda y no se puede deshacer; un cambio automático se aplic
 | `MODULATE_TO_Z2` | `Z2` | `6` | `20` |
 | `COLD_START_SAFE` | `Z3` | `7` | `0` |
 
+**Recuperación activa con un flag P0 (auditoría 2026-12-18, O-2):** la tabla no cambia, pero el *guardrail* del Coach limita la recuperación activa con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE` a `Z1` y a 20 min como máximo, y nunca a más que el recorte del flag de volumen más suave (20 %). Así un veto (0 % en la tabla) no permite una sesión más larga que `MODULATE_TO_Z2` (`P0_RECOVERY` y `VOLUME`, doc 08).
+
 > **Frontera no-MDR:** Ningún flag ni texto del dominio diagnostica patologías, lesiones ni estados médicos. Las salidas expresan exclusivamente niveles de fatiga deportiva, preparación y planificación de carga/nutrición.
 
 ---

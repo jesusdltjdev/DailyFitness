@@ -13,6 +13,7 @@ from app.agent.contracts import (
 from app.agent.figure_grounding import ungrounded_figures
 from app.agent.session_plans import (
     P0_FLAGS,
+    P0_RECOVERY_MAX_S,
     REFERRAL_NOTICE,
     ZONE_RANK,
     content_seconds,
@@ -246,6 +247,11 @@ def check_draft(draft: CoachDraft, context: CoachContext, safety: SafetyDecision
         )
     if flags & P0_FLAGS and draft.decision_status not in ("rest", "active_recovery"):
         violations.append("P0_FLAG: decision_status must be rest or active_recovery")
+    if flags & P0_FLAGS and exceeds_ceiling(draft, "Z1", safety.max_allowed_rpe):
+        violations.append(
+            f"P0_RECOVERY: active recovery today is Z1 only, at most {P0_RECOVERY_MAX_S // 60} "
+            "min and never longer than the VOLUME limit"
+        )
     if draft.decision_status == "maintain_plan" and exceeds_ceiling(
         planned, safety.max_allowed_zone, safety.max_allowed_rpe
     ):

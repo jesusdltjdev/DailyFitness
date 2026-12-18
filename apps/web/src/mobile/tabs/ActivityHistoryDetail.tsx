@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { formatWeekdayDayShortEs } from "../data/chartDateAxis";
 import { useMockStore } from "../MockStoreContext";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { GYM_HISTORY_RECORDS, RUN_HISTORY_RECORDS } from "./entrenoData";
 import {
   CalendarIcon,
@@ -64,7 +66,7 @@ export function ActivityHistoryDetail() {
           {
             id: "latest_live",
             kind: "gym" as const,
-            dateGroup: "Viernes, 4 dic · Hoy",
+            dateGroup: `${formatWeekdayDayShortEs(CANONICAL_MOCK_DATE_ISO)} · Hoy`,
             categoryLabel: "Gimnasio · Fuerza",
             title: lastLiveGym.routineName,
             summaryLine: `${formatNumberEs(lastLiveGym.volumeKg)} kg · ${lastLiveGym.durationMin} min · ${lastLiveGym.completedSets} series · sRPE ${lastLiveGym.srpe}`,
@@ -82,7 +84,7 @@ export function ActivityHistoryDetail() {
     return true;
   });
 
-  // Group by dateGroup preserving chronological order (<= 4 dic 2026)
+  // Group by dateGroup preserving chronological order (<= demo today)
   const grouped: Array<{ dateGroup: string; rows: UnifiedHistoryRow[] }> = [];
   for (const row of filteredItems) {
     const existing = grouped.find((g) => g.dateGroup === row.dateGroup);
@@ -169,7 +171,7 @@ export function ActivityHistoryDetail() {
         </div>
       </section>
 
-      {/* Chronological grouped session list (<= 4 dic 2026) */}
+      {/* Chronological grouped session list (<= demo today) */}
       <div className="space-y-3">
         {grouped.map((group) => (
           <div key={group.dateGroup} className="space-y-1.5">

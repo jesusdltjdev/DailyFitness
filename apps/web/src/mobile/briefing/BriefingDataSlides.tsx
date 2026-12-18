@@ -1,3 +1,5 @@
+import { getWeekdayKeyFromIso } from "../data/chartDateAxis";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import type { ScenarioProfile } from "../types";
 import {
   BoltIcon,
@@ -203,7 +205,7 @@ export function DayOverviewSlide({ profile }: { profile: ScenarioProfile }) {
 
         <ol aria-label="Semana actual" className="grid grid-cols-7 gap-1">
           {profile.week1Days.map((day) => {
-            const isToday = day.dayKey === "V";
+            const isToday = day.dayKey === getWeekdayKeyFromIso(CANONICAL_MOCK_DATE_ISO);
             const isDone = day.status === "completed";
             const isPlanned = day.status === "planned";
             const isMissed = day.status === "missed";

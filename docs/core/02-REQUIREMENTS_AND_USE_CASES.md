@@ -255,7 +255,7 @@ Convenciones comunes: entradas cerradas (`RF-05`, `extra="forbid"`); *endpoints*
 | :--- | :--- | :--- |
 | Semana normal | Semana 1 cumplida | Semana 2 detallada, esquema deslizado |
 | Descarga | Semana 3 de carga | Semana siguiente a 0,7 |
-| Puesta a punto | A 2 semanas de la carrera | Volumen reducido, intensidad mantenida |
+| Puesta a punto | A 2 semanas de la carrera | Volumen reducido, intensidad mantenida; el factor nunca pasa de 0,75 aunque el esquema enviado diga más (auditoría O-3) |
 | `ACWR` en pico | `ACWR` 1,5 | Factor 0,8 / 0,9 / 1,0 (`doc 10`) |
 | Poco historial | 3 semanas | Solo usa lo disponible; sin inventar basal |
 | Semana sin cumplir | 0 sesiones hechas | No sube la carga |
@@ -333,7 +333,7 @@ Resueltas con la aprobación: orden de pasos (B1), registro contra el veto (B4/B
 3. **Nivel y volumen:** se piden también en Salud y Músculo; el nivel no cambia el plan.
 4. **Sesión no realizada y mover a mano:** el texto es fijo (sin lógica de recolocar o descartar) y no hay interfaz para mover sesiones (B6, después de `CU-10`).
 5. **Historial del planificador (12 semanas + 28 días):** sin campo en `types.ts`.
-6. **Fechas fijas:** «hoy» (4 dic 2026), la semana y el día resaltado están fijos en el código; las chips de `EntrenoTab` ignoran el esquema.
+6. **Fechas fijas:** «hoy» (5 dic 2026, derivado de `CANONICAL_MOCK_DATE_ISO` y fijado al `as_of` de la API demo), la semana y el día resaltado están fijos en el código; las chips de `EntrenoTab` ignoran el esquema.
 7. **Veto y plan guardado:** `DECIDE_BRIEFING` reescribe el título del día; el cambio debe ser solo de lectura.
 8. **Aviso Art. 50:** el pie del modal de alternativa solo dice «no es consejo médico».
 9. **Gimnasio:** sin indicación de la semana del bloque; las pesas son de ejemplo.

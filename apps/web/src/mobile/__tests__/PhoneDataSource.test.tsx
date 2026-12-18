@@ -636,7 +636,7 @@ describe("apiDataSource (POST /api/v1/plans/advance)", () => {
         kind: "build",
         volume_factor: 1.0,
         sessions_planned: 5,
-        sessions_done: 3,
+        sessions_done: 4,
         consecutive_build_weeks: 1,
       },
       outline: [
@@ -673,7 +673,7 @@ describe("apiDataSource (POST /api/v1/plans/advance)", () => {
       volumeFactor: 1.05,
       keepIntensity: false,
       historyWeeksUsed: 8,
-      finishedSessionsDone: 3,
+      finishedSessionsDone: 4,
       finishedSessionsPlanned: 5,
       canAdvanceAgain: true,
     });
