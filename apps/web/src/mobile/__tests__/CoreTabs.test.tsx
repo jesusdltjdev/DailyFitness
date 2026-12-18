@@ -263,25 +263,23 @@ describe("CoreTabs (Mobile Mock Slice 4)", () => {
     assertNoFreeTextOrEmojis(container);
   });
 
-  it("fatigue_veto on Entreno and Tab_03d: shows Ajustado por seguridad and unchanged stored plan label", () => {
+  it("fatigue_veto on Entreno and Tab_03d: shows the mandatory rest, the veto and the unchanged stored plan label", () => {
     const { container } = render(<ShowcaseShell initialScenarioId="fatigue_veto" />);
     const phone = screen.getByTestId("phone-frame");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
 
     fireEvent.click(within(tablist).getByRole("tab", { name: "Entreno" }));
-    expect(within(phone).getByText("Ajustado por seguridad")).toBeDefined();
-    expect(within(phone).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
-    expect(within(phone).getByText("Rodaje suave Z2 · 30 min")).toBeDefined();
+    expect(within(phone).getByText("Descanso obligatorio")).toBeDefined();
+    expect(within(phone).getByText("Veto de seguridad · Z4–Z5 bloqueadas")).toBeDefined();
+    expect(within(phone).queryByTestId("entreno-running-today-card")).toBeNull();
     expect(phone.textContent?.toLowerCase()).not.toContain("mesociclo");
 
     // Open Tab_03d and verify honest veto representation
     fireEvent.click(within(phone).getByRole("button", { name: /Ver 4 sem/i }));
     const planDialog = within(phone).getByRole("dialog", { name: "Plan de 4 semanas" });
-    expect(within(planDialog).getAllByText("Ajustado por seguridad").length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(within(planDialog).getAllByText("Veto de seguridad").length).toBeGreaterThanOrEqual(1);
     expect(
-      within(planDialog).getByText("Plan guardado: Series 5×800 m (sin cambios)"),
+      within(planDialog).getByText("Plan guardado: Descanso programado (sin cambios)"),
     ).toBeDefined();
     expect(planDialog.textContent?.toLowerCase()).not.toContain("mesociclo");
     assertNoFreeTextOrEmojis(container);

@@ -80,17 +80,19 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     expect(within(rightGuide).getByText("Sofía · Veto de seguridad")).toBeDefined();
     expect(within(rightGuide).getByText(/Veto honesto sin sobrescribir el plan/i)).toBeDefined();
     await waitFor(() => {
-      expect(within(phoneFrame).getAllByText("Rodaje suave Z2 · 30 min").length).toBeGreaterThan(0);
+      expect(within(phoneFrame).getAllByText("Descanso obligatorio").length).toBeGreaterThan(0);
     });
-    expect(within(phoneFrame).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
+    expect(
+      within(phoneFrame).getByText("Plan guardado sin cambios: Descanso programado"),
+    ).toBeDefined();
 
-    // Marcos · Cambio moderado
-    fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Cambio moderado/i }));
-    expect(within(rightGuide).getByText("Marcos · Cambio moderado")).toBeDefined();
-    expect(within(rightGuide).getByText(/Decisión del atleta en cambio moderado/i)).toBeDefined();
+    // Marcos · Doble sesión
+    fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Doble sesión/i }));
+    expect(within(rightGuide).getByText("Marcos · Doble sesión")).toBeDefined();
+    expect(within(rightGuide).getByText(/Doble sesión con separación/i)).toBeDefined();
     await waitFor(() => {
       expect(
-        within(phoneFrame).getAllByText("Rodaje aeróbico Z2–Z3 · 35 min").length,
+        within(phoneFrame).getAllByText("Rodaje suave Z2 · 45 min + Tren Superior A").length,
       ).toBeGreaterThan(0);
     });
 
@@ -153,35 +155,36 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     const phoneFrame = screen.getByTestId("phone-frame");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
 
-    // Switch to Marcos, open Briefing de hoy, keep the stored plan, and switch to Entreno
-    fireEvent.click(within(selector).getByRole("button", { name: /Marcos · Cambio moderado/i }));
+    // Switch to Sofía, open Briefing de hoy, log another activity under the veto, and switch to Entreno
+    fireEvent.click(within(selector).getByRole("button", { name: /Sofía · Veto de seguridad/i }));
     fireEvent.click(within(phoneFrame).getByRole("button", { name: "Briefing de hoy" }));
     for (let step = 0; step < 5; step += 1) {
       fireEvent.click(within(phoneFrame).getByRole("button", { name: "Siguiente" }));
     }
-    fireEvent.click(within(phoneFrame).getByRole("button", { name: "Mantener plan" }));
+    fireEvent.click(within(phoneFrame).getByRole("button", { name: "Hacer otra cosa" }));
+    const dialog = within(phoneFrame).getByRole("dialog", { name: "Registrar otra actividad" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Rodaje suave Z2/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Medio" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar registro" }));
 
     await waitFor(() => {
       expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
     });
 
-    // Exit briefing back to Resumen so bottom tab bar reappears, then switch to Entreno
-    fireEvent.click(within(phoneFrame).getByRole("button", { name: "Ir a Resumen" }));
+    // Saving on the last briefing slide returns to Resumen, so the bottom tab bar is back
     const entrenoTab = within(phoneFrame).getByRole("tab", { name: "Entreno" });
     fireEvent.click(entrenoTab);
     expect(entrenoTab.getAttribute("aria-selected")).toBe("true");
 
-    // Reset restores Marcos to Resumen tab, pending briefing, and empty session logs
+    // Reset restores Sofía to Resumen tab, pending briefing, and empty session logs
     fireEvent.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
 
     const resumenTab = within(phoneFrame).getByRole("tab", { name: "Resumen" });
     expect(resumenTab.getAttribute("aria-selected")).toBe("true");
-    expect(within(rightGuide).getByText("Marcos · Cambio moderado")).toBeDefined();
+    expect(within(rightGuide).getByText("Sofía · Veto de seguridad")).toBeDefined();
     expect(within(rightGuide).queryByText(/Cambios en esta sesión/)).toBeNull();
     await waitFor(() => {
-      expect(
-        within(phoneFrame).getAllByText("Rodaje aeróbico Z2–Z3 · 35 min").length,
-      ).toBeGreaterThan(0);
+      expect(within(phoneFrame).getAllByText("Descanso obligatorio").length).toBeGreaterThan(0);
     });
   });
 
@@ -192,7 +195,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     const scenarioButtons = [
       /Carlos · Atleta híbrido/i,
       /Sofía · Veto de seguridad/i,
-      /Marcos · Cambio moderado/i,
+      /Marcos · Doble sesión/i,
       /Elena · Sesión no realizada/i,
       /Onboarding \(8 pasos\)/i,
     ];
@@ -288,7 +291,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     fireEvent.click(within(reopened).getByRole("button", { name: /Sofía · Veto de seguridad/i }));
     expect(screen.queryByRole("dialog", { name: "Menú de escenarios demo" })).toBeNull();
     await waitFor(() => {
-      expect(within(phoneFrame).getAllByText("Rodaje suave Z2 · 30 min").length).toBeGreaterThan(0);
+      expect(within(phoneFrame).getAllByText("Descanso obligatorio").length).toBeGreaterThan(0);
     });
   });
 

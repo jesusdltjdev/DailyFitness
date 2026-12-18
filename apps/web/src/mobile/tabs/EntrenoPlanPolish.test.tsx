@@ -40,7 +40,7 @@ describe("Week plan missed-day rendering (neutral rest language, CU-05/CU-08 dat
 
     // CU-08 logic still counts the missed session as planned and not done
     const counts = countFinishedWeekSessions(profile.week1Days);
-    expect(counts.sessionsPlanned).toBe(2);
+    expect(counts.sessionsPlanned).toBe(3);
     expect(counts.sessionsDone).toBe(1);
 
     // Visual state maps missed -> rest

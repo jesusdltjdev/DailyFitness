@@ -46,7 +46,7 @@ test.describe("Demo tabs live dashboard reads (CU-01, RF-01)", () => {
     const doblePromise = page.waitForResponse(
       (res) => res.url().endsWith("/api/v1/users/demo-doble/dashboard") && res.status() === 200,
     );
-    await selector.getByRole("button", { name: /Marcos · Cambio moderado/ }).click();
+    await selector.getByRole("button", { name: /Marcos · Doble sesión/ }).click();
     await doblePromise;
 
     await expect(phone.getByTestId("fitness-score-value")).toHaveText("82");

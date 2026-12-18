@@ -17,7 +17,7 @@ function assertGuardrails(container: HTMLElement) {
 }
 
 describe("EntrenoDetails (Polish Slice C)", () => {
-  it("opens Detail_Entreno_Running_Previo from Running · Hoy with interval bars, unit toggles, and safety veto comparison", () => {
+  it("opens Detail_Entreno_Running_Previo from Running · Hoy with interval bars, unit toggles, and the veto rest day without a running card", () => {
     const { container } = render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
     const phone = screen.getByTestId("phone-frame");
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
@@ -60,17 +60,13 @@ describe("EntrenoDetails (Polish Slice C)", () => {
     fireEvent.click(within(intervalDetail).getByRole("button", { name: "Volver a Entreno" }));
     expect(within(phone).getByRole("heading", { name: "Entrenamiento" })).toBeDefined();
 
-    // Switch to fatigue_veto and verify honest Ajustado por seguridad comparison
+    // Switch to fatigue_veto: today is the mandatory rest, so there is no running session to open
     fireEvent.click(screen.getByRole("button", { name: /Sofía · Veto de seguridad/ }));
     const vetoTablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
     fireEvent.click(within(vetoTablist).getByRole("tab", { name: "Entreno" }));
-    fireEvent.click(within(phone).getByTestId("entreno-running-today-card"));
-
-    const vetoDetail = within(phone).getByTestId("running-pre-session-detail");
-    const vetoBanner = within(vetoDetail).getByTestId("running-veto-comparison");
-    expect(within(vetoBanner).getByText("Ajustado por seguridad")).toBeDefined();
-    expect(within(vetoBanner).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
-    expect(within(vetoDetail).getByText("20 min · Aeróbico suave Z2")).toBeDefined();
+    expect(within(phone).queryByTestId("entreno-running-today-card")).toBeNull();
+    expect(within(phone).getByText("Descanso obligatorio")).toBeDefined();
+    expect(within(phone).getByText("Veto de seguridad · Z4–Z5 bloqueadas")).toBeDefined();
     assertGuardrails(container);
   });
 

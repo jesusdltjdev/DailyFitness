@@ -242,7 +242,7 @@ test.describe("Responsive phone shell, uniform scaling, scroll containment, and 
     await expect(drawer).toBeVisible();
     await drawer.getByRole("button", { name: /Sofía · Veto de seguridad/ }).click();
     await expect(drawer).toHaveCount(0);
-    await expect(phoneFrame.getByText("Rodaje suave Z2 · 30 min").first()).toBeVisible();
+    await expect(phoneFrame.getByText("Descanso obligatorio").first()).toBeVisible();
 
     // Verify modals stay inside phone-screen on 320×568 too
     await page.setViewportSize({ width: 320, height: 568 });

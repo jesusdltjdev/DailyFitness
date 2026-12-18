@@ -441,7 +441,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
         response.url().includes("/api/v1/coach/prescribe-demo") &&
         response.request().method() === "POST",
     );
-    await advanceBriefingToSlide(phone, 5, 7);
+    await advanceBriefingToSlide(phone, 5, 6);
     const prescriptionRes = await prescriptionPromise;
     expect(prescriptionRes.status()).toBe(200);
     const prescriptionBody = (await prescriptionRes.json()) as {
@@ -485,16 +485,16 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     await phone.getByRole("button", { name: "Ver entreno de hoy" }).click();
     await expect(phone.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "6");
 
-    await expect(phone.getByText("Cambio propuesto · Seguridad")).toBeVisible();
-    await expect(phone.getByRole("heading", { name: "Hoy, mejor suave" })).toBeVisible();
-    await expect(phone.getByText("Plan guardado sin cambios: Series 5×800 m")).toBeVisible();
+    await expect(phone.getByText("VETO DE SEGURIDAD · DESCANSO")).toBeVisible();
+    await expect(phone.getByRole("heading", { name: "Descanso obligatorio" })).toBeVisible();
+    await expect(phone.getByText("Plan guardado sin cambios: Descanso programado")).toBeVisible();
     await expect(phone.getByRole("button", { name: "Mantener plan" })).toHaveCount(0);
 
     const acceptDecisionPromise = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/v1/daily/decision") && response.request().method() === "POST",
     );
-    await phone.getByRole("button", { name: "Aceptar cambio" }).click();
+    await phone.getByRole("button", { name: "Aceptar descanso" }).click();
     const acceptDecisionRes = await acceptDecisionPromise;
     expect(acceptDecisionRes.status()).toBe(200);
     const acceptDecisionBody = (await acceptDecisionRes.json()) as {
@@ -502,22 +502,19 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       against_recommendation: boolean;
       stored_plan_changed: boolean;
     };
-    expect(acceptDecisionBody.adjusted_by_safety).toBe(true);
+    // The stored plan is already rest, so the veto confirms it instead of adjusting it.
+    expect(acceptDecisionBody.adjusted_by_safety).toBe(false);
     expect(acceptDecisionBody.against_recommendation).toBe(false);
     expect(acceptDecisionBody.stored_plan_changed).toBe(false);
 
-    await expect(phone.getByText("Decisión guardada")).toBeVisible();
-    await expect(
-      phone.getByText("Cambio aceptado: Rodaje suave Z2 · 30 min. El plan guardado no cambia."),
-    ).toBeVisible();
-    await phone.getByRole("button", { name: "Ir a Resumen" }).click();
+    // The rest day is the last briefing slide, so accepting returns straight to Resumen.
     await expect(phone.getByTestId("briefing-decision-status")).toHaveText(
       "Briefing de hoy · Cambio aceptado",
     );
 
     // --- Path B: Decline + alternative with duration & effort ("Hecho contra la recomendación") ---
     await page.getByRole("button", { name: "Reiniciar sesión" }).click();
-    await advanceBriefingToSlide(phone, 6, 7);
+    await advanceBriefingToSlide(phone, 6, 6);
     await phone.getByRole("button", { name: "Hacer otra cosa" }).click();
 
     const modal = phone.getByTestId("modal-registrar-alternativa");
@@ -567,7 +564,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
         against_recommendation: boolean;
       } | null;
     };
-    expect(declineResBody.adjusted_by_safety).toBe(true);
+    expect(declineResBody.adjusted_by_safety).toBe(false);
     expect(declineResBody.against_recommendation).toBe(true);
     expect(declineResBody.stored_plan_changed).toBe(false);
     expect(declineResBody.log).toEqual({
@@ -578,15 +575,7 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     });
 
     await expect(modal).toHaveCount(0);
-    await expect(phone.getByText("Decisión guardada")).toBeVisible();
-    await expect(
-      phone.getByText(
-        "Actividad registrada contra la recomendación: Fuerza completa de gimnasio (45 min · Esfuerzo Máximo).",
-      ),
-    ).toBeVisible();
     await expect(phone.getByText("Hecho contra la recomendación", { exact: true })).toBeVisible();
-
-    await phone.getByRole("button", { name: "Ir a Resumen" }).click();
     await expect(phone.getByTestId("briefing-decision-status")).toHaveText(
       "Briefing de hoy · Alternativa registrada",
     );
@@ -700,8 +689,8 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
     // 2. Daily Briefing: every slide across all 4 demo profiles fits with zero vertical scroll
     const demoScenarios = [
       { label: /Carlos · Atleta híbrido/, expectedSlides: 8 },
-      { label: /Sofía · Veto de seguridad/, expectedSlides: 7 },
-      { label: /Marcos · Cambio moderado/, expectedSlides: 7 },
+      { label: /Sofía · Veto de seguridad/, expectedSlides: 6 },
+      { label: /Marcos · Doble sesión/, expectedSlides: 8 },
       { label: /Elena · Sesión no realizada/, expectedSlides: 7 },
     ] as const;
 

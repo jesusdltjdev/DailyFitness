@@ -196,12 +196,18 @@ function stubBriefingApis(
       if (decisionHandler) {
         return decisionHandler(body);
       }
-      const hasVeto = (body.safety_flags ?? []).includes("MODULATE_TO_Z2");
+      const flags = body.safety_flags ?? [];
+      const hasVeto = flags.includes("MODULATE_TO_Z2");
+      const hasMandatoryRest = body.saved_kind === "rest" && flags.includes("VETO_Z4_Z5");
       const proposedKind =
         hasVeto && (body.saved_kind === "interval_run" || body.saved_kind === "quality_run")
           ? "easy_run"
           : body.saved_kind;
-      const against = Boolean(hasVeto && body.alternative === "full_gym");
+      // On a veto rest day any alternative is against the recommendation (mirrors the API).
+      const against = Boolean(
+        (hasVeto && body.alternative === "full_gym") ||
+          (hasMandatoryRest && body.alternative !== undefined),
+      );
       const response: ApiDailyDecision = {
         saved_kind: body.saved_kind,
         proposed_kind: proposedKind,
@@ -396,46 +402,38 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     );
   });
 
-  it("fatigue_veto: accept under veto calls decideDaily, preserves stored plan, and advances to DB_06a", async () => {
+  it("fatigue_veto: accepting the mandatory rest calls decideDaily, preserves the stored plan, and returns to Resumen", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("fatigue_veto");
-    expect(progress(phone).getAttribute("aria-valuemax")).toBe("7");
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("6");
     goToSlide(phone, 6);
 
-    expect(within(phone).getByText("Cambio propuesto · Seguridad")).toBeDefined();
-    expect(within(phone).getByText("Rodaje suave Z2 · 30 min")).toBeDefined();
-    expect(within(phone).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
+    expect(within(phone).getByText("VETO DE SEGURIDAD · DESCANSO")).toBeDefined();
+    expect(within(phone).getByRole("heading", { name: "Descanso obligatorio" })).toBeDefined();
+    expect(within(phone).getByText("Plan guardado sin cambios: Descanso programado")).toBeDefined();
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     expect(within(phone).queryByRole("button", { name: "Mantener plan" })).toBeNull();
     expect(within(phone).getByRole("button", { name: "Hacer otra cosa" })).toBeDefined();
     assertGuardrails(container);
 
-    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar descanso" }));
     await waitFor(() => {
-      expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
+      expect(within(phone).getByTestId("briefing-decision-status")).toBeDefined();
     });
     expect(decisionRequests).toEqual([
       {
-        saved_kind: "interval_run",
-        safety_flags: ["MODULATE_TO_Z2"],
+        saved_kind: "rest",
+        safety_flags: ["VETO_Z4_Z5", "OVERLOAD_SPIKE"],
         decision: "accept",
       },
     ]);
-    expect(within(phone).getByTestId("db06a-nutrition-run")).toBeDefined();
-    expect(
-      within(phone).getByText(
-        /Cambio aceptado: Rodaje suave Z2 · 30 min\. El plan guardado no cambia\./,
-      ),
-    ).toBeDefined();
-
-    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Cambio aceptado",
     );
-    expect(within(phone).getByText("Plan guardado sin cambios: Series 5×800 m")).toBeDefined();
+    expect(within(phone).getByText("Plan guardado sin cambios: Descanso programado")).toBeDefined();
   });
 
-  it("fatigue_veto: decline + easy_run_z2 logs closed option in memory without against-recommendation tag", async () => {
+  it("fatigue_veto: decline + easy_run_z2 on a veto rest day is also logged against the recommendation", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("fatigue_veto");
     const rightGuide = screen.getByLabelText("Guía de prueba del escenario activo");
@@ -454,20 +452,19 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     });
     expect(decisionRequests).toEqual([
       {
-        saved_kind: "interval_run",
-        safety_flags: ["MODULATE_TO_Z2"],
+        saved_kind: "rest",
+        safety_flags: ["VETO_Z4_Z5", "OVERLOAD_SPIKE"],
         decision: "decline",
         alternative: "easy_run_z2",
         duration_min: 40,
         effort: "moderate",
       },
     ]);
-    expect(within(phone).queryByText("Hecho contra la recomendación")).toBeNull();
-    expect(
-      within(phone).getByText(
-        /El límite de seguridad de hoy sigue siendo Rodaje suave Z2 · 30 min/,
-      ),
-    ).toBeDefined();
+    expect(within(phone).getByText("Hecho contra la recomendación")).toBeDefined();
+    // The rest day is the last slide, so saving the alternative returns to Resumen.
+    expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
+      "Briefing de hoy · Alternativa registrada",
+    );
     expect(
       within(rightGuide).getByText(/Rodaje suave Z2 \(40 min · Esfuerzo Medio\)/),
     ).toBeDefined();
@@ -499,8 +496,8 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     });
     expect(decisionRequests).toEqual([
       {
-        saved_kind: "interval_run",
-        safety_flags: ["MODULATE_TO_Z2"],
+        saved_kind: "rest",
+        safety_flags: ["VETO_Z4_Z5", "OVERLOAD_SPIKE"],
         decision: "decline",
         alternative: "full_gym",
         duration_min: 35,
@@ -508,32 +505,25 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
       },
     ]);
     expect(within(phone).getByText("Hecho contra la recomendación")).toBeDefined();
-    expect(
-      within(phone).getByText(
-        /El límite de seguridad de hoy sigue siendo Rodaje suave Z2 · 30 min/,
-      ),
-    ).toBeDefined();
     expect(within(rightGuide).getByText(/Cambios en esta sesión \(1\)/)).toBeDefined();
-
-    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
     expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
       "Briefing de hoy · Alternativa registrada",
     );
     expect(within(phone).getByText("Hecho contra la recomendación")).toBeDefined();
   });
 
-  it("fatigue_veto: shows honest Spanish error with Reintentar when decideDaily fails on accept and inside modal", async () => {
+  function restDayDecisionHandler(failingAttempt: number) {
     let attempts = 0;
-    stubBriefingApis((body) => {
+    return (body: DailyDecisionRequest) => {
       attempts += 1;
-      if (attempts === 1 || attempts === 3) {
+      if (attempts === failingAttempt) {
         return jsonResponse(503, { detail: "SERVICE_UNAVAILABLE" });
       }
-      const against = body.alternative === "full_gym";
+      const against = body.alternative !== undefined;
       return jsonResponse(200, {
         saved_kind: body.saved_kind,
-        proposed_kind: "easy_run",
-        adjusted_by_safety: true,
+        proposed_kind: body.saved_kind,
+        adjusted_by_safety: false,
         against_recommendation: against,
         log:
           body.alternative &&
@@ -549,25 +539,32 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
             : null,
         stored_plan_changed: false,
       } satisfies ApiDailyDecision);
-    });
+    };
+  }
 
+  it("fatigue_veto: shows an honest Spanish error with Reintentar when decideDaily fails on accepting the rest", async () => {
+    stubBriefingApis(restDayDecisionHandler(1));
     const { phone } = openBriefing("fatigue_veto");
     goToSlide(phone, 6);
 
-    // First failure: Accept under veto -> stays on slide 6 with honest Spanish alert
-    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar descanso" }));
     const errorBox = await within(phone).findByTestId("daily-decision-error");
     expect(within(errorBox).getByText(DAILY_DECISION_NETWORK_ERROR_MESSAGE)).toBeDefined();
     expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
 
-    // Retry succeeds -> advances to slide 7
     fireEvent.click(within(errorBox).getByRole("button", { name: "Reintentar" }));
     await waitFor(() => {
-      expect(progress(phone).getAttribute("aria-valuenow")).toBe("7");
+      expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
+        "Briefing de hoy · Cambio aceptado",
+      );
     });
+  });
 
-    // Go back to slide 6 and verify modal error + retry
-    fireEvent.click(within(phone).getByRole("button", { name: "Anterior" }));
+  it("fatigue_veto: shows an honest Spanish error with Reintentar inside the alternative modal", async () => {
+    stubBriefingApis(restDayDecisionHandler(1));
+    const { phone } = openBriefing("fatigue_veto");
+    goToSlide(phone, 6);
+
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     const dialog = within(phone).getByRole("dialog", { name: "Registrar otra actividad" });
     fireEvent.click(within(dialog).getByRole("button", { name: /Fuerza completa de gimnasio/ }));
@@ -590,54 +587,29 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     fireEvent.click(within(phone).getByRole("button", { name: "Hacer otra cosa" }));
     fireEvent.click(within(phone).getByRole("button", { name: "Cancelar" }));
     expect(within(phone).queryByRole("dialog")).toBeNull();
-    expect(within(phone).getByRole("button", { name: "Aceptar cambio" })).toBeDefined();
+    expect(within(phone).getByRole("button", { name: "Aceptar descanso" })).toBeDefined();
   });
 
-  it("moderate_change: shows Sin veto de seguridad and sends decline without alternative to keep the plan", async () => {
+  it("moderate_change (Marcos / demo-doble): keeps the stored double session and accepts it with the spacing flag", async () => {
     const { decisionRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("moderate_change");
+    expect(progress(phone).getAttribute("aria-valuemax")).toBe("8");
     goToSlide(phone, 6);
 
-    expect(within(phone).getByText("Sin veto de seguridad")).toBeDefined();
-    expect(within(phone).getByText("Plan original")).toBeDefined();
-    const original = within(phone).getByText("Series 4×1.000 m a ritmo umbral");
-    expect(original.className).not.toContain("line-through");
+    expect(within(phone).getByText("Rodaje suave Z2 · 45 min")).toBeDefined();
+    expect(within(phone).queryByRole("button", { name: "Mantener plan" })).toBeNull();
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     assertGuardrails(container);
 
-    fireEvent.click(within(phone).getByRole("button", { name: "Mantener plan" }));
+    goToSlide(phone, 7);
+    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar sesión" }));
     await waitFor(() => {
-      expect(
-        within(phone).getByText(/Plan mantenido: Series 4×1.000 m a ritmo umbral/),
-      ).toBeDefined();
+      expect(progress(phone).getAttribute("aria-valuenow")).toBe("8");
     });
     expect(decisionRequests).toEqual([
       {
-        saved_kind: "interval_run",
-        safety_flags: [],
-        decision: "decline",
-      },
-    ]);
-    fireEvent.click(within(phone).getByRole("button", { name: "Ir a Resumen" }));
-    expect(within(phone).getByTestId("briefing-decision-status").textContent).toBe(
-      "Briefing de hoy · Plan mantenido",
-    );
-  });
-
-  it("moderate_change: accepts the moderated proposal via decideDaily", async () => {
-    const { decisionRequests } = stubBriefingApis();
-    const { phone } = openBriefing("moderate_change");
-    goToSlide(phone, 6);
-    fireEvent.click(within(phone).getByRole("button", { name: "Aceptar cambio" }));
-    await waitFor(() => {
-      expect(
-        within(phone).getByText(/Cambio aceptado: Rodaje aeróbico Z2–Z3 · 35 min/),
-      ).toBeDefined();
-    });
-    expect(decisionRequests).toEqual([
-      {
-        saved_kind: "interval_run",
-        safety_flags: [],
+        saved_kind: "double_run_strength",
+        safety_flags: ["HYBRID_SPACING"],
         decision: "accept",
       },
     ]);
@@ -771,9 +743,9 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
   it("CU-05 restored state (moderate_change / demo-doble): postpones then restores session via recalculate API", async () => {
     const { recalculateRequests } = stubBriefingApis();
     const { container, phone } = openBriefing("moderate_change");
-    goToSlide(phone, 6);
+    goToSlide(phone, 7);
 
-    expect(within(phone).getByRole("heading", { name: "Hoy, algo más suave" })).toBeDefined();
+    expect(within(phone).getByRole("heading", { name: "Tren Superior A" })).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Posponer / Descanso" }));
     await waitFor(() => {
       expect(within(phone).getByTestId("reactive-rest-title").textContent).toBe(
@@ -785,7 +757,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     // Restore directly from Briefing
     fireEvent.click(within(phone).getByRole("button", { name: "Restaurar sesión" }));
     await waitFor(() => {
-      expect(within(phone).getByRole("heading", { name: "Hoy, algo más suave" })).toBeDefined();
+      expect(within(phone).getByRole("heading", { name: "Tren Superior A" })).toBeDefined();
     });
     expect(recalculateRequests).toEqual([
       { user_id: "demo-doble", plan_variant: "total_rest" },
@@ -796,7 +768,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     // Verify Nutrición tab reflects restored API kcal/carbs and fueling
     fireEvent.click(within(phone).getByRole("button", { name: "Cerrar briefing" }));
     expect(within(phone).getByTestId("resumen-today-title").textContent).toBe(
-      "Rodaje aeróbico Z2–Z3 · 35 min",
+      "Rodaje suave Z2 · 45 min + Tren Superior A",
     );
     const tablist = within(phone).getByRole("tablist", { name: "Navegación principal móvil" });
     fireEvent.click(within(tablist).getByRole("tab", { name: "Nutrición" }));

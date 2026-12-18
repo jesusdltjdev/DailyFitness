@@ -287,18 +287,19 @@ export function GymSessionSlide({ routine }: { routine: GymRoutine }) {
 export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
   const { nutrition } = profile;
   const nextSession = profile.week1Days.find((day) => day.status === "planned");
+  const { hasSafetyVeto, rationale } = profile.briefing;
 
   return (
     <div className="space-y-2.5">
       <div>
         <span className="inline-block rounded-full bg-domain-nutrition/8 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.03em] text-domain-nutrition-ink">
-          RECUPERACIÓN · DESCANSO
+          {hasSafetyVeto ? "VETO DE SEGURIDAD · DESCANSO" : "RECUPERACIÓN · DESCANSO"}
         </span>
         <h2 className="mt-1 text-[24px] font-bold leading-[1.12] tracking-[-0.02em] text-text-primary">
-          Día de descanso
+          {hasSafetyVeto ? "Descanso obligatorio" : "Día de descanso"}
         </h2>
         <p className="mt-0.5 text-[13px] font-medium text-text-secondary">
-          Sin sesiones planificadas · Asimilando carga
+          {hasSafetyVeto ? rationale : "Sin sesiones planificadas · Asimilando carga"}
         </p>
       </div>
 
@@ -316,6 +317,11 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
           <p className="mt-0.5 text-[12px] font-medium text-text-secondary">
             8.000 pasos · Paseo o movilidad 20–30 min (Z1)
           </p>
+          {hasSafetyVeto && (
+            <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+              Plan guardado sin cambios: {profile.briefing.storedPlanTitle}
+            </p>
+          )}
         </div>
 
         <div className="h-px bg-border-hairline" />
