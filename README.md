@@ -333,6 +333,7 @@ Versión actual: **v0.6.1** ([notas](CHANGELOG.md)). Lo último desplegado en pr
 - El plan de 4 semanas del modelo local periodiza mal (repite el patrón de la primera semana). Las reglas del plan ya impiden que el día de hoy contradiga la decisión de seguridad; los planes guardados antes no se corrigen hasta generar otro.
 - En los perfiles Demo, la configuración de entrenamiento de la vista móvil (`CU-11`) es de solo lectura; solo el escenario de alta la recalcula.
 - Algunas cifras de la vista móvil (rachas, hipnograma, miniatura del recorrido) siguen siendo de ejemplo porque la API no las sirve.
+- La vista móvil conserva unos 490 colores hexadecimales heredados fuera de los 32 *design tokens* (sobre todo tintes suaves y variantes que aún no tienen token). Una prueba (`designTokenLeaks.test.ts`) impide que aumenten y exige usar el token cuando el valor coincide; migrarlos todos requiere ampliar el conjunto de tokens, y queda para después de `v1.0.0`.
 
 </details>
 
