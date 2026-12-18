@@ -6,10 +6,13 @@ Los códigos entre paréntesis como `F-013`, `O-3`, `A-7` o `C-01` identifican h
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-18
+
 ### Documentación
 
 - **Documentación pública al día y material heredado eliminado**: el README describe la demo de `v0.6.4` (Sofía con descanso obligatorio por veto, nombres reales de los escenarios, 11 versiones publicadas, cifras de respaldo de citas coherentes y el seguimiento en #403); se eliminan los documentos de diseño de la fase oscura y de escritorio, los *prompts* de IA, la arquitectura móvil heredada, los registros archivados, notas internas y la carpeta `assets/` sin uso; `AGENTS.md`, las reglas de `.agents/` (ahora en inglés) y la plantilla de PR se ajustan al flujo actual; el índice maestro pierde la columna de fechas y `GLOBAL_LOG` y `DESIGN_LOG` recogen las versiones `v0.6.1`–`v0.6.4` y los tableros de iPhone del 2026-12-18.
 - **Capturas, GIF y grabación del README tomados de nuevo con `v0.6.4`**: `demo-corto.gif`, las cinco composiciones `movil-*.webp` y las tres imágenes fijas muestran ya a Sofía con «Descanso obligatorio», la sesión de calidad en Z4 de Carlos y «Estado físico»; textos alternativos y pies de foto descritos de nuevo. El GIF corto se puede reproducir con `apps/web/scripts/record-short-gif.mjs` y entra en la prueba de presupuesto de tamaño; la guía «Grabar la demo» usa el servidor de desarrollo de Vite. Se quitan restos sin uso (`VITE_ENABLE_LIVE_COACH` en `.env.example`, una excepción de `.gitignore` de `assets/`) y `pyyaml` pasa a ser dependencia de desarrollo de la API, que ya usaba una prueba. El README deja de incluir la grabación larga de la maqueta (se borran `demo-movil.webp` y `.mp4`), y la latencia de Groq (p95 de 2,2 s) aparece junto a la del modelo local.
+- **Documentación técnica alineada con el código de `v0.6.4`** (#405): el recorrido de arquitectura, el detalle técnico, los diagramas, el esquema de la base de datos, la evaluación RAG, las pruebas y CI, el despliegue y la guía de grabación describen ya la demo en vivo con Groq, el *guardrail* `UNGROUNDED_TERM` con su resultado `trimmed`, los seis *jobs* de CI y los cuatro perfiles Demo; los ADR 002, 004, 005, 006, 013 y 017 llevan notas fechadas en lugar de reescribirse. Se quita la variable sin uso `VITE_ENABLE_LIVE_COACH` de `compose.yaml` y las cabeceras de las 24 fichas de `knowledge/` pasan a ser YAML válido (títulos entre comillas y `refs:` como lista), con el mismo resultado de ingesta byte a byte.
 
 ## [0.6.4] - 2026-12-18
 
@@ -304,7 +307,8 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 - **Pruebas y especificaciones**: suite E2E con Playwright para flujos Demo, barrido de privacidad del perfil personal, pruebas deterministas sin dependencia del reloj/zona horaria, `ADR-003`, especificación de cumplimiento UE (`doc 09`), investigación de niveles (`doc 11`) e intervalos/GAP (`doc 13`) y `README.md` con capturas de la demo (#6, #10, #13, #22, #24, #26, #29, #41, #53, #54, #67, #68, #71, #73, #74, #80, #82, #84, #87, #90).
 
-[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/jesusdltjdev/DailyFitness/compare/v0.6.1...v0.6.2
