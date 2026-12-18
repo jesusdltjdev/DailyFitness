@@ -40,7 +40,7 @@ describe("Week plan missed-day rendering (neutral rest language, CU-05/CU-08 dat
 
     // CU-08 logic still counts the missed session as planned and not done
     const counts = countFinishedWeekSessions(profile.week1Days);
-    expect(counts.sessionsPlanned).toBe(3);
+    expect(counts.sessionsPlanned).toBe(2);
     expect(counts.sessionsDone).toBe(1);
 
     // Visual state maps missed -> rest
@@ -200,8 +200,8 @@ describe("Week plan drag / keyboard interaction -> 30-day view sharing PlanDayCe
 describe("Proportional workout structure bar (widths sum to 100 % and match prescription)", () => {
   it("easy run: segments sum to 100 % and match EntrenoTab and RunningPreSessionDetail 1:1", () => {
     const profile = createScenarioProfile("hybrid_optimal");
-    const friday = profile.week1Days.find((day) => day.dayKey === "V");
-    const resolved = resolveRunPrescription({ day: friday });
+    const today = profile.week1Days.find((day) => day.dayKey === "S");
+    const resolved = resolveRunPrescription({ day: today });
 
     expect(resolved.sessionKind).toBe("easy_run");
     expect(resolved.segments.map((s) => s.kind)).toEqual(["warmup", "main", "cooldown"]);
@@ -272,8 +272,8 @@ describe("Proportional workout structure bar (widths sum to 100 % and match pres
 
   it("long run: segments sum to 100 % for steady 70 min Z2 and progressive 85 min Z2–Z3 long runs", () => {
     const optimal = createScenarioProfile("hybrid_optimal");
-    const saturday = optimal.week1Days.find((day) => day.dayKey === "S");
-    const steadyLong = resolveRunPrescription({ day: saturday });
+    const friday = optimal.week1Days.find((day) => day.dayKey === "V");
+    const steadyLong = resolveRunPrescription({ day: friday });
 
     expect(steadyLong.sessionKind).toBe("long_run");
     expect(steadyLong.durationMin).toBe(70);
@@ -283,20 +283,20 @@ describe("Proportional workout structure bar (widths sum to 100 % and match pres
     expect((mainSeg?.widthPct ?? 0) > (warmupSeg?.widthPct ?? 0) * 4).toBe(true);
 
     const moderate = createScenarioProfile("moderate_change");
-    const progressiveSat = moderate.week1Days.find((day) => day.dayKey === "S");
-    const progressiveLong = resolveRunPrescription({ day: progressiveSat });
+    const progressiveFri = moderate.week1Days.find((day) => day.dayKey === "V");
+    const progressiveLong = resolveRunPrescription({ day: progressiveFri });
 
     expect(progressiveLong.sessionKind).toBe("long_run");
     expect(progressiveLong.segments.map((s) => s.zone)).toEqual(["Z1", "Z2", "Z3", "Z1"]);
     expect(sumSegmentWidths(progressiveLong.segments)).toBeCloseTo(100, 5);
 
-    // Render Saturday long run on EntrenoTab
+    // Render Friday long run on EntrenoTab
     render(
       <MockStoreProvider initialScenarioId="hybrid_optimal">
         <EntrenoTab />
       </MockStoreProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Sáb 5 dic/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Vie 4 dic/i }));
     const bar = screen.getByTestId("entreno-running-structure-bar");
     const widths = readRenderedSegmentWidths(bar);
     expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);
@@ -315,7 +315,7 @@ describe("Proportional workout structure bar (widths sum to 100 % and match pres
     expect(sumSegmentWidths(gymSegments)).toBeCloseTo(100, 5);
 
     const runPrescription = resolveRunPrescription({
-      day: profile.week1Days.find((d) => d.dayKey === "V"),
+      day: profile.week1Days.find((d) => d.dayKey === "S"),
     });
     const hybridSegments = buildHybridSessionSegments(runPrescription, routine);
     expect(hybridSegments.some((s) => s.zone === "Z2")).toBe(true);

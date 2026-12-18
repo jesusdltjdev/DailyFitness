@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { formatDayMonthShortEs } from "../data/chartDateAxis";
 import { useMockStore } from "../MockStoreContext";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { useModalA11y } from "../useModalA11y";
 
 function formatKgEs(value: number): string {
@@ -143,7 +145,7 @@ export function WeightLogModal({
             <div className="flex items-center justify-between py-3">
               <span className="text-[13.5px] font-medium text-text-primary">Fecha</span>
               <span className="text-[13px] font-semibold text-domain-running-ink">
-                Hoy, 4 dic · 07:35
+                Hoy, {formatDayMonthShortEs(CANONICAL_MOCK_DATE_ISO)} · 07:35
               </span>
             </div>
 

@@ -15,9 +15,11 @@ import type {
   ZoneCeiling as ApiZoneCeiling,
   WeekKind,
 } from "../api/client";
+import { formatLongDateEs } from "./data/chartDateAxis";
 import type { DashboardViewModel } from "./data/dashboardMapper";
+import { CANONICAL_MOCK_DATE_ISO } from "./onboarding/dateUtils";
 
-export const CANONICAL_MOCK_DATE = "Viernes, 4 de diciembre de 2026";
+export const CANONICAL_MOCK_DATE = formatLongDateEs(CANONICAL_MOCK_DATE_ISO);
 export const CANONICAL_WEEK_RANGE = "30 nov – 6 dic 2026";
 export const CANONICAL_RACE_DATE_ISO = "2027-04-18";
 export const CANONICAL_RACE_DATE_LABEL = "18 abr 2027";

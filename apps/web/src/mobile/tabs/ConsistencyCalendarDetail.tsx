@@ -7,6 +7,7 @@ import {
   WORKOUT_DISCIPLINE_LABELS,
 } from "../data";
 import { useMockStore } from "../MockStoreContext";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { isDemoScenario, MOBILE_AI_NOTICE } from "../types";
 import {
   BoltIcon,
@@ -231,7 +232,7 @@ export function ConsistencyCalendarDetail() {
   const { activeScenarioId, dashboard, dashboardStatus, dashboardError } = state;
   const isDemo = isDemoScenario(activeScenarioId);
 
-  const asOfIso = dashboard?.asOf.value ?? "2026-12-05";
+  const asOfIso = dashboard?.asOf.value ?? CANONICAL_MOCK_DATE_ISO;
   const defaultDayNum = Number(asOfIso.slice(8, 10)) || 5;
 
   const [monthId, setMonthId] = useState<"dec_2026" | "nov_2026">("dec_2026");

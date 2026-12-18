@@ -306,31 +306,35 @@ export function RestDaySlide({ profile }: { profile: ScenarioProfile }) {
         </div>
       </section>
 
-      <section className={`${CARD} space-y-2`}>
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[14px] font-semibold text-text-primary">Próxima sesión</h3>
-          <span className="text-[12px] font-medium text-text-secondary">Sáb, 5 dic</span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-domain-running/10">
-            <RunIcon color="#007AFF" size={18} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13.5px] font-bold text-text-primary">
-              {nextSession?.title ?? "Tirada larga · Z2"}
-            </p>
-            <p className="truncate text-[11.5px] font-medium text-text-secondary">
-              {nextSession?.subtitle ?? "70 min · 12–13 km"}
-            </p>
+      {nextSession && (
+        <section className={`${CARD} space-y-2`}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[14px] font-semibold text-text-primary">Próxima sesión</h3>
+            <span className="text-[12px] font-medium text-text-secondary">
+              {nextSession.dateLabel}
+            </span>
           </div>
-          <span className="shrink-0 rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
-            Running
-          </span>
-        </div>
-      </section>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-domain-running/10">
+              <RunIcon color="#007AFF" size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-bold text-text-primary">
+                {nextSession.title}
+              </p>
+              <p className="truncate text-[11.5px] font-medium text-text-secondary">
+                {nextSession.subtitle}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-domain-running/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-domain-running-ink">
+              Running
+            </span>
+          </div>
+        </section>
+      )}
 
       <div className="rounded-[14px] border border-domain-nutrition/30 bg-domain-nutrition/8 px-3.5 py-2 text-center text-[11.5px] font-semibold text-domain-nutrition-ink">
-        Descansar hoy consolida adaptaciones para tu tirada larga.
+        Descansar hoy consolida las adaptaciones de tu entrenamiento.
       </div>
     </div>
   );

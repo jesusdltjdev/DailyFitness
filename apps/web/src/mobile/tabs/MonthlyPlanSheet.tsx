@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { resolveWeekChipData } from "../data";
+import { formatLongDateNoYearEs } from "../data/chartDateAxis";
 import type { DashboardWeekHistory } from "../data/dashboardMapper";
+import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import {
   ALL_WEEKDAYS,
   type BlockStripStatus,
@@ -128,7 +130,7 @@ export function MonthlyPlanSheet({
   const todayHeadingPrefix =
     (profile.isColdStart || lastWeeklyAdvance) && todayItem
       ? todayItem.dateLabel
-      : "Viernes, 4 de diciembre";
+      : formatLongDateNoYearEs(CANONICAL_MOCK_DATE_ISO);
   const outlineHeading =
     outlineWeeks.length === 1
       ? "Siguiente semana · Solo esquema"
