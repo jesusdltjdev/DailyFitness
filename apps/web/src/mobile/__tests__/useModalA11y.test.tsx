@@ -49,6 +49,16 @@ function DisclosureDialog() {
   );
 }
 
+/** A sheet with nothing to press, such as a read-only notice: focus must still enter it. */
+function StaticDialog() {
+  const ref = useModalA11y<HTMLDivElement>(() => {});
+  return (
+    <div ref={ref} role="dialog" aria-label="Aviso">
+      <p>Solo lectura</p>
+    </div>
+  );
+}
+
 describe("useModalA11y", () => {
   it("moves focus to the first focusable element on open", () => {
     render(<Dialog onClose={vi.fn()} label="Hoja" />);
@@ -114,5 +124,12 @@ describe("useModalA11y", () => {
     // Shift+Tab from the first element wraps to the last one, the summary.
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(summary);
+  });
+
+  it("focuses the dialog itself when it has nothing focusable, without adding it to the Tab cycle", () => {
+    render(<StaticDialog />);
+    const dialog = screen.getByRole("dialog", { name: "Aviso" });
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog.tabIndex).toBe(-1);
   });
 });

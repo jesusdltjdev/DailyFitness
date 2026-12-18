@@ -22,7 +22,6 @@ export {
   formatDayMonthShortEs,
   formatLongDateEs,
   formatWeekdayDayShortEs,
-  getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   lastNDays,
   parseIsoDateUtcNoon,
@@ -320,11 +319,11 @@ function lookupOrFallback<V>(map: Readonly<Record<string, V>>, key: string, fall
   return Object.hasOwn(map, key) ? (map[key] as V) : fallback;
 }
 
-export function hrvStatusMeta(status: string): { label: string; tone: MetricTone } {
+function hrvStatusMeta(status: string): { label: string; tone: MetricTone } {
   return lookupOrFallback(HRV_STATUS_META, status, UNCLASSIFIED_META);
 }
 
-export function acwrStatusMeta(status: string): { label: string; tone: MetricTone } {
+function acwrStatusMeta(status: string): { label: string; tone: MetricTone } {
   return lookupOrFallback(ACWR_STATUS_META, status, UNCLASSIFIED_META);
 }
 
@@ -356,6 +355,18 @@ export function formatSignedIntegerEs(value: number): string {
   if (rounded > 0) return `+${formatIntegerEs(rounded)}`;
   if (rounded < 0) return `−${formatIntegerEs(Math.abs(rounded))}`;
   return "0";
+}
+
+/** One decimal with an explicit sign; a value that rounds to zero shows «0,0», never «−0,0». */
+export function formatSignedOneDecimalEs(value: number): string {
+  const tenths = Math.round(Math.abs(value) * 10) * Math.sign(value);
+  const magnitude = (Math.abs(tenths) / 10).toLocaleString("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (tenths > 0) return `+${magnitude}`;
+  if (tenths < 0) return `−${magnitude}`;
+  return magnitude;
 }
 
 export function formatFixedEs(value: number, digits: number): string {

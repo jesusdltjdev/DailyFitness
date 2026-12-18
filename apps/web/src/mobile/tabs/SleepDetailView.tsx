@@ -345,7 +345,7 @@ export function SleepDetailView() {
                   {stage.duration}
                 </span>
                 <span className="tabular-nums w-7 text-right text-[11.5px] font-medium text-text-muted">
-                  {stage.pct}%
+                  {stage.pct} %
                 </span>
                 <span className="rounded-full bg-domain-nutrition/8 px-2 py-0.5 text-[10px] font-semibold text-domain-nutrition-ink">
                   {stage.range}

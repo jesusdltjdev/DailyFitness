@@ -29,7 +29,14 @@ export function useModalA11y<T extends HTMLElement>(
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
     openModals.push(dialog);
     if (!dialog.contains(document.activeElement)) {
-      (focusable()[0] ?? dialog).focus();
+      const first = focusable()[0];
+      if (first) {
+        first.focus();
+      } else {
+        // Focusable by script only: the dialog never becomes a Tab stop of its own.
+        if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+        dialog.focus();
+      }
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
