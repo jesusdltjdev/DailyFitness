@@ -3,12 +3,13 @@
 The weeks, their kind (build, deload, taper) and volume factor come from the periodization
 counted back from the race date; the session kind of every weekday comes from the cold-start
 weekly pattern (`week_pattern`), with as many quality days as the week kind and the running
-level allow. The load state only lowers a factor, never raises it. The model that words the
+level allow. From the race date on there is no hard day (`race_day_kind`). The load state only
+lowers a factor, never raises it. The model that words the
 plan cannot change any of this. Pure and deterministic.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from app.domain.cold_start_plan import (
     ColdStartAnswers,
@@ -25,6 +26,7 @@ from app.domain.plan_rules import (
     PLAN_WEEKS,
     WEEK_DAYS,
     level_build_factors,
+    race_day_kind,
     week_volume_factors,
 )
 
@@ -98,6 +100,13 @@ def _quality_days(answers: ColdStartAnswers, week: int, recovery: bool) -> int:
     return min(wanted, rules.max_intensity_days[week])
 
 
+def _around_race(kind: str, week_start: date, weekday: int, answers: ColdStartAnswers) -> str:
+    """No hard day from the race date on (`race_day_kind`)."""
+    if answers.race_date is None:
+        return kind
+    return race_day_kind(kind, (week_start + timedelta(days=weekday) - answers.race_date).days)
+
+
 def build_plan_skeleton(
     answers: ColdStartAnswers, start: date, today: date, ceiling: float
 ) -> PlanSkeleton:
@@ -117,7 +126,10 @@ def build_plan_skeleton(
             _quality_days(answers, period.index, recovery),
             today.weekday() if holds_today else None,
         )
-        kinds = tuple(pattern.get(day, DayKind.REST).value for day in range(WEEK_DAYS))
+        kinds = tuple(
+            _around_race(pattern.get(day, DayKind.REST).value, period.start, day, answers)
+            for day in range(WEEK_DAYS)
+        )
         factor = min(period.volume_factor, ceiling)
         weeks.append(SkeletonWeek(period.index, period.kind, factor, kinds))
     return PlanSkeleton(start, tuple(weeks))
