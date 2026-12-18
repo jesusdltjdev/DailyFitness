@@ -32,7 +32,7 @@ El directorio `apps/api/app/domain/` constituye la **única fuente de verdad mat
    * **Nutrición (importada o introducida desde MacroFactor u otras apps de macros):** `intake_kcal`, `protein_g`, `carbs_g`, `fat_g`.
    * **Antropometría y perfil (autointroducido por el usuario):** `age_years`, `sex`, `height_cm`, `weight_kg`, `ffm_kg` (opcional), `neat_factor`, `goal_delta_kcal`, `target_sleep_hours`.
 5. **Exclusiones explícitas de alcance:** Quedan excluidos los predictores de tiempos de carrera (`VDOT` 5K/10K/21K/42K), las métricas exclusivas de laboratorio (lactato capilar, DEXA obligatorio, calorimetría indirecta, potenciómetros obligatorios), los modelos impulso-respuesta multiparámetro de Banister (`CTL/ATL/TSB` de 42 días) no calibrables en ventanas de 14 días y cualquier umbral diagnóstico clínico (**no-MDR**).
-6. **Convención de redondeo y precisión:** Los cálculos intermedios se ejecutan en coma flotante IEEE-754 (`float`) sin redondeo prematuro. El redondeo se aplica únicamente al construir los objetos de salida: `2` decimales para ratios, porcentajes, `EF`, `LnHRV`, `e1RM` y `ACWR`; `1` decimal para `lpm`, `kcal`, `g`, `TRIMP` y `Fitness Score`; `4` decimales para pesos renormalizados (`active_weights`). El redondeo es siempre *half-up* (`round_half_up`), también en el progreso semanal, el detalle de carrera y los récords de fuerza.
+6. **Convención de redondeo y precisión:** Los cálculos intermedios se ejecutan en coma flotante IEEE-754 (`float`) sin redondeo prematuro. El redondeo se aplica únicamente al construir los objetos de salida: `2` decimales para ratios, porcentajes, `EF`, `LnHRV`, `e1RM` y `ACWR`; `1` decimal para `lpm`, `kcal`, `g`, `TRIMP` y `Fitness Score` (en la app, «Estado físico», 0-100; §2.7); `4` decimales para pesos renormalizados (`active_weights`). El redondeo es siempre *half-up* (`round_half_up`), también en el progreso semanal, el detalle de carrera y los récords de fuerza.
    * **Los umbrales comparan el valor redondeado** (decisión del usuario del 2026-12-08): los estados y guardrails que leen un campo de resultado (`acwr`, `pa_hr_pct`, `monotony_7d`; Sección 4) usan el mismo número que ve la persona. Un `ACWR` real de `1.504` se muestra como `1.50` y **no** dispara `OVERLOAD_SPIKE` (`TC-18`). La regla de «sin redondeo prematuro» afecta a las operaciones intermedias, no a estas comparaciones.
 
 ### 1.2 Mapa de módulos en `apps/api/app/domain/`
@@ -263,7 +263,7 @@ Toda recomendación generada por este módulo corresponde a **planificación pre
 
 ### 2.7 Global Fitness Score (`fitness_score.py`)
 
-Resumen transparente de equilibrio diario sobre `[0.0, 100.0]` con pesos nominales: **Descanso `0.30` · Nutrición `0.30` · Actividad `0.40`**.
+En la app se muestra como «Estado físico» (0-100). Resumen transparente de equilibrio diario sobre `[0.0, 100.0]` con pesos nominales: **Descanso `0.30` · Nutrición `0.30` · Actividad `0.40`**.
 
 #### Normalización estricta de sub-scores (`clamp(x, 0.0, 100.0)`)
 

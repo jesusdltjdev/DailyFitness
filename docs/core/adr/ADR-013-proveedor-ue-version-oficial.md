@@ -107,3 +107,5 @@ Qué lo cambiaría:
 - [ ] Presupuesto diario y tope de TPM ajustados a los límites reales del proveedor.
 - [ ] DPA, retención y subencargados leídos en la fuente oficial; solo entonces se actualiza el README y el aviso del art. 50.
 - [ ] Datos inventados e identificadores fuera de las peticiones, comprobado.
+
+**Actualización 2026-12-18 (modelo de Mistral):** donde §3 dice que `Mistral Small 4` «ya es el valor por defecto `mistral_model`», léase: el valor por defecto es el alias `mistral-small-latest` (`apps/api/app/config.py`), que hoy apunta a Small 4, sin verificar.

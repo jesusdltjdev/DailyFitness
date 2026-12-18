@@ -15,7 +15,7 @@ cd apps/api && APP_ENV=local DATABASE_URL=<url> CORS_ALLOWED_ORIGINS=http://loca
   ENABLE_LIVE_COACH=false uv run uvicorn app.main:app --port 8391 &
 
 # 2. Compilar y servir la web contra esa API (el origen de CORS debe coincidir)
-cd apps/web && VITE_API_BASE_URL=http://localhost:8391 VITE_ENABLE_LIVE_COACH=false pnpm exec vite build
+cd apps/web && VITE_API_BASE_URL=http://localhost:8391 pnpm exec vite build
 pnpm exec vite preview --port 4173 --strictPort &
 
 # 3. Grabar (vídeo .webm y PNG en test-results/, ignorado por git)
@@ -36,4 +36,4 @@ Si el Coach muestra `coach-prescription-error`, la API no admite el origen de la
 | Hoja «Evidencia utilizada» | «Cada recomendación enseña su evidencia: estudios con su DOI. Orientación deportiva, no consejo médico.» |
 | Menú, Elena con sesión no realizada, «Semana reorganizada» y «Entendido» | «Si fallo una sesión, no se acumula carga: el plan la recoloca y avisa de lo que no cambia.» |
 
-**Limitación honesta (al final):** «Es una demo sin estado: no guarda nada y los textos del Coach son *snapshots* precalculados; todavía no hay cuentas ni aplicación nativa.»
+**Limitación honesta (al final):** «Es una demo sin estado: no guarda nada y los textos del Coach son *snapshots* precalculados o, si el modo en vivo está activo, los genera Groq con cifras inventadas; todavía no hay cuentas ni aplicación nativa.»

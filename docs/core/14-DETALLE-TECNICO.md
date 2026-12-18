@@ -17,7 +17,7 @@ Otras lecturas: [recorrido de arquitectura de 10 minutos](00-RECORRIDO-DE-ARQUIT
 
 ## 1. Flujo de una petición
 
-El mismo *frontend* habla con la API de dos formas, según el modo del Coach:
+La web pide la prescripción del día con `prescribe-demo`; el modo Live BYOK solo existe en local y se prueba con un cliente HTTP (la web ya no tiene selector Live):
 
 ```mermaid
 sequenceDiagram
@@ -31,15 +31,14 @@ sequenceDiagram
     participant L as LLM
 
     U->>W: Abre el Resumen
-    W->>A: GET /api/v1/users/{id}/prescription
+    W->>A: POST /api/v1/coach/prescribe-demo
     A->>P: set_config('app.current_user_id', id)
     P-->>A: Snapshot guardado (políticas RLS)
     A-->>W: DailyPrescription con citas
 
     rect rgba(127, 127, 127, 0.12)
-    Note over U,L: Modo Live · solo en local, con ENABLE_LIVE_COACH
-    U->>W: Elige proveedor (y su clave, solo en memoria)
-    W->>A: POST /api/v1/coach/prescribe<br/>X-LLM-Provider · X-LLM-API-Key
+    Note over U,L: Modo Live BYOK · solo en local (APP_ENV=local), con ENABLE_LIVE_COACH
+    U->>A: Cliente HTTP local (p. ej. curl)<br/>POST /api/v1/coach/prescribe<br/>X-LLM-Provider · X-LLM-API-Key
     A->>P: Biometría, cargas, historial
     A->>D: Métricas, zonas, nutrición
     A->>G: invoke(CoachContext)
@@ -47,9 +46,11 @@ sequenceDiagram
     G->>L: Prompt con métricas sin identificadores
     L-->>G: Borrador JSON
     G-->>A: Borrador validado o fallback
-    A-->>W: DailyPrescription (source_mode = live_byok)
+    A-->>U: DailyPrescription (source_mode = live_byok)
     end
 ```
+
+Con `ENABLE_LIVE_DEMO` activo, `prescribe-demo` genera antes en vivo con Groq (cifras inventadas, con presupuesto y gobernador TPM) y solo cae al *snapshot* ante cualquier negativa: secuencia completa en [ARQUITECTURA §2](ARQUITECTURA_DIAGRAMAS.md#2-secuencia-de-prescribe-demo-snapshot-frente-a-modo-en-vivo).
 
 ## 2. Grafo del Coach (LangGraph)
 
@@ -66,13 +67,15 @@ flowchart TD
     subgraph N4["<b>④ coach_and_guardrail</b> · app/agent/coach.py"]
         direction TB
         DRAFT["LLM redacta un borrador JSON<br/>con esquema forzado"]
-        CHECK{"check_draft<br/>¿respeta seguridad, catálogo,<br/>nivel y citas?"}
+        CHECK{"check_draft + cifras y términos<br/>¿respeta seguridad, catálogo,<br/>nivel y citas?"}
         OK(["accepted / repaired"])
+        TR(["trimmed<br/>sin las frases sin cita"])
         FB(["fallback determinista<br/>session_plans.fallback_draft"])
         DRAFT --> CHECK
         CHECK -- "sí" --> OK
         CHECK -- "no · 1.er intento:<br/>se reenvían las violaciones" --> DRAFT
-        CHECK -- "no · 2.º intento" --> FB
+        CHECK -- "no · 2.º intento,<br/>solo cifras o términos sin cita" --> TR
+        CHECK -- "no · 2.º intento,<br/>otro fallo" --> FB
     end
 
     BUILD["<b>assemble_prescription</b><br/>el código calcula FC, cargas, duración y nutrición"]
@@ -85,7 +88,7 @@ Los *flags* del nodo ① son vinculantes y la decisión final aplica el límite 
 
 | *Flag* | Cuándo se activa (resumen) | Límite |
 | :--- | :--- | :--- |
-| `SEVERE_BIOMETRIC_ANOMALY` | VFC en estado crítico con FC en reposo ≥ +12 lpm, o < 4 h de sueño con la peor valoración de la sesión anterior | Descanso |
+| `SEVERE_BIOMETRIC_ANOMALY` | VFC en estado crítico y, además, FC en reposo ≥ +12 lpm o < 4 h de sueño con la peor valoración de la sesión anterior | Descanso |
 | `VETO_Z4_Z5` | < 5 h de sueño, FC en reposo ≥ +10 lpm o última sesión con RPE ≥ 9, entre otras señales de mala recuperación | Z1, RPE ≤ 3 |
 | `OVERLOAD_SPIKE` | ACWR > 1,5 con RPE ≥ 9 o monotonía semanal > 2 | Z2, RPE ≤ 6, −20 % volumen |
 | `MODULATE_TO_Z2` | VFC moderadamente suprimida o deriva cardíaca, sin vetos más graves | Z2, RPE ≤ 6, −20 % volumen |
@@ -184,7 +187,7 @@ El esquema completo, los roles y las funciones de búsqueda están en [`docs/bac
 
 ## 5. Canal de calidad y entrega
 
-Ningún cambio llega a `main` sin pasar las cinco comprobaciones obligatorias, y ninguno llega a producción sin una aprobación manual.
+Ningún cambio llega a `main` sin pasar las cinco comprobaciones obligatorias, y ninguno llega a producción sin una aprobación manual. `ci.yml` tiene seis *jobs*: los cinco obligatorios y `docs` (enlaces de la documentación, informativo). En un PR que solo cambia documentación, `api`, `web` y `compose` se ejecutan pero se saltan sus pasos pesados ([doc 07 §4](../infra/07-TESTING_AND_CI.md)).
 
 ```mermaid
 flowchart LR
@@ -193,7 +196,7 @@ flowchart LR
     subgraph CI["ci.yml · checks obligatorios del ruleset de main"]
         direction TB
         C1["api<br/>Ruff · Pytest · dominio ≥ 90 %"]
-        C2["web<br/>Biome · tsc · Vitest · build"]
+        C2["web<br/>Biome · tsc · Vitest · build · size"]
         C3["contracts<br/>OpenAPI ↔ cliente TS"]
         C4["compose<br/>stack completo + Playwright E2E"]
         C5["privacy<br/>guarda de datos y secretos"]
@@ -235,7 +238,7 @@ Con el modelo real y 10 perfiles, 7 borradores se aceptaron a la primera, 3 tras
 - *Hit Rate@5* discrimina poco: con *embeddings* sin significado también pasa.
 - Con 63 filas (47 antes de los objetivos de carrera), PostgreSQL recorre la tabla sin usar HNSW. Con vectores sintéticos de 384 dimensiones (el peor caso) el *recall@10* con `ef_search` 100 fue 1,000 con 47 filas, 0,998 con 1 000, 0,589 con 10 000 y 0,237 con 50 000; el índice solo se usa a partir de unas 10 000 filas. Con el corpus real y el hardware de Neon no está medido ([§7.6](../backend/08-RAG_ARCHITECTURE_EVAL.md)).
 
-Ninguna de estas ejecuciones usó un proveedor en la nube. Con Groq (`openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18) se midieron 11 de 14 perfiles: 11/11 en seguridad, citas del corpus y *Hit Rate@5*, p95 de 2,2 s, pero **solo 2/11 con las citas respaldadas por el texto** (el modelo local, 7/14 con `qwen3.5-9b-coach` y 9/14 con `qwen4-swift` tras el control de zonas y tipos de sesión de #400, [doc 08 §7.11](../backend/08-RAG_ARCHITECTURE_EVAL.md)); tabla en [doc 08 §7.10](../backend/08-RAG_ARCHITECTURE_EVAL.md).
+Ninguna de estas ejecuciones usó un proveedor en la nube. Con Groq (`openai/gpt-oss-20b`, 2026-12-16 a 2026-12-18) se midieron 11 de 14 perfiles: 11/11 en seguridad, citas del corpus y *Hit Rate@5*, p95 de 2,2 s, pero **solo 2/11 con las citas respaldadas por el texto**, medido antes de #400. Como referencia local, con la misma convención (casos respaldados sobre casos con términos clave): 10/13 con `qwen3.5-9b-coach` tras §7.9 (mismo *prompt* que Groq) y 9/10 y 9/9 con `qwen4-swift` tras el control de zonas y tipos de sesión de #400 (9 de los 14 perfiles, [doc 08 §7.11](../backend/08-RAG_ARCHITECTURE_EVAL.md)); tabla y convención en [doc 08 §7.10](../backend/08-RAG_ARCHITECTURE_EVAL.md).
 
 ## 7. Arranque local: comprobaciones y opciones
 
@@ -266,9 +269,9 @@ En local, Compose activa además el **Modo Live**. Para verlo como la demo públ
 
    La contraseña es el valor local desechable de `compose.yaml`.
 
-2. Elige el modelo en el selector **Live** de la web:
+2. La web ya no tiene selector Live: el modo BYOK local se prueba con `curl` contra `POST /api/v1/coach/prescribe` y las cabeceras `X-LLM-Provider`/`X-LLM-API-Key` (solo `APP_ENV=local`).
    - **Local:** por defecto se usa Ollama en el equipo anfitrión. Indica en `COMPOSE_LLM_LOCAL_MODEL` un modelo que tengas instalado.
-   - **Gemini u OpenAI:** introduce tu propia clave. Se mantiene solo en la memoria de la pestaña.
+   - **Gemini u OpenAI:** tu propia clave va solo en la cabecera de esa petición; no se guarda.
 
 ### Perfil personal con Garmin (opcional, solo local)
 

@@ -14,9 +14,10 @@ flowchart LR
   API --> PG
   Snap["Snapshots del modelo local<br/>db/seed_demo_prescriptions.sql"] --> PG
   Local["qwen3.5-9b-coach (Ollama)<br/>solo en local"] -.->|"generate_demo_snapshots.py"| Snap
+  API -.->|"prescribe-demo, solo si ENABLE_LIVE_DEMO"| Groq["Groq (EE. UU.)<br/>cifras inventadas"]
 ```
 
-Los 4 nodos del grafo (`app/agent/graph.py`): `evaluate_safety_guardrails` → `synthesize_queries` → `retrieve_evidence` → `coach_and_guardrail`. En producción no hay LLM en las peticiones ([ADR-005](adr/ADR-005-demo-precomputed-local-llm-snapshots.md)).
+Los 4 nodos del grafo (`app/agent/graph.py`): `evaluate_safety_guardrails` → `synthesize_queries` → `retrieve_evidence` → `coach_and_guardrail`. En producción, `POST /api/v1/coach/prescribe-demo` llama a Groq con cifras inventadas si `ENABLE_LIVE_DEMO` está activo ([ADR-013](adr/ADR-013-proveedor-ue-version-oficial.md), [ADR-014](adr/ADR-014-presupuesto-diario-compartido-demo-en-vivo.md), [ADR-015](adr/ADR-015-gobernador-tpm-y-respaldo-con-snapshot.md)); si está apagado o hay cualquier negativa, sirve el *snapshot* guardado ([ADR-005](adr/ADR-005-demo-precomputed-local-llm-snapshots.md)).
 
 ## 2. Los 5 *guardrails* y dónde se aplican
 
@@ -26,7 +27,7 @@ Los 4 nodos del grafo (`app/agent/graph.py`): `evaluate_safety_guardrails` → `
 | Sin claves BYOK persistidas | `app/agent/llm.py`, `app/api/coach.py` (la clave solo viaja en la petición) | `tests/unit/test_coach_agent.py::test_client_errors_never_carry_the_key` |
 | Filas Demo de solo lectura | Función `guard_demo_immutability` y RLS en `db/migrations/001_initial_schema.sql`; *endpoints* de la demo sin escritura | `tests/integration/test_db_schema_rls.py::test_db01_demo_insert_is_rejected`, `tests/integration/test_cu08_plans_advance.py::test_valid_inputs_answer_and_write_nothing` |
 | Solo HNSW, nunca IVFFlat | `idx_knowledge_chunks_embedding_hnsw` en `001_initial_schema.sql`; *embeddings* sin conexión en `scripts/ingest_knowledge.py` (`query_template_embeddings`) | `tests/integration/test_db_schema_rls.py::test_db06_only_hnsw_vector_indexes_exist` |
-| Aviso Art. 50 y frontera no-MDR | `MOBILE_AI_NOTICE` (`apps/web/src/mobile/types.ts`) y `BRIEFING_AI_NOTICE` en la vista móvil; vetos de seguridad en `app/domain/safety_guardrails.py` y `app/agent/output_guardrails.py` | `apps/web/src/App.test.tsx` (comprueba `AI_NOTICE`), `tests/unit/domain/test_guardrails_and_purity.py::test_each_veto_trigger_alone_caps_at_z1`, `tests/unit/test_coach_agent.py::test_output_guardrails_reject_unsafe_drafts` |
+| Aviso Art. 50 y frontera no-MDR | `MOBILE_AI_NOTICE` (`apps/web/src/mobile/types.ts`) y `BRIEFING_AI_NOTICE` en la vista móvil; vetos de seguridad en `app/domain/safety_guardrails.py` y `app/agent/output_guardrails.py` | `apps/web/src/mobile/__tests__/CoreTabs.test.tsx` (`MOBILE_AI_NOTICE`) y `BriefingFlow.test.tsx` (`BRIEFING_AI_NOTICE`), `tests/unit/domain/test_guardrails_and_purity.py::test_each_veto_trigger_alone_caps_at_z1`, `tests/unit/test_coach_agent.py::test_output_guardrails_reject_unsafe_drafts` |
 
 Además, el dominio no importa FastAPI, SQL ni LLM: `tests/unit/domain/test_guardrails_and_purity.py::test_domain_imports_only_pure_modules`.
 
@@ -41,7 +42,7 @@ La maqueta calcula con respuestas que el navegador guarda; la API no escribe nad
 5. Recolocar una sesión perdida: `POST /api/v1/plans/replace-missed` (`CU-10`).
 6. Recalcular nutrición: `POST /api/v1/nutrition/recalculate` (`CU-05`, `app/api/nutrition.py`).
 
-La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts` (publicado en `v0.4.0`). Desde `v0.5.0` llama además al paso 6, a `GET /api/v1/users/{id}/dashboard` (`CU-01`) y a `GET /api/v1/users/{id}/prescription` (`CU-04`). El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
+La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDataSource.ts` (publicado en `v0.4.0`). Desde `v0.5.0` llama además al paso 6, a `GET /api/v1/users/{id}/dashboard` (`CU-01`) y a `POST /api/v1/coach/prescribe-demo` (`CU-04`; en vivo o *snapshot*). El Coach en vivo (`POST /api/v1/coach/prescribe`) responde `403 LIVE_COACH_DISABLED` salvo en local (`tests/unit/test_live_coach_flag.py`).
 
 ## 4. Cómo verificar cada afirmación en 1 minuto
 
@@ -60,8 +61,8 @@ La maqueta móvil llama a los pasos 2 a 5 desde `apps/web/src/mobile/data/apiDat
 ## 5. Lo que NO está construido
 
 - Cuentas de usuario, Apple Salud, Health Connect, app móvil nativa ([ADR-003](adr/ADR-003-mobile-react-native-final-app.md), solo diseño), modo oscuro, envío de sesiones al reloj y edición manual del plan.
-- Proveedores de IA en la nube: la demo usa Groq y se comprobó con una ejecución real en producción (2026-12-14, una llamada al proveedor); ninguno se ha medido a escala ni evaluado con `eval-rag`, que solo se hizo con el modelo local (README, «Sin verificar»).
+- Proveedores de IA en la nube: la demo usa Groq y se comprobó con una ejecución real en producción (2026-12-14, una llamada al proveedor). Groq se evaluó con `eval-rag` en 11 de 14 perfiles (2026-12-16 a 18): 11/11 en seguridad, citas del corpus y *Hit Rate@5*, pero solo 2/11 con citas respaldadas por el texto, medido antes de #400 (doc 08 §7.10); no se ha medido a escala (README, «Sin verificar»).
 - La precisión del índice HNSW con el corpus real no está medida: con 63 filas PostgreSQL recorre la tabla; a escala solo hay medidas con vectores sintéticos (doc 08 §7.6).
-- Las citas existen pero no siempre respaldan el texto (doc 08 §7.5).
+- Las citas existen pero no siempre respaldan el texto: la comprobación es léxica (doc 08 §7.5, §7.9 y §7.11); el juez semántico de citas está pendiente (#403).
 - La web no tiene pantalla para generar un plan nuevo; el plan de 4 semanas del modelo local periodiza mal (README, «Limitaciones conocidas»).
 - Las trazas a Langfuse solo se probaron con un transporte simulado.

@@ -2,13 +2,13 @@
 
 - **Estado:** Vigente
 - **Versión:** 1.2
-- **Última revisión:** 2026-12-08
+- **Última revisión:** 2026-12-18
 - **Responsable:** `jesusdltjdev`
 
 | Campo | Valor |
 | :--- | :--- |
 | **Documento** | `docs/backend/03-DATABASE_SCHEMA_RLS.md` |
-| **Estado** | Congelado (Fase 0 — Single Source of Truth de Persistencia y RAG) |
+| **Estado** | Vigente (fuente única de persistencia y RAG; migraciones 001-017) |
 | **Motor & Hosting** | Neon Free (`PostgreSQL 17`, región **UE**, PgBouncer *transaction pooling*) + Docker Compose local (`compose.yaml`) |
 | **Consumidor** | `apps/api` (FastAPI + Psycopg 3 en Vercel Functions, región `fra1` Fráncfort) |
 | **Extensión Vectorial** | `pgvector 0.8.7` — Índice **HNSW únicamente** (`vector(384)`, `vector_cosine_ops`, `hnsw.iterative_scan`) · **Veto absoluto a `IVFFlat`** |
@@ -1037,13 +1037,14 @@ Para cumplir `RF-01` (prescripciones Demo generadas por nuestro **propio grafo `
 
 Antes de la corrección: `demo-doble` no tenía descarga (6 semanas de carga planas antes de la primera) y `demo-optimo` y `demo-doble` tenían 0 días de calidad en las semanas 2-4 (días de calidad 2/0/0/0 y 1/0/0/0). Ahora el tramo inicial largo lleva su propia descarga (ADR-012, aclaración) y el patrón semanal coloca 1 día de calidad por semana (2 para experimentados con 5 o más días de carrera) sin dos días duros seguidos; si la semana no admite a la vez la tirada larga, el día de calidad y dos días de gimnasio pesado (7 días admiten como mucho 3 días duros separados), el día de gimnasio pesado que choca pasa a ser una sesión ligera de tren superior (ADR-012, aclaración del día de gimnasio ligero), así que `demo-optimo` y `demo-doble` vuelven a tener 2 días de gimnasio en las semanas 2-4 (antes 1): uno pesado y uno ligero, que no cuenta como día duro y gasta menos (`demo-optimo` 312 y 195 kcal, `demo-doble` 260 y 163 kcal). La semana 1 incluye historial. Los 4 planes siguen aceptados a la primera. Fallos explicados: en `demo-optimo` y `demo-fatiga` la tirada larga del domingo de la semana 1 no cabe (el historial obliga a un día de descanso o ya hubo tirada larga esa semana). Ninguna carrera cae dentro de las 4 semanas, así que no se exige puesta a punto.
 
-### 6.1 Matriz de los 4 Usuarios Sembrados (`seed_base.sql`)
+### 6.1 Matriz de los 5 usuarios sembrados: 4 Demo + perfil personal local (`seed_base.sql`)
 
 | `user_id` | `is_demo` | `is_personal` | Antropometría / Basal | Estado del Día 14 (`D0`) | Variantes en `daily_prescriptions` (`precalculated`) |
 | :--- | :---: | :---: | :--- | :--- | :--- |
 | **`demo-optimo`** | `true` | `false` | `39a · female · 57.6 kg · 163 cm · ffm 45.1 kg · HR 54/185 · neat 1.35 · rmssd` | Sueño `7.86 h` (`91 %`), VHR `62 ms`, RHR `54 lpm`, `ACWR 1.08`, `sRPE 6`, rating `4/5`, *Fitness Score* `88/100` | 1) `planned_workout`: Calidad Umbral `Z4` `50 min` (`2246.5 kcal`, `373 g CH`) · 2) `total_rest`: Descanso total (`1766.5 kcal`, `202 g CH`) |
 | **`demo-fatiga`** | `true` | `false` | `42a · male · 82.7 kg · 185 cm · ffm 70.1 kg · HR 56/180 · neat 1.45 · rmssd` | Sueño `4.46 h` (`67 %`), VHR `32 ms` (`< SWC2`), RHR `66 lpm` (`+9.4 lpm`), `ACWR 1.56`, `sRPE 9`, rating `2/5`, *Fitness Score* `45/100` | 1) `planned_workout`: Guardrail `VETO_Z4_Z5` + `OVERLOAD_SPIKE` → Descanso / Movilidad `Z1` (`2682.9 kcal`) · 2) `total_rest`: Descanso total (`2682.9 kcal`) |
 | **`demo-doble`** | `true` | `false` | `27a · female · 67.9 kg · 174 cm · ffm 54.2 kg · HR 60/186 · neat 1.45 · rmssd` | Sueño `7.19 h` (`86 %`), VHR `83 ms`, RHR `60 lpm`, `ACWR 1.17`, `sRPE 6`, rating `4/5`, *Fitness Score* `82/100` | 1) `planned_workout`: Doble Sesión (`Z2 45 min` + Fuerza Tren Superior, `HYBRID_SPACING` por la pierna + carrera `> 60 min` de `D-1`, `2846.9 kcal`, `476 g CH`) · 2) `total_rest`: Descanso total (`2096.9 kcal`, `238 g CH`) |
+| **`demo-inicio`** | `true` | `false` | `32a · male · 77.9 kg · 176 cm · ffm 60.0 kg · HR 66/184 · neat 1.45 · rmssd` · principiante, objetivo 5K sin fecha de carrera | Sin cifras KPI fijadas en pruebas (perfil principiante; `test_cu01_demo_metrics.py` lo usa en el historial semanal) | 1) `planned_workout` · 2) `total_rest` (regenerados el 2026-12-18 con `qwen4-swift`, ver cabecera de `seed_demo_prescriptions.sql`) |
 | **`personal-garmin`** | `false` | `true` | Perfil personal real (oculto en producción vía `ENABLE_PERSONAL_PROFILE=false`) | Sincronizado bajo demanda en `APP_ENV=local` vía **Garmin Personal API** (`source_device` real preservado) | Ejecutado y persistido solo en local (`source_mode = 'live_byok'`) |
 
 ### 6.2 Contenido y Convenciones de `apps/api/db/seed_base.sql`
@@ -1059,20 +1060,21 @@ El archivo se genera con `apps/api/scripts/build_demo_seed.py` y no se edita a m
 ## 7. Orden Canónico de Inicialización (Local y Neon UE)
 
 ```bash
-# 1. Aplicar migraciones de esquema, índices HNSW, funciones RRF y RLS (rol dailyfitness_owner)
-psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/001_initial_schema.sql
-psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/002_planned_session.sql
-psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/migrations/003_planned_session_kind.sql
+# 1. Aplicar las 17 migraciones en orden: esquema, índices HNSW, funciones RRF y RLS (rol dailyfitness_owner).
+#    Es lo que hace CI. En Neon, scripts/setup_database.py (en apps/api) hace los pasos 1, 3 y la carga del 4, sin el perfil personal.
+for f in apps/api/db/migrations/*.sql; do
+  psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f "$f"
+done
 
-# 2. Ingestar los 15-25 documentos de knowledge/ + plantillas deterministas (embeddings locales 384d)
+# 2. Ingestar los 24 documentos de knowledge/ (63 fragmentos) + plantillas deterministas (embeddings locales 384d)
 uv run --directory apps/api --group ingest python scripts/ingest_knowledge.py
 
-# 3. Sembrar los 4 usuarios y sus 14 días coherentes
+# 3. Sembrar los 4 perfiles Demo (y el personal, solo local) con su historial
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/seed_base.sql
 
-# 4. Generar snapshots RAG reales (planned_workout + total_rest) con LangGraph y cargarlos en BD
-#    (clave BYOK en SNAPSHOT_LLM_API_KEY dentro de .env; nunca se imprime ni se guarda)
-uv run --directory apps/api --env-file ../../.env python scripts/generate_demo_snapshots.py --provider gemini
+# 4. Generar snapshots RAG reales (planned_workout + total_rest) con LangGraph y el modelo local
+#    (Ollama, qwen3.5-9b-coach, ADR-005; LLM_LOCAL_BASE_URL y LLM_LOCAL_MODEL en el entorno del proceso)
+uv run --directory apps/api python scripts/generate_demo_snapshots.py --provider local_openai_compatible
 psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f apps/api/db/seed_demo_prescriptions.sql
 ```
 

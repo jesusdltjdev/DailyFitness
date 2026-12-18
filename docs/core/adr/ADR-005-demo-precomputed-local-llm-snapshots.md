@@ -1,6 +1,6 @@
 # ADR-005: Demo servida desde snapshots precalculados con modelo local (`qwen3.5-9b-coach`), sin LLM en tiempo de petición
 
-- **Estado:** Aceptado (enmienda `RF-09` para la demo pública)
+- **Estado:** Aceptado, enmendado por `ADR-013`, `ADR-014` y `ADR-015` (enmienda `RF-09` para la demo pública; nota 2026-12-18)
 - **Fecha:** 2026-12-07
 - **Responsable:** `jesusdltjdev`
 - **Referencias:** PR #14, PR #30 (`feat: public demo without BYOK/Live, local Live on Ollama`), PR #51, PR #66, PR #108, `docs/backend/08-RAG_ARCHITECTURE_EVAL.md`, `docs/core/02-REQUIREMENTS_AND_USE_CASES.md`, `docs/core/10-STRUCTURED_TRAINING_PLAN.md`.
@@ -29,3 +29,10 @@ Servir las prescripciones diarias y los planes de 4 semanas de los tres perfiles
 
 - **Positivas:** cero coste de inferencia en la demo pública, cero claves de IA en Vercel, latencia baja y determinismo reproducible para evaluación y pruebas E2E.
 - **Compromisos:** cualquier cambio en los datos Demo, el contrato del plan (`RF-14`) o los *prompts* exige regenerar `seed_demo_prescriptions.sql` en local con Ollama y resembrar Neon antes de publicar; además, las métricas de `eval-rag` con proveedor cloud real siguen pendientes de verificación (`doc 08`).
+
+## Actualización 2026-12-18
+
+- Las rutas reales son `POST /api/v1/coach/prescribe` y `POST /api/v1/training-plan/generate` (las de §Decisión con `/users/{user_id}/` no existen en `openapi.json`).
+- Desde `v0.5.0` la web no tiene conmutador *Live* ni modal BYOK, y `VITE_ENABLE_LIVE_COACH` ya no existe; el modo BYOK solo se usa por API en local.
+- Hay 4 perfiles Demo: se añadió `demo-inicio` (principiante, 5K).
+- La demo pública puede generar en vivo con Groq mediante `POST /api/v1/coach/prescribe-demo` (`ADR-013`, `ADR-014`, `ADR-015`). El *snapshot* sigue siendo el valor por defecto (con `ENABLE_LIVE_DEMO` apagado) y el respaldo ante cualquier negativa; por eso esta decisión sigue aceptada y solo cambia la cláusula «sin LLM en tiempo de petición».

@@ -1,6 +1,6 @@
 # ADR-004: Alojamiento en Vercel Hobby y Neon Free para web y API (descarte de Google Cloud)
 
-- **Estado:** Aceptado (enmienda el alojamiento de `apps/api` definido en `ADR-002`)
+- **Estado:** Aceptado, enmendado (enmienda el alojamiento de `apps/api` definido en `ADR-002`; despliegue actualizado el 2026-12-18)
 - **Fecha:** 2026-12-07
 - **Responsable:** `jesusdltjdev`
 - **Referencias:** PR #65 (`ci: host the API on Vercel in Frankfurt`), `docs/core/adr/ADR-002-web-mvp-react-fastapi-langgraph.md` (enmienda 2026-12-07), `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md`, `docs/history/GLOBAL_LOG.md`, `apps/api/vercel.json`.
@@ -29,3 +29,7 @@ Alojar tanto el front-end (`apps/web`, `https://dailyfitness-sigma.vercel.app`) 
 
 - **Positivas:** coste cero real en producción, baja latencia entre `fra1` y Neon UE, un único proveedor de despliegue con HTTPS/HSTS y *previews* protegidas, y separación limpia entre `main` y las publicaciones.
 - **Compromisos:** el despliegue queda sujeto a los límites del plan Vercel Hobby (tamaño de petición, 1 regla de *rate limit* en *firewall*, límite diario de despliegues) y las actualizaciones de esquema o *seeds* en Neon deben ejecutarse manualmente antes o después de publicar.
+
+## Actualización 2026-12-18
+
+Desde `v0.2.0` el despliegue va por `.github/workflows/deploy.yml` (lanzamiento manual, entorno `production` con aprobación: migraciones y *seed* en Neon, API, web y pruebas de humo); ya no se hace con `vercel deploy --prod` desde un clon local. Procedimiento y *rollback*: `docs/infra/12-DEPLOYMENT_SECURITY_AUDIT.md` §6.

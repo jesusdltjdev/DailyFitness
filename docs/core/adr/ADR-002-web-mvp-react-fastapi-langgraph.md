@@ -3,7 +3,7 @@
 | Campo | Valor |
 | :--- | :--- |
 | **ID** | `ADR-002` |
-| **Estado** | **Aceptado** (Alcance activo — Web MVP) |
+| **Estado** | **Aceptado** (Alcance activo — Web MVP), enmendado por `ADR-004`, `ADR-005`, `ADR-011` y `ADR-013` (nota 2026-12-18) |
 | **Fecha** | 2026-12-05 |
 | **Relación con otros ADRs** | La app móvil final se define en `ADR-003`, que sustituye a `ADR-001`. Este ADR sigue vigente para el MVP web. |
 | **Alcance** | Monorepo Web MVP (`apps/web`, `apps/api`, `knowledge/`, `compose.yaml`, `.github/workflows/ci.yml`) |
@@ -188,3 +188,5 @@ flowchart LR
 ---
 
 **Actualización (2026-12-18, gráficos):** este ADR sigue citando **Recharts** (diagrama de §3 y tabla de §4), pero la dependencia se retiró el 2026-12-14 (#248, `chore/legacy-prune-deps`) al desaparecer la app de escritorio: las gráficas de la maqueta móvil son SVG propio, sin librería de gráficos. El resto de las decisiones de capa sigue vigente; el texto de arriba se conserva como registro histórico.
+
+**Actualización 2026-12-18 (versiones, alojamiento y claves):** las versiones de §4 son las de la decisión; las vigentes están en `apps/web/package.json` y `apps/api/pyproject.toml` (por ejemplo, FastAPI `>=0.167.0`, LangGraph `>=1.3.2`, Biome `^2.6.10`). Cloud Run quedó sustituido por Vercel (`ADR-004`). El modal BYOK y el conmutador *Live* ya no existen en la web (`ADR-011`; BYOK solo por API en local). La demo en vivo usa una clave de servidor de Groq (`ADR-013`), así que «0 claves en servidor» ya no rige para la demo. El texto de arriba se conserva como registro histórico.
