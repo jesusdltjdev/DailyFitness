@@ -34,7 +34,7 @@ Live now · no sign-up, nothing to install · invented demo data only · the app
 
 1. Open the **[live demo](https://dailyfitness-sigma.vercel.app)** (Carlos, a hybrid athlete, is pre-selected).
 2. Tap **Briefing de hoy** and step to the Coach slide, then **Ver evidencia utilizada**: the studies behind the advice.
-3. Pick **Sofía · Veto de seguridad** and open the briefing: a 4 h 45 m night and an 18 % HRV drop force a rest day, and the AI cannot override it.
+3. Pick **Sofía · Veto de seguridad** and open the briefing: a 4 h 28 m night and a 32 % HRV drop force a rest day, and the AI cannot override it.
 
 Guided tour: [Pruébala en un minuto](#pruébala-en-un-minuto).
 
@@ -149,7 +149,7 @@ La maqueta se conecta al *back-end* caso de uso a caso de uso ([estado](#estado-
 
 ### Un mal día: el veto de seguridad
 
-<img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 45 minutos, variabilidad cardíaca crítica, sobrecarga de entrenamiento y descanso obligatorio por veto" width="100%"/>
+<img src="docs/assets/screenshots/movil-veto.webp" alt="Briefing con veto de seguridad: sueño de 4 horas 28 minutos, variabilidad cardíaca crítica de 32 ms, sobrecarga de entrenamiento y descanso obligatorio por veto" width="100%"/>
 
 <details>
 <summary><strong>Ver el alta inicial y la pestaña Salud</strong></summary>
