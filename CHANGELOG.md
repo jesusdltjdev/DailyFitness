@@ -8,6 +8,10 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 
 - **Recorrido de 60 s y «Acerca del proyecto» en la vitrina de la demo**: en portátil, un botón del encabezado abre 4 pasos guiados (Coach con «Ver evidencia utilizada» resaltada, regla de veto por fatiga, sesión perdida sin acumular y plan de Entreno) que cambian de perfil y de vista con el estado existente, sin backend; en móvil, «¿Qué mirar?» abre los mismos pasos en una hoja. Se cierra con Escape y el cierre se recuerda solo en `sessionStorage`. El panel lateral añade el bloque «Acerca del proyecto» (enlaces al repositorio y al README, versión y autoría por usuario de GitHub).
 
+### Documentación
+
+- **La primera pantalla del README vende el proyecto en inglés** (resumen en inglés arriba, el resto sigue en español): frase de presentación, botón de la demo en vivo, GIF de 21 s (`demo-corto.gif`, 1,1 MB) con el recorrido Resumen, briefing, Coach con «Ver evidencia utilizada» y Entreno, bloque «Try it in 30 seconds», «What I built» con cifras, *stack* en palabras clave y tres capturas de `v0.6.2` (`movil-vistazo.webp`). El aviso del art. 50 y los límites quedan a la vista arriba; el detalle anterior baja a «English summary» y a la guía en español. Capturas, grabación de 60 s y la insignia de la demo se han vuelto a tomar con el código de `v0.6.2` (datos inventados).
+
 ### Corregido
 
 - **Detalles vistos en el recorrido de reclutador sobre producción** (probador local, 2026-12-18): los nombres de escenario de la vitrina ya no se cortan a media palabra («Elena · Sesión no reali…»), pasan a dos líneas; el chip de objetivo de Nutrición muestra la unidad («Mantenimiento · ±0 kcal», «Volumen · +250 kcal») en lugar de un «0» suelto.
