@@ -12,6 +12,7 @@ from app.api.coach import PrescribeRequest, pooled_retriever, require_live_coach
 from app.api.users import AppSettings, Pool, UserId
 from app.db.history import fetch_history
 from app.db.session import rls_transaction
+from app.db.training_goal import fetch_training_goal
 from app.db.training_plans import fetch_latest_training_plan, upsert_training_plan
 from app.services.athlete_levels import refresh_levels
 from app.services.training_plan import build_plan_inputs
@@ -68,6 +69,7 @@ def generate_plan(
         # The plan uses the levels as of the latest data (demo levels stay fixed).
         refresh_levels(conn, body.user_id)
         history = fetch_history(conn, body.user_id)
+        goal = fetch_training_goal(conn, body.user_id)
     if history is None or not history.biometrics:
         raise HTTPException(404, "PROFILE_NOT_FOUND")
     if history.user.is_demo:
@@ -75,7 +77,7 @@ def generate_plan(
 
     try:
         run = generate_training_plan(
-            build_plan_inputs(history),
+            build_plan_inputs(history, goal),
             retrieve=pooled_retriever(pool),
             llm=llm,
             source_mode="live_byok",

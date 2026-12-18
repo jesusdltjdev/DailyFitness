@@ -122,6 +122,7 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 | `REST_REQUIRED` | Entrenamiento en día de descanso planificado u obligatorio |
 | `P0_FLAG` | Estado distinto de `rest`/`active_recovery` con un *flag* crítico |
 | `P0_RECOVERY` | Con un *flag* crítico (P0), recuperación activa por encima de `Z1`; su duración la limita `VOLUME` a 20 min como máximo y nunca más que el recorte del *flag* de volumen más suave (auditoría 2026-12-18, O-2; la tabla de límites del doc 02 no cambia) |
+| `UNAVAILABLE_DAY` | Solo en el plan de 4 semanas (sus demás reglas, en doc 10 §4): una sesión en un día que el deportista no entrena según su objetivo guardado; se repara a descanso (auditoría 2026-12-18, F-013) |
 | `PLAN_OVER_CEILING` | `maintain_plan` cuando el plan supera el tope |
 | `VOLUME` | Una sesión más larga que la prevista menos la reducción (con un *flag* P0: como mucho 20 min y al menos un 20 % menos que la prevista, para que una decisión peor nunca permita más volumen) |
 | `HYBRID_SPACING` | Ejercicios de pierna |
