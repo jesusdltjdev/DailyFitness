@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Recorrido de 60 s y «Acerca del proyecto» en la vitrina
+- Claude Code (worker), rama `feat/showcase-tour`: carpeta `src/mobile/tour/` (`tourSteps.ts`, `useShowcaseTour.ts`, `ShowcaseTour.tsx`, `AboutProject.tsx`). En portátil, botón «Recorrido de 60 s» en el encabezado (mismo tamaño antes y después de cerrarlo: sin salto de diseño) con ventana no modal de 4 pasos; en móvil, «¿Qué mirar?» abre una hoja (`useModalA11y`) con los mismos pasos. Cada paso usa el estado existente: `switchScenario` (solo si cambia de perfil), `setActiveTab` y `setOverlay`, que ahora admite `startSlide` (`MockStoreState.briefingStartSlide`) para abrir el briefing en la diapositiva del Coach (`db04b`) o de la decisión (`db05`); `PhoneScreenContent` le pone `key` para que cambiar de paso monte un briefing nuevo. El paso 1 dibuja un aro estático sobre «Ver evidencia utilizada» (`data-tour` + regla en `index.css`, sin animación). Cerrar (Escape o ×) se recuerda solo en `sessionStorage` (`dailyfitness.tour.dismissed`). `AboutProject` (en el panel de pruebas y en el menú móvil): una línea sobre el proyecto, enlaces a GitHub y README, versión de `package.json` y autoría solo con el usuario de GitHub. Pruebas: `ShowcaseTour.test.tsx` (7) y `e2e/showcase-tour.spec.ts` (2); el *chunk* de entrada crece unos 2,4 kB gzip.
+
 ## [2026-12-18] — Pie del perfil con la versión real (auditoría Penpot ↔ maqueta)
 - Claude Code (worker), rama `fix/web-profile-footer-version`: el pie de Perfil y ajustes decía `DailyFitness v1.0` fijo; ahora lee `version` de `apps/web/package.json` (la versión única que sube cada *release*). `ProfileConfig.test.tsx` comprueba el texto. El tablero `Hub_Perfil_Ajustes` de Penpot aún dice «v1.0» (sin tocar).
 
