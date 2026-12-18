@@ -42,6 +42,7 @@ import {
 } from "./tabShared";
 
 function toneBadgeClass(tone: MetricTone): string {
+  if (tone === "neutral") return "bg-surface-subtle text-text-secondary";
   if (tone === "alert") return "bg-macro-protein/10 text-macro-protein";
   if (tone === "caution") return "bg-domain-strength/8 text-domain-strength-ink";
   return "bg-domain-nutrition/8 text-domain-nutrition-ink";
@@ -558,7 +559,9 @@ export function ResumenTab() {
         ? "Elevada"
         : dash.load.tone.value === "caution"
           ? "Moderada"
-          : "Equilibrada";
+          : dash.load.tone.value === "neutral"
+            ? "Sin clasificar"
+            : "Equilibrada";
 
     return (
       <>

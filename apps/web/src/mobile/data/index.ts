@@ -39,8 +39,8 @@ export {
 } from "./dailyDecisionMapper";
 export { DEMO_DASHBOARD_FIXTURES } from "./dashboardFixtures";
 export {
-  ACWR_STATUS_META,
   type AxisDaySlot,
+  acwrStatusMeta,
   apiValue,
   columnCenterPct,
   type DashboardConsistencyDay,
@@ -67,7 +67,7 @@ export {
   formatWeekdayDayShortEs,
   getTodayIsoMadrid,
   getWeekdayKeyFromIso,
-  HRV_STATUS_META,
+  hrvStatusMeta,
   illustrativeValue,
   isDemoScenarioId,
   lastNDays,
@@ -77,7 +77,7 @@ export {
   SCENARIO_TO_DEMO_USER_ID,
   type SourcedValue,
   shiftIsoDate,
-  WORKOUT_DISCIPLINE_LABELS,
+  workoutDisciplineLabel,
 } from "./dashboardMapper";
 export {
   DROP_REASON_COPY,
