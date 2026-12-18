@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { version as APP_VERSION } from "../../../package.json";
 import { NUTRITION_GOAL_CONFIG, useMockStore } from "../MockStoreContext";
 import { NutritionGoalModal } from "../tabs/NutritionGoalModal";
 import { ChevronRightIcon, formatNumberEs } from "../tabs/tabShared";
@@ -248,7 +249,7 @@ export function ProfileHubOverlay() {
           Cerrar sesión
         </button>
         {showLogoutNotice && <InlineNotice>{LOGOUT_NOTICE}</InlineNotice>}
-        <p className="text-[12px] font-medium text-text-muted">DailyFitness v1.0</p>
+        <p className="text-[12px] font-medium text-text-muted">DailyFitness v{APP_VERSION}</p>
       </div>
 
       {isGoalModalOpen && <NutritionGoalModal onClose={() => setIsGoalModalOpen(false)} />}

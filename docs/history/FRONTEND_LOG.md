@@ -4,6 +4,9 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio significativo en pantallas, componentes, navegación o estado, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Pie del perfil con la versión real (auditoría Penpot ↔ maqueta)
+- Claude Code (worker), rama `fix/web-profile-footer-version`: el pie de Perfil y ajustes decía `DailyFitness v1.0` fijo; ahora lee `version` de `apps/web/package.json` (la versión única que sube cada *release*). `ProfileConfig.test.tsx` comprueba el texto. El tablero `Hub_Perfil_Ajustes` de Penpot aún dice «v1.0» (sin tocar).
+
 ## [2026-12-18] — README con cifras de pruebas que no caducan y línea del CHANGELOG que faltaba (#344)
 - Claude Code (worker), rama `docs/readme-counts-and-changelog`: el README pasa de cifras exactas de pruebas (que cambian con cada fusión) a mínimos redondeados («más de 2.500» de la API y «más de 400» de la web, comprobados en la última CI de `main`, `c6ba099`: 2506 y 402) con enlace a las ejecuciones de la CI, sin SHA fijado; no se toca la línea del último despliegue. El CHANGELOG recibe la línea de #344 (el ejecutor de Groq guarda el texto depurado del error del proveedor); el resto de las fusiones desde `v0.6.0` ya tenía su línea.
 
