@@ -1,5 +1,6 @@
 """Coach prescriptions (CU-03): stored snapshots, live BYOK runs and server-side demo runs."""
 
+import ipaddress
 import logging
 import time
 from typing import Annotated
@@ -184,12 +185,35 @@ def get_snapshot_cache(request: Request) -> SnapshotCache:
     return request.app.state.snapshot_cache
 
 
+IPV6_SUBSCRIBER_PREFIX = 64  # one IPv6 subscriber usually holds a whole /64
+
+
+def budget_key(candidate: str) -> str | None:
+    """The per-IP budget key of an address: IPv4 as is, IPv6 as its /64 (audit A-3), else None.
+
+    Rotating addresses inside one IPv6 /64 must not buy a fresh per-IP budget, and a value
+    that is not an address must not count as a new client."""
+    try:
+        address = ipaddress.ip_address(candidate.strip())
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address):
+        if address.ipv4_mapped:
+            return str(address.ipv4_mapped)
+        prefix = (int(address), IPV6_SUBSCRIBER_PREFIX)
+        return str(ipaddress.IPv6Network(prefix, strict=False))
+    return str(address)
+
+
 def client_ip(request: Request) -> str:
-    """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the local fallback."""
+    """Vercel sets x-real-ip / x-forwarded-for itself; the socket peer is the local fallback.
+
+    A header that is not an address falls back to the socket peer."""
     forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
-    if ip := forwarded.split(",")[0].strip():
-        return ip
-    return request.client.host if request.client else "unknown"
+    if key := budget_key(forwarded.split(",")[0]):
+        return key
+    peer = request.client.host if request.client else "unknown"
+    return budget_key(peer) or peer
 
 
 def get_live_governor(request: Request) -> TpmGovernor:
