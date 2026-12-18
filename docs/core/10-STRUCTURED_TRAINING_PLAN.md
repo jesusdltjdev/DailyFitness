@@ -42,6 +42,7 @@ Convenciones DailyFitness (no son cifras de la literatura): sesiones tipo por cl
 * El modelo propone, con opciones cerradas, el tipo de sesión de cada día y el enfoque de cada semana. El código expande las fechas, aplica la progresión y comprueba la seguridad.
 * El plan es la fuente del tipo de sesión planificada que ya usan la nutrición y el Coach.
 * La sesión de hoy se vuelve a evaluar con la biometría de la mañana: puede mantener, reducir o sustituir lo planificado, sin reescribir el resto del mes.
+* **Fecha de carrera (auditoría 2026-12-18, O-1; decisión del responsable):** desde el día de la carrera no hay ningún día duro. El día de la carrera y los 2 siguientes son descanso (la carrera no es un tipo de sesión del plan, así que el contrato sigue cerrado); del 3.º al 7.º día después, como mucho suave: la calidad, las series y la tirada larga pasan a rodaje suave y, en el plan inicial (`CU-07`), un día de gimnasio pesado pasa a la sesión ligera de tren superior. Lo aplican `race_day_kind` (`app/domain/plan_rules.py`) en el plan inicial y en el esqueleto de 4 semanas (`plan_skeleton.py`). **Convención DailyFitness [P].**
 
 **Contrato (`TrainingPlan`)**
 
@@ -80,7 +81,7 @@ Un nivel por disciplina (`runner_level` para correr, `strength_level` para fuerz
 | Fuerza | 4 ejercicios de cuerpo completo, 8-12 rep., `RPE` 7, 2 series las 4 primeras semanas con fuerza y 3 después | Plantillas anteriores (6-10 rep., `RPE` 7) | Básicos a 3-5 rep. y `RPE` 8 (≈ 81 % del e1RM); ≥ 10 series semanales por grupo principal |
 
 * **Todos los niveles:** ninguna carrera supera el 110 % de la más larga de los 30 días anteriores (en minutos), si hay alguna grabada de 10 min o más (las más cortas no cuentan y el tope nunca baja de 10 min); en el plan cuentan también las carreras ya planificadas antes de ese día.
-* **Modo regreso** (4 semanas o más sin la disciplina): 2 semanas sin días duros y con el factor de volumen limitado a 0,7; el nivel no cambia. En la sesión de hoy, un día duro pasa a rodaje suave corto y la fuerza usa la plantilla de 2 series.
+* **Modo regreso** (4 semanas o más sin la disciplina): 2 semanas sin días duros y con el factor de volumen limitado a 0,7; el nivel no cambia. En la sesión de hoy, un día duro pasa a rodaje suave corto y la fuerza usa la plantilla de 2 series. Las 4 semanas se cuentan en días sin sesión, y hoy cuenta como día sin sesión hasta que se registra una: con la última carrera hace exactamente 28 días el modo regreso se activa, y si hoy se registra una carrera el hueco queda en 27 días sin sesión y se desactiva ese mismo día (comportamiento aceptado, auditoría 2026-12-18, O-5).
 * **Coach:** el *payload* lleva `planned_session.level` y `metrics.running_level` / `metrics.strength_level`. Comprobaciones nuevas: `LEVEL_ZONE` (principiante o regreso: ninguna zona por encima de la sesión prevista), `LEVEL_STRENGTH` (principiante: `RPE` ≤ 7 y no más series que la plantilla) y `RUN_PEAK` (tope del 110 %). El *fallback* parte de la sesión prevista del nivel, así que las cumple. Ningún *guardrail* se relaja; la deriva sigue sin limitar solo al principiante.
 * **Demo:** nivel fijo en la semilla (`demo-optimo` y `demo-fatiga`: con experiencia; `demo-doble`: intermedio en ambas disciplinas), sin evaluación automática.
 

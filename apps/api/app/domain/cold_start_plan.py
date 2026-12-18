@@ -3,7 +3,9 @@
 The outline takes the focus of each week from the periodization skeleton (blocks counted back
 from the race date, or a rolling 3+1 block without one); only the next 7 days are detailed.
 The first day is always a soft session and today's safety decision still rules out what it
-blocks (`blocked_kinds_today`). Gym routines come from one split that stays the same for the
+blocks (`blocked_kinds_today`). From the race date on there is no hard day: race day and the 2
+days after it are rest, then easy at most until the 7th day after it (`race_day_kind`).
+Gym routines come from one split that stays the same for the
 whole block (Daily-bus research on gym programming): full body for 2-3 gym days, upper/lower
 from 4. Heavy gym days (full body, lower) count as hard days next to long and quality runs, so
 no two hard days follow each other. The weekly pattern places its quality runs together with the
@@ -28,6 +30,7 @@ from app.domain.periodization import BLOCK_WEEKS, Goal, Periodization, periodize
 from app.domain.plan_rules import (
     LEVEL_RULES,
     MIN_REST_DAYS,
+    RACE_EASY_DAYS_AFTER,
     RUN_MIN,
     SAFE_SWAPS,
     WEEK_DAYS,
@@ -35,6 +38,7 @@ from app.domain.plan_rules import (
     blocked_kinds_today,
     level_build_factors,
     planned_run_minutes,
+    race_day_kind,
 )
 
 
@@ -419,6 +423,8 @@ def _detail_day(
         if kind in blocked:
             kind = DayKind(next(swap for swap in SAFE_SWAPS if swap not in blocked))
             routine, adjusted = None, True
+    if answers.race_date is not None:
+        kind, routine = _around_race(kind, routine, (day - answers.race_date).days)
     minutes = (
         planned_run_minutes(RUN_MIN[answers.level][kind], week.volume_factor)
         if kind in RUN_KINDS
@@ -433,6 +439,19 @@ def _detail_day(
         routine,
         adjusted,
     )
+
+
+def _around_race(
+    kind: DayKind, routine: GymRoutine | None, days_after_race: int
+) -> tuple[DayKind, GymRoutine | None]:
+    """No hard day from race day on (`race_day_kind`); a heavy gym day in the easy days after
+    the race becomes the light upper-body session."""
+    kind = DayKind(race_day_kind(kind, days_after_race))
+    if kind is not DayKind.STRENGTH:
+        return kind, None
+    if 0 <= days_after_race <= RACE_EASY_DAYS_AFTER and routine in HEAVY_ROUTINES:
+        return kind, LIGHT_ROUTINE
+    return kind, routine
 
 
 def _zone(kind: DayKind, level: AthleteLevel) -> Zone | None:

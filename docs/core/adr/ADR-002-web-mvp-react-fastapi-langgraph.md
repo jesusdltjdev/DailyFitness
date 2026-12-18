@@ -184,3 +184,7 @@ flowchart LR
 | **CU-03** — Prescripción Diaria con RAG (`LangGraph`) | `apps/api/app/agent/` (4 nodos) · `Neon (HNSW + query_template_embeddings + tsvector RRF)` · `LLMProvider (BYOK)` · `Langfuse (EU)` | `POST /api/v1/coach/prescribe` · `DailyPrescription` (Pydantic v2) · `match_knowledge_chunks` | Suite `eval-rag` en `pytest` (10 perfiles sintéticos: *Safety* 100 %, *JSON* 100 %, *Grounding* 100 %, *Hit Rate@5* >= 85 %) |
 | **CU-04** — Trazabilidad de Evidencia en UI | `apps/web` (*EvidenceDrawer* + aviso Art. 50 EU AI Act) · SDK OpenAPI | `EvidenceChunk` (`chunk_id`, `source_title`, `rrf_score`) | `Vitest` + React Testing Library (render de citas, scores y estados de carga/error) |
 | **CU-05** — Decisión Diaria Reactiva (*Posponer / Descanso*) | `apps/web` (estado efímero de sesión) · `apps/api` (endpoint *stateless* + `app/domain/`) | `POST /api/v1/nutrition/recalculate` (0 escrituras en filas Demo de Neon) | `pytest` (recálculo *stateless*) + Playwright E2E (acción usuario -> respuesta FastAPI -> UI actualizada) |
+
+---
+
+**Actualización (2026-12-18, gráficos):** este ADR sigue citando **Recharts** (diagrama de §3 y tabla de §4), pero la dependencia se retiró el 2026-12-14 (#248, `chore/legacy-prune-deps`) al desaparecer la app de escritorio: las gráficas de la maqueta móvil son SVG propio, sin librería de gráficos. El resto de las decisiones de capa sigue vigente; el texto de arriba se conserva como registro histórico.

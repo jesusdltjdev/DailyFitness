@@ -7,12 +7,15 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Cambiado
 
 - **Pruebas nuevas de la API a partir de las propuestas del probador local**: errores de `POST /training-plan/generate` (400 de proveedor y clave, 404 sin historial, 502/503, guardado del plan), el 422 del handler de `daily/decision` y `plans/preview`, el 404 de la sincronización de Garmin, los límites del presupuesto diario, las ramas defensivas del lector FIT, los títulos de `problem+json`, las reglas de Perfil y la vía en vivo del Coach (503 y quién se guarda). Solo pruebas: la cobertura de `app/` pasa de 57 a 26 líneas sin cubrir.
+- **Dos casos límite documentados sin cambiar el comportamiento** (auditoría O-5 y O-6): el doc 10 §4.1 explica que el modo regreso cuenta hoy como día sin sesión hasta que se registra una (con la última carrera hace exactamente 28 días se activa y, si hoy se corre, se desactiva ese día), y el doc 02 explica que en perfiles extremos proteína y grasa mínima pueden superar las kcal del día.
 - **README rehecho para quien revisa el proyecto**: bloque «Para quien revisa el proyecto» en la primera pantalla, índice compacto y «Cómo se construyó» tras la demo; los diagramas detallados, las tablas de `eval-rag` y el arranque y las pruebas completos pasan sin cambios a `docs/core/14-DETALLE-TECNICO.md`, y la trazabilidad deja de afirmar que cada cambio cierra un *issue*.
 - **ADR-013 pasa a política aceptada**: la demo puede usar Groq porque solo envía datos inventados y sin identificadores; antes de procesar usuarios o datos personales reales se migra a un proveedor alojado en la UE con DPA, sin entrenamiento con datos de API y `json_schema` estricto, y la elección concreta se difiere hasta un disparador (primer usuario real, cuentas #311 o datos de Garmin fuera del equipo). El README, el doc 09, el doc 12 y los índices dejan de llamarla «decisión abierta».
 - **README**: nueva sección «Verifica la metodología en 2 minutos» (requisitos, diseño, ADR, contrato, pruebas, puerta de calidad, seguridad, gobernanza, límites y la trazabilidad de `CU-10` de punta a punta), un aviso breve para quien revisa el proyecto en la cabecera y la viñeta «Methodology at a glance» en el resumen en inglés.
 
 ### Corregido
 
+- **Las validaciones del dominio rechazan `NaN` e infinitos** (auditoría O-7): `require_positive`, `require_non_negative` y `require_range` dan el mismo `DomainValidationError` que a un valor fuera de límites. Antes un `NaN` pasaba (toda comparación con él es falsa) y, por ejemplo, una lectura de VFC `NaN` llegaba al cálculo. La API ya los rechazaba en la entrada; esto protege la ingesta local de Garmin. Regla añadida a la tabla de casos límite del doc 02.
+- **Documentación al día** (hallazgos F-005 y C-01 de la ronda 2 de QA): la tabla de plantillas de consulta lista las 16 de `knowledge/query_templates.json` y una prueba vigila que no vuelvan a divergir; tres etiquetas de los *fixtures* demo recuperan sus tildes; ADR-002 anota que Recharts ya no se usa; el README cita las pruebas de la CI de `main` (2393 de la API y 316 de la web); y se retira de las versiones antiguas la viñeta de F-006 que una edición automática había repetido bajo cada «Corregido».
 - **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **El plan de respaldo del Coach respeta el tope de carrera del nivel en los días dobles**: con un techo Z2 o Z3 (p. ej. `MODULATE_TO_Z2`), un día de carrera y gimnasio se cambia por un rodaje suave, y su duración solo se limitaba por el volumen de toda la sesión, que incluye la fuerza; un principiante con tope de 22 min (110 % de su carrera más larga de los últimos 30 días, doc 11 §2.2) recibía 30 min, que la propia guarda rechaza (`RUN_PEAK`). Ahora el rodaje nunca pasa ese tope. Nueva prueba de rejilla: el respaldo pasa siempre `check_draft` (tipos de sesión, niveles, topes y *flags*).
 - **El aviso del Art. 50 es un único texto en la maqueta móvil** (hallazgo F-004 de la ronda 2 de QA): `RNF-05` pedía una variante «Propuesta generada con IA…» para la vista móvil que el código había unificado a propósito el 2026-12-14 (idéntica al `ai_disclaimer` de la API y al README); se corrige el requisito y una prueba (`copyConsistency.test.ts`) vigila que el README, `RNF-05` y `06-COMPONENT_SPECS` citen el mismo texto que `MOBILE_AI_NOTICE`.
@@ -21,7 +24,9 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 - **El cajón «Evidencia utilizada» muestra el `chunk_id` y la relevancia de cada cita** (RF-10 / CU-04): un apartado plegable «Detalles técnicos» (cerrado por defecto, accesible con teclado) enseña el identificador del fragmento en monoespaciado y «Relevancia 0,87» con una línea que la explica, sin jerga de RRF. El README ya no promete una puntuación RRF visible.
 - **El tope de carrera del 110 % ya no lo fija un inicio accidental** (auditoría O-4): una sola carrera grabada de menos de 2 min en 30 días dejaba el tope en 1 min (o 0) y el plan mostraba carreras de 1 min. Ahora las carreras grabadas de menos de 10 min no cuentan y el tope nunca baja de 10 min. Docs 10 §4.1 y 11 actualizados.
 - **Prueba del guardián de privacidad en Windows**: `test_privacy_guard.py` usaba el primer `bash` del `PATH`, que en Windows suele ser el lanzador de WSL y no abre rutas de Windows (20 pruebas fallaban con código 127); ahora busca el `bash` de Git for Windows (junto a `git` o en su carpeta de instalación) y solo se omite, con el motivo dicho, si no hay ninguno. En Linux y en la CI no cambia nada y la guardia comprueba lo mismo.
+- **No hay días duros desde la fecha de carrera** (auditoría O-1): con un maratón al día siguiente, el plan inicial ponía una sesión de calidad `Z4` el mismo día de la carrera y seguía con rodajes y una tirada larga los días después; el esqueleto de 4 semanas hacía lo mismo si la carrera caía dentro de la semana 4. Ahora el día de la carrera y los 2 siguientes son descanso, y hasta el 7.º día después, como mucho suave (la calidad, las series y la tirada larga pasan a rodaje suave; en el plan inicial, el gimnasio pesado pasa a la sesión ligera de tren superior). El contrato no cambia (la carrera no es un tipo de sesión). Nueva propiedad sobre objetivos × distancias a la carrera; doc 10 §4 y nota en ADR-012.
 - **Progresión semanal del principiante (RF-03)**: el esqueleto de periodización usaba la misma curva (1,0 / 1,05 / 1,1 / 0,7) para todos los niveles; ahora el principiante sigue la documentada en la sección 4.1 del doc 10 (1,0 / 1,0 / 1,05 / 0,7) en la vista previa del plan, el esqueleto de 4 semanas, los bloques de carrera y el semanal que avanza el plan, con el tope del ACWR sin cambios y sin tocar a intermedio ni con experiencia. Las instantáneas de demostración (`seed_demo_prescriptions.sql`, generadas con el modelo local) no se han regenerado.
+- **Con un aviso de seguridad P0, la recuperación activa del Coach es corta y en `Z1`** (auditoría O-2): el veto (0 % de recorte en la tabla del doc 02) dejaba servir una «recuperación activa» tan larga como la sesión prevista (75 min en `Z1`), mientras que un aviso más suave (`MODULATE_TO_Z2`) la limitaba a 60. Ahora, con `SEVERE_BIOMETRIC_ANOMALY`, `VETO_Z4_Z5` u `OVERLOAD_SPIKE`, la recuperación activa es solo `Z1`, dura 20 min como máximo y nunca más que el recorte del aviso de volumen más suave (nuevo código `P0_RECOVERY`). La tabla del doc 02 no cambia. La propiedad «entradas peores nunca aflojan la decisión» comprueba ahora también el volumen.
 - **La prueba e2e del flujo principal ya no depende del día de la semana**: el plan inicial lo construye el servidor con la fecha real, así que en un día de descanso la tarjeta del día 1 muestra «Ver briefing» en lugar de «Empezar sesión» y la prueba fallaba (p. ej. en jueves). Ahora se ejecuta dos veces, forzando que hoy sea un día de sesión (hoy es el día de tirada larga) o de descanso (hoy no está disponible), y cada variante comprueba lo que debe mostrar.
 
 ## [0.6.1] - 2026-12-16
@@ -35,8 +40,6 @@ Corrige la ubicación del paginador de sesiones de `0.6.0` y actualiza las captu
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Entreno**: la pestaña vuelve a mostrar la tarjeta de running y la tarjeta completa de gimnasio (mapa corporal, barra, tres ejercicios y «Elegir otra rutina») por separado, sin paginador ni puntos; el paginador de «Sesiones de hoy» (#299) estaba pensado para la tarjeta «Entrenamiento» del Resumen y se traslada allí (#339).
 - **Gimnasio en vivo**: el temporizador de descanso vuelve a empezar con el tiempo de recuperación completo al marcar una serie como OK (#337).
 - **Pruebas e2e**: la prueba del alta ya no supone que el plan de aviso corto tenga un día de descanso hoy, así que no depende del día de la semana (#340).
@@ -82,8 +85,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Filtro no-MDR más amplio y guarda de privacidad**; los *endpoints* sin estado quedan documentados (#270).
 - **Filtro no-MDR de salida endurecido**: bloquea unidades de dosis, pastillas, antibióticos, recetas y afirmaciones de producto sanitario o de validación clínica, y las variantes de selección y U+034F ya no parten un término (#318).
 - **Filtro no-MDR**: ya no rechaza cifras en ml (por ejemplo «60 ml por kilo y minuto» o «500 ml de agua») como si fueran una dosis (#332).
@@ -122,8 +123,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Gráficos de la vista móvil**: el eje muestra los últimos 7 días terminando hoy y los datos son fieles a la API (#255).
 
 ### Seguridad
@@ -148,8 +147,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Calidad del plan**: descarga en un primer bloque largo (bloques de 3+1 semanas), días de calidad en las semanas de carga y día de gimnasio ligero de tren superior en lugar de descanso cuando choca con el primer día de calidad (#192, #201).
 
 ### Cambiado
@@ -170,8 +167,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Maqueta móvil, Nutrición**: el balance calórico de 7 días marca como hoy el viernes (fecha de la demo), no el jueves.
 
 ### Cambiado
@@ -205,8 +200,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Coach Demo y descanso elegido**: redacción clara del descanso elegido, reparación determinista del plan antes de aplicar la plantilla y regeneración de *snapshots* Demo (#108).
 - **Motor matemático**: rango de proteína, indicador de confianza de VHR, reposición post-entreno condicional y redondeo *half-up* tras la auditoría de dominio (#95).
 - **Demo QA web**: ajustes en selector de perfiles, panel de evidencia, tarjeta de peso y accesibilidad en español (#94).
@@ -238,8 +231,6 @@ Primera versión publicada desde `0.5.0`. Las secciones `0.5.1` y `0.5.2`, que n
 
 ### Corregido
 
-
-- **El «hoy» de la demo es un único día en toda la maqueta móvil** (hallazgo F-006 de la ronda 2 de QA): el briefing y Entreno decían «Viernes, 4 de diciembre» mientras Resumen, Salud y Nutrición, que vienen de la API demo (`as_of` 2026-12-05), decían «Sábado, 5 de diciembre», y la puntuación Fitness del briefing (86/52/74/81) no coincidía con la de la API (88/45/82/88). `CANONICAL_MOCK_DATE_ISO` pasa a 2026-12-05 y de ella derivan la cabecera, el briefing, la hoja del plan, el historial y los rótulos de actividad; en los cuatro perfiles demo el sábado es el día de hoy y el viernes ya está hecho. La prueba `demoToday.test.ts` falla si dos pantallas vuelven a discrepar.
 - **Dominio, Coach y Garmin**: coherencia de datos Demo, marcado de series desde vueltas FIT, contraste de fuentes del corpus RAG, auditoría matemática del motor de dominio y correcciones de planificación y *guardrails* (`EVAL-05`, descanso prescrito, *fallback* P0, espaciado híbrido, `e1RM` de peso corporal, temporizador FIT monotónico y persistencia de `Pa:Hr`) (#51, #56, #57, #58, #59, #60, #61, #62, #64, #69, #70, #72, #76, #81, #85, #86, #88, #89).
 - **Web y accesibilidad**: foco visible, enlace de salto, contraste WCAG y favicon, formato numérico y textos en español, menú plegable en móvil y limpieza de estado al cambiar de perfil (#12, #17, #20, #44, #52, #77, #83).
 

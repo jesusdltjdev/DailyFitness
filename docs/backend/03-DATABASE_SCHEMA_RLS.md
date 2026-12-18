@@ -714,7 +714,7 @@ AS $$
 $$;
 ```
 
-### Catálogo de Plantillas Deterministas Iniciales (`query_template_embeddings`)
+### Catálogo de Plantillas Deterministas (`query_template_embeddings`)
 
 El script offline `scripts/ingest_knowledge.py` genera los vectores `384d` de `knowledge_chunks` y de estas plantillas con exactamente el mismo modelo (`intfloat/multilingual-e5-small`, prefijo `passage:` en chunks y `query:` en plantillas):
 
@@ -730,6 +730,14 @@ El script offline `scripts/ingest_knowledge.py` genera los vectores `384d` de `k
 | `reds_energy_floor_guard` | `{recovery_nutrition}` | Flag `REDS_FLOOR` (`kcal_raw < kcal_reds_floor`) |
 | `cold_start_calibration` | `{running, strength, recovery_nutrition}` | Flag `COLD_START_SAFE` (`< 7` días de histórico — `EVAL-08`) |
 | `planned_rest_adherence` | `{recovery_nutrition, hybrid}` | Día de descanso planificado (`plan_variant = 'total_rest'` o `EVAL-09`) |
+| `strength_progression_dosing` | `{strength}` | Sesión del día de fuerza, o con fuerza en doble sesión, y algún grupo muscular con progresión relativa `< 0`; también es la plantilla de la sesión `strength` |
+| `training_block_periodization` | `{running, hybrid, strength}` | Siempre que se genera el plan de 4 semanas (`POST /api/v1/training-plan/generate`, `PLAN_TEMPLATE` en `training_plan.py`); no se usa en la sesión del día |
+| `race_goal_5k` | `{running}` | Objetivo `5k` en `CoachContext.goal` (corpus `knowledge/objetivo-*.md`) |
+| `race_goal_half_marathon` | `{running, recovery_nutrition}` | Objetivo `half` (media maratón) |
+| `race_goal_marathon` | `{running, recovery_nutrition}` | Objetivo `marathon` |
+| `race_goal_hyrox` | `{hybrid, running, strength}` | Objetivo `hyrox` |
+
+La tabla lista las 16 plantillas de `knowledge/query_templates.json`; la prueba `apps/api/tests/unit/test_query_templates_doc.py` falla si el número, las claves o los dominios de la tabla y del JSON dejan de coincidir. El Nodo 2 se queda con dos como máximo: primero los *flags* de seguridad, luego las señales del dominio, la sesión del día y por último el objetivo de carrera.
 
 ---
 
