@@ -27,14 +27,14 @@ import {
   resolveDemoUserId,
   userFacingErrorMessage,
 } from "./data";
-import { formatCompactWorkoutDateEs } from "./data/chartDateAxis";
-import { CANONICAL_MOCK_DATE_ISO, formatShortRaceDate } from "./onboarding/dateUtils";
+import { formatCompactWorkoutDateEs, formatLongDateEs } from "./data/chartDateAxis";
+import { resolveDisplayTodayIso, resolveWeighInTime } from "./displayToday";
+import { formatShortRaceDate } from "./onboarding/dateUtils";
 import { DEFAULT_STARTER_ROUTINES, DEMO_INICIO_MISSED_SESSION_REQUEST } from "./scenarios";
 import {
   ALTERNATIVE_ACTIVITY_OPTIONS,
   type AlternativeActivitySubmission,
   type BriefingDecision,
-  CANONICAL_MOCK_DATE,
   DEFAULT_SETTINGS_PREFS,
   type DetailReturnTarget,
   GOAL_LABELS,
@@ -185,6 +185,7 @@ export function createInitialMockState(
     nutritionGoalUserSelected: false,
     weightEntries: structuredClone([...INITIAL_WEIGHT_ENTRIES]),
     sessionLogs: [],
+    todayIso: dataSource.getTodayIso(),
     settingsPrefs: structuredClone(DEFAULT_SETTINGS_PREFS),
     dashboard: null,
     dashboardStatus: isDemoScenarioId(scenarioId) ? "loading" : "idle",
@@ -208,17 +209,31 @@ export function createInitialMockState(
 }
 
 function appendLog(
-  logs: SessionLogEntry[],
+  state: MockStoreState,
   entry: Omit<SessionLogEntry, "id" | "dateLabel">,
 ): SessionLogEntry[] {
+  const logs = state.sessionLogs;
   return [
     {
       ...entry,
       id: `log-${logs.length + 1}`,
-      dateLabel: CANONICAL_MOCK_DATE,
+      dateLabel: formatLongDateEs(displayTodayOf(state)),
     },
     ...logs,
   ];
+}
+
+function displayTodayOf(state: MockStoreState): string {
+  return resolveDisplayTodayIso(state.activeScenarioId, state.todayIso);
+}
+
+/** Next `w-<n>` id: one above the highest numeric id, so ids stay unique after deletes. */
+function nextWeightEntryId(entries: readonly WeightLogEntry[]): string {
+  const highest = entries.reduce((max, entry) => {
+    const match = /^w-(\d+)$/.exec(entry.id);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return `w-${highest + 1}`;
 }
 
 function formatRaceDateLabel(isoDate: string | null): string | null {
@@ -268,6 +283,9 @@ export function createMockStoreReducer(
 
       case "RESET_SCENARIO":
         return createInitialMockState(state.activeScenarioId, dataSource);
+
+      case "SET_TODAY":
+        return state.todayIso === action.todayIso ? state : { ...state, todayIso: action.todayIso };
 
       case "SET_ACTIVE_TAB":
         return {
@@ -350,7 +368,7 @@ export function createMockStoreReducer(
             },
             week1Days: updatedDays,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "briefing",
             summary: logSummary,
           }),
@@ -411,7 +429,7 @@ export function createMockStoreReducer(
                 lastDecisionOutcome: outcome,
               },
             },
-            sessionLogs: appendLog(state.sessionLogs, {
+            sessionLogs: appendLog(state, {
               category: "alternative",
               summary,
               againstRecommendation: outcome.againstRecommendation,
@@ -466,7 +484,7 @@ export function createMockStoreReducer(
             },
             week1Days: updatedDays,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "briefing",
             summary: logSummary,
           }),
@@ -543,7 +561,7 @@ export function createMockStoreReducer(
               decision: "logged_alternative",
             },
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "alternative",
             summary,
             againstRecommendation,
@@ -561,7 +579,7 @@ export function createMockStoreReducer(
             ...state.profile,
             activeRoutineId: routine.id,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "gym",
             summary: `Rutina de gimnasio seleccionada: ${routine.name} (${routine.durationMin} min).`,
           }),
@@ -586,7 +604,7 @@ export function createMockStoreReducer(
             savedRoutines: [...state.profile.savedRoutines, action.routine],
             activeRoutineId: action.routine.id,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "gym",
             summary: `Rutina añadida al catálogo personal: ${action.routine.name} (${action.routine.durationMin} min).`,
           }),
@@ -658,7 +676,7 @@ export function createMockStoreReducer(
             activeRoutineId: nextActiveRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${nextAvailableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "config",
             summary: `Configuración actualizada: ${nextGoalLabel}, ${nextAvailableDays.length} ${daysUnit}/sem, tirada larga ${nextLongRunDay}, ${gymText.toLowerCase()}.`,
           }),
@@ -681,10 +699,10 @@ export function createMockStoreReducer(
           profile: {
             ...state.profile,
             activeRoutineId: payload.routineId,
-            lastActivityLabel: `${formatCompactWorkoutDateEs(CANONICAL_MOCK_DATE_ISO)} · ${payload.durationMin} min · sRPE ${payload.srpe}`,
+            lastActivityLabel: `${formatCompactWorkoutDateEs(displayTodayOf(state))} · ${payload.durationMin} min · sRPE ${payload.srpe}`,
             lastGymSession: payload,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "gym",
             summary,
           }),
@@ -770,7 +788,7 @@ export function createMockStoreReducer(
             activeRoutineId: firstRoutineId,
             profileSummary: `Objetivo ${nextGoalLabel}${dateText} · ${payload.availableDays.length} ${daysUnit}/sem · ${gymText}`,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "onboarding",
             summary: `Alta inicial completada: ${nextGoalLabel}${dateText}, ${payload.availableDays.length} ${daysUnit}/sem, calibración Día 1 activa.`,
           }),
@@ -814,7 +832,7 @@ export function createMockStoreReducer(
             weeklyAdvanceContext: result.weeklyAdvanceContext,
             lastWeeklyAdvance: result.summary,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "plan",
             summary: `Plan avanzado a ${result.summary.dateRange} (volumen ${pct} %).`,
           }),
@@ -830,17 +848,17 @@ export function createMockStoreReducer(
           maximumFractionDigits: 1,
         }).format(roundedWeight);
         const nextEntry: WeightLogEntry = {
-          id: `w-${Date.now()}-${state.weightEntries.length + 1}`,
+          id: nextWeightEntryId(state.weightEntries),
           weightKg: roundedWeight,
           bodyFatPct: roundedFat,
           source,
-          dateLabel: "Hoy 07:35",
+          dateLabel: `Hoy ${action.timeLabel}`,
         };
 
         return {
           ...state,
           weightEntries: [nextEntry, ...state.weightEntries],
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "weight",
             summary: `Peso registrado: ${formattedWeight} kg (${source}).`,
           }),
@@ -871,7 +889,7 @@ export function createMockStoreReducer(
             ...state.profile,
             nutrition: nextNutrition,
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "nutrition",
             summary: `Meta nutricional actualizada: ${cfg.label} (${formattedKcal} kcal/día).`,
           }),
@@ -973,7 +991,7 @@ export function createMockStoreReducer(
               decision: nextDecision,
             },
           },
-          sessionLogs: appendLog(state.sessionLogs, {
+          sessionLogs: appendLog(state, {
             category: "nutrition",
             summary,
           }),
@@ -996,6 +1014,8 @@ export interface MockStoreContextValue {
   state: MockStoreState;
   /** The data source today (YYYY-MM-DD) that race dates and plan previews count from. */
   todayIso: string;
+  /** The day this profile's date labels use: the API as_of for demos, `todayIso` for the user. */
+  displayTodayIso: string;
   switchScenario: (scenarioId: ScenarioId) => void;
   resetScenario: () => void;
   setActiveTab: (tab: MobileTab) => void;
@@ -1352,7 +1372,8 @@ export function MockStoreProvider({
 
   const logWeight = useCallback(
     (weightKg: number, bodyFatPct: number, syncAppleHealth: boolean) => {
-      dispatch({ type: "LOG_WEIGHT", weightKg, bodyFatPct, syncAppleHealth });
+      const timeLabel = resolveWeighInTime(stateRef.current.activeScenarioId, new Date());
+      dispatch({ type: "LOG_WEIGHT", weightKg, bodyFatPct, syncAppleHealth, timeLabel });
     },
     [],
   );
@@ -1408,11 +1429,16 @@ export function MockStoreProvider({
 
   // Read on every render so a session left open past midnight moves to the new day.
   const todayIso = dataSource.getTodayIso();
+  const displayTodayIso = resolveDisplayTodayIso(state.activeScenarioId, todayIso);
+  useEffect(() => {
+    dispatch({ type: "SET_TODAY", todayIso });
+  }, [todayIso]);
 
   const value = useMemo<MockStoreContextValue>(
     () => ({
       state,
       todayIso,
+      displayTodayIso,
       switchScenario,
       resetScenario,
       setActiveTab,
@@ -1443,6 +1469,7 @@ export function MockStoreProvider({
     [
       state,
       todayIso,
+      displayTodayIso,
       switchScenario,
       resetScenario,
       setActiveTab,

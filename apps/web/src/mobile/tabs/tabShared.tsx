@@ -183,7 +183,7 @@ export function CheckCircleSolidIcon({ className = "h-4 w-4" }: { className?: st
       <circle cx="10" cy="10" r="8.5" fill="currentColor" />
       <path
         d="M6.5 10.3L8.8 12.6L13.6 7.5"
-        stroke="#FFFFFF"
+        stroke="var(--color-surface-card)"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -313,7 +313,7 @@ export function ProfileAvatarButton({
       type="button"
       title="Perfil y ajustes"
       onClick={onClick}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E5E5EA] text-[12px] font-bold text-[#1C1C1E] transition-colors hover:bg-[#D8D8E0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-border-hairline text-[12px] font-bold text-text-primary transition-colors hover:bg-[#D8D8E0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
     >
       <span aria-hidden="true">{initials}</span>
       <span className="sr-only">Perfil y ajustes</span>
@@ -359,7 +359,7 @@ export function MiniMuscleThumb({ focus = "upper" }: { focus?: "upper" | "lower"
   const lowerColor = focus === "lower" ? "#E06500" : "#D1D1D6";
   return (
     <div
-      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border border-border-hairline/70 bg-[#F2F2F7]"
+      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border border-border-hairline/70 bg-surface-canvas"
       aria-hidden="true"
     >
       <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -397,13 +397,13 @@ export function DashboardLoadingCard({ sectionLabel }: { sectionLabel: string })
         <p className="text-[14px] font-bold text-text-primary">
           Cargando {sectionLabel.toLowerCase()} desde la API…
         </p>
-        <p className="text-[12px] text-[#5A5A60]">
+        <p className="text-[12px] text-text-secondary">
           Consultando biometría, carga y nutrición del perfil demo.
         </p>
       </div>
       <div className="space-y-2" aria-hidden="true">
-        <div className="h-3 w-3/4 animate-pulse rounded-full bg-[#EFEFF4]" />
-        <div className="h-3 w-1/2 animate-pulse rounded-full bg-[#EFEFF4]" />
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-surface-subtle" />
+        <div className="h-3 w-1/2 animate-pulse rounded-full bg-surface-subtle" />
         <div className="h-14 w-full animate-pulse rounded-[16px] bg-[#F5F5F9]" />
       </div>
     </section>
@@ -421,16 +421,16 @@ export function DashboardErrorCard({
     <section
       role="alert"
       data-testid="dashboard-error-card"
-      className="space-y-3 rounded-[24px] border border-[#E0244D]/25 bg-white p-5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
+      className="space-y-3 rounded-[24px] border border-domain-hr/25 bg-white p-5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]"
     >
       <div className="flex items-start gap-2.5">
-        <WarningCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#C41E16]" />
+        <WarningCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-macro-protein" />
         <div className="min-w-0 space-y-1">
           <h2 className="text-[15px] font-bold text-text-primary">
             No se pudieron cargar los datos del perfil
           </h2>
-          <p className="text-[12.5px] leading-relaxed text-[#5A5A60]">{errorMessage}</p>
-          <p className="text-[11.5px] text-[#6C6C72]">
+          <p className="text-[12.5px] leading-relaxed text-text-secondary">{errorMessage}</p>
+          <p className="text-[11.5px] text-text-muted">
             No mostramos cifras de ejemplo como si fueran reales sin respuesta de la API.
           </p>
         </div>
@@ -454,13 +454,17 @@ export function MiniRouteThumb() {
     >
       <svg viewBox="0 0 52 52" className="h-full w-full" aria-hidden="true">
         <rect x="0" y="0" width="52" height="52" fill="#F2F3F5" />
-        <path d="M0 14H52M0 36H52M18 0V52M38 0V52" stroke="#FFFFFF" strokeWidth="2.8" />
+        <path
+          d="M0 14H52M0 36H52M18 0V52M38 0V52"
+          stroke="var(--color-surface-card)"
+          strokeWidth="2.8"
+        />
         <rect x="4" y="6" width="22" height="30" rx="6" fill="#DCEFD8" />
         <rect x="30" y="12" width="18" height="22" rx="5" fill="#DCEFD8" />
         <path
           d="M14 38 C13 24 23 12 36 14 C44 16 42 32 30 38 C22 41 15 41 14 38 Z"
           fill="none"
-          stroke="#0066DB"
+          stroke="var(--color-domain-running-ink)"
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"

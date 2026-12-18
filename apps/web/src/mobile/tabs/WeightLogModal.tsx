@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatDayMonthShortEs } from "../data/chartDateAxis";
+import { resolveWeighInTime } from "../displayToday";
 import { useMockStore } from "../MockStoreContext";
-import { CANONICAL_MOCK_DATE_ISO } from "../onboarding/dateUtils";
 import { useModalA11y } from "../useModalA11y";
 
 function formatKgEs(value: number): string {
@@ -21,7 +21,8 @@ export function WeightLogModal({
   onClose: () => void;
 }) {
   const dialogRef = useModalA11y<HTMLDivElement>(onClose);
-  const { logWeight } = useMockStore();
+  const { logWeight, displayTodayIso, state } = useMockStore();
+  const weighInTime = resolveWeighInTime(state.activeScenarioId, new Date());
   const [weightKg, setWeightKg] = useState<number>(initialWeightKg);
   const [bodyFatPct, setBodyFatPct] = useState<number>(initialBodyFatPct);
   const [syncAppleHealth, setSyncAppleHealth] = useState<boolean>(true);
@@ -68,7 +69,7 @@ export function WeightLogModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-medium text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Cancelar
             </button>
@@ -76,7 +77,7 @@ export function WeightLogModal({
             <button
               type="button"
               onClick={handleSave}
-              className="text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
+              className="hit-area relative text-[14.5px] font-semibold text-domain-running-ink transition-opacity hover:opacity-75"
             >
               Guardar
             </button>
@@ -125,7 +126,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Restar 0,5 kg"
                 onClick={() => adjustWeight(-0.5)}
-                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
+                className="hit-area relative rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 −0,5 kg
               </button>
@@ -133,7 +134,7 @@ export function WeightLogModal({
                 type="button"
                 aria-label="Sumar 0,5 kg"
                 onClick={() => adjustWeight(0.5)}
-                className="rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
+                className="hit-area relative rounded-full bg-surface-subtle px-3 py-1 text-[11.5px] font-semibold text-text-secondary hover:bg-border-hairline"
               >
                 +0,5 kg
               </button>
@@ -145,7 +146,7 @@ export function WeightLogModal({
             <div className="flex items-center justify-between py-3">
               <span className="text-[13.5px] font-medium text-text-primary">Fecha</span>
               <span className="text-[13px] font-semibold text-domain-running-ink">
-                Hoy, {formatDayMonthShortEs(CANONICAL_MOCK_DATE_ISO)} · 07:35
+                Hoy, {formatDayMonthShortEs(displayTodayIso)} · {weighInTime}
               </span>
             </div>
 
@@ -156,18 +157,18 @@ export function WeightLogModal({
                   type="button"
                   aria-label="Restar 0,1 % grasa corporal"
                   onClick={() => adjustFat(-0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   −
                 </button>
                 <span className="tabular-nums w-12 text-center text-[13px] font-bold text-text-primary">
-                  {formatKgEs(bodyFatPct)}%
+                  {formatKgEs(bodyFatPct)} %
                 </span>
                 <button
                   type="button"
                   aria-label="Sumar 0,1 % grasa corporal"
                   onClick={() => adjustFat(0.1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
+                  className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[14px] font-bold text-text-primary hover:bg-border-hairline"
                 >
                   +
                 </button>
@@ -184,7 +185,7 @@ export function WeightLogModal({
                 aria-checked={syncAppleHealth}
                 aria-label="Sincronizar con Apple Salud"
                 onClick={() => setSyncAppleHealth((prev) => !prev)}
-                className={`relative h-[28px] w-[46px] rounded-full transition-colors ${
+                className={`hit-area relative h-[28px] w-[46px] rounded-full transition-colors ${
                   syncAppleHealth ? "bg-domain-nutrition" : "bg-border-hairline"
                 }`}
               >

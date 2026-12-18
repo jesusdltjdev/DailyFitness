@@ -87,7 +87,7 @@ function PrefRow({
   return (
     <li className="group flex items-center gap-3">
       <IconTile tone={tone}>{icon}</IconTile>
-      <div className="flex min-h-[50px] flex-1 items-center justify-between gap-3 border-b border-[#E5E5EA] group-last:border-b-0">
+      <div className="flex min-h-[50px] flex-1 items-center justify-between gap-3 border-b border-border-hairline group-last:border-b-0">
         <span className="text-[14.5px] font-medium text-text-primary">{label}</span>
         {children}
       </div>
@@ -208,7 +208,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
             onClick={() => {
               void handleConfirm();
             }}
-            className="text-[16px] font-semibold text-[#0066DB] hover:opacity-80 disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
+            className="hit-area relative text-[16px] font-semibold text-domain-running-ink hover:opacity-80 disabled:cursor-not-allowed disabled:text-text-muted"
           >
             {isSubmitting ? "Guardando..." : "Guardar"}
           </button>
@@ -221,7 +221,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           className="rounded-[18px] border border-[#F5C2C0] bg-[#FCECEB] px-3.5 py-2.5"
         >
           <p className="text-[12.5px] font-bold text-[#C41C16]">No se pudo actualizar el plan</p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5A60]">{submitError}</p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-text-secondary">{submitError}</p>
         </div>
       )}
 
@@ -231,7 +231,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           data-testid="training-config-readonly-banner"
           className="rounded-[18px] border border-[#C5DFFF] bg-[#EAF3FF] px-3.5 py-2.5"
         >
-          <p className="text-[12.5px] font-bold text-[#0066DB]">
+          <p className="text-[12.5px] font-bold text-domain-running-ink">
             Perfil de demostración en solo lectura
           </p>
           <p className="mt-0.5 text-[11.5px] leading-snug text-[#4A4A50]">
@@ -255,13 +255,13 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
                 onClick={() => handleSelectFocus(focus)}
                 className={`relative rounded-[14px] border py-3.5 text-[13.5px] font-semibold ${
                   selected
-                    ? "border-[#0066DB] bg-[#EAF3FF] text-[#0066DB]"
-                    : "border-[#E5E5EA] bg-[#F5F5F9] text-text-primary"
-                } ${isReadOnly ? "cursor-not-allowed opacity-75" : ""}`}
+                    ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
+                    : "border-border-hairline bg-[#F5F5F9] text-text-primary"
+                } ${isReadOnly ? "cursor-not-allowed" : ""}`}
               >
                 {label}
                 {selected && (
-                  <span className="absolute top-1/2 right-2.5 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-[#0066DB] text-white">
+                  <span className="absolute top-1/2 right-2.5 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-domain-running-ink text-white">
                     <CheckGlyph className="h-2.5 w-2.5" />
                   </span>
                 )}
@@ -273,7 +273,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
 
       <SettingsCard label="Objetivo" className="py-3">
         <h2 className="text-[15px] font-bold text-text-primary">Objetivo</h2>
-        <div className="divide-y divide-[#E5E5EA]">
+        <div className="divide-y divide-border-hairline">
           <ValueRow
             label="Meta del plan"
             value={goalLabel(draftGoal)}
@@ -292,7 +292,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
       <SettingsCard label="Disponibilidad" className="space-y-3 pb-2">
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-bold text-text-primary">Disponibilidad</h2>
-          <span className="text-[12px] font-medium text-[#6C6C72] tabular-nums">
+          <span className="text-[12px] font-medium text-text-muted tabular-nums">
             {formatDaysPerWeek(draftAvailableDays.length)}
           </span>
         </div>
@@ -308,18 +308,20 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
                 aria-pressed={selected}
                 onClick={() => toggleDay(day)}
                 className={`flex flex-col items-center gap-1 ${
-                  isReadOnly ? "cursor-not-allowed opacity-75" : ""
+                  isReadOnly ? "cursor-not-allowed" : ""
                 }`}
               >
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                    selected ? "bg-[#0066DB] text-white" : "bg-[#E5E5EA] text-[#8E8E93]"
-                  }`}
+                    selected
+                      ? "bg-domain-running-ink text-white"
+                      : "bg-border-hairline text-text-muted"
+                  } ${isReadOnly ? "opacity-75" : ""}`}
                 >
                   {selected ? <CheckGlyph className="h-4 w-4" /> : <MinusGlyph />}
                 </span>
                 <span
-                  className={`text-[11px] font-semibold ${selected ? "text-text-primary" : "text-[#8E8E93]"}`}
+                  className={`text-[11px] font-semibold ${selected ? "text-text-primary" : "text-text-muted"}`}
                 >
                   {day}
                 </span>
@@ -327,7 +329,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
             );
           })}
         </fieldset>
-        <div className="divide-y divide-[#E5E5EA] border-t border-[#E5E5EA]">
+        <div className="divide-y divide-border-hairline border-t border-border-hairline">
           <ValueRow
             label="Día de tirada larga"
             value={WEEKDAY_NAMES[draftLongRunDay]}
@@ -337,7 +339,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           <div className="flex items-center justify-between gap-3 py-2.5">
             <div>
               <p className="text-[14px] font-medium text-text-primary">Acceso a gimnasio</p>
-              <p className="text-[11px] text-[#6C6C72]">Incluye sesiones de fuerza en el plan</p>
+              <p className="text-[11px] text-text-muted">Incluye sesiones de fuerza en el plan</p>
             </div>
             <ToggleSwitch
               label="Acceso a gimnasio"
@@ -371,7 +373,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           {HR_ZONES.map((zone) => (
             <li key={zone.zone} className="flex items-center gap-2.5 text-[14px]">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: zone.color }} />
-              <span className="rounded-[6px] bg-[#EFEFF4] px-1.5 py-0.5 text-[11px] font-bold text-[#5A5A60]">
+              <span className="rounded-[6px] bg-surface-subtle px-1.5 py-0.5 text-[11px] font-bold text-text-secondary">
                 {zone.zone}
               </span>
               <span className="flex-1 text-text-primary">{zone.name}</span>
@@ -385,13 +387,13 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           type="button"
           disabled={isReadOnly}
           onClick={() => setZonesRecalculated(true)}
-          className="mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#8E8E93] disabled:opacity-70"
+          className="hit-area relative mx-auto flex items-center gap-1.5 text-[13.5px] font-semibold text-domain-running-ink disabled:cursor-not-allowed disabled:text-text-muted"
         >
           <RefreshIcon />
           Recalcular automático
         </button>
         {zonesRecalculated && (
-          <p role="status" className="text-center text-[12px] text-[#6C6C72]">
+          <p role="status" className="text-center text-[12px] text-text-muted">
             Zonas recalculadas con tus últimas sesiones: sin cambios.
           </p>
         )}
@@ -406,10 +408,10 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
               disabled={isReadOnly}
               aria-label={`Descanso por defecto: ${restSeconds} s`}
               onClick={() => setSheet("rest")}
-              className="flex items-center gap-1 text-[14px] font-semibold text-[#0066DB] disabled:cursor-not-allowed disabled:text-[#6C6C72]"
+              className="hit-area relative flex items-center gap-1 text-[14px] font-semibold text-domain-running-ink disabled:cursor-not-allowed disabled:text-text-muted"
             >
               {restSeconds} s
-              {!isReadOnly && <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />}
+              {!isReadOnly && <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />}
             </button>
           </PrefRow>
           <PrefRow icon={<SunIcon />} tone={TONES.blue} label="Mantener pantalla activa">

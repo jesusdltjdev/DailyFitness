@@ -1,7 +1,9 @@
 import { type RefObject, useEffect, useRef } from "react";
 
+// `details > summary` is focusable too: without it a sheet whose only button is «Listo» swallows
+// Tab and the Evidence Drawer's «Detalles técnicos» can never be reached from the keyboard.
 const FOCUSABLE_SELECTOR =
-  "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])";
+  "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], details > summary, [tabindex]:not([tabindex='-1'])";
 
 /** Open modals, innermost last: only the top one reacts to Escape and Tab. */
 const openModals: HTMLElement[] = [];
@@ -27,7 +29,14 @@ export function useModalA11y<T extends HTMLElement>(
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
     openModals.push(dialog);
     if (!dialog.contains(document.activeElement)) {
-      (focusable()[0] ?? dialog).focus();
+      const first = focusable()[0];
+      if (first) {
+        first.focus();
+      } else {
+        // Focusable by script only: the dialog never becomes a Tab stop of its own.
+        if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+        dialog.focus();
+      }
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {

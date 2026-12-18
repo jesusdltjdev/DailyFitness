@@ -20,9 +20,10 @@ const JS_INTERNALS = /Cannot read properties|undefined|RangeError|TypeError|Inva
 
 describe("error copy shown to the user is always the Spanish product copy", () => {
   it("does not show a JavaScript error raised while mapping a dashboard the web does not know", async () => {
-    // A newer API adds a status the deployed web has no label for.
+    // A newer API breaks the shape the deployed web maps (an unknown enum value alone no longer fails:
+    // UnknownEnumValues.test.tsx).
     const fixture = structuredClone(DEMO_DASHBOARD_FIXTURES.hybrid_optimal);
-    const body = { ...fixture, hrv: { ...fixture.hrv, hrv_status: "new_status_from_api" } };
+    const body = { ...fixture, hrv: null };
     vi.stubGlobal(
       "fetch",
       async () =>

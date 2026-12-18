@@ -14,13 +14,13 @@ function BookIcon() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M4.5 5.5C4.5 4.4 5.4 3.5 6.5 3.5H11C12.1 3.5 13 4.4 13 5.5V19.5C13 18.7 12.3 18 11.5 18H6.5C5.4 18 4.5 18.9 4.5 20V5.5Z"
-        stroke="#007AFF"
+        stroke="var(--color-domain-running)"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
         d="M19.5 5.5C19.5 4.4 18.6 3.5 17.5 3.5H13C11.9 3.5 11 4.4 11 5.5V19.5C11 18.7 11.7 18 12.5 18H17.5C18.6 18 19.5 18.9 19.5 20V5.5Z"
-        stroke="#007AFF"
+        stroke="var(--color-domain-running)"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
@@ -71,7 +71,7 @@ export function CoachRecommendationCard({
           <button
             type="button"
             onClick={onOpenEvidence}
-            className="rounded-full bg-surface-card px-3 py-2 text-[12.5px] font-semibold text-text-primary shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle"
+            className="min-h-[44px] rounded-full bg-surface-card px-3 py-2 text-[12.5px] font-semibold text-text-primary shadow-[0_1px_2px_rgba(28,28,30,0.08)] transition-colors hover:bg-surface-subtle"
           >
             Ver evidencia utilizada
           </button>
@@ -141,7 +141,7 @@ export function CoachRecommendationCard({
       <button
         type="button"
         onClick={onOpenEvidence}
-        className="w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+        className="min-h-[44px] w-full rounded-full bg-domain-running/10 px-4 py-2 text-[12.5px] font-semibold text-domain-running-ink transition-colors hover:bg-domain-running/15 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
       >
         Ver evidencia utilizada
       </button>

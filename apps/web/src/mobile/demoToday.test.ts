@@ -7,6 +7,7 @@ import {
 } from "./data/chartDateAxis";
 import { DEMO_DASHBOARD_FIXTURES } from "./data/dashboardFixtures";
 import { type DemoScenarioId, mapApiDashboardToView } from "./data/dashboardMapper";
+import { resolveDisplayTodayIso } from "./displayToday";
 import { addDaysIso, CANONICAL_MOCK_DATE_ISO } from "./onboarding/dateUtils";
 import { ALL_SCENARIO_IDS, createScenarioProfile, DEMO_SCENARIO_IDS } from "./scenarios";
 import { CANONICAL_MOCK_DATE } from "./types";
@@ -64,6 +65,20 @@ describe("the demo has exactly one 'today' across the phone mock and the demo AP
       });
     },
   );
+});
+
+describe("only the user-created profile leaves the demo 'today'", () => {
+  it.each(DEMO_SCENARIO_IDS)("%s: date labels count from the API as_of", (scenarioId) => {
+    expect(resolveDisplayTodayIso(scenarioId, "2027-03-29")).toBe(CANONICAL_MOCK_DATE_ISO);
+  });
+
+  it("the briefing header constant is the demo profiles' header", () => {
+    expect(BRIEFING_DATE_LABEL).toBe("Sábado, 5 de diciembre");
+  });
+
+  it("onboarding: date labels count from the data source today", () => {
+    expect(resolveDisplayTodayIso("onboarding", "2027-03-29")).toBe("2027-03-29");
+  });
 });
 
 function getWeekdayOffsetFromMonday(): number {

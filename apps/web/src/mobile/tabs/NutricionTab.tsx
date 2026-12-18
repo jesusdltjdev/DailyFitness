@@ -5,7 +5,6 @@ import {
   type DashboardWeekBalanceDay,
   formatChoRangeEs,
   formatSignedIntegerEs,
-  getTodayIsoMadrid,
   lastNDays,
   REACTIVE_REST_TITLE,
 } from "../data";
@@ -45,7 +44,8 @@ function buildColdStartBankDays(todayIso: string): readonly DashboardWeekBalance
 }
 
 export function NutricionTab() {
-  const { state, setDetail, reloadDashboard, recalculateDayNutrition } = useMockStore();
+  const { state, setDetail, reloadDashboard, recalculateDayNutrition, displayTodayIso } =
+    useMockStore();
   const {
     activeScenarioId,
     profile,
@@ -77,7 +77,7 @@ export function NutricionTab() {
   };
 
   const renderContent = () => {
-    const asOfIso = dashboard?.asOf.value ?? getTodayIsoMadrid();
+    const asOfIso = dashboard?.asOf.value ?? displayTodayIso;
     const intake = dashboard ? dashboard.nutrition.intake.value : null;
     const kcalTarget = nutrition.kcalTarget;
     const kcalRest = nutrition.kcalRest;
@@ -389,7 +389,7 @@ export function NutricionTab() {
               <h2 className="whitespace-nowrap text-[13.5px] font-bold">Combustible de entreno</h2>
             </div>
             <span className="inline-flex min-w-0 max-w-[136px] items-center gap-0.5 text-[11.5px] font-medium text-text-secondary">
-              <span className="truncate">{shortSession}</span>
+              <span className="line-clamp-2 text-right">{shortSession}</span>
               <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
             </span>
           </div>

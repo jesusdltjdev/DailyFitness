@@ -103,6 +103,30 @@ test.describe("phone error states", () => {
     expect(errors).toBeDefined();
   });
 
+  test("every API request failing at app start keeps the phone frame and recovers (F-011)", async ({
+    page,
+  }) => {
+    let down = true;
+    // Scoped to /api/v1 on purpose: a broader glob also matches Vite's own /src/api/*.ts modules.
+    await page.route("**/api/v1/**", async (route) => {
+      if (down) {
+        await route.abort("connectionrefused");
+        return;
+      }
+      await route.continue();
+    });
+
+    const phone = await openShowcase(page);
+    const card = phone.getByTestId("dashboard-error-card");
+    await expect(card).toBeVisible();
+    await expect(card.getByText("No se pudieron cargar los datos del perfil")).toBeVisible();
+
+    down = false;
+    await card.getByRole("button", { name: "Reintentar" }).click();
+    await expect(phone.getByTestId("dashboard-error-card")).toHaveCount(0);
+    await expect(phone.getByTestId("fitness-score-value")).toBeVisible();
+  });
+
   test("429 on the dashboard: limit message with wait time", async ({ page }) => {
     await page.route("**/api/v1/users/demo-optimo/dashboard", (route) =>
       route.fulfill({

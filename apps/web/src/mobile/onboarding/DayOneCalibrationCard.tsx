@@ -145,7 +145,7 @@ export function DayOneCalibrationCard({
                   cy="43"
                   r="35"
                   fill="none"
-                  stroke="#E5E5EA"
+                  stroke="var(--color-border-hairline)"
                   strokeWidth="7"
                   strokeDasharray="62 12"
                   strokeLinecap="round"
@@ -155,7 +155,7 @@ export function DayOneCalibrationCard({
                   cy="43"
                   r="25"
                   fill="none"
-                  stroke="#E5E5EA"
+                  stroke="var(--color-border-hairline)"
                   strokeWidth="3"
                   strokeDasharray="3 5"
                   strokeLinecap="round"
@@ -214,13 +214,13 @@ export function DayOneCalibrationCard({
             <span
               className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
                 planFlags?.safetyAdjustedToday
-                  ? "bg-[#FDECEC] text-[#C41E16]"
+                  ? "bg-[#FDECEC] text-macro-protein"
                   : "bg-[#EAF3FF] text-domain-running-ink"
               }`}
             >
               {planFlags?.safetyAdjustedToday ? "Ajustado por seguridad" : "Plan inicial"}
             </span>
-            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
           </button>
         </div>
 
@@ -274,7 +274,7 @@ export function DayOneCalibrationCard({
               </svg>
               <span className="text-[13px] font-bold text-text-primary">Sueño</span>
             </span>
-            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
           </button>
           <p className="text-[22px] font-bold text-text-primary tabular-nums">{sleepValue}</p>
           <button
@@ -305,7 +305,7 @@ export function DayOneCalibrationCard({
               </svg>
               <span className="text-[13px] font-bold text-text-primary">VHR</span>
             </span>
-            <ChevronRightIcon className="h-3.5 w-3.5 text-[#8E8E93]" />
+            <ChevronRightIcon className="h-3.5 w-3.5 text-text-tertiary" />
           </button>
           <p className="text-[22px] font-bold text-text-primary tabular-nums">{hrvValue}</p>
           <button

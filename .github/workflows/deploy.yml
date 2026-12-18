@@ -60,7 +60,12 @@ jobs:
           node-version: 22
 
       - name: Install pinned Vercel CLI
-        run: npm install --global vercel@68.7.0
+        # Exact version, no lockfile on purpose (audit A-10): on this Linux runner npm installs
+        # only vercel and @vercel/vc-native-linux-x64, both pinned exactly by the CLI itself and
+        # with no dependencies, so a lockfile would lock nothing more. It would instead list
+        # ~360 optional packages that install only on other platforms (one pins tar 7.5.11,
+        # with open advisories) and raise alerts nobody can fix. No install scripts run.
+        run: npm install --global --ignore-scripts --no-audit --no-fund vercel@68.7.0
 
       - name: Deploy API to Vercel
         env:

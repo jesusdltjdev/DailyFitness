@@ -545,6 +545,8 @@ export interface MockStoreState {
   nutritionGoalUserSelected?: boolean;
   weightEntries: WeightLogEntry[];
   sessionLogs: SessionLogEntry[];
+  /** The data source today (YYYY-MM-DD); user-created profiles date their labels with it. */
+  todayIso: string;
   settingsPrefs: SettingsPrefs;
   dashboard: DashboardViewModel | null;
   dashboardStatus: "idle" | "loading" | "ready" | "error";
@@ -569,6 +571,7 @@ export interface MockStoreState {
 export type MockStoreAction =
   | { type: "SWITCH_SCENARIO"; scenarioId: ScenarioId }
   | { type: "RESET_SCENARIO" }
+  | { type: "SET_TODAY"; todayIso: string }
   | { type: "SET_ACTIVE_TAB"; tab: MobileTab }
   | { type: "SET_OVERLAY"; overlay: MobileOverlay }
   | {
@@ -624,6 +627,8 @@ export type MockStoreAction =
       weightKg: number;
       bodyFatPct: number;
       syncAppleHealth: boolean;
+      /** "HH:MM" of the weigh-in, read from the clock by the action creator. */
+      timeLabel: string;
     }
   | { type: "DELETE_WEIGHT_ENTRY"; id: string }
   | { type: "UPDATE_NUTRITION_GOAL"; mode: NutritionGoalMode }
@@ -651,13 +656,6 @@ export const WEEKDAY_NAMES: Record<WeekdayKey, string> = {
   D: "Domingo",
 };
 
-export const FOCUS_LABELS: Record<AthleteFocus, string> = {
-  health: "Salud general",
-  muscle: "Ganar músculo",
-  run: "Running",
-  hybrid: "Híbrido (Running + Fuerza)",
-};
-
 export const GOAL_LABELS: Record<TrainingGoal, string> = {
   "5k": "5K",
   "10k": "10K",
@@ -665,19 +663,6 @@ export const GOAL_LABELS: Record<TrainingGoal, string> = {
   marathon: "Maratón (42K)",
   hyrox: "Hyrox",
   fitness: "Salud y fitness",
-};
-
-export const RUNNER_LEVEL_LABELS: Record<RunnerLevel, string> = {
-  beginner: "Principiante",
-  intermediate: "Intermedio",
-  experienced: "Experimentado",
-};
-
-export const WEEKLY_VOLUME_LABELS: Record<WeeklyVolumeRange, string> = {
-  "0_10": "0–10 km/sem",
-  "10_25": "10–25 km/sem",
-  "25_40": "25–40 km/sem",
-  "40_plus": "40+ km/sem",
 };
 
 export const ALTERNATIVE_ACTIVITY_OPTIONS: ReadonlyArray<{

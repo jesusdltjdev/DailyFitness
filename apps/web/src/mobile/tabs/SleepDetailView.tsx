@@ -144,7 +144,7 @@ function MiniSparkline({ points, color }: { points: string; color: string }) {
 }
 
 export function SleepDetailView() {
-  const { state, setDetail, reloadDashboard } = useMockStore();
+  const { state, setDetail, reloadDashboard, displayTodayIso } = useMockStore();
   const { activeTab, activeScenarioId, profile, dashboard, dashboardStatus, dashboardError } =
     state;
   const { health } = profile;
@@ -345,7 +345,7 @@ export function SleepDetailView() {
                   {stage.duration}
                 </span>
                 <span className="tabular-nums w-7 text-right text-[11.5px] font-medium text-text-muted">
-                  {stage.pct}%
+                  {stage.pct} %
                 </span>
                 <span className="rounded-full bg-domain-nutrition/8 px-2 py-0.5 text-[10px] font-semibold text-domain-nutrition-ink">
                   {stage.range}
@@ -443,7 +443,7 @@ export function SleepDetailView() {
         <SleepSevenDayChart
           bars={dashboard?.sleep.sevenDayBars.value}
           targetHours={dashboard?.sleep.targetHours.value ?? 7.5}
-          todayIso={dashboard?.asOf.value}
+          todayIso={dashboard?.asOf.value ?? displayTodayIso}
         />
       </section>
 

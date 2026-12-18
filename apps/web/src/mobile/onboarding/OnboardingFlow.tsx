@@ -275,7 +275,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#007AFF"
+          stroke="var(--color-domain-running)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeLinecap="round"
@@ -284,7 +284,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#E06500"
+          stroke="var(--color-domain-strength)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeDashoffset="-32.5"
@@ -294,7 +294,7 @@ function BrandHeroRings() {
           cx="21"
           cy="21"
           r="15.5"
-          stroke="#24A148"
+          stroke="var(--color-domain-nutrition)"
           strokeWidth="4.2"
           strokeDasharray="28 72"
           strokeDashoffset="-65"
@@ -751,7 +751,7 @@ export function OnboardingFlow({
                       aria-pressed={isSelected}
                       aria-label={`${WEEKDAY_NAMES[day]} (${day})`}
                       onClick={() => toggleWeekday(day)}
-                      className="flex flex-col items-center gap-1.5 rounded-[12px] py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
+                      className="hit-area relative flex flex-col items-center gap-1.5 rounded-[12px] py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-domain-running-ink"
                     >
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
@@ -815,7 +815,7 @@ export function OnboardingFlow({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setLongRunDay(day)}
-                      className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                      className={`hit-area relative rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                         isSelected
                           ? "bg-domain-running-ink text-white"
                           : "bg-surface-subtle text-text-primary hover:bg-border-hairline/70"
@@ -844,7 +844,7 @@ export function OnboardingFlow({
                   type="button"
                   aria-pressed={hasGymAccess}
                   onClick={() => setHasGymAccess(true)}
-                  className={`rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
+                  className={`hit-area relative rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                     hasGymAccess
                       ? "bg-domain-running-ink text-white"
                       : "text-text-secondary hover:text-text-primary"
@@ -856,7 +856,7 @@ export function OnboardingFlow({
                   type="button"
                   aria-pressed={!hasGymAccess}
                   onClick={() => setHasGymAccess(false)}
-                  className={`rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
+                  className={`hit-area relative rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                     !hasGymAccess
                       ? "bg-text-primary text-white"
                       : "text-text-secondary hover:text-text-primary"
@@ -894,7 +894,7 @@ export function OnboardingFlow({
                       type="button"
                       aria-pressed={biologicalSex === option}
                       onClick={() => setBiologicalSex(option)}
-                      className={`rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
+                      className={`hit-area relative rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
                         biologicalSex === option
                           ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
                           : "border-transparent bg-surface-subtle text-text-secondary"
@@ -916,7 +916,7 @@ export function OnboardingFlow({
                       type="button"
                       aria-pressed={ageBand === band}
                       onClick={() => setAgeBand(band)}
-                      className={`tabular-nums rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
+                      className={`hit-area tabular-nums relative rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
                         ageBand === band
                           ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
                           : "border-transparent bg-surface-subtle text-text-secondary"
@@ -936,7 +936,7 @@ export function OnboardingFlow({
                     type="button"
                     aria-label="Reducir altura"
                     onClick={() => setHeightCm((prev) => Math.max(145, prev - 2))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
                   >
                     −
                   </button>
@@ -947,7 +947,7 @@ export function OnboardingFlow({
                     type="button"
                     aria-label="Aumentar altura"
                     onClick={() => setHeightCm((prev) => Math.min(210, prev + 2))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
                   >
                     +
                   </button>
@@ -962,7 +962,7 @@ export function OnboardingFlow({
                     type="button"
                     aria-label="Reducir peso"
                     onClick={() => setWeightKg((prev) => Math.max(45, prev - 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
                   >
                     −
                   </button>
@@ -973,7 +973,7 @@ export function OnboardingFlow({
                     type="button"
                     aria-label="Aumentar peso"
                     onClick={() => setWeightKg((prev) => Math.min(130, prev + 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
+                    className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full bg-surface-subtle text-[15px] font-bold text-text-primary"
                   >
                     +
                   </button>
@@ -992,7 +992,7 @@ export function OnboardingFlow({
                       type="button"
                       aria-pressed={restingHrBand === option}
                       onClick={() => setRestingHrBand(option)}
-                      className={`rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
+                      className={`hit-area relative rounded-[12px] border py-1.5 text-[11.5px] font-semibold transition-colors ${
                         restingHrBand === option
                           ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
                           : "border-transparent bg-surface-subtle text-text-secondary"
@@ -1020,7 +1020,7 @@ export function OnboardingFlow({
                     type="button"
                     aria-pressed={nutritionGoal === option}
                     onClick={() => setNutritionGoal(option)}
-                    className={`rounded-[14px] border py-2 text-[11.5px] font-semibold transition-colors ${
+                    className={`hit-area relative rounded-[14px] border py-2 text-[11.5px] font-semibold transition-colors ${
                       nutritionGoal === option
                         ? "border-domain-running-ink bg-[#EAF3FF] text-domain-running-ink"
                         : "border-transparent bg-surface-subtle text-text-secondary"
@@ -1183,7 +1183,7 @@ export function OnboardingFlow({
                   aria-checked={appleHealthEnabled}
                   aria-label="Apple Salud"
                   onClick={() => setAppleHealthEnabled((prev) => !prev)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                  className={`hit-area relative h-7 w-12 shrink-0 rounded-full transition-colors ${
                     appleHealthEnabled ? "bg-domain-nutrition" : "bg-[#D1D1D6]"
                   }`}
                 >
@@ -1228,7 +1228,7 @@ export function OnboardingFlow({
                   aria-checked={garminManualEnabled}
                   aria-label="Garmin (sincronización manual)"
                   onClick={() => setGarminManualEnabled((prev) => !prev)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                  className={`hit-area relative h-7 w-12 shrink-0 rounded-full transition-colors ${
                     garminManualEnabled ? "bg-domain-nutrition" : "bg-[#D1D1D6]"
                   }`}
                 >
@@ -1278,7 +1278,7 @@ export function OnboardingFlow({
                   aria-checked={googleCalendarEnabled}
                   aria-label="Google Calendar"
                   onClick={() => setGoogleCalendarEnabled((prev) => !prev)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                  className={`hit-area relative h-7 w-12 shrink-0 rounded-full transition-colors ${
                     googleCalendarEnabled ? "bg-domain-nutrition" : "bg-[#D1D1D6]"
                   }`}
                 >
@@ -1338,7 +1338,7 @@ export function OnboardingFlow({
               <button
                 type="button"
                 onClick={handleNext}
-                className="w-full py-1.5 text-[13px] font-semibold text-text-secondary hover:text-text-primary"
+                className="min-h-11 w-full py-1.5 text-[13px] font-semibold text-text-secondary hover:text-text-primary"
               >
                 Omitir por ahora
               </button>
@@ -1353,7 +1353,7 @@ export function OnboardingFlow({
                 role="alert"
                 className="space-y-2 rounded-[18px] border border-[#F3B6BE] bg-[#FDECEC] p-3.5 text-left"
               >
-                <p className="text-[13px] font-bold text-[#C41E16]">
+                <p className="text-[13px] font-bold text-macro-protein">
                   No se pudo crear tu plan inicial
                 </p>
                 <p className="text-[12px] leading-snug text-text-primary">{errorMessage}</p>
@@ -1365,7 +1365,7 @@ export function OnboardingFlow({
                   disabled={isSubmitting}
                   aria-busy={isSubmitting || undefined}
                   onClick={handleFinish}
-                  className="min-h-[44px] w-full rounded-full bg-[#C41E16] py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] w-full rounded-full bg-macro-protein py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isSubmitting ? "Reintentando…" : "Reintentar"}
                 </button>

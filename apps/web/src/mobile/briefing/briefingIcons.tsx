@@ -247,13 +247,13 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           cy="259.4"
           rx="11"
           ry="10.3"
-          fill="#F2F2F7"
+          fill="var(--color-surface-canvas)"
           stroke="#D1D1D6"
           strokeWidth="0.9"
         />
         <path
           d="M103,275.2C111,269.7,143,269.7,151,275.2L161,306.9L151,310L145,291L143,321.1C145,341.7,144,370.1,141,397L130,397L127,346.4L124,397L113,397C110,370.1,109,341.7,111,321.1L109,291L103,310L93,306.9Z"
-          fill="#F2F2F7"
+          fill="var(--color-surface-canvas)"
           stroke="#D1D1D6"
           strokeWidth="0.9"
           strokeLinejoin="round"
@@ -262,7 +262,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
         <path
           d="M112,277.6C121.3,276,126.1,280.5,126.4,291C120.8,293.1,115.7,292.4,111,288.7ZM142,277.6C132.7,276,127.9,280.5,127.6,291C133.2,293.1,138.3,292.4,143,288.7Z"
           fill={chestFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Shoulders (Deltoids) */}
@@ -273,7 +273,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           ry="7.2"
           transform="rotate(14 106 283.1)"
           fill={shouldersFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <ellipse
@@ -283,7 +283,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           ry="7.2"
           transform="rotate(-14 148 283.1)"
           fill={shouldersFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Biceps */}
@@ -295,7 +295,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           rx="3.5"
           transform="rotate(10 102.5 298.2)"
           fill={bicepsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -306,7 +306,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           rx="3.5"
           transform="rotate(-10 151.5 298.1)"
           fill={bicepsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Core / Abs */}
@@ -317,7 +317,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="7.1"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -327,7 +327,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="7.1"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -337,7 +337,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="7.1"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -347,7 +347,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="7.1"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -357,7 +357,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="6.3"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -367,17 +367,24 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           height="6.3"
           rx="2.5"
           fill={coreFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Quads */}
         <path
           d="M113,327.4L125,329L123,360.6L114,359.1ZM141,327.4L129,329L131,360.6L140,359.1Z"
           fill={quadsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
-        <text x="127" y="412" textAnchor="middle" fill="#6C6C72" fontSize="11" fontWeight="500">
+        <text
+          x="127"
+          y="412"
+          textAnchor="middle"
+          fill="var(--color-text-muted)"
+          fontSize="11"
+          fontWeight="500"
+        >
           Frontal
         </text>
       </g>
@@ -389,13 +396,13 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           cy="259.4"
           rx="11"
           ry="10.3"
-          fill="#F2F2F7"
+          fill="var(--color-surface-canvas)"
           stroke="#D1D1D6"
           strokeWidth="0.9"
         />
         <path
           d="M239,275.2C247,269.7,279,269.7,287,275.2L297,306.9L287,310L281,291L279,321.1C281,341.7,280,370.1,277,397L266,397L263,346.4L260,397L249,397C246,370.1,245,341.7,247,321.1L245,291L239,310L229,306.9Z"
-          fill="#F2F2F7"
+          fill="var(--color-surface-canvas)"
           stroke="#D1D1D6"
           strokeWidth="0.9"
           strokeLinejoin="round"
@@ -404,14 +411,14 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
         <path
           d="M251,272.8L275,272.8L263,289.5Z"
           fill={upperBackFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Lats */}
         <path
           d="M246,280L262,289.5L261,311.6L249,304.5ZM280,280L264,289.5L265,311.6L277,304.5Z"
           fill={upperBackFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Triceps */}
@@ -423,7 +430,7 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           rx="3.5"
           transform="rotate(11 237.6 297.1)"
           fill={tricepsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         <rect
@@ -434,31 +441,38 @@ export function MuscleMapSvg({ muscleGroups }: { muscleGroups: MuscleGroupTag[] 
           rx="3.5"
           transform="rotate(-11 288.3 296.9)"
           fill={tricepsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Glutes */}
         <path
           d="M249,319.5L262,319.5L261,335.3L249,333.7ZM277,319.5L264,319.5L265,335.3L277,333.7Z"
           fill={glutesFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Hamstrings */}
         <path
           d="M250,337.7L261,337.7L259,363.8L251,362.2ZM276,337.7L265,337.7L267,363.8L275,362.2Z"
           fill={hamstringsFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
         {/* Calves */}
         <path
           d="M251,367.8L259,367.8L258,390.7L252,390.7ZM275,367.8L267,367.8L268,390.7L274,390.7Z"
           fill={calvesFill}
-          stroke="#FFFFFF"
+          stroke="var(--color-surface-card)"
           strokeWidth="0.6"
         />
-        <text x="263" y="412" textAnchor="middle" fill="#6C6C72" fontSize="11" fontWeight="500">
+        <text
+          x="263"
+          y="412"
+          textAnchor="middle"
+          fill="var(--color-text-muted)"
+          fontSize="11"
+          fontWeight="500"
+        >
           Posterior
         </text>
       </g>

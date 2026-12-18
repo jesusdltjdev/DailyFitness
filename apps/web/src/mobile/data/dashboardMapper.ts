@@ -22,7 +22,6 @@ export {
   formatDayMonthShortEs,
   formatLongDateEs,
   formatWeekdayDayShortEs,
-  getTodayIsoMadrid,
   getWeekdayKeyFromIso,
   lastNDays,
   parseIsoDateUtcNoon,
@@ -58,7 +57,8 @@ export function illustrativeValue<T>(value: T): SourcedValue<T, "illustrative"> 
   return { value, source: "illustrative" };
 }
 
-export type MetricTone = "optimal" | "caution" | "alert";
+/** `neutral`: a status this build has no label for (a value added to the API later). */
+export type MetricTone = "optimal" | "caution" | "alert" | "neutral";
 
 export interface DashboardConsistencyDay {
   dayKey: WeekdayKey;
@@ -278,7 +278,7 @@ export interface DashboardViewModel {
   };
 }
 
-export const HRV_STATUS_META: Record<
+const HRV_STATUS_META: Record<
   ApiDashboard["hrv"]["hrv_status"],
   { label: string; tone: MetricTone }
 > = {
@@ -289,7 +289,7 @@ export const HRV_STATUS_META: Record<
   parasympathetic_saturation_alert: { label: "Atípico", tone: "caution" },
 };
 
-export const ACWR_STATUS_META: Record<
+const ACWR_STATUS_META: Record<
   ApiDashboard["load"]["acwr_status"],
   { label: string; tone: MetricTone }
 > = {
@@ -300,12 +300,36 @@ export const ACWR_STATUS_META: Record<
   cold_start: { label: "Calibrando", tone: "caution" },
 };
 
-export const WORKOUT_DISCIPLINE_LABELS: Record<ApiWorkoutEntry["discipline"], string> = {
+const WORKOUT_DISCIPLINE_LABELS: Record<ApiWorkoutEntry["discipline"], string> = {
   running: "Carrera",
   strength: "Fuerza",
   mobility: "Movilidad",
   other_cardio: "Cardio",
 };
+
+/** Label for an API value this build does not know yet: shown instead of failing the screen. */
+const UNCLASSIFIED_LABEL = "Sin clasificar";
+const UNCLASSIFIED_META: { label: string; tone: MetricTone } = {
+  label: UNCLASSIFIED_LABEL,
+  tone: "neutral",
+};
+
+// The generated types cover today's API; a newer API can still send a key missing from a map.
+function lookupOrFallback<V>(map: Readonly<Record<string, V>>, key: string, fallback: V): V {
+  return Object.hasOwn(map, key) ? (map[key] as V) : fallback;
+}
+
+function hrvStatusMeta(status: string): { label: string; tone: MetricTone } {
+  return lookupOrFallback(HRV_STATUS_META, status, UNCLASSIFIED_META);
+}
+
+function acwrStatusMeta(status: string): { label: string; tone: MetricTone } {
+  return lookupOrFallback(ACWR_STATUS_META, status, UNCLASSIFIED_META);
+}
+
+export function workoutDisciplineLabel(discipline: string): string {
+  return lookupOrFallback<string>(WORKOUT_DISCIPLINE_LABELS, discipline, UNCLASSIFIED_LABEL);
+}
 
 export function formatSleepDurationEs(hours: number | null, compact = false): string {
   if (hours == null || !Number.isFinite(hours)) return "Sin datos";
@@ -333,6 +357,18 @@ export function formatSignedIntegerEs(value: number): string {
   return "0";
 }
 
+/** One decimal with an explicit sign; a value that rounds to zero shows «0,0», never «−0,0». */
+export function formatSignedOneDecimalEs(value: number): string {
+  const tenths = Math.round(Math.abs(value) * 10) * Math.sign(value);
+  const magnitude = (Math.abs(tenths) / 10).toLocaleString("es-ES", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  if (tenths > 0) return `+${magnitude}`;
+  if (tenths < 0) return `−${magnitude}`;
+  return magnitude;
+}
+
 export function formatFixedEs(value: number, digits: number): string {
   return value.toLocaleString("es-ES", {
     minimumFractionDigits: digits,
@@ -351,7 +387,7 @@ function buildLatestActivity(workouts: readonly ApiWorkoutEntry[]): DashboardLat
   const last = workouts.at(-1);
   if (!last) return null;
 
-  const title = WORKOUT_DISCIPLINE_LABELS[last.discipline];
+  const title = workoutDisciplineLabel(last.discipline);
   const dateLabel = formatCompactWorkoutDateEs(last.date);
   const parts: string[] = [];
 
@@ -535,7 +571,7 @@ export function mapApiDashboardToView(
       dayWorkouts.length > 0 ? "completed" : slot.isToday ? "today" : "rest";
     const summary =
       dayWorkouts.length > 0
-        ? dayWorkouts.map((w) => WORKOUT_DISCIPLINE_LABELS[w.discipline]).join(" + ")
+        ? dayWorkouts.map((w) => workoutDisciplineLabel(w.discipline)).join(" + ")
         : slot.isToday
           ? "Sesión de hoy"
           : "Descanso";
@@ -580,7 +616,7 @@ export function mapApiDashboardToView(
     todayDay?.sleep_efficiency_pct != null ? Math.round(todayDay.sleep_efficiency_pct) : null;
 
   // HRV
-  const hrvMeta = HRV_STATUS_META[hrv.hrv_status];
+  const hrvMeta = hrvStatusMeta(hrv.hrv_status);
   const basalRangeMs: [number, number] | null = hrv.swc1_range
     ? [Math.round(Math.exp(hrv.swc1_range[0])), Math.round(Math.exp(hrv.swc1_range[1]))]
     : null;
@@ -633,7 +669,7 @@ export function mapApiDashboardToView(
   const rhrStatus = buildRestingHrStatus(hrv.rhr_delta_bpm);
 
   // Load & ACWR (exact date lookup on last 7 calendar days ending asOf)
-  const acwrMeta = ACWR_STATUS_META[load.acwr_status];
+  const acwrMeta = acwrStatusMeta(load.acwr_status);
   const acwrLabel =
     load.acwr != null ? `${formatFixedEs(load.acwr, 2)} · ${acwrMeta.label}` : acwrMeta.label;
   const dailyLoad7d: DashboardDailyLoadPoint[] = slots7d.map((slot) => {
