@@ -4,7 +4,7 @@ import { test } from "./fixtures";
 import { openShowcase, selectTab } from "./helpers";
 
 // Records the README demo video. Never runs in CI: it needs RECORD_DEMO=1 and
-// a built web app + API on invented demo data (see docs/assets/demo/README notes in the PR).
+// the Vite dev server + API on invented demo data (see docs/frontend/08-GRABAR_LA_DEMO.md).
 const RECORD = process.env.RECORD_DEMO === "1";
 const OUT_DIR = process.env.RECORD_DEMO_DIR ?? "test-results/demo";
 const VIEWPORT = { width: 390, height: 844 };

@@ -61,7 +61,6 @@ private/
 garmin_tokens*/
 *oauth*_token*.json
 *.csv
-!assets/mocks/*.json
 
 # ------------------------------------------------------------------------------
 # 3. Node / Package Managers
