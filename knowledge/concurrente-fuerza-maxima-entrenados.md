@@ -1,8 +1,9 @@
 ---
-title: Interferencia sobre la fuerza de piernas según el nivel de entrenamiento
+title: "Interferencia sobre la fuerza de piernas según el nivel de entrenamiento"
 domain: hybrid
 evidence_level: meta_analysis
-ref: 33751469 | Petré H et al. Sports Med. 2021;51(5):991-1010 | 10.1007/s40279-021-01426-9
+refs:
+  - "33751469 | Petré H et al. Sports Med. 2021;51(5):991-1010 | 10.1007/s40279-021-01426-9"
 ---
 
 ## Quién nota la interferencia

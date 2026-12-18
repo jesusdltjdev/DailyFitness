@@ -1,9 +1,10 @@
 ---
-title: Hidratación y deriva cardíaca en esfuerzos prolongados
+title: "Hidratación y deriva cardíaca en esfuerzos prolongados"
 domain: running
 evidence_level: guideline
-ref: 17277604 | Sawka MN et al. (ACSM). Med Sci Sports Exerc. 2007;39(2):377-390 | 10.1249/mss.0b013e31802ca597
-ref: 11337829 | Coyle EF, González-Alonso J. Exerc Sport Sci Rev. 2001;29(2):88-92 (revisión) | 10.1097/00003677-200104000-00009
+refs:
+  - "17277604 | Sawka MN et al. (ACSM). Med Sci Sports Exerc. 2007;39(2):377-390 | 10.1249/mss.0b013e31802ca597"
+  - "11337829 | Coyle EF, González-Alonso J. Exerc Sport Sci Rev. 2001;29(2):88-92 (revisión) | 10.1097/00003677-200104000-00009"
 ---
 
 ## Beber para no deshidratarse en exceso

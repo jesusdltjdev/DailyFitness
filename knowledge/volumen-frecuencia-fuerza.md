@@ -1,8 +1,9 @@
 ---
-title: Dosis semanal de series para fuerza e hipertrofia
+title: "Dosis semanal de series para fuerza e hipertrofia"
 domain: strength
 evidence_level: meta_analysis
-ref: 41343037 | Pelland JC et al. Sports Med. 2026;56(2):481-505 | 10.1007/s40279-025-02344-w
+refs:
+  - "41343037 | Pelland JC et al. Sports Med. 2026;56(2):481-505 | 10.1007/s40279-025-02344-w"
 ---
 
 ## Series directas e indirectas

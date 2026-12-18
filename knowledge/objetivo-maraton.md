@@ -1,12 +1,13 @@
 ---
-title: Preparar un maratón: volumen, tirada larga, intensidad, combustible y puesta a punto
+title: "Preparar un maratón: volumen, tirada larga, intensidad, combustible y puesta a punto"
 domain: running
 evidence_level: meta_analysis
-ref: 31704026 | Doherty C, Keogh A, Davenport J, Lawlor A, Smyth B, Caulfield B. J Sci Med Sport. 2020;23(2):182-188 | 10.1016/j.jsams.2019.09.013
-ref: 35418513 | Casado A, González-Mohíno F, González-Ravé JM, Foster C. Int J Sports Physiol Perform. 2022;17(6):820-833 (revisión sistemática) | 10.1123/ijspp.2021-0435
-ref: 30952204 | Burke LM et al. (consenso IAAF). Int J Sport Nutr Exerc Metab. 2019;29(2):73-84 | 10.1123/ijsnem.2019-0065
-ref: 30747558 | Burke LM, Jeukendrup AE, Jones AM, Mooses M. Int J Sport Nutr Exerc Metab. 2019;29(2):117-129 (revisión, consenso IAAF 2019) | 10.1123/ijsnem.2019-0004
-ref: 37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838
+refs:
+  - "31704026 | Doherty C, Keogh A, Davenport J, Lawlor A, Smyth B, Caulfield B. J Sci Med Sport. 2020;23(2):182-188 | 10.1016/j.jsams.2019.09.013"
+  - "35418513 | Casado A, González-Mohíno F, González-Ravé JM, Foster C. Int J Sports Physiol Perform. 2022;17(6):820-833 (revisión sistemática) | 10.1123/ijspp.2021-0435"
+  - "30952204 | Burke LM et al. (consenso IAAF). Int J Sport Nutr Exerc Metab. 2019;29(2):73-84 | 10.1123/ijsnem.2019-0065"
+  - "30747558 | Burke LM, Jeukendrup AE, Jones AM, Mooses M. Int J Sport Nutr Exerc Metab. 2019;29(2):117-129 (revisión, consenso IAAF 2019) | 10.1123/ijsnem.2019-0004"
+  - "37163550 | Wang Z, Wang YT, Gao W, Zhong Y. PLoS One. 2023;18(5):e0282838 | 10.1371/journal.pone.0282838"
 ---
 
 ## Volumen semanal y tirada larga

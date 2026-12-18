@@ -1,9 +1,10 @@
 ---
-title: Interferencia según modalidad, frecuencia y duración de la resistencia
+title: "Interferencia según modalidad, frecuencia y duración de la resistencia"
 domain: strength
 evidence_level: meta_analysis
-ref: 22002517 | Wilson JM et al. J Strength Cond Res. 2012;26(8):2293-2307 | 10.1519/JSC.0b013e31823a3e2d
-ref: 34757594 | Schumann M et al. Sports Med. 2022;52(3):601-612 | 10.1007/s40279-021-01587-7
+refs:
+  - "22002517 | Wilson JM et al. J Strength Cond Res. 2012;26(8):2293-2307 | 10.1519/JSC.0b013e31823a3e2d"
+  - "34757594 | Schumann M et al. Sports Med. 2022;52(3):601-612 | 10.1007/s40279-021-01587-7"
 ---
 
 ## La carrera interfiere más que la bicicleta

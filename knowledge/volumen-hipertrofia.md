@@ -1,8 +1,9 @@
 ---
-title: Volumen de entrenamiento y crecimiento muscular
+title: "Volumen de entrenamiento y crecimiento muscular"
 domain: strength
 evidence_level: meta_analysis
-ref: 27433992 | Schoenfeld BJ et al. J Sports Sci. 2017;35(11):1073-1082 | 10.1080/02640414.2016.1210197
+refs:
+  - "27433992 | Schoenfeld BJ et al. J Sports Sci. 2017;35(11):1073-1082 | 10.1080/02640414.2016.1210197"
 ---
 
 ## Relación dosis-respuesta

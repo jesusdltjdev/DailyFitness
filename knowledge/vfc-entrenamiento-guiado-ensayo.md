@@ -1,9 +1,10 @@
 ---
-title: Entrenamiento de resistencia guiado por la variabilidad cardíaca diaria
+title: "Entrenamiento de resistencia guiado por la variabilidad cardíaca diaria"
 domain: running
 evidence_level: rct
-ref: 17849143 | Kiviniemi AM et al. Eur J Appl Physiol. 2007;101(6):743-751 | 10.1007/s00421-007-0552-2
-ref: 26909534 | Vesterinen V et al. Med Sci Sports Exerc. 2016;48(7):1347-1354 | 10.1249/MSS.0000000000000910
+refs:
+  - "17849143 | Kiviniemi AM et al. Eur J Appl Physiol. 2007;101(6):743-751 | 10.1007/s00421-007-0552-2"
+  - "26909534 | Vesterinen V et al. Med Sci Sports Exerc. 2016;48(7):1347-1354 | 10.1249/MSS.0000000000000910"
 ---
 
 ## Ajustar la intensidad según la VFC de la mañana

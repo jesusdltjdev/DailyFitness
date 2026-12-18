@@ -1,8 +1,9 @@
 ---
-title: Entrenamiento de fuerza para mejorar la economía de carrera
+title: "Entrenamiento de fuerza para mejorar la economía de carrera"
 domain: running
 evidence_level: meta_analysis
-ref: 26694507 | Balsalobre-Fernández C et al. J Strength Cond Res. 2016;30(8):2361-2368 | 10.1519/JSC.0000000000001316
+refs:
+  - "26694507 | Balsalobre-Fernández C et al. J Strength Cond Res. 2016;30(8):2361-2368 | 10.1519/JSC.0000000000001316"
 ---
 
 ## La fuerza ayuda al corredor
