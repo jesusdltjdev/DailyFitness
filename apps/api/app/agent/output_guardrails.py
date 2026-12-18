@@ -10,7 +10,7 @@ from app.agent.contracts import (
     SessionContent,
     SessionKind,
 )
-from app.agent.figure_grounding import ungrounded_figures
+from app.agent.figure_grounding import normalize, ungrounded_figures
 from app.agent.session_plans import (
     P0_FLAGS,
     P0_RECOVERY_MAX_S,
@@ -27,6 +27,7 @@ from app.agent.session_plans import (
     strength_tier,
     volume_limit_s,
 )
+from app.agent.term_grounding import NamedTerm, term_stated_in, ungrounded_terms
 from app.domain.athlete_level import SessionProfile
 from app.domain.models import SafetyDecision, SafetyFlag
 from app.services.exercise_catalog import CATALOG
@@ -159,6 +160,32 @@ def figure_violations(
     return [
         f"UNGROUNDED_FIGURE: coach_rationale states {', '.join(missing)}, which is neither in "
         "the athlete's numbers nor in a cited chunk; remove it or cite the chunk that states it"
+    ]
+
+
+def _stating(term: NamedTerm, evidence: list[RetrievedChunk]) -> list[str]:
+    return [c.chunk_id for c in evidence if term_stated_in(normalize(c.content), term)]
+
+
+def term_violations(
+    draft: CoachDraft, evidence: list[RetrievedChunk], exempt: frozenset[str] = frozenset()
+) -> list[str]:
+    """Zones and session types in coach_rationale that no cited chunk names.
+
+    The repair message names the retrieved chunks that do name each term, if any: the model
+    either cites one of them or drops the term (the app already shows the session).
+    """
+    cited = " ".join(c.content for c in evidence if c.chunk_id in draft.cited_chunk_ids)
+    text = draft.coach_rationale.replace(REFERRAL_NOTICE, "")
+    missing = ungrounded_terms(text, cited, exempt)
+    if not missing:
+        return []
+    hints = [f"{t.word} ({', '.join(ids)})" for t in missing if (ids := _stating(t, evidence))]
+    where = f"; retrieved chunks that state it: {'; '.join(hints)}" if hints else ""
+    return [
+        f"UNGROUNDED_TERM: coach_rationale names {', '.join(t.word for t in missing)}, which no "
+        "cited chunk states; the app already shows the session, so remove it or cite the chunk "
+        f"that states it{where}"
     ]
 
 
