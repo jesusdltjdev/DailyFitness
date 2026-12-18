@@ -1,7 +1,8 @@
 # Local development stack. Credentials below are throwaway, localhost-only defaults.
 services:
   db:
-    image: pgvector/pgvector:0.8.7-pg17
+    # Tag 0.8.7-pg17 (pgvector 0.8.7, PostgreSQL 17); Dependabot updates tag and digest together.
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     environment:
       POSTGRES_USER: dailyfitness_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-local_owner_only}
@@ -39,7 +40,8 @@ services:
 
   # Applies migrations 004+ and the demo snapshots to volumes created before them.
   migrate:
-    image: pgvector/pgvector:0.8.7-pg17
+    # Tag 0.8.7-pg17 (pgvector 0.8.7, PostgreSQL 17); Dependabot updates tag and digest together.
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     entrypoint: ["sh", "/db/local/migrate.sh"]
     environment:
       PGHOST: db
