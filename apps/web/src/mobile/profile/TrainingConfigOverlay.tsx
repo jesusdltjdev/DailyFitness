@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE } from "../data";
+import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE, userFacingErrorMessage } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import { formatShortRaceDate } from "../onboarding/dateUtils";
 import { RaceDateModal } from "../onboarding/RaceDateModal";
@@ -183,10 +183,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
       });
       setOverlay("perfil");
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.trim().length > 0
-          ? error.message
-          : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+      const message = userFacingErrorMessage(error, PLAN_PREVIEW_NETWORK_ERROR_MESSAGE);
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);
