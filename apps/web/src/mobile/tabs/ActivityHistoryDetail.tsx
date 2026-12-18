@@ -105,7 +105,7 @@ export function ActivityHistoryDetail() {
             type="button"
             aria-label="Calendario de constancia"
             onClick={() => setDetail("consistency_calendar")}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1C1C1E] shadow-[0_1px_6px_rgba(28,28,30,0.08)]"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-text-primary shadow-[0_1px_6px_rgba(28,28,30,0.08)]"
           >
             <CalendarIcon className="h-4 w-4" />
           </button>
@@ -116,7 +116,7 @@ export function ActivityHistoryDetail() {
       <div
         role="tablist"
         aria-label="Filtrar historial de actividades"
-        className="grid grid-cols-3 rounded-full bg-[#E5E5EA]/90 p-[3px]"
+        className="grid grid-cols-3 rounded-full bg-border-hairline/90 p-[3px]"
       >
         {(
           [
@@ -136,7 +136,7 @@ export function ActivityHistoryDetail() {
               className={`rounded-full py-1.5 text-[12.5px] font-semibold transition-all ${
                 active
                   ? "bg-white text-text-primary shadow-[0_1px_4px_rgba(28,28,30,0.1)]"
-                  : "text-[#5A5A60] hover:text-text-primary"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               {tab.label}
@@ -148,25 +148,25 @@ export function ActivityHistoryDetail() {
       {/* 3-column period summary card matching History_Actividades_Unificado.png */}
       <section className="grid grid-cols-3 divide-x divide-border-hairline rounded-[22px] bg-white px-2 py-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="px-2">
-          <p className="text-[11px] font-medium text-[#6C6C72]">Últimos 30 d</p>
+          <p className="text-[11px] font-medium text-text-muted">Últimos 30 d</p>
           <p className="tabular-nums mt-0.5 text-[16px] font-extrabold text-text-primary">
             {lastLiveGym ? "19 sesiones" : "18 sesiones"}
           </p>
-          <p className="tabular-nums text-[10.5px] font-medium text-[#6C6C72]">
+          <p className="tabular-nums text-[10.5px] font-medium text-text-muted">
             11 run · {lastLiveGym ? "8" : "7"} gym
           </p>
         </div>
         <div className="px-2.5">
-          <p className="text-[11px] font-medium text-[#6C6C72]">Running</p>
+          <p className="text-[11px] font-medium text-text-muted">Running</p>
           <p className="tabular-nums mt-0.5 text-[16px] font-extrabold text-[#005EC4]">142 km</p>
-          <p className="tabular-nums text-[10.5px] font-bold text-[#157A34]">+14 % vs oct</p>
+          <p className="tabular-nums text-[10.5px] font-bold text-macro-carbs">+14 % vs oct</p>
         </div>
         <div className="px-2.5">
-          <p className="text-[11px] font-medium text-[#6C6C72]">Tiempo</p>
+          <p className="text-[11px] font-medium text-text-muted">Tiempo</p>
           <p className="tabular-nums mt-0.5 text-[16px] font-extrabold text-text-primary">
             19h 40m
           </p>
-          <p className="tabular-nums text-[10.5px] font-medium text-[#6C6C72]">4,9 h/sem</p>
+          <p className="tabular-nums text-[10.5px] font-medium text-text-muted">4,9 h/sem</p>
         </div>
       </section>
 
@@ -175,9 +175,9 @@ export function ActivityHistoryDetail() {
         {grouped.map((group) => (
           <div key={group.dateGroup} className="space-y-1.5">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-[13px] font-semibold text-[#5A5A60]">{group.dateGroup}</h2>
+              <h2 className="text-[13px] font-semibold text-text-secondary">{group.dateGroup}</h2>
               {group.rows.length > 1 && (
-                <span className="text-[11.5px] font-medium text-[#6C6C72]">
+                <span className="text-[11.5px] font-medium text-text-muted">
                   {group.rows.length} sesiones
                 </span>
               )}
@@ -213,13 +213,13 @@ export function ActivityHistoryDetail() {
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-[11.5px] font-bold ${
-                          row.kind === "run" ? "text-[#005EC4]" : "text-[#B54708]"
+                          row.kind === "run" ? "text-[#005EC4]" : "text-domain-strength-ink"
                         }`}
                       >
                         {row.categoryLabel}
                       </span>
                       {row.prBadge && (
-                        <span className="rounded-full bg-[#E8F8EE] px-2 py-0.5 text-[10px] font-bold text-[#157A34]">
+                        <span className="rounded-full bg-[#E8F8EE] px-2 py-0.5 text-[10px] font-bold text-macro-carbs">
                           {row.prBadge}
                         </span>
                       )}
@@ -227,12 +227,12 @@ export function ActivityHistoryDetail() {
                     <p className="truncate text-[15px] font-extrabold text-text-primary">
                       {row.title}
                     </p>
-                    <p className="tabular-nums truncate text-[11.5px] font-medium text-[#6C6C72]">
+                    <p className="tabular-nums truncate text-[11.5px] font-medium text-text-muted">
                       {row.summaryLine}
                     </p>
                   </div>
 
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-text-tertiary" />
                 </button>
               ))}
             </div>
@@ -243,7 +243,7 @@ export function ActivityHistoryDetail() {
       {/* Previous month divider matching Penpot */}
       <div className="flex items-center justify-between border-t border-border-hairline px-1 pt-3">
         <span className="text-[15px] font-extrabold text-text-primary">Octubre 2026</span>
-        <span className="tabular-nums text-[12px] font-medium text-[#6C6C72]">
+        <span className="tabular-nums text-[12px] font-medium text-text-muted">
           21 sesiones · 125 km
         </span>
       </div>

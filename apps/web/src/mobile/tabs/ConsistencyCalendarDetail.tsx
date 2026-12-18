@@ -208,21 +208,21 @@ function getDayCircleClass(kind: CalendarDayKind, isSelected: boolean): string {
 
   switch (kind) {
     case "run":
-      return `bg-[#007AFF] text-white font-semibold ${selectedRing}`;
+      return `bg-domain-running text-white font-semibold ${selectedRing}`;
     case "strength":
-      return `bg-[#E06500] text-white font-semibold ${selectedRing}`;
+      return `bg-domain-strength text-white font-semibold ${selectedRing}`;
     case "dual":
-      return `bg-[#007AFF] text-white font-semibold ring-[2.5px] ring-[#E06500] ${
+      return `bg-domain-running text-white font-semibold ring-[2.5px] ring-domain-strength ${
         isSelected ? "outline-2 outline-offset-2 outline-[#005EC4]" : ""
       }`;
     case "today":
-      return `bg-white border-2 border-[#007AFF] text-[#005EC4] font-bold ${
+      return `bg-white border-2 border-domain-running text-[#005EC4] font-bold ${
         isSelected ? "shadow-[0_0_0_3px_rgba(0,122,255,0.2)]" : ""
       }`;
     case "future":
-      return `bg-white border border-[#E5E5EA] text-[#8E8E93] font-medium ${selectedRing}`;
+      return `bg-white border border-border-hairline text-text-tertiary font-medium ${selectedRing}`;
     default:
-      return `bg-[#F2F2F7] text-[#5A5A60] font-medium ${selectedRing}`;
+      return `bg-surface-canvas text-text-secondary font-medium ${selectedRing}`;
   }
 }
 
@@ -307,7 +307,7 @@ export function ConsistencyCalendarDetail() {
         backLabel="Resumen"
         title="Constancia"
         rightContent={
-          <span className="text-[13px] font-medium text-[#6C6C72]">{monthData.shortLabel}</span>
+          <span className="text-[13px] font-medium text-text-muted">{monthData.shortLabel}</span>
         }
         onBack={() => setDetail(null)}
       />
@@ -326,7 +326,7 @@ export function ConsistencyCalendarDetail() {
           <span className="tabular-nums text-[40px] font-extrabold leading-none tracking-tight text-text-primary">
             {streakWeeks}
           </span>
-          <span className="text-[16px] font-medium text-[#5A5A60]">semanas</span>
+          <span className="text-[16px] font-medium text-text-secondary">semanas</span>
         </div>
       </section>
 
@@ -340,7 +340,7 @@ export function ConsistencyCalendarDetail() {
               aria-label="Mes anterior"
               disabled={monthId === "nov_2026"}
               onClick={() => handleToggleMonth("nov_2026")}
-              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-[#5A5A60] transition-colors hover:bg-surface-subtle disabled:opacity-35"
+              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
             >
               <ChevronLeftIcon className="h-4 w-4" />
             </button>
@@ -349,14 +349,14 @@ export function ConsistencyCalendarDetail() {
               aria-label="Mes siguiente"
               disabled={monthId === "dec_2026"}
               onClick={() => handleToggleMonth("dec_2026")}
-              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-[#5A5A60] transition-colors hover:bg-surface-subtle disabled:opacity-35"
+              className="hit-area relative flex h-7 w-7 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-subtle disabled:opacity-35"
             >
               <ChevronRightIcon className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="mb-2 grid grid-cols-7 text-center text-[11px] font-semibold text-[#6C6C72]">
+        <div className="mb-2 grid grid-cols-7 text-center text-[11px] font-semibold text-text-muted">
           {WEEKDAY_HEADERS.map((day) => (
             <span key={day}>{day}</span>
           ))}
@@ -387,25 +387,25 @@ export function ConsistencyCalendarDetail() {
           })}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3 text-[11px] font-medium text-[#5A5A60]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3 text-[11px] font-medium text-text-secondary">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#007AFF]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-domain-running" aria-hidden="true" />
             Running
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E06500]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-domain-strength" aria-hidden="true" />
             Fuerza
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-2.5 w-2.5 rounded-full bg-[#007AFF] ring-[1.5px] ring-[#E06500]"
+              className="h-2.5 w-2.5 rounded-full bg-domain-running ring-[1.5px] ring-domain-strength"
               aria-hidden="true"
             />
             Doble
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-2.5 w-2.5 rounded-full border-[1.8px] border-[#007AFF] bg-white"
+              className="h-2.5 w-2.5 rounded-full border-[1.8px] border-domain-running bg-white"
               aria-hidden="true"
             />
             Hoy
@@ -426,7 +426,7 @@ export function ConsistencyCalendarDetail() {
               </span>
             </div>
             <p className="mt-1 text-[13px] font-semibold text-text-primary">{selectedDay.title}</p>
-            <p className="mt-0.5 text-[11.5px] text-[#5A5A60]">{selectedDay.detail}</p>
+            <p className="mt-0.5 text-[11.5px] text-text-secondary">{selectedDay.detail}</p>
           </div>
         )}
       </section>
@@ -440,22 +440,22 @@ export function ConsistencyCalendarDetail() {
           </div>
           <p className="tabular-nums mt-2 text-[24px] font-extrabold leading-none text-text-primary">
             {monthData.distanceKm}{" "}
-            <span className="text-[13px] font-medium text-[#5A5A60]">km</span>
+            <span className="text-[13px] font-medium text-text-secondary">km</span>
           </p>
-          <p className="mt-1.5 text-[11.5px] font-semibold text-[#157A34]">
+          <p className="mt-1.5 text-[11.5px] font-semibold text-macro-carbs">
             {monthData.distanceDelta}
           </p>
         </section>
 
         <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#B54708]">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-domain-strength-ink">
             <DumbbellIcon className="h-3.5 w-3.5" />
             <span>Sesiones</span>
           </div>
           <p className="tabular-nums mt-2 text-[24px] font-extrabold leading-none text-text-primary">
             {monthData.totalSessions}
           </p>
-          <p className="mt-1.5 text-[11.5px] font-medium text-[#5A5A60]">
+          <p className="mt-1.5 text-[11.5px] font-medium text-text-secondary">
             {monthData.sessionsSplit}
           </p>
         </section>
@@ -468,21 +468,21 @@ export function ConsistencyCalendarDetail() {
           <p className="tabular-nums mt-2 text-[22px] font-extrabold leading-none text-text-primary">
             {monthData.activeTime}
           </p>
-          <p className="mt-1.5 text-[11.5px] font-medium text-[#5A5A60]">
+          <p className="mt-1.5 text-[11.5px] font-medium text-text-secondary">
             {monthData.activeTimePerWeek}
           </p>
         </section>
 
         <section className="rounded-[20px] bg-white p-3.5 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#157A34]">
-            <CheckCircleSolidIcon className="h-3.5 w-3.5 text-[#24A148]" />
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-macro-carbs">
+            <CheckCircleSolidIcon className="h-3.5 w-3.5 text-domain-nutrition" />
             <span>Días activos</span>
           </div>
           <p className="tabular-nums mt-2 text-[24px] font-extrabold leading-none text-text-primary">
             {monthData.activeDays}{" "}
-            <span className="text-[13px] font-medium text-[#5A5A60]">días</span>
+            <span className="text-[13px] font-medium text-text-secondary">días</span>
           </p>
-          <p className="mt-1.5 text-[11.5px] font-medium text-[#5A5A60]">
+          <p className="mt-1.5 text-[11.5px] font-medium text-text-secondary">
             {monthData.activeDaysPerWeek}
           </p>
         </section>
@@ -492,11 +492,11 @@ export function ConsistencyCalendarDetail() {
       <section className="rounded-[22px] bg-white p-4 shadow-[0_2px_10px_rgba(28,28,30,0.04)]">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-[14.5px] font-bold text-text-primary">Últimas sesiones</h2>
-          <span className="text-[11.5px] font-medium text-[#6C6C72]">Ventana 14 días</span>
+          <span className="text-[11.5px] font-medium text-text-muted">Ventana 14 días</span>
         </div>
 
         {monthData.recentSessions.length === 0 ? (
-          <p className="text-[12px] text-[#5A5A60]">Sin sesiones registradas en este mes.</p>
+          <p className="text-[12px] text-text-secondary">Sin sesiones registradas en este mes.</p>
         ) : (
           <ul className="divide-y divide-border-hairline">
             {monthData.recentSessions.map((session) => (
@@ -507,18 +507,18 @@ export function ConsistencyCalendarDetail() {
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className={`h-2 w-2 shrink-0 rounded-full ${
-                      session.kind === "run" ? "bg-[#007AFF]" : "bg-[#E06500]"
+                      session.kind === "run" ? "bg-domain-running" : "bg-domain-strength"
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="shrink-0 text-[12px] font-medium text-[#6C6C72]">
+                  <span className="shrink-0 text-[12px] font-medium text-text-muted">
                     {session.dateShort}
                   </span>
                   <span className="truncate text-[12.5px] font-semibold text-text-primary">
                     {session.title}
                   </span>
                 </div>
-                <span className="tabular-nums shrink-0 text-[11.5px] font-medium text-[#6C6C72]">
+                <span className="tabular-nums shrink-0 text-[11.5px] font-medium text-text-muted">
                   {session.metrics}
                 </span>
               </li>

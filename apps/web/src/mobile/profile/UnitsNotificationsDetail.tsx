@@ -141,16 +141,16 @@ export function UnitsNotificationsDetail() {
       />
 
       <SettingsCard label="Unidades" className="py-3">
-        <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-2.5">
+        <div className="flex items-center justify-between border-b border-border-hairline pb-2.5">
           <h2 className="text-[15.5px] font-bold text-text-primary">Unidades</h2>
-          <span className="text-[12.5px] font-medium text-[#6C6C72]">
+          <span className="text-[12.5px] font-medium text-text-muted">
             {isMetric(prefs) ? "Sistema métrico" : "Personalizado"}
           </span>
         </div>
         {UNIT_ROWS.map((row) => (
           <div
             key={row.field}
-            className="flex items-center justify-between gap-3 border-b border-[#E5E5EA] py-2.5 last:border-b-0 last:pb-0.5"
+            className="flex items-center justify-between gap-3 border-b border-border-hairline py-2.5 last:border-b-0 last:pb-0.5"
           >
             <span className="text-[15px] font-medium text-text-primary">{row.label}</span>
             <SegmentedControl
@@ -164,14 +164,14 @@ export function UnitsNotificationsDetail() {
       </SettingsCard>
 
       <SettingsCard label="Notificaciones" className="pt-3 pb-0">
-        <h2 className="border-b border-[#E5E5EA] pb-2.5 text-[15.5px] font-bold text-text-primary">
+        <h2 className="border-b border-border-hairline pb-2.5 text-[15.5px] font-bold text-text-primary">
           Notificaciones
         </h2>
         <ul>
           {NOTIFICATION_ROWS.map((row) => (
             <li key={row.key} className="group flex items-center gap-3">
               <IconTile tone={row.tone}>{row.icon}</IconTile>
-              <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 border-b border-[#E5E5EA] py-2 group-last:border-b-0">
+              <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 border-b border-border-hairline py-2 group-last:border-b-0">
                 <div className="min-w-0 flex-1">
                   <p className="text-[14.5px] font-medium leading-tight text-text-primary">
                     {row.label}
@@ -181,14 +181,16 @@ export function UnitsNotificationsDetail() {
                       type="button"
                       onClick={() => setIsTimeSheetOpen(true)}
                       aria-label={`Hora del resumen matutino: ${prefs.briefingTime}`}
-                      className="mt-0.5 flex items-center gap-0.5 text-[12.5px] font-semibold text-[#0066DB]"
+                      className="mt-0.5 flex items-center gap-0.5 text-[12.5px] font-semibold text-domain-running-ink"
                     >
                       {prefs.briefingTime}
                       <ChevronRightIcon className="h-3 w-3" />
                     </button>
                   ) : (
                     row.sub && (
-                      <p className="mt-0.5 text-[12.5px] font-medium text-[#5A5A60]">{row.sub}</p>
+                      <p className="mt-0.5 text-[12.5px] font-medium text-text-secondary">
+                        {row.sub}
+                      </p>
                     )
                   )}
                 </div>
@@ -204,7 +206,7 @@ export function UnitsNotificationsDetail() {
       </SettingsCard>
 
       <SettingsCard label="Horas de silencio" className="py-3">
-        <div className="flex items-center gap-3 border-b border-[#E5E5EA] pb-3">
+        <div className="flex items-center gap-3 border-b border-border-hairline pb-3">
           <IconTile tone={TONES.sleep}>
             <MoonTileIcon />
           </IconTile>
@@ -216,9 +218,9 @@ export function UnitsNotificationsDetail() {
           />
         </div>
         <div className="flex items-center justify-between pt-3">
-          <span className="text-[14.5px] font-medium text-[#5A5A60]">Horario activo</span>
+          <span className="text-[14.5px] font-medium text-text-secondary">Horario activo</span>
           <span
-            className={`text-[14.5px] font-semibold ${prefs.quietHours ? "text-[#0066DB]" : "text-[#8E8E93]"}`}
+            className={`text-[14.5px] font-semibold ${prefs.quietHours ? "text-domain-running-ink" : "text-text-tertiary"}`}
           >
             {prefs.quietHours ? "De 22:30 a 07:00 ›" : "Desactivado"}
           </span>
@@ -227,7 +229,7 @@ export function UnitsNotificationsDetail() {
 
       <SettingsCard label="Calendario" className="flex items-center justify-between gap-3 py-3">
         <div>
-          <p className="text-[12.5px] font-semibold text-[#6C6C72]">Calendario</p>
+          <p className="text-[12.5px] font-semibold text-text-muted">Calendario</p>
           <p className="text-[15px] font-medium text-text-primary">Inicio de semana</p>
         </div>
         <SegmentedControl

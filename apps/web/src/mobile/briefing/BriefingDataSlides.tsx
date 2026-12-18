@@ -67,13 +67,20 @@ function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: strin
         className="col-start-1 row-start-1 block -rotate-90"
         aria-hidden="true"
       >
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#EFEFF4" strokeWidth="9" />
         <circle
           cx={cx}
           cy={cy}
           r={r}
           fill="none"
-          stroke="#5856D6"
+          stroke="var(--color-surface-subtle)"
+          strokeWidth="9"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke="var(--color-domain-sleep)"
           strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={`${seg1} ${C - seg1}`}
@@ -84,7 +91,7 @@ function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: strin
           cy={cy}
           r={r}
           fill="none"
-          stroke="#24A148"
+          stroke="var(--color-domain-nutrition)"
           strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={`${seg2} ${C - seg2}`}
@@ -95,7 +102,7 @@ function TriArcoRing({ total, statusLabel }: { total: number; statusLabel: strin
           cy={cy}
           r={r}
           fill="none"
-          stroke="#E06500"
+          stroke="var(--color-domain-strength)"
           strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={`${seg3} ${C - seg3}`}
@@ -231,7 +238,7 @@ export function DayOverviewSlide({
                     <svg width="12" height="9" viewBox="0 0 13 10" fill="none" aria-hidden="true">
                       <path
                         d="M1.5 5.2L4.9 8.4L11.5 1.8"
-                        stroke="#FFFFFF"
+                        stroke="var(--color-surface-card)"
                         strokeWidth="2.1"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -374,12 +381,19 @@ function SleepScoreRing({ score }: { score: number }) {
             y1={tick.y1}
             x2={tick.x2}
             y2={tick.y2}
-            stroke="#E5E5EA"
+            stroke="var(--color-border-hairline)"
             strokeWidth="0.9"
             strokeLinecap="round"
           />
         ))}
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#EFEFF4" strokeWidth="7" />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke="var(--color-surface-subtle)"
+          strokeWidth="7"
+        />
         <circle
           cx={cx}
           cy={cy}
@@ -458,16 +472,39 @@ function SleepHypnogramSvg({ isShort }: { isShort: boolean }) {
     <svg viewBox="0 0 326 132" className="h-[104px] w-full" role="img" aria-label="Fases del sueño">
       {/* Vertical guide lines */}
       {[58, 125, 192, 259, 326].map((x) => (
-        <line key={x} x1={x} y1={0} x2={x} y2={112} stroke="#EFEFF4" strokeWidth="0.8" />
+        <line
+          key={x}
+          x1={x}
+          y1={0}
+          x2={x}
+          y2={112}
+          stroke="var(--color-surface-subtle)"
+          strokeWidth="0.8"
+        />
       ))}
       {/* Horizontal row hairlines */}
       {[28, 56, 84].map((y) => (
-        <line key={y} x1={58} y1={y} x2={326} y2={y} stroke="#E5E5EA" strokeWidth="0.6" />
+        <line
+          key={y}
+          x1={58}
+          y1={y}
+          x2={326}
+          y2={y}
+          stroke="var(--color-border-hairline)"
+          strokeWidth="0.6"
+        />
       ))}
 
       {/* Y-axis labels */}
       {rows.map((row) => (
-        <text key={row.label} x={0} y={row.y} fill="#6C6C72" fontSize="10.5" fontWeight="500">
+        <text
+          key={row.label}
+          x={0}
+          y={row.y}
+          fill="var(--color-text-muted)"
+          fontSize="10.5"
+          fontWeight="500"
+        >
           {row.label}
         </text>
       ))}
@@ -511,7 +548,7 @@ function SleepHypnogramSvg({ isShort }: { isShort: boolean }) {
           x={tick.x}
           y={128}
           textAnchor={idx === 0 ? "start" : idx === xTicks.length - 1 ? "end" : "middle"}
-          fill="#6C6C72"
+          fill="var(--color-text-muted)"
           fontSize="10"
           fontWeight="500"
         >
@@ -696,7 +733,7 @@ function HrvSevenDaySvg({
         y1={plotTop}
         x2={plotRight}
         y2={plotTop}
-        stroke="#E5E5EA"
+        stroke="var(--color-border-hairline)"
         strokeWidth="0.75"
       />
       <line
@@ -704,7 +741,7 @@ function HrvSevenDaySvg({
         y1={plotBottom}
         x2={plotRight}
         y2={plotBottom}
-        stroke="#E5E5EA"
+        stroke="var(--color-border-hairline)"
         strokeWidth="0.75"
       />
 
@@ -714,7 +751,7 @@ function HrvSevenDaySvg({
         y={bandTop}
         width={plotRight}
         height={Math.max(12, bandBottom - bandTop)}
-        fill="#007AFF"
+        fill="var(--color-domain-running)"
         fillOpacity={0.09}
       />
       <line
@@ -722,7 +759,7 @@ function HrvSevenDaySvg({
         y1={bandTop}
         x2={plotRight}
         y2={bandTop}
-        stroke="#007AFF"
+        stroke="var(--color-domain-running)"
         strokeOpacity={0.5}
         strokeWidth="0.8"
         strokeDasharray="3 3"
@@ -732,26 +769,50 @@ function HrvSevenDaySvg({
         y1={bandBottom}
         x2={plotRight}
         y2={bandBottom}
-        stroke="#007AFF"
+        stroke="var(--color-domain-running)"
         strokeOpacity={0.5}
         strokeWidth="0.8"
         strokeDasharray="3 3"
       />
-      <text x={4} y={bandTop - 4} fill="#0066DB" fontSize="9.5" fontWeight="600">
+      <text
+        x={4}
+        y={bandTop - 4}
+        fill="var(--color-domain-running-ink)"
+        fontSize="9.5"
+        fontWeight="600"
+      >
         Basal {low}–{high} ms
       </text>
 
       {/* Right Y-axis ticks */}
-      <text x={296} y={plotTop + 3} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text x={296} y={plotTop + 3} fill="var(--color-text-muted)" fontSize="10" fontWeight="500">
         {maxVal}
       </text>
-      <text x={296} y={bandTop + 3} fill="#0066DB" fontSize="10" fontWeight="600">
+      <text
+        x={296}
+        y={bandTop + 3}
+        fill="var(--color-domain-running-ink)"
+        fontSize="10"
+        fontWeight="600"
+      >
         {high}
       </text>
-      <text x={296} y={bandBottom + 3} fill="#0066DB" fontSize="10" fontWeight="600">
+      <text
+        x={296}
+        y={bandBottom + 3}
+        fill="var(--color-domain-running-ink)"
+        fontSize="10"
+        fontWeight="600"
+      >
         {low}
       </text>
-      <text x={296} y={plotBottom + 3} fill="#6C6C72" fontSize="10" fontWeight="500">
+      <text
+        x={296}
+        y={plotBottom + 3}
+        fill="var(--color-text-muted)"
+        fontSize="10"
+        fontWeight="500"
+      >
         {minVal}
       </text>
 
@@ -1011,7 +1072,14 @@ function AcwrRatioRing({
         className="col-start-1 row-start-1 block -rotate-90"
         aria-hidden="true"
       >
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#EFEFF4" strokeWidth="9" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="var(--color-surface-subtle)"
+          strokeWidth="9"
+        />
         <circle
           cx="50"
           cy="50"
