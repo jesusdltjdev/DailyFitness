@@ -4,6 +4,7 @@
 > **Regla de mantenimiento:** Actualizar tras cada cambio en esquemas SQL, políticas RLS, contratos de la API o sincronización, y antes de cerrar un chat efímero.
 
 ---
+## [2026-12-18] — Auditoría Opus O-7: `app/domain/numeric.py` rechaza valores no finitos en los `require_*` (mismo `DomainValidationError`); pruebas en `tests/unit/domain/test_numeric_finite.py`; doc 02 §casos límite. Sin cambios de contrato.
 ## [2026-12-18] — Auditoría Opus: el respaldo determinista del Coach (`fallback_draft`) limita el rodaje suave que sustituye a un día doble bajo techo Z2/Z3 con `profile.max_run_min` (doc 11 §2.2), no solo con el volumen de la sesión; prueba de rejilla `tests/unit/agent/test_fallback_invariants.py` (el respaldo pasa siempre `check_draft`). Sin cambios de contrato.
 ## [2026-12-18] — Fix F-001 (QA nocturna): `tests/unit/test_privacy_guard.py` resuelve el `bash` de Git for Windows en Windows (el de `PATH` es el lanzador de WSL, código 127) y pasa la ruta de la guardia con barras; se omite solo si no hay ninguno; la guardia `tools/privacy-guard.sh` no cambia. Sin cambios de contrato.
 ## [2026-12-18] — Fix F-003 (QA nocturna): `periodize` recibe los factores de las 3 semanas de carga (`level_build_factors`, de `LEVEL_RULES`) y el principiante usa 1,0 / 1,0 / 1,05 / 0,7 como documenta el doc 10 §4.1 en la vista previa, el esqueleto, el semanal y las filas nuevas del plan rodante; intermedio y con experiencia no cambian; sin cambios de contrato OpenAPI. Pruebas en `test_beginner_volume_progression.py`.
