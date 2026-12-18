@@ -121,8 +121,9 @@ El LLM solo redacta un `CoachDraft`: tipo de sesión, pasos de carrera, ejercici
 | `ZONE_CEILING` | Un paso o ejercicio por encima de la zona o el RPE permitidos |
 | `REST_REQUIRED` | Entrenamiento en día de descanso planificado u obligatorio |
 | `P0_FLAG` | Estado distinto de `rest`/`active_recovery` con un *flag* crítico |
+| `P0_RECOVERY` | Con un *flag* crítico (P0), recuperación activa por encima de `Z1`; su duración la limita `VOLUME` a 20 min como máximo y nunca más que el recorte del *flag* de volumen más suave (auditoría 2026-12-18, O-2; la tabla de límites del doc 02 no cambia) |
 | `PLAN_OVER_CEILING` | `maintain_plan` cuando el plan supera el tope |
-| `VOLUME` | Una sesión más larga que la prevista menos la reducción |
+| `VOLUME` | Una sesión más larga que la prevista menos la reducción (con un *flag* P0: como mucho 20 min y al menos un 20 % menos que la prevista, para que una decisión peor nunca permita más volumen) |
 | `HYBRID_SPACING` | Ejercicios de pierna |
 | `STRENGTH_MAXIMAL` | Ejercicios con RPE > 7 si `Z4/Z5` están vetadas |
 | `TITLE_CONTRADICTS` | Un título que nombra una zona o un RPE por encima de la sesión |
