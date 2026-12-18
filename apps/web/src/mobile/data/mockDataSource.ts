@@ -579,6 +579,10 @@ function buildFixtureNutritionRecalculation(
 }
 
 export const mockDataSource: PhoneDataSource = {
+  getTodayIso(): string {
+    return CANONICAL_MOCK_DATE_ISO;
+  },
+
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile {
     return createScenarioProfile(scenarioId);
   },

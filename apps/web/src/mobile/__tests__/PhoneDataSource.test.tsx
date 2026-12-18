@@ -978,6 +978,7 @@ describe("MockStoreProvider with injected fake PhoneDataSource", () => {
     );
 
     const fakeSource: PhoneDataSource = {
+      getTodayIso: () => mockDataSource.getTodayIso(),
       getScenarioProfile,
       getTodayBriefing,
       replaceMissedSession,
