@@ -3,7 +3,8 @@
 Pure and deterministic. The factor of the next week is the lowest of the outline factor, the
 level factor and the ACWR factor (doc 10), then it is held to +10 % over the finished load week
 and never raised after an unfulfilled week. After 3 load weeks the next one is a deload (0.7);
-the taper cuts volume and keeps intensity (periodization). With under 4 weeks of history nothing
+the taper cuts volume and keeps intensity (periodization), never above the first taper factor
+(0.75) whatever the outline says. With under 4 weeks of history nothing
 is invented: the factor stays at the base 1.0. The unfulfilled threshold (under half of the
 planned sessions) and the short-history length are DailyFitness conventions.
 """
@@ -18,6 +19,7 @@ from app.domain.periodization import (
     BLOCK_WEEKS,
     BUILD_WEEKS_PER_BLOCK,
     DELOAD_FACTOR,
+    TAPER_FACTORS,
     WEEK_DAYS,
     BuildFactors,
     Goal,
@@ -122,7 +124,8 @@ def _next_week(plan: AdvanceInput, head: WeekOutline, history_weeks: int) -> Nex
     if kind == "deload":
         factor = DELOAD_FACTOR
     elif kind == "taper":
-        factor = head.volume_factor
+        # The outline comes from the client: a taper week never rises above the first cut.
+        factor = min(head.volume_factor, TAPER_FACTORS[0])
         reasons.append("taper_keeps_intensity")
     else:
         factor = _build_factor(plan, head, history_weeks, reasons)
