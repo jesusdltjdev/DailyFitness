@@ -1,5 +1,10 @@
+import { AppErrorBoundary } from "./AppErrorBoundary";
 import { ShowcaseShell } from "./mobile/ShowcaseShell";
 
 export function App() {
-  return <ShowcaseShell />;
+  return (
+    <AppErrorBoundary>
+      <ShowcaseShell />
+    </AppErrorBoundary>
+  );
 }
