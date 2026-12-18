@@ -131,3 +131,20 @@ def test_the_route_is_in_the_contract() -> None:
 
 def test_the_week_focus_codes_match_the_domain() -> None:
     assert set(get_args(PlanWeekFocus.__value__)) == {focus.value for focus in WeekFocus}
+
+
+def test_a_rule_the_domain_rejects_after_the_schema_is_a_422_with_its_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Defence in depth: the domain re-checks the answers and a ValueError never becomes a 500."""
+    from app.api import plans
+
+    def reject(*args: Any, **kwargs: Any) -> Any:
+        raise ValueError("the long run day must be one of the available days")
+
+    monkeypatch.setattr(plans, "build_cold_start_plan", reject)
+
+    response = TestClient(create_app(Settings())).post(URL, json=VALID)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_PLAN_ANSWERS"

@@ -5,6 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import garmin as garmin_api
 from app.api.garmin import get_transport
 from app.api.users import get_pool
 from app.config import Settings
@@ -68,6 +69,15 @@ def test_missing_token_calls_nothing() -> None:
     assert response.status_code == 503
     assert response.json()["detail"] == "GARMIN_NOT_CONFIGURED"
     assert fake.requests == []
+
+
+def test_a_sync_without_the_personal_profile_row_is_404(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(garmin_api, "store_snapshot", lambda pool, snapshot: None)
+
+    response = client_with(FakeGarmin(TODAY)).post(URL, json={})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "PROFILE_NOT_FOUND"
 
 
 @pytest.mark.parametrize(("failing_path", "status"), [(TOKEN_PATH, 401), ("/hrv-service/", 429)])
