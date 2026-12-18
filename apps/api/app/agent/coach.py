@@ -11,9 +11,16 @@ from app.agent.contracts import (
     CoachDraft,
     RetrievedChunk,
 )
-from app.agent.figure_grounding import numeric_leaves
+from app.agent.figure_grounding import normalize, numeric_leaves
 from app.agent.llm import LLMClient
-from app.agent.output_guardrails import check_draft, figure_violations, ground_citations
+from app.agent.output_guardrails import (
+    GROUNDING_CODES,
+    check_draft,
+    figure_violations,
+    ground_citations,
+    term_violations,
+    trim_ungrounded,
+)
 from app.agent.session_plans import (
     REFERRAL_NOTICE,
     TITLES,
@@ -22,13 +29,15 @@ from app.agent.session_plans import (
     planned_content,
 )
 from app.agent.strict_schema import strict_json_schema
+from app.agent.term_grounding import term_stated_in, terms_in
 from app.domain.models import SafetyDecision, SafetyFlag
 from app.services.exercise_catalog import CATALOG
 
 MAX_ATTEMPTS = 2
 FALLBACK_CITATIONS = 2
 
-type Outcome = Literal["accepted", "repaired", "fallback"]
+# "trimmed": the last draft minus its ungrounded sentences (see run_coach).
+type Outcome = Literal["accepted", "repaired", "trimmed", "fallback"]
 
 _CATALOG_LINES = "\n".join(f"- {e.exercise_id} ({e.primary_group})" for e in CATALOG.values())
 
@@ -85,8 +94,12 @@ How to write coach_rationale:
 - Explain to the athlete (tú) why today's decision fits their numbers. The app already shows \
 the session steps, zones, RPE and durations on screen: do not restate them.
 - Every sentence rests on the athlete's numbers or on an evidence chunk you cite. Write a \
-figure, zone or session type only when it is one of the numbers given or a chunk in \
-cited_chunk_ids states it, with the same number and unit as written there.
+figure only when it is one of the numbers given or a chunk in cited_chunk_ids states it, with \
+the same number and unit as written there.
+- Write a heart rate zone (Z1-Z5, "zona 2") or a session type word (descanso, rodaje, umbral, \
+tempo, series, intervalos, tirada larga, fuerza, movilidad) only when a chunk in \
+cited_chunk_ids contains that word. Today's session does not count as a source: it is \
+already on screen. The app checks this and sends the draft back.
 - If no evidence chunk supports a claim, leave the claim out. Cite every chunk your text \
 relies on and no chunk it does not use.
 
@@ -100,7 +113,8 @@ Today had training planned and the athlete chose total rest instead. Write coach
 at most 3 sentences: first "Has elegido descansar hoy.", then "Tu plan continúa mañana.", then \
 one optional sentence about sleep or food today. Never call it a scheduled or planned rest day \
 ("descanso programado"). Today's session is not moved to tomorrow and you do not know what \
-tomorrow holds: say nothing else about tomorrow."""
+tomorrow holds: say nothing else about tomorrow. These sentences may say "descansar" without \
+a chunk that contains it."""
 
 # Field order is the order the model writes them in: decide first, explain last.
 DRAFT_SCHEMA: dict[str, Any] = strict_json_schema(
@@ -277,17 +291,41 @@ def _finalize(draft: CoachDraft, context: CoachContext, safety: SafetyDecision) 
     return draft
 
 
+def supporting_ids(text: str, evidence: list[RetrievedChunk], count: int) -> list[str]:
+    """Up to `count` retrieved chunk_ids: first one that names each zone or session type of
+    `text` (unless a chosen chunk already does), then the rest in retrieval order."""
+    contents = {c.chunk_id: normalize(c.content) for c in evidence}
+    chosen: list[str] = []
+    for term in terms_in(normalize(text.replace(REFERRAL_NOTICE, ""))):
+        stating = [cid for cid, content in contents.items() if term_stated_in(content, term)]
+        if stating and not set(stating) & set(chosen):
+            chosen.append(stating[0])
+    return [*chosen, *(cid for cid in contents if cid not in chosen)][:count]
+
+
 def run_coach(
     context: CoachContext,
     safety: SafetyDecision,
     evidence: list[RetrievedChunk],
     llm: LLMClient,
 ) -> CoachResult:
-    """One draft plus one repair attempt; otherwise the deterministic fallback."""
+    """One draft plus one repair attempt; otherwise the deterministic fallback.
+
+    A last draft whose only faults are ungrounded figures or terms is served without the
+    sentences that state them ("trimmed"): its session passed every other check.
+    """
     retrieved_ids = [c.chunk_id for c in evidence]
     user_prompt = build_user_prompt(context, safety, evidence)
     athlete_figures = prompt_figures(user_prompt)
     system = SYSTEM_PROMPT + CHOSEN_REST_RULE if context.chose_rest else SYSTEM_PROMPT
+    # The chosen-rest wording ("Has elegido descansar hoy") is required, not an evidence claim.
+    exempt = frozenset({"rest"}) if context.chose_rest else frozenset()
+
+    def faults(draft: CoachDraft) -> list[str]:
+        found = check_draft(draft, context, safety)
+        found += figure_violations(draft, evidence, athlete_figures)
+        return found + term_violations(draft, evidence, exempt)
+
     violations: list[str] = []
     for attempt in range(MAX_ATTEMPTS):
         prompt = user_prompt
@@ -299,10 +337,16 @@ def run_coach(
         if draft is None:
             continue
         draft = ground_citations(draft, retrieved_ids)
-        violations = check_draft(draft, context, safety)
-        violations += figure_violations(draft, evidence, athlete_figures)
+        violations = faults(draft)
         if not violations:
             outcome: Outcome = "accepted" if attempt == 0 else "repaired"
             return CoachResult(_finalize(draft, context, safety), outcome, ())
+        if attempt == MAX_ATTEMPTS - 1 and all(v.startswith(GROUNDING_CODES) for v in violations):
+            trimmed = trim_ungrounded(draft, evidence, athlete_figures, exempt)
+            if trimmed is not None and not faults(trimmed):
+                served = _finalize(trimmed, context, safety)
+                return CoachResult(served, "trimmed", tuple(violations))
     fallback = fallback_draft(context, safety, retrieved_ids[:FALLBACK_CITATIONS])
+    cited = supporting_ids(fallback.coach_rationale, evidence, FALLBACK_CITATIONS)
+    fallback = fallback.model_copy(update={"cited_chunk_ids": cited})
     return CoachResult(fallback, "fallback", tuple(violations))

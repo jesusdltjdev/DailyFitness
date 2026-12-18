@@ -30,21 +30,9 @@ from app.agent.figure_grounding import (
     to_number,
 )
 from app.agent.session_plans import REFERRAL_NOTICE
+from app.agent.term_grounding import KIND_RES, ZONE_RE, NamedTerm, term_stated_in
 from app.domain.models import SafetyDecision
 
-ZONE_RE = re.compile(r"\b(?:z|zona\s*)([1-5])\b")
-KIND_SYNONYMS: dict[str, tuple[str, ...]] = {
-    "rest": (r"descans\w*",),
-    "easy_run": (r"rodajes?", r"trote", r"carrera suave"),
-    "quality_run": (r"umbral", r"tempo"),
-    "interval_run": (r"series", r"intervalos?", r"intervalicos?"),
-    "long_run": (r"tiradas? largas?", r"rodajes? largos?", r"salidas? largas?"),
-    "strength": (r"fuerza", r"pesas"),
-    "mobility": (r"movilidad", r"estiramientos?"),
-}
-KIND_RES = {
-    kind: re.compile(r"\b(?:" + "|".join(words) + r")\b") for kind, words in KIND_SYNONYMS.items()
-}
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 TEXT_FIELDS = frozenset({"coach_rationale", "session_title", "citations", "ai_disclaimer"})
 
@@ -108,11 +96,8 @@ def own_figures(prescription: DailyPrescription, safety: SafetyDecision) -> set[
 
 
 def is_supported(term: Term, cited_text: str) -> bool:
-    if term.kind == "session":
-        return bool(KIND_RES[term.value].search(cited_text))
-    if term.kind == "zone":
-        digit = term.value[1]
-        return bool(re.search(rf"\b(?:z|zona\s*){digit}\b", cited_text))
+    if term.kind in ("zone", "session"):
+        return term_stated_in(cited_text, NamedTerm(term.kind, term.value, ""))
     return stated_in(cited_text, Figure(term.value, term.unit))
 
 
