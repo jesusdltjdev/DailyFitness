@@ -3,6 +3,7 @@ import {
   assertClosedInputsAndNoEmojis,
   MOBILE_AI_NOTICE,
   openShowcase,
+  pickRaceDayFromToday,
   testGuide,
   trackErrors,
 } from "./helpers";
@@ -108,23 +109,19 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       await phone.getByRole("button", { name: /^10K / }).click();
       await phone.getByRole("button", { name: /Fecha objetivo/ }).click();
       const shortDateDialog = phone.getByRole("dialog", { name: "Fecha de la carrera" });
-      // Navigate from Abril 2027 back to Enero 2027 so 10K lead time is 7 weeks (< 8 sem minimum).
-      for (let i = 0; i < 3; i += 1) {
-        await shortDateDialog.getByRole("button", { name: "Mes anterior" }).click();
-      }
-      await expect(shortDateDialog.getByText("Enero 2027")).toBeVisible();
-      await shortDateDialog.getByRole("button", { name: "Domingo, 24 ene 2027" }).click();
+      // 40 days ahead (rounds to 6 weeks; 6 plan weeks), under the 10K minimum of 8.
+      await pickRaceDayFromToday(shortDateDialog, 40);
       await expect(
         shortDateDialog
           .getByRole("status")
-          .getByText(/Plazo corto · 7 semanas \(mín\. recomendado 8 sem\)/),
+          .getByText(/Plazo corto · 6 semanas \(mín\. recomendado 8 sem\)/),
       ).toBeVisible();
       await expect(
         shortDateDialog.getByText("Ninguna semana superará el +10 % de volumen."),
       ).toBeVisible();
       await shortDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
       await expect(shortDateDialog).toHaveCount(0);
-      await expect(phone.getByText("Plazo corto · 7 semanas (mín. 8 sem)")).toBeVisible();
+      await expect(phone.getByText("Plazo corto · 6 semanas (mín. 8 sem)")).toBeVisible();
       await next.click();
 
       await expectStep(phone, 4);
@@ -212,7 +209,8 @@ test.describe("Connected phone main flow against live FastAPI + Vite", () => {
       await expect(normalDateDialog.getByText(/Plazo corto/)).toHaveCount(0);
       await normalDateDialog.getByRole("button", { name: "Guardar fecha" }).click();
       await expect(normalDateDialog).toHaveCount(0);
-      await expect(phone.getByText("19 semanas · bloques de 4 semanas")).toBeVisible();
+      // Counted from the real today, which this spec does not freeze.
+      await expect(phone.getByText(/^\d+ semanas · bloques de 4 semanas$/)).toBeVisible();
       await next.click();
 
       await expectStep(phone, 4);

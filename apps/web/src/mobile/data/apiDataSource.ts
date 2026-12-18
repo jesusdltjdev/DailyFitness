@@ -196,6 +196,8 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
   const getTodayIso = options.getTodayIso ?? (() => formatLocalIsoDate(new Date()));
 
   return {
+    getTodayIso,
+
     getScenarioProfile(scenarioId) {
       return mockDataSource.getScenarioProfile(scenarioId);
     },

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type PlanPreview as ApiPlanPreview,
   client,
@@ -331,7 +331,16 @@ const HEALTH_FITNESS_FIXTURE: ApiPlanPreview = {
   block_count: 1,
 };
 
+/** Freezes only Date, like VITEST_FAKE_NOW in the test setup: the API source sends the local day. */
+function freezeLocalDate(localDateTime: string) {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(localDateTime) });
+}
+
 describe("OnboardingFlow & CU-07 API integration", () => {
+  // The demo day; the copy these tests assert counts weeks from it.
+  beforeEach(() => freezeLocalDate("2026-12-05T10:00:00"));
+  afterEach(() => vi.useRealTimers());
+
   it("completes the 8-step walkthrough for intermediate hybrid (10K, 18 abr 2027), calls POST /api/v1/plans/preview, and renders Day-1 + Entreno", async () => {
     const requests = mockPreviewApi(() => jsonResponse(200, HYBRID_10K_FIXTURE));
     const { container } = render(<ShowcaseShell initialScenarioId="onboarding" />);
@@ -789,7 +798,8 @@ describe("OnboardingFlow & CU-07 API integration", () => {
         onSave={onSave}
       />,
     );
-    expect(customLookup).toHaveBeenCalledWith("marathon", 8);
+    // The lookup gets the API plan-week count (57 days: 57 // 7 + 1 = 9), not the rounded 8.
+    expect(customLookup).toHaveBeenCalledWith("marathon", 9);
     expect(screen.getByText("Plazo corto · 8 semanas (mín. recomendado 12 sem)")).toBeDefined();
   });
 
@@ -852,5 +862,96 @@ describe("OnboardingFlow & CU-07 API integration", () => {
       expect(within(phone).getByText("Plan inicial · Calibrando")).toBeDefined();
     });
     assertNoFreeTextOrEmojis(container);
+  });
+});
+
+describe("RaceDateModal agrees with the API about today", () => {
+  afterEach(() => vi.useRealTimers());
+
+  function renderModal(props: { todayIso: string; initialRaceDate: string | null; goal?: "10k" }) {
+    return render(
+      <RaceDateModal
+        isOpen
+        goal={props.goal ?? "10k"}
+        initialRaceDate={props.initialRaceDate}
+        todayIso={props.todayIso}
+        onClose={() => {}}
+        onSave={() => {}}
+      />,
+    );
+  }
+
+  function dayButton(name: string): HTMLButtonElement {
+    return screen.getByRole("button", { name }) as HTMLButtonElement;
+  }
+
+  it("disables today and every earlier day (the API needs race_date > today)", () => {
+    renderModal({ todayIso: "2026-12-18", initialRaceDate: "2026-12-20" });
+    expect(screen.getByText("Diciembre 2026")).toBeDefined();
+    expect(dayButton("Sábado, 5 dic 2026").disabled).toBe(true);
+    expect(dayButton("Jueves, 10 dic 2026").disabled).toBe(true);
+    expect(dayButton("Viernes, 18 dic 2026").disabled).toBe(true);
+    expect(dayButton("Sábado, 19 dic 2026").disabled).toBe(false);
+    expect(dayButton("Mes anterior").disabled).toBe(true);
+  });
+
+  it("stops at today + 730 days, across the 2028 leap day", () => {
+    renderModal({ todayIso: "2026-12-18", initialRaceDate: "2028-12-17" });
+    expect(screen.getByText("Diciembre 2028")).toBeDefined();
+    expect(dayButton("Domingo, 17 dic 2028").disabled).toBe(false);
+    expect(dayButton("Lunes, 18 dic 2028").disabled).toBe(true);
+    expect(dayButton("Mes siguiente").disabled).toBe(true);
+  });
+
+  it("counts the shown weeks from the given today", () => {
+    renderModal({ todayIso: "2026-12-18", initialRaceDate: "2027-04-18" });
+    expect(screen.getByText("17 semanas · Plan en bloques de 4 semanas")).toBeDefined();
+  });
+
+  it("selects a future default once the canonical race date has passed", () => {
+    renderModal({ todayIso: "2027-05-01", initialRaceDate: null });
+    expect(screen.getByText("Septiembre 2027")).toBeDefined();
+    expect(dayButton("Domingo, 12 sep 2027").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("19 semanas · Plan en bloques de 4 semanas")).toBeDefined();
+  });
+
+  it("warns about a short lead exactly when the API shortens the plan (10K, min 8 weeks)", () => {
+    // 49 days: rounds to 7 weeks, but the API counts 49 // 7 + 1 = 8 plan weeks: not short.
+    const view = renderModal({ todayIso: "2026-12-05", initialRaceDate: "2027-01-23" });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("7 semanas · Plan en bloques de 4 semanas")).toBeDefined();
+    view.unmount();
+
+    // 48 days: 7 plan weeks, short.
+    renderModal({ todayIso: "2026-12-05", initialRaceDate: "2027-01-22" });
+    expect(
+      within(screen.getByRole("status")).getByText(
+        "Plazo corto · 7 semanas (mín. recomendado 8 sem)",
+      ),
+    ).toBeDefined();
+  });
+
+  it("onboards with the browser's today after the canonical race date has passed", async () => {
+    freezeLocalDate("2027-05-02T00:30:00");
+    const requests = mockPreviewApi(() => jsonResponse(200, HYBRID_10K_FIXTURE));
+    render(<ShowcaseShell initialScenarioId="onboarding" />);
+    const phone = screen.getByTestId("phone-frame");
+
+    fireEvent.click(within(phone).getByRole("button", { name: "Empezar configuración" }));
+    fireEvent.click(within(phone).getByRole("button", { name: /^Running/i }));
+    fireEvent.click(within(phone).getByRole("button", { name: "Continuar" }));
+    fireEvent.click(within(phone).getByRole("button", { name: /Fecha objetivo/i }));
+    const dialog = within(phone).getByRole("dialog", { name: "Fecha de la carrera" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar fecha" }));
+    for (let step = 4; step <= 8; step += 1) {
+      fireEvent.click(within(phone).getByRole("button", { name: "Continuar" }));
+    }
+    fireEvent.click(within(phone).getByRole("button", { name: "Crear plan inicial" }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    const [request] = requests;
+    expect(request?.today).toBe("2027-05-02");
+    expect(request?.race_date).toBe("2027-09-13");
+    expect((request?.race_date ?? "") > (request?.today ?? "")).toBe(true);
   });
 });

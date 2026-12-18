@@ -994,6 +994,8 @@ export interface SetDetailOptions {
 
 export interface MockStoreContextValue {
   state: MockStoreState;
+  /** The data source today (YYYY-MM-DD) that race dates and plan previews count from. */
+  todayIso: string;
   switchScenario: (scenarioId: ScenarioId) => void;
   resetScenario: () => void;
   setActiveTab: (tab: MobileTab) => void;
@@ -1404,9 +1406,13 @@ export function MockStoreProvider({
     dispatch({ type: "UPDATE_SETTINGS_PREFS", patch });
   }, []);
 
+  // Read on every render so a session left open past midnight moves to the new day.
+  const todayIso = dataSource.getTodayIso();
+
   const value = useMemo<MockStoreContextValue>(
     () => ({
       state,
+      todayIso,
       switchScenario,
       resetScenario,
       setActiveTab,
@@ -1436,6 +1442,7 @@ export function MockStoreProvider({
     }),
     [
       state,
+      todayIso,
       switchScenario,
       resetScenario,
       setActiveTab,
