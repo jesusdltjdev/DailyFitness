@@ -321,6 +321,7 @@ describe("MissedSessionSlide & CU-10 API integration (DB_05f & DB_05f_Descartada
       <MockStoreProvider
         initialScenarioId="missed_session"
         dataSource={{
+          getTodayIso: () => "2026-12-05",
           getScenarioProfile: createScenarioProfile,
           getTodayBriefing: (id) => createScenarioProfile(id).briefing,
           previewColdStartPlan: vi.fn(),

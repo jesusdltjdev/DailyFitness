@@ -2,13 +2,15 @@
 
 `DailyBudget` counts provider calls (global and per client IP): a run reserves its worst case
 and refunds what it did not use. The counters live in a `BudgetStore`: Postgres (shared by every
-API instance, `live_budget_usage`, migration 017) or memory (one instance). If the database is
-down or slow the request uses the in-memory counter and logs `budget_store_down`: the budget
-never blocks a request and never causes a 5xx. `TpmGovernor` keeps a run from asking a provider
-that is still inside its per-minute token window; it stays per instance (a shared one is future
-work). The daily counters reset at the start of each UTC day. Groq's free tier costs nothing; on
-a paid Mistral plan the hard money ceiling is the spending limit set in its console (doc 12).
-Client IPs are kept only as an HMAC under a secret and the day, never logged.
+API instance, `live_budget_usage`, migration 017) or, without a database, memory (one instance).
+If the store is down or slow the run is refused with `budget_store_down` and the request serves
+the snapshot (audit A-1, 2026-12-18): a per-instance fallback let every instance spend the whole
+global cap, and a busy pool was enough to trigger it. The budget never causes a 5xx.
+`TpmGovernor` keeps a run from asking a provider that is still inside its per-minute token
+window; it stays per instance (a shared one is future work). The daily counters reset at the
+start of each UTC day. Groq's free tier costs nothing; on a paid Mistral plan the hard money
+ceiling is the spending limit set in its console (doc 12). Client IPs are kept only as an
+HMAC under a secret and the day, never logged.
 """
 
 import hashlib
@@ -30,7 +32,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 logger = logging.getLogger(__name__)
 
-Denial = Literal["budget_ip", "budget_global"]
+Denial = Literal["budget_ip", "budget_global", "budget_store_down"]
 TPM_WINDOW_S = 60.0
 DEFAULT_RUN_TOKENS = 6000  # one live run costs about 4000-5500 tokens on Groq (observed)
 DEFAULT_BLOCK_S = 10.0  # a 429 without a retry-after
@@ -46,7 +48,7 @@ RETENTION_DAYS = 7
 
 
 class BudgetStoreError(Exception):
-    """The shared store is unreachable or too slow: the caller falls back to memory."""
+    """The shared store is unreachable or too slow: the run is refused (snapshot)."""
 
 
 class BudgetStore(Protocol):
@@ -130,8 +132,6 @@ class DailyBudget:
     _day: date | None = field(default=None, init=False)
     _total: int = field(default=0, init=False)
     _per_client: Counter[str] = field(default_factory=Counter, init=False)
-    # Calls reserved in memory because the store was down: their refund stays in memory too.
-    _fallback: Counter[str] = field(default_factory=Counter, init=False)
     _lock: Lock = field(default_factory=Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -151,7 +151,9 @@ class DailyBudget:
                     day, client, units, self.global_limit, self.per_client_limit
                 )
             except BudgetStoreError as error:
-                logger.warning("live_fallback reason=budget_store_down detail=%s", error)
+                # Fail closed: the caller logs `live_fallback reason=budget_store_down`.
+                logger.warning("budget_store_unavailable detail=%s", error)
+                return "budget_store_down"
         with self._lock:
             self._roll_day(day)
             if self._total + units > self.global_limit:
@@ -160,25 +162,25 @@ class DailyBudget:
                 return "budget_ip"
             self._total += units
             self._per_client[client] += units
-            if self.store is not None:
-                self._fallback[client] += units
             return None
 
     def refund(self, client_ip: str, units: int) -> None:
         """Gives back reserved calls the run did not make (same UTC day only)."""
+        if units <= 0:
+            return
         day = self.today()
         client = self._client(client_ip, day)
-        with self._lock:
-            local = min(units, self._fallback[client]) if self.store is not None else units
-            if day == self._day:
-                self._total = max(0, self._total - local)
-                self._per_client[client] = max(0, self._per_client[client] - local)
-            self._fallback[client] = max(0, self._fallback[client] - local)
-        if self.store is not None and units - local > 0:
+        if self.store is not None:
             try:
-                self.store.refund(day, client, units - local)
+                self.store.refund(day, client, units)
             except BudgetStoreError as error:
-                logger.warning("live_fallback reason=budget_store_down detail=%s", error)
+                # The calls stay counted: the safe direction.
+                logger.warning("budget_refund_lost reason=budget_store_down detail=%s", error)
+            return
+        with self._lock:
+            if day == self._day:
+                self._total = max(0, self._total - units)
+                self._per_client[client] = max(0, self._per_client[client] - units)
 
     def _client(self, client_ip: str, day: date) -> str:
         """HMAC of the IP under the secret and the day: a different key every day."""
@@ -189,7 +191,6 @@ class DailyBudget:
         if day != self._day:
             self._day, self._total = day, 0
             self._per_client.clear()
-            self._fallback.clear()
 
 
 @dataclass

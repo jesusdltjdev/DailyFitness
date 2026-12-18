@@ -3,6 +3,7 @@
 Needs DATABASE_OWNER_URL and DATABASE_URL of a migrated disposable database.
 """
 
+import threading
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -134,5 +135,30 @@ def test_a_dead_database_never_breaks_the_coach_request(
     settings = Settings(database_url="postgresql://x:y@127.0.0.1:1/none")
     with TestClient(create_app(settings)) as client:
         budget: DailyBudget = client.app.state.live_budget  # type: ignore[attr-defined]
-        assert budget.reserve("203.0.113.1", 4) is None
-    assert "budget_store_down" in caplog.text
+        assert budget.reserve("203.0.113.1", 4) == "budget_store_down"
+    assert "budget_store_unavailable" in caplog.text
+
+
+def test_a_busy_pool_serves_snapshots_instead_of_overspending() -> None:
+    """Audit A-1: contention made each instance spend the whole cap from its own memory."""
+    with psycopg.connect(OWNER_URL, autocommit=True) as owner:
+        owner.execute("DELETE FROM live_budget_usage")
+    with ConnectionPool(app_role_url(), min_size=1, max_size=1, open=True) as busy_pool:
+        instances = [instance(busy_pool, 8, 8) for _ in "ab"]
+        hold, release = threading.Event(), threading.Event()
+
+        def another_request() -> None:  # holds the only connection
+            with busy_pool.connection():
+                hold.set()
+                release.wait(10)
+
+        holder = threading.Thread(target=another_request)
+        holder.start()
+        try:
+            assert hold.wait(5)
+            denials = [b.reserve(f"203.0.113.{n}", 4) for n, b in enumerate(instances * 2)]
+        finally:
+            release.set()
+            holder.join()
+        assert denials == ["budget_store_down"] * 4
+        assert rows(busy_pool) == []

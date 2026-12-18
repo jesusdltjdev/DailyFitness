@@ -103,7 +103,21 @@ function messageForFailure(response: Response | undefined, fallback: string): st
   return response?.status === 429 ? buildRateLimitMessage(response) : fallback;
 }
 
-export class PlanPreviewApiError extends Error {
+/** Base of the errors this source throws on purpose; their message is already Spanish user copy. */
+export class DataSourceError extends Error {}
+
+/**
+ * The message to show for a failed data-source call: the copy of a DataSourceError, or the
+ * Spanish fallback for anything else (a mapper bug or an API value this build does not know),
+ * so a JavaScript message never reaches the user.
+ */
+export function userFacingErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof DataSourceError && error.message.trim().length > 0
+    ? error.message
+    : fallback;
+}
+
+export class PlanPreviewApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -113,7 +127,7 @@ export class PlanPreviewApiError extends Error {
   }
 }
 
-export class PlanAdvanceApiError extends Error {
+export class PlanAdvanceApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -123,7 +137,7 @@ export class PlanAdvanceApiError extends Error {
   }
 }
 
-export class MissedSessionApiError extends Error {
+export class MissedSessionApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -133,7 +147,7 @@ export class MissedSessionApiError extends Error {
   }
 }
 
-export class DailyDecisionApiError extends Error {
+export class DailyDecisionApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -143,7 +157,7 @@ export class DailyDecisionApiError extends Error {
   }
 }
 
-export class PrescriptionApiError extends Error {
+export class PrescriptionApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -153,7 +167,7 @@ export class PrescriptionApiError extends Error {
   }
 }
 
-export class DashboardApiError extends Error {
+export class DashboardApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -163,7 +177,7 @@ export class DashboardApiError extends Error {
   }
 }
 
-export class NutritionRecalculateApiError extends Error {
+export class NutritionRecalculateApiError extends DataSourceError {
   readonly status: number | null;
 
   constructor(message: string, status: number | null = null) {
@@ -182,6 +196,8 @@ export function createApiDataSource(options: ApiDataSourceOptions = {}): PhoneDa
   const getTodayIso = options.getTodayIso ?? (() => formatLocalIsoDate(new Date()));
 
   return {
+    getTodayIso,
+
     getScenarioProfile(scenarioId) {
       return mockDataSource.getScenarioProfile(scenarioId);
     },

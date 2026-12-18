@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE } from "../data";
+import { PLAN_PREVIEW_NETWORK_ERROR_MESSAGE, userFacingErrorMessage } from "../data";
 import { useMockStore } from "../MockStoreContext";
 import { formatShortRaceDate } from "../onboarding/dateUtils";
 import { RaceDateModal } from "../onboarding/RaceDateModal";
@@ -100,7 +100,7 @@ export interface TrainingConfigOverlayProps {
 }
 
 export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps = {}) {
-  const { state, setOverlay, updateTrainingConfig } = useMockStore();
+  const { state, todayIso, setOverlay, updateTrainingConfig } = useMockStore();
   const { profile, activeScenarioId } = state;
   const isReadOnly = readOnly ?? isDemoScenario(activeScenarioId);
 
@@ -183,10 +183,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
       });
       setOverlay("perfil");
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.trim().length > 0
-          ? error.message
-          : PLAN_PREVIEW_NETWORK_ERROR_MESSAGE;
+      const message = userFacingErrorMessage(error, PLAN_PREVIEW_NETWORK_ERROR_MESSAGE);
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);
@@ -486,6 +483,7 @@ export function TrainingConfigOverlay({ readOnly }: TrainingConfigOverlayProps =
           isOpen
           goal={draftGoal === "fitness" ? "10k" : draftGoal}
           initialRaceDate={draftRaceDate}
+          todayIso={todayIso}
           onClose={() => setIsRaceModalOpen(false)}
           onSave={(raceDate) => {
             setDraftRaceDate(raceDate);

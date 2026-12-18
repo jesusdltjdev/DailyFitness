@@ -115,3 +115,12 @@ def test_generating_a_demo_plan_is_refused(client: TestClient) -> None:
         ).status_code
         == 403
     )  # live is off outside local
+
+
+def test_generating_for_an_unknown_profile_is_404_before_any_provider_call() -> None:
+    with client_for(app_env="local") as local:
+        response = local.post(
+            "/api/v1/training-plan/generate", json={"user_id": "no-such-user"}, headers=HEADERS
+        )
+    assert response.status_code == 404
+    assert response.json()["detail"] == "PROFILE_NOT_FOUND"

@@ -102,6 +102,18 @@ async def limit_body_size(request: Request, call_next: CallNext) -> Response:
     return await call_next(request)
 
 
+async def catch_unexpected(request: Request, call_next: CallNext) -> Response:
+    """Innermost: turns an unhandled error into the 500 problem here, so every other
+    middleware still adds its headers (security, request id, `no-store`, CORS). Starlette's
+    own `Exception` handler runs outside all of them (audit A-5)."""
+    try:
+        return await call_next(request)
+    except Exception as error:
+        # The traceback stays in the server log; the client only sees INTERNAL_ERROR.
+        logger.exception("unhandled_exception type=%s", type(error).__name__)
+        return unexpected_problem(request, error)
+
+
 async def add_cache_headers(request: Request, call_next: CallNext) -> Response:
     response = await call_next(request)
     response.headers["Cache-Control"] = cache_control(
@@ -143,7 +155,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.live_tpm = TpmGovernor(settings.live_tpm_limit)
     configure_access_log()
     # Last added runs first: CORS wraps the others so a 413 still reaches the web app,
-    # and the request id wraps everything else so every response carries it.
+    # and the request id wraps everything else so every response carries it. The error
+    # catcher is innermost, so a 500 goes back through all of them too.
+    app.middleware("http")(catch_unexpected)
     app.middleware("http")(limit_body_size)
     app.middleware("http")(add_cache_headers)
     app.middleware("http")(add_security_headers)

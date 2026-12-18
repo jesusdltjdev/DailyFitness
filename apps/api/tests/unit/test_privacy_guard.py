@@ -72,7 +72,8 @@ def test_clean_repo_passes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "key",
-    ["gsk_" + "a1B2" * 13, "vercel_" + "x9Y8" * 7],
+    # Neon API keys (`napi_`) control the whole database project, not just one login.
+    ["gsk_" + "a1B2" * 13, "vercel_" + "x9Y8" * 7, "napi_" + "q7w3" * 16],
 )
 def test_provider_key_shapes_fail(tmp_path: Path, key: str) -> None:
     result = _run(_repo(tmp_path, {"docs/notes.md": f"KEY={key}\n"}))

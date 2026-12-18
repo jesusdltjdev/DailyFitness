@@ -76,6 +76,9 @@ export interface RecalculateNutritionInput {
  * from whether data comes from the generated OpenAPI client or mock fixtures.
  */
 export interface PhoneDataSource {
+  /** The calendar today (YYYY-MM-DD) plans start from: the browser date for the API, fixed for mocks. */
+  getTodayIso(): string;
+
   /** Load the scenario profile and its current 4-week plan snapshot. */
   getScenarioProfile(scenarioId: ScenarioId): ScenarioProfile;
 
