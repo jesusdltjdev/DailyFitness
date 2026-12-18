@@ -590,7 +590,7 @@ export function ResumenTab() {
 
         <RecentActivityPill sessionLogs={sessionLogs} />
 
-        {/* 3-segment Fitness Score ring card (API) */}
+        {/* 3-segment Estado físico ring card (API) */}
         <FitnessRingCard dashboard={dash} />
 
         {/* Constancia semanal card (API week workouts + illustrative streak) */}

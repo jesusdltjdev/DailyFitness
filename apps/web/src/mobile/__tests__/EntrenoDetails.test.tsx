@@ -36,13 +36,13 @@ describe("EntrenoDetails (Polish Slice C)", () => {
     expect(within(phone).queryByRole("tablist", { name: "Navegación principal móvil" })).toBeNull();
     expect(within(runningDetail).getByText("Sesión planificada")).toBeDefined();
     expect(within(runningDetail).getByText("Edición rápida de bloques")).toBeDefined();
-    expect(within(runningDetail).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
-    expect(within(runningDetail).getByText("29 min Z2")).toBeDefined();
+    expect(within(runningDetail).getByText("Sesión de calidad Z4 · 50 min")).toBeDefined();
+    expect(within(runningDetail).getByText("29 min Z4")).toBeDefined();
     expect(within(runningDetail).getByText(MOBILE_AI_NOTICE)).toBeDefined();
 
-    // Toggle unit display to FC on today's easy run
+    // Toggle unit display to FC on today's quality run
     fireEvent.click(within(runningDetail).getByRole("button", { name: "FC" }));
-    expect(within(runningDetail).getAllByText("FC 136–148 lpm").length).toBeGreaterThanOrEqual(2);
+    expect(within(runningDetail).getAllByText("FC 158–168 lpm").length).toBeGreaterThanOrEqual(2);
     assertGuardrails(container);
 
     // Return to Entreno and open Thursday's interval session to verify interval bars + reps stepper

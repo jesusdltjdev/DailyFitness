@@ -57,7 +57,7 @@ describe("ShowcaseShell (Mobile Mock Slice 1)", () => {
     expect(within(phoneFrame).getByRole("heading", { name: "Resumen" })).toBeDefined();
     expect(await within(phoneFrame).findByText("Sábado, 5 de diciembre de 2026")).toBeDefined();
     expect(
-      within(phoneFrame).getByText("Rodaje aeróbico Z2 · 40 min + Tren Superior A"),
+      within(phoneFrame).getByText("Sesión de calidad Z4 · 50 min + Tren Superior A"),
     ).toBeDefined();
     expect(within(phoneFrame).getByText("Gimnasio · Tren Superior A")).toBeDefined();
     expect(within(phoneFrame).getByText(MOBILE_AI_NOTICE)).toBeDefined();

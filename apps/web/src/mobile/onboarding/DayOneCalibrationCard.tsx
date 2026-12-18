@@ -128,7 +128,7 @@ export function DayOneCalibrationCard({
         </section>
       )}
 
-      {/* Cold-start Fitness Score card matching State_01_Calibracion_Dia1.png */}
+      {/* Cold-start Estado físico card matching State_01_Calibracion_Dia1.png */}
       <section className="rounded-[22px] border border-border-hairline bg-surface-card p-4">
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-center gap-1.5 shrink-0">
@@ -171,7 +171,7 @@ export function DayOneCalibrationCard({
           </div>
 
           <div className="min-w-0 flex-1 space-y-2.5">
-            <h3 className="text-[14.5px] font-bold text-text-primary">Fitness Score</h3>
+            <h3 className="text-[14.5px] font-bold text-text-primary">Estado físico</h3>
             {fitnessRows.map((row) => (
               <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between text-[11.5px]">

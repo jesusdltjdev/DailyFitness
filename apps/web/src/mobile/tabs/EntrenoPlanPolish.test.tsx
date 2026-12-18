@@ -200,17 +200,17 @@ describe("Week plan drag / keyboard interaction -> 30-day view sharing PlanDayCe
 describe("Proportional workout structure bar (widths sum to 100 % and match prescription)", () => {
   it("easy run: segments sum to 100 % and match EntrenoTab and RunningPreSessionDetail 1:1", () => {
     const profile = createScenarioProfile("hybrid_optimal");
-    const today = profile.week1Days.find((day) => day.dayKey === "S");
+    const today = profile.week1Days.find((day) => day.dayKey === "L");
     const resolved = resolveRunPrescription({ day: today });
 
     expect(resolved.sessionKind).toBe("easy_run");
     expect(resolved.segments.map((s) => s.kind)).toEqual(["warmup", "main", "cooldown"]);
     expect(resolved.segments.map((s) => s.zone)).toEqual(["Z1", "Z2", "Z1"]);
     expect(sumSegmentWidths(resolved.segments)).toBeCloseTo(100, 5);
-    // 6 min warmup + 29 min main + 5 min cooldown = 40 min -> 15%, 72.5%, 12.5%
-    expect(resolved.segments[0]?.widthPct).toBeCloseTo(15, 2);
-    expect(resolved.segments[1]?.widthPct).toBeCloseTo(72.5, 2);
-    expect(resolved.segments[2]?.widthPct).toBeCloseTo(12.5, 2);
+    // 6 min warmup + 33 min main + 6 min cooldown = 45 min -> 13.33%, 73.33%, 13.33%
+    expect(resolved.segments[0]?.widthPct).toBeCloseTo(13.34, 2);
+    expect(resolved.segments[1]?.widthPct).toBeCloseTo(73.33, 2);
+    expect(resolved.segments[2]?.widthPct).toBeCloseTo(13.33, 2);
 
     render(<ShowcaseShell initialScenarioId="hybrid_optimal" />);
     const phone = screen.getByTestId("phone-frame");

@@ -61,8 +61,8 @@ describe("State_01 (State_01_Calibracion_Dia1 · CU-07)", () => {
       ),
     ).toBeDefined();
 
-    // Fitness Score cold-start card
-    expect(within(card).getByText("Fitness Score")).toBeDefined();
+    // Estado físico cold-start card
+    expect(within(card).getByText("Estado físico")).toBeDefined();
     expect(within(card).getByText("Calibrando")).toBeDefined();
     expect(within(card).getByText("Descanso")).toBeDefined();
     expect(within(card).getByText("Actividad")).toBeDefined();

@@ -137,10 +137,10 @@ export function WeeklySummaryDetail() {
         </h2>
       </div>
 
-      <SettingsCard label="Fitness Score medio">
+      <SettingsCard label="Estado físico medio">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-[13px] font-semibold text-text-secondary">Fitness Score medio</p>
+            <p className="text-[13px] font-semibold text-text-secondary">Estado físico medio</p>
             <div className="flex items-center gap-3">
               <span className="text-[48px] font-bold leading-none tracking-tight text-text-primary">
                 {WEEKLY_SCORE}

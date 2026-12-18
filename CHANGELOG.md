@@ -11,6 +11,8 @@ Todos los cambios relevantes de **DailyFitness** se documentan en este archivo s
 ### Corregido
 
 - **Detalles vistos en el recorrido de reclutador sobre producción** (probador local, 2026-12-18): los nombres de escenario de la vitrina ya no se cortan a media palabra («Elena · Sesión no reali…»), pasan a dos líneas; el chip de objetivo de Nutrición muestra la unidad («Mantenimiento · ±0 kcal», «Volumen · +250 kcal») en lugar de un «0» suelto.
+- **Un solo nombre en español para la métrica de 0 a 100** (hallazgo F-016 del estudio de reclutadores): «Fitness Score» pasa a «Estado físico» en Salud, el *briefing*, el perfil y el día 1, como ya decía Resumen. Una prueba impide que vuelva la etiqueta en inglés.
+- **El Coach y el plan de hoy ya cuentan lo mismo en el escenario por defecto** (sospecha S-1 del estudio): la maqueta de Carlos mostraba «Rodaje aeróbico Z2 + Tren Superior A» mientras el plan guardado y la instantánea del Coach de `demo-optimo` son una sesión de calidad en Z4. La maqueta pasa a «Sesión de calidad Z4 · 50 min + Tren Superior A» (gimnasio ligero de tren superior tras un día duro) y una prueba lo ata a ese plan. La API ya tenía plan e instantánea alineados (`test_rf14_migrations_and_snapshots.py`).
 
 ## [0.6.2] - 2026-12-18
 

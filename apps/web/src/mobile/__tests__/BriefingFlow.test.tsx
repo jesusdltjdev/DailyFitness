@@ -301,7 +301,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     // DB_01
     expect(within(phone).getByText("Buenos días, Carlos")).toBeDefined();
     expect(within(phone).getByText("Sábado, 5 de diciembre")).toBeDefined();
-    expect(within(phone).getByText("Fitness Score")).toBeDefined();
+    expect(within(phone).getByText("Estado físico")).toBeDefined();
     const week = within(phone).getByRole("list", { name: "Semana actual" });
     expect(within(week).getAllByRole("listitem")).toHaveLength(7);
     expect(week.querySelector('[aria-current="date"]')?.textContent).toBe("S5");
@@ -341,7 +341,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     // DB_05a
     fireEvent.click(within(phone).getByRole("button", { name: "Ver entreno de hoy" }));
     expect(progress(phone).getAttribute("aria-valuenow")).toBe("6");
-    expect(within(phone).getByText("Rodaje aeróbico Z2 · 40 min")).toBeDefined();
+    expect(within(phone).getByText("Sesión de calidad Z4 · 50 min")).toBeDefined();
     expect(within(phone).getByRole("img", { name: "Perfil de zonas de la sesión" })).toBeDefined();
     expect(within(phone).getByText(BRIEFING_AI_NOTICE)).toBeDefined();
     fireEvent.click(within(phone).getByRole("button", { name: "Ver sesión de gimnasio" }));
@@ -367,7 +367,7 @@ describe("BriefingFlow (Penpot-aligned DB_01–DB_06b + CU-09/CU-10 API + Storie
     });
     expect(decisionRequests).toEqual([
       {
-        saved_kind: "double_run_strength",
+        saved_kind: "quality_run",
         safety_flags: [],
         decision: "accept",
       },

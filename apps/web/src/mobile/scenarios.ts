@@ -174,7 +174,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
     accentTone: "running",
     cardSubtitle: "Plan 10K + rutina Tren Superior A",
     cardDescription:
-      "Recuperación óptima con doble sesión hoy: rodaje aeróbico y fuerza de gimnasio estable.",
+      "Recuperación óptima con sesión de calidad hoy: intervalos en Z4 y fuerza ligera de tren superior.",
     profileSummary: "Objetivo 10K (18 abr 2027) · 5 días/sem · Gimnasio",
     focus: "hybrid",
     goal: "10k",
@@ -216,15 +216,15 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       carbsG: 315,
       fatG: 70,
       hydrationL: "2,8 L",
-      preWorkoutNote: "45 g de carbohidratos ligeros 60 min antes del rodaje.",
+      preWorkoutNote: "45 g de carbohidratos ligeros 60 min antes de la sesión de calidad.",
       postWorkoutNote: "35 g de proteína + 60 g de carbohidratos tras Tren Superior A.",
     },
     briefing: {
       kind: "optimal",
       badgeLabel: "Plan mantenido",
-      headline: "Recuperación óptima para sesión doble",
-      proposedTitle: "Rodaje aeróbico Z2 · 40 min + Tren Superior A",
-      storedPlanTitle: "Rodaje aeróbico Z2 · 40 min + Tren Superior A",
+      headline: "Recuperación óptima para sesión de calidad",
+      proposedTitle: "Sesión de calidad Z4 · 50 min + Tren Superior A",
+      storedPlanTitle: "Sesión de calidad Z4 · 50 min + Tren Superior A",
       rationale:
         "Tu VHR (68 ms) y sueño (7 h 48 m) están por encima de tu línea base. Mantenemos el plan previsto con separación mínima de 6 horas entre carrera y fuerza.",
       hasSafetyVeto: false,
@@ -233,7 +233,7 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
       canKeepPlan: true,
     },
     dailyDecisionContext: {
-      savedKind: "double_run_strength",
+      savedKind: "quality_run",
       safetyFlags: [],
     },
     week1Days: [
@@ -293,9 +293,9 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
         dateLabel: "Sáb 5 dic",
         status: "today",
         sessionType: "hybrid",
-        title: "Rodaje aeróbico Z2 · 40 min",
-        subtitle: "Doble sesión · Gimnasio: Tren Superior A (48 min)",
-        durationMin: 88,
+        title: "Sesión de calidad Z4 · 50 min",
+        subtitle: "Intervalos · Gimnasio ligero: Tren Superior A (48 min)",
+        durationMin: 98,
       },
       {
         dayKey: "D",
@@ -365,8 +365,8 @@ const SCENARIO_TEMPLATES: Record<ScenarioId, ScenarioProfile> = {
     lastActivityLabel: "Mar, 1 dic · 18:15 · 2 PRs",
     checklist: [
       {
-        title: "1. Doble sesión en estado óptimo",
-        detail: "Comprueba la combinación de rodaje Z2 y Tren Superior A sin recorte.",
+        title: "1. Sesión de calidad + fuerza en estado óptimo",
+        detail: "Comprueba la combinación de intervalos Z4 y Tren Superior A sin recorte.",
       },
       {
         title: "2. Plan de 4 semanas (7 días detallados)",

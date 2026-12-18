@@ -328,7 +328,7 @@ export function SaludTab() {
 
           return (
             <>
-              {/* Card 1: Fitness Score · Descanso pill (API) */}
+              {/* Card 1: Estado físico · Descanso pill (API) */}
               <button
                 type="button"
                 onClick={() => setDetail("sleep_detail")}
@@ -340,7 +340,7 @@ export function SaludTab() {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-[13.5px] font-bold text-text-primary">
-                      Fitness Score · Descanso
+                      Estado físico · Descanso
                     </p>
                     <p className="tabular-nums text-[11.5px] font-medium text-text-muted">
                       {restScore != null ? `${restScore}/100` : "Sin datos"} · Peso {restWeightPct}%
