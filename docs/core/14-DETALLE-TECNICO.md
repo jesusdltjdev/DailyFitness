@@ -1,6 +1,6 @@
 # Detalle técnico (ampliación del README)
 
-Material que estaba en el [README](../../README.md) y se trasladó aquí el 2026-12-16 para que la portada se lea en un par de minutos. El texto se conserva tal cual: solo se ajustaron las rutas de los enlaces y se añadieron frases que enlazan con el README; nada se ha suavizado. Los límites sin verificar siguen en el README, en [Estado del proyecto](../../README.md#estado-del-proyecto).
+Material que estaba en el [README](../../README.md) y se trasladó aquí el 2026-12-16 para que la portada se lea en un par de minutos. El texto se conserva tal cual: solo se ajustaron las rutas de los enlaces y se añadieron frases que enlazan con el README; nada se ha suavizado. Los límites sin verificar están resumidos en el README, en [Estado del proyecto](../../README.md#estado-del-proyecto), y completos en [`15-EVIDENCIA-Y-ESTADO.md`](15-EVIDENCIA-Y-ESTADO.md#estado-detallado).
 
 Otras lecturas: [recorrido de arquitectura de 10 minutos](00-RECORRIDO-DE-ARQUITECTURA.md), [seis diagramas con sus fuentes en el código](ARQUITECTURA_DIAGRAMAS.md), [RAG y evaluación (doc 08)](../backend/08-RAG_ARCHITECTURE_EVAL.md) y [entorno local, DoD y CI (doc 07)](../infra/07-TESTING_AND_CI.md).
 
